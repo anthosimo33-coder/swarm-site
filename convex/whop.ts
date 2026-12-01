@@ -155,6 +155,52 @@ export const creerAnnuelNormal = internalAction({
   },
 });
 
+/**
+ * Le site anglais (décision du fondateur, 01/12/2026) : Kopycat Pro en dollars, aux mêmes chiffres qu'en euros (29,99 $
+ * par mois, 359,88 $ par an), la devise suivant la langue de la page. Les deux tarifs n'existent pas encore chez Whop.
+ */
+export const USD_PLANS = { mensuel: { price: 29.99, days: 30 }, annuel: { price: 359.88, days: 365 } } as const;
+
+/**
+ * Crée chez Whop les deux tarifs en dollars, masqués (vendus seulement par l'app, comme les autres : audit Q29), en
+ * recopiant le type de taxe et le titre des tarifs en euros. Sans `apply`, rend ce qui serait envoyé. Ne crée jamais deux
+ * fois : un tarif en dollars au bon prix et à la bonne période, non archivé, est rendu tel quel. Chaque tarif créé est
+ * RELU chez Whop (un champ inconnu de l'API est accepté puis ignoré sans erreur) : son id n'est à ranger dans PLANS que
+ * si la relecture dit `ok`. Usage : `npx convex run --prod whop:creerTarifsDollar` puis `'{"apply":true}'`.
+ */
+export const creerTarifsDollar = internalAction({
+  args: { apply: v.optional(v.boolean()) },
+  handler: async (_ctx, { apply }): Promise<Json> => {
+    const all = await listVariants();
+    const usd = (f: keyof typeof USD_PLANS) => all.find((x) => String(x.currency ?? "").toLowerCase() === "usd" && x.visibility !== "archived"
+      && cents(x.renewal_price) === cents(USD_PLANS[f].price) && Math.abs((x.billing_period ?? 0) - USD_PLANS[f].days) <= 1);
+    const model = { mensuel: await checkedVariant(PLANS.mensuel), annuel: await checkedVariant(PLANS.annuel) };
+    const out: Record<string, Json> = {};
+    for (const f of ["mensuel", "annuel"] as const) {
+      const found = usd(f);
+      if (found) { out[f] = { deja: found.id, visibilite: found.visibility ?? null, taxe: found.tax_type ?? null }; continue; }
+      const from = model[f];
+      if (!from) throw new Error(`tarif ${f} en euros introuvable : rien à recopier`);
+      // Le prix initial suit la règle du tarif recopié (comme creerAnnuelNormal) : égal à son prix, il devient le prix en
+      // dollars ; sinon (0 : pas de frais d'entrée), il est recopié tel quel.
+      const initial = cents(from.initial_price) === cents(from.renewal_price) ? USD_PLANS[f].price : from.initial_price ?? 0;
+      const body: Json = {
+        account_id: ACCOUNT, product_id: PRODUCT, billing_type: "renewal", billing_period: USD_PLANS[f].days,
+        renewal_price: USD_PLANS[f].price, initial_price: initial, currency: "usd", visibility: "hidden",
+        ...(from.tax_type ? { tax_type: from.tax_type } : {}), ...(from.title ? { title: from.title } : {}),
+      };
+      if (!apply) { out[f] = { envoi: body, copieDe: { id: from.id, renewal_price: from.renewal_price ?? null, initial_price: from.initial_price ?? null, tax_type: from.tax_type ?? null, title: from.title ?? null } }; continue; }
+      const created = await whopApi("/variants", { method: "POST", body });
+      const id = typeof created?.id === "string" ? created.id : null;
+      const back: Variant | null = id ? await whopApi(`/variants/${id}`) : null;
+      const ok = !!back && String(back.currency ?? "").toLowerCase() === "usd" && cents(back.renewal_price) === cents(USD_PLANS[f].price)
+        && cents(back.initial_price) === cents(initial) && Math.abs((back.billing_period ?? 0) - USD_PLANS[f].days) <= 1 && back.visibility === "hidden";
+      out[f] = { cree: id, ok, relu: back ? { prix: back.renewal_price, initial: back.initial_price ?? null, devise: back.currency ?? null, jours: back.billing_period ?? null, visibilite: back.visibility ?? null, taxe: back.tax_type ?? null } : null };
+    }
+    return out;
+  },
+});
+
 /** Masque un tarif sur Whop s'il ne l'est pas encore ; rend ce qui a changé. */
 async function hide(plan: Plan): Promise<string | null> {
   const x: Variant = await whopApi(`/variants/${plan.id}`);
