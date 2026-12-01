@@ -105,11 +105,12 @@ const relaunched = (s) => s.some(([p]) => p === "radarSync.run");
 // ─── 2. Le dev ne fait plus tourner la synchro ni les lectures de fond ───────────────────────────────────────────
 {
   process.env.SWARM_SYNC_OFF = "1";
-  const cron = [["synchro", () => sync.run], ["lecture IA des vidéos", () => ai.fillVideos], ["lecture IA du genre", () => ai.fillGender], ["carrousels", () => slides.fill], ["pays", () => regions.fill]];
+  const cron = [["synchro", () => sync.run], ["fiches App Store", () => sync.fillAppStores], ["lecture IA des vidéos", () => ai.fillVideos], ["lecture IA du genre", () => ai.fillGender], ["carrousels", () => slides.fill], ["pays", () => regions.fill]];
   for (const [label, fn] of cron) {
     const t = actionCtx({ ...yes, startRun: null, claimVideoAi: [], claimGender: [], claimSlides: [], claimRegions: [] });
-    await quiet(() => fn().handler(t.ctx, {}));
-    ok(t.calls.length === 0 && t.scheduled.length === 0, `SWARM_SYNC_OFF=1 : ${label} planifiée ne fait rien (${t.calls.join(", ") || "aucun appel"})`);
+    let threw = "";
+    try { await quiet(() => fn().handler(t.ctx, {})); } catch (e) { threw = ` ; a tenté de travailler : ${String(e).slice(0, 60)}`; }
+    ok(!threw && t.calls.length === 0 && t.scheduled.length === 0, `SWARM_SYNC_OFF=1 : ${label} planifiée ne fait rien (${t.calls.join(", ") || "aucun appel"}${threw})`);
   }
   const t = actionCtx({ startRun: null });
   await quiet(() => sync.run.handler(t.ctx, { manual: true }));
@@ -567,6 +568,22 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(remote.exportCalls === 4 && remote.pages.length === 0, `Sans RADAR_LOCAL : l'export de Jarvia, comme avant (${remote.exportCalls} appels HTTP)`);
   delete process.env.RADAR_LOCAL;
   globalThis.fetch = realFetch;
+}
+
+// ─── 01/12 : les fiches App Store cherchées à part, plus pendant la préparation ──────────────────────────────────────
+// Le 30/11 et le 01/12, la préparation (3 minutes de recherche de fiches pour ~1 000 apps neuves, plus un export deux
+// fois plus gros) dépassait STEP_DEADLINE_MS : « préparation : temps écoulé (fichiers d'étape) », Kopycat figé.
+{
+  process.env.RADAR_LOCAL = "1";
+  const app = { id: "a1", slug: "appneuve", name: "App Neuve", status: "active", source: "manual", rivalOf: [] };
+  const answers = { startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, page: (a) => ({ rows: a.table === "apps" ? [app] : [], cursor: "", done: true }) };
+  const prep = actionCtx(answers);
+  try { await quiet(() => sync.run.handler(prep.ctx, {})); } catch { /* étapes suivantes hors banc */ }
+  ok(prep.calls.includes("page") && !prep.calls.includes("saveAppStore"), `la préparation lit les fiches rangées et n'en cherche plus aucune (${prep.calls.filter((c) => c === "saveAppStore").length} enregistrement)`);
+  const fill = actionCtx(answers);
+  const r = await quiet(() => sync.fillAppStores.handler(fill.ctx, {}));
+  ok(fill.calls.includes("saveAppStore") && r.looked === 1 && !relaunched(fill.scheduled), `la recherche des fiches à part : l'app neuve cherchée et notée, sans relancer la synchro (${JSON.stringify(r)})`);
+  delete process.env.RADAR_LOCAL;
 }
 
 // ─── 21/11 : une nuit sur deux (convex/syncCadence.ts) ────────────────────────────────────────────────────────────

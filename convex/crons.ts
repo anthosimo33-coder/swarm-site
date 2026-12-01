@@ -8,6 +8,9 @@ const crons = cronJobs();
 // Une nuit sur deux depuis le 21/11 : le cron reste quotidien, `run` saute une
 // nuit sur deux (convex/syncCadence.ts).
 crons.daily("synchronisation du Radar", { hourUTC: 1, minuteUTC: 30 }, internal.radarSync.run, {});
+// Les fiches App Store des apps, cherchées à part (01/12/2026) : ~56 par passage (limite de l'App Store), toutes les 30
+// minutes, au lieu de prendre 3 minutes à la préparation de la synchro chaque nuit.
+crons.interval("fiches App Store des apps", { minutes: 30 }, internal.radarSync.fillAppStores, {});
 
 // Le pays des comptes que le Radar ne situe pas, lu sur la page publique de leurs vidéos (150 comptes par passage).
 crons.interval("pays des comptes sans pays", { minutes: 15 }, internal.radarRegions.fill, {});
