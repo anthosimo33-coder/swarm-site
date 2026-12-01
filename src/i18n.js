@@ -14,12 +14,35 @@ export const COOKIE = 'kp_lang';
 const LOCALES = { fr: 'fr-FR', en: 'en-US' };
 
 let lang = 'fr';
-let data = {};
+// Les valeurs venues des DONNÉES qui ont un nom anglais : les niches du Radar (convex/radar/radarFicheMath.ts, rangées
+// en base par leur nom français). Lues par $tr à l'affichage ; la clé reste le nom français.
+let data = {
+  'Séduction IA': 'AI Rizz', 'Jalousie et ex': 'Exes & Jealousy', 'Couple': 'Couples', 'Rencontres': 'Dating',
+  'Études': 'Study', 'Langues': 'Languages', 'Santé et physique': 'Health & Fitness', 'Bien-être mental': 'Mental Wellness',
+  'Beauté IA': 'AI Beauty', 'Foi': 'Faith', 'Side hustle': 'Side Hustles', 'Finance': 'Finance', 'Productivité': 'Productivity',
+  'Création de contenu': 'Content Creation', 'Social et loisirs': 'Social & Entertainment', 'Autres': 'Other',
+  'Toutes les niches': 'All niches',
+};
 
 export const getLang = () => lang;
 export const setLang = (l) => { lang = l === 'en' ? 'en' : 'fr'; };
 /** La locale des nombres et des dates (Intl) : fr-FR ou en-US. */
 export const $loc = () => LOCALES[lang];
+/** La langue de la page, pour un écran qui choisit ses données (marché par défaut, fiche App Store du pays). */
+export const $lang = () => lang;
+
+/**
+ * Un nombre déjà écrit à la française dans des données figées (« 1,3 k », « 10 460 », « 4,5 », « 9,99 ») : sa version
+ * anglaise sur le site anglais (« 1.3K », « 10,460 », « 4.5 », « 9.99 »). Toute autre valeur ne change pas.
+ */
+export function $num(s) {
+  if (lang !== 'en' || typeof s !== 'string') return s;
+  return s
+    .replace(/(\d)[ \u00a0\u202f](?=\d{3}\b)/g, '$1,')
+    .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+    .replace(/(\d)[ \u00a0\u202f]?k\b/g, '$1K')
+    .replace(/(\d)[ \u00a0\u202f]M\b/g, '$1M');
+}
 
 /** La langue du navigateur : français si sa PREMIÈRE langue est le français (fr, fr-FR, fr-CA…), anglais sinon. */
 export function browserLang(nav) {

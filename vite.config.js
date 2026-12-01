@@ -85,6 +85,7 @@ const VARIANTS = {
   // Les mêmes pages en anglais (/en, /en/pricing) : les écrans sont les mêmes, la langue vient de la page HTML.
   'en.html': ['src/pages/LP.js', 'src/pages/LPMobile.js'],
   'pricing.html': ['src/pages/Tarifs.js', 'src/pages/TarifsMobile.js'],
+  'calculator.html': ['src/pages/Simulateur.js', 'src/pages/SimulateurMobile.js'],
 };
 const variantPreload = {
   name: 'variant-preload',
@@ -156,6 +157,8 @@ export default defineConfig({
         enSignup: resolve(import.meta.dirname, 'en/signup.html'),
         enForgotPassword: resolve(import.meta.dirname, 'en/forgot-password.html'),
         enConfirmEmail: resolve(import.meta.dirname, 'en/confirm-email.html'),
+        enCalculator: resolve(import.meta.dirname, 'en/calculator.html'),
+        enPlan: resolve(import.meta.dirname, 'en/plan.html'),
       },
     },
   },

@@ -13,7 +13,7 @@ import { useConvexAuth, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api.js';
 import { enrollAb, mount, useAuthBridge } from './auth.js';
 import { armFor, readPlan, savePlan, signedIn, track } from './ab.js';
-import { MOBILE_QUERY } from './runtime.js';
+import { MOBILE_QUERY, $p } from './runtime.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
 import './styles/pl.css';
@@ -70,7 +70,7 @@ function PlanHost({ first, calme }) {
 if (signedIn() && !(readPlan() && AFTER_SIGNUP.includes(readPlan().step))) {
   window.location.replace('/app');
 } else if (!signedIn() && armFor() === 'A') {
-  window.location.replace('/inscription' + window.location.search);
+  window.location.replace($p('/inscription') + window.location.search);
 } else {
   loadPage().then((first) => {
     const el = document.getElementById('app');

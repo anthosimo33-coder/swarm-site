@@ -145,7 +145,7 @@ export default class TarifsMobile extends DCLogic {
                 $h("span", { "style": "color: #C9CED8;" },
                   ($v.bfOn) ? [
                     $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                      "−50 %"
+                      $T("−50 %", "−50%")
                     )
                   ] : null,
                   " ", $T("sur l’annuel", "off yearly")
@@ -231,7 +231,7 @@ export default class TarifsMobile extends DCLogic {
                 $T("Annuel", "Yearly"),
                 ($v.bfOn) ? [
                   $h("span", { "style": `font-size: 11px; font-weight: 700; color: #FFFFFF; background: ${$t($v.bfBadge)}; border-radius: 999px; padding: 2px 7px;` },
-                    "−50 %"
+                    $T("−50 %", "−50%")
                   )
                 ] : null
               )

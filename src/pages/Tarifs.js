@@ -160,7 +160,7 @@ export default class Tarifs extends DCLogic {
                 $T("Jusqu’à", "Up to"), " ",
                 ($v.bfOn) ? [
                   $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                    "−50 %"
+                    $T("−50 %", "−50%")
                   )
                 ] : null,
                 " ", $T("sur l’abonnement annuel", "off the yearly plan")
@@ -313,7 +313,7 @@ export default class Tarifs extends DCLogic {
               $T("Annuel", "Yearly"),
               ($v.bfOn) ? [
                 $h("span", { "style": `font-size: 12px; font-weight: 700; color: #FFFFFF; background: ${$t($v.bfBadge)}; border-radius: 999px; padding: 2px 8px;` },
-                  "−50 %"
+                  $T("−50 %", "−50%")
                 )
               ] : null
             )

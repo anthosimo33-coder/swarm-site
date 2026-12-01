@@ -437,13 +437,15 @@ IMPORTS = {}  # composant généré -> composants qu'il importe (<dc-import>)
 # Les maquettes restent en français. Pour chaque écran traduit, la conversion écrit les deux versions de chaque phrase :
 #  - texte du gabarit et attributs lus (placeholder, aria-label, title, alt, data-tip) : automatiquement ;
 #  - phrases du script : marquées tr('…') ou trp('un', 'plusieurs', n), avec dans la classe les champs canoniques
-#    tr = (s, v) => …; et trp = (a, b, n, v) => …; (sur le canevas, ils rendent le français) ;
+#    tr = (s, v) => …; et trp = (a, b, n, v) => …; (sur le canevas, ils rendent le français) ; et, au besoin,
+#    loc = 'fr-FR'; (locale des nombres), lang = 'fr'; (données propres à la langue), num = (s) => s; (nombre figé
+#    écrit à la française) ; trd = (s) => s; (une valeur des données, nom de niche : dictionnaire de src/i18n.js) ;
 #  - liens du site (href) : passés par $p, qui donne l'adresse anglaise (/tarifs -> /en/pricing).
 # La version anglaise vient du catalogue i18n/<groupe>.en.json : clé = la phrase française (espaces réduits, {0}, {1}…
 # à la place des trous), valeur = l'anglais, ou {"*": défaut, "<Composant>": cas particulier}. Une phrase sans anglais
 # arrête la génération. Les écrans pas encore traduits (I18N_SCREENS) restent en français seulement.
-I18N_SCREENS = {'LP', 'LPMobile', 'Tarifs', 'TarifsMobile', 'Connexion', 'Inscription', 'MotDePasse', 'Adresse'}
-TR_ATTRS = {'placeholder', 'aria-label', 'title', 'alt', 'data-tip', 'aria-description', 'aria-roledescription'}
+I18N_SCREENS = {'LP', 'LPMobile', 'Tarifs', 'TarifsMobile', 'Connexion', 'Inscription', 'MotDePasse', 'Adresse', 'Simulateur', 'SimulateurMobile', 'Plan', 'PlanMobile'}
+TR_ATTRS = {'placeholder', 'aria-label', 'aria-valuetext', 'title', 'alt', 'data-tip', 'aria-description', 'aria-roledescription'}
 CATALOGS = {g: ROOT / 'i18n' / f'{g}.en.json' for g in ('site', 'app')}
 CAT = {g: (json.loads(f.read_text()) if f.exists() else {}) for g, f in CATALOGS.items()}
 I18N = {'on': False, 'group': 'site', 'comp': None, 'used': {g: set() for g in CATALOGS}, 'missing': {}}
@@ -455,8 +457,8 @@ def tkey(s):
 
 
 def has_words(s):
-    """Une phrase à traduire : des lettres, ou un nombre écrit à la française (1 350, 4,8), qui s'écrit autrement en anglais."""
-    return re.search(r'[A-Za-zÀ-ÿ]|\d[ \u202f\u00a0]\d{3}\b|\d,\d', s) is not None
+    """Une phrase à traduire : des lettres, ou un nombre écrit à la française (1 350, 4,8, 0 €), qui s'écrit autrement en anglais."""
+    return re.search(r'[A-Za-zÀ-ÿ]|\d[ \u202f\u00a0]\d{3}\b|\d,\d|\d[ \u202f\u00a0]?€|\d[ \u202f\u00a0]%', s) is not None
 
 
 def english(fr):
@@ -474,7 +476,8 @@ def english(fr):
 
 def tr_expr(raw, scope):
     """Texte ou attribut traduit : $T(français, anglais, [trous]) ; None si rien à traduire."""
-    if not I18N['on'] or not has_words(HOLE.sub('', raw)):
+    # À traduire : des mots, ou un montant (« {{montant}} € » devient « $3,000 ») ; « {{nom}} » seul ne se traduit pas.
+    if not I18N['on'] or not (has_words(HOLE.sub('', raw)) or (HOLE.search(raw) and re.search(r'[€%]', raw))):
         return None
     holes, n = [], [0]
 
@@ -522,8 +525,16 @@ def js_string(lit):
 TR_CALL = re.compile(r'(?:(?<![\w$.])this\.|(?<![\w$.]))tr\(\s*(' + JS_LIT + r')')
 TRP_CALL = re.compile(r'(?:(?<![\w$.])this\.|(?<![\w$.]))trp\(\s*(' + JS_LIT + r')\s*,\s*(' + JS_LIT + r')')
 TR_FIELD = re.compile(r'^(\s*)tr = \(s, v\) => .*;$', re.M)
+TR_CONST = re.compile(r'^(\s*)const tr = \(s, v\) => .*;$', re.M)  # la même, dans un code statique (static K)
 TRP_FIELD = re.compile(r'^(\s*)trp = \(a, b, n, v\) => .*;$', re.M)
 LOC_FIELD = re.compile(r"^(\s*)loc = 'fr-FR';[ \t]*(?://.*)?$", re.M)
+LANG_FIELD = re.compile(r"^(\s*)lang = 'fr';[ \t]*(?://.*)?$", re.M)
+NUM_FIELD = re.compile(r"^(\s*)num = \(s\) => s;[ \t]*(?://.*)?$", re.M)
+# Les mêmes, pour un code statique (static K = (() => { … })(), évalué une seule fois au chargement) : des fonctions qui
+# lisent la langue à chaque appel. Sur le canevas, LANG() rend 'fr' et NUM() ne change rien.
+TRD_FIELD = re.compile(r"^(\s*)(const )?trd = \(s\) => s;[ \t]*(?://.*)?$", re.M)  # une valeur des données (nom de niche)
+LANG_CONST = re.compile(r"^(\s*)const LANG = \(\) => 'fr';[ \t]*(?://.*)?$", re.M)
+NUM_CONST = re.compile(r"^(\s*)const NUM = \(s\) => s;[ \t]*(?://.*)?$", re.M)
 
 
 def translate_script(body):
@@ -548,13 +559,19 @@ def translate_script(body):
     left = re.search(r'(?<![\w$.])(?:this\.)?trp?\((?!s, v\)|a, b, n, v\))', body)
     if left:
         fail('tr() ou trp() avec autre chose qu\'une phrase écrite en toutes lettres (le convertisseur ne peut pas la traduire)', body[left.start():left.start() + 60])
-    if uses_tr and not TR_FIELD.search(body):
+    if uses_tr and not TR_FIELD.search(body) and not TR_CONST.search(body):
         fail('tr(…) sans le champ « tr = (s, v) => … » dans la classe')
     if uses_trp and not TRP_FIELD.search(body):
         fail('trp(…) sans le champ « trp = (a, b, n, v) => … » dans la classe')
     body = TR_FIELD.sub(lambda m: m.group(1) + 'tr = $tr;', body)
+    body = TR_CONST.sub(lambda m: m.group(1) + 'const tr = $tr;', body)
     body = TRP_FIELD.sub(lambda m: m.group(1) + 'trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);', body)
     body = LOC_FIELD.sub(lambda m: m.group(1) + 'loc = $loc(); // la locale des nombres de la page (src/i18n.js)', body)
+    body = LANG_FIELD.sub(lambda m: m.group(1) + 'lang = $lang(); // la langue de la page (src/i18n.js)', body)
+    body = NUM_FIELD.sub(lambda m: m.group(1) + 'num = $num; // un nombre écrit à la française, à l\'anglaise sur le site anglais', body)
+    body = TRD_FIELD.sub(lambda m: m.group(1) + (m.group(2) or '') + 'trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)', body)
+    body = LANG_CONST.sub(lambda m: m.group(1) + 'const LANG = $lang; // la langue de la page, lue à chaque appel (src/i18n.js)', body)
+    body = NUM_CONST.sub(lambda m: m.group(1) + 'const NUM = $num; // un nombre écrit à la française, à l\'anglaise sur le site anglais', body)
     return body
 
 
@@ -955,7 +972,7 @@ def convert(src, name, prefix, group='site'):
     css_import += ''.join(f"import {c} from './{c}.js';\n" for c in sorted(CURRENT['imports']))
     IMPORTS[name] = sorted(CURRENT['imports'])
     used = lambda f: re.search(r'(?<![\w$])' + re.escape(f) + r'(?![\w$])', cls_body + body) is not None
-    langs = [f for f in ('$T', '$P', '$p', '$tr', '$loc') if used(f)]
+    langs = [f for f in ('$T', '$P', '$p', '$tr', '$loc', '$lang', '$num') if used(f)]
     runtime = 'DCLogic, $t, $l' + (', $u' if CURRENT['url'] else '') + (', $fonts' if fonts else '') + ''.join(', ' + f for f in langs)
     fonts_call = f"$fonts([{json.dumps(fonts)}]); // polices du canevas absentes de la page HTML (audit Q12)\n" if fonts else ''
     js = f"""// Généré par scripts/dc2preact.py depuis design/{rel} — ne pas modifier à la main.

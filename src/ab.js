@@ -14,6 +14,8 @@
 // La mesure : chaque événement part à convex.site/e (déjà permis par la CSP), qui le relaie à PostHog. Aucun cookie, aucun
 // script PostHog dans la page ; deux clés du stockage local : le bras et un identifiant anonyme tiré au hasard.
 
+import { getLang } from './i18n.js';
+
 const ARM = 'kc.ab.onboarding';
 const FORCED = 'kc.ab.force';
 const VISITOR = 'kc.visiteur';
@@ -67,7 +69,9 @@ const SITE = (ENV.VITE_CONVEX_SITE_URL || (ENV.VITE_CONVEX_URL || '').replace(/\
  */
 export function track(event, props = {}, { arm = currentArm(), user = null, forced = isForced() } = {}) {
   if ((arm !== 'A' && arm !== 'B') || !SITE.includes('.convex.site') || (robot() && !forced)) return;
-  const body = JSON.stringify({ e: event, v: visitorId(), b: arm, ...(user ? { u: user } : {}), ...(forced ? { f: true } : {}), p: props });
+  // La langue de la page (« fr » ou « en ») part avec chaque événement : les anglophones entrent dans le test (décision du
+  // 01/12/2026), l'analyse peut les séparer. Propriété « langue » (convex/abMath.ts accepte jusqu'à 8 propriétés).
+  const body = JSON.stringify({ e: event, v: visitorId(), b: arm, ...(user ? { u: user } : {}), ...(forced ? { f: true } : {}), p: { ...props, langue: getLang() } });
   try {
     if (navigator.sendBeacon && navigator.sendBeacon(`${SITE}/e`, new Blob([body], { type: 'text/plain' }))) return;
   } catch { /* repli ci-dessous */ }

@@ -24,7 +24,7 @@ writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urls
 // Les réseaux exigent une adresse absolue pour l'image d'aperçu : /og.png devient ${site}/og.png, et chaque page
 // publique reçoit son og:url.
 for (const [file, path] of [['index.html', '/'], ['tarifs.html', '/tarifs'], ['simulateur.html', '/simulateur'], ['inscription.html', '/inscription'],
-  ['en.html', '/en'], ['en/pricing.html', '/en/pricing'], ['en/signup.html', '/en/signup']]) {
+  ['en.html', '/en'], ['en/pricing.html', '/en/pricing'], ['en/signup.html', '/en/signup'], ['en/calculator.html', '/en/calculator']]) {
   const f = `dist/${file}`;
   if (!existsSync(f)) continue;
   const html = readFileSync(f, 'utf8').replaceAll('content="/og.png"', `content="${site}/og.png"`).replaceAll('content="/og-en.png"', `content="${site}/og-en.png"`)

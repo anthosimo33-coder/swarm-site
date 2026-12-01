@@ -8,7 +8,7 @@
 // Usage : node scripts/prerender.mjs [dossier du build, défaut dist]
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 
@@ -21,7 +21,8 @@ const dist = path.resolve(process.argv[2] ?? path.join(root, 'dist'));
 // Le site anglais (src/i18n.js) : les mêmes écrans, rendus en anglais (`lang`).
 const PAGES = [['index.html', 'LP', 'LPMobile'], ['tarifs.html', 'Tarifs', 'TarifsMobile'], ['simulateur.html', 'Simulateur', 'SimulateurMobile', { still: true }],
   ['plan.html', 'Plan', 'PlanMobile', { props: { calme: true } }],
-  ['en.html', 'LP', 'LPMobile', { lang: 'en' }], ['en/pricing.html', 'Tarifs', 'TarifsMobile', { lang: 'en' }]];
+  ['en.html', 'LP', 'LPMobile', { lang: 'en' }], ['en/pricing.html', 'Tarifs', 'TarifsMobile', { lang: 'en' }],
+  ['en/calculator.html', 'Simulateur', 'SimulateurMobile', { still: true, lang: 'en' }], ['en/plan.html', 'Plan', 'PlanMobile', { props: { calme: true }, lang: 'en' }]];
 const { MOBILE_QUERY } = await import(path.join(root, 'src/runtime.js'));
 const { setLang } = await import(path.join(root, 'src/i18n.js'));
 const SWITCH = `<style>#app>.prerender-m{display:none}@media ${MOBILE_QUERY}{#app>.prerender-d{display:none}#app>.prerender-m{display:block}}</style>`;
@@ -32,7 +33,8 @@ for (const [file, desktop, mobile, { still = false, props = {}, lang = 'fr' } = 
   const target = path.join(dist, file);
   let html = fs.readFileSync(target, 'utf8');
   if (!html.includes('<div id="app"></div>')) throw new Error(`${file} : <div id="app"></div> introuvable (déjà pré-rendu ?)`);
-  const page = async (name) => renderToString(h((await import(path.join(root, 'src/pages', `${name}.js`))).default, { stats: null, ...props }));
+  // Un module par langue (« ?en ») : le code statique d'un écran (static K) lit la langue une fois, à son chargement.
+  const page = async (name) => renderToString(h((await import(pathToFileURL(path.join(root, 'src/pages', `${name}.js`)).href + `?${lang}`)).default, { stats: null, ...props }));
   const inner = `<div class="prerender-d">${await page(desktop)}</div><div class="prerender-m">${await page(mobile)}</div>`;
   html = html.replace('<div id="app"></div>', `<div id="app">${inner}</div>`).replace('</head>', `    ${SWITCH}${still ? STILL : ''}\n  </head>`);
   fs.writeFileSync(target, html);
