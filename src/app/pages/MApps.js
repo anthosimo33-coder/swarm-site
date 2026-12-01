@@ -11,6 +11,7 @@ export default class MApps extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -76,14 +77,17 @@ return {};
     const vkey = (s) => { const m = String(s).match(/v-(\d+)\.jpg/) || String(s).match(/_blob\/([0-9a-f]{32})/); return m ? m[1] : ''; };
     let A = (globalThis.__dcSample?.["MApps"]?.["A"] ?? []);
     let MKD = {"Astra AI": [["ID", "Indonésie", 65], ["US", "États-Unis", 19], ["ES", "Espagne", 8], ["BR", "Brésil", 5]], "Love8": [["US", "États-Unis", 66], ["ID", "Indonésie", 23], ["FR", "France", 8], ["MX", "Mexique", 4]]};
-    let MKS = [['ALL', 'Tous les marchés', ''], ['US', 'États-Unis', 'US'], ['ID', 'Indonésie', 'ID'], ['MX', 'Mexique', 'MX'], ['FR', 'France', 'FR'], ['BR', 'Brésil', 'BR'], ['ES', 'Espagne', 'ES']];
+    let MKS = [['ALL', $T('Tous les marchés', "All markets"), ''], ['US', 'États-Unis', 'US'], ['ID', 'Indonésie', 'ID'], ['MX', 'Mexique', 'MX'], ['FR', 'France', 'FR'], ['BR', 'Brésil', 'BR'], ['ES', 'Espagne', 'ES']];
     let NIS = ['Séduction IA', 'Jalousie et ex', 'Études', 'Santé et physique', 'Couple', 'Langues', 'Side hustle', 'Foi', 'Social et loisirs', 'Beauté IA'];
     // Sur le site : le classement du Radar (document « apps »), lu comme AppsA. A[i] = [nom, niche, marchés, comptes,
     // vidéos/sem., vues 30 j (M), 6 semaines (M), meilleure, miniatures, vues des miniatures, icône, slug, id des vidéos, nouvelle ?]
     const D = this.props && this.props.data;
     const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
-    const nfm = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-    const xfm = (x) => (x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nfm = (n) => this.num(n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
+    const xfm = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
+    // Le nom d'un pays : celui des données (en français) ; sur le site anglais, celui d'Intl (« Greece »). La clé reste le code.
+    const DN = (() => { try { return this.lang === 'en' && typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames([$lang()], { type: 'region' }) : null; } catch (e) { return null; } })();
+    const RN = (c, l) => { if (!DN || !c || c === 'ALL') return l; if (c === 'XX') return $T('Pays inconnu', "Unknown country"); try { return DN.of(c) || l; } catch (e) { return l; } };
     // Un pays choisi : sa propre liste (« apps:FR »), où vues, courbe et vidéos ne comptent que ce pays.
     // Le marché : l'état, sinon l'adresse (F25, plus haut) ; un marché inconnu vaut « tous ».
     const mk0 = this.fv('market');
@@ -102,8 +106,8 @@ return {};
       A = SRC.apps.map((a) => [a.name, a.niche, a.markets.map((m) => m[0]), a.accounts, a.videosPerWeek, a.views30 / 1e6, (a.weeks || []).map((w) => w / 1e6),
         a.bestX ? xfm(a.bestX) : '—', (a.top || []).map((t) => t.cover || ''), (a.top || []).map((t) => nfm(t.views)), a.icon || '', a.slug, (a.top || []).map((t) => t.id), !!a.isNew, a.weekDelta === undefined ? null : a.weekDelta, typeof a.top10Share === 'number' ? a.top10Share : null, a.top && a.top[0] ? { x: a.top[0].x, handle: a.top[0].handle } : null,
         (a.top || []).map((t) => !!t.paid), a.placements || 0, a.kind || null, (a.top || []).map((t) => t.carousel || 0)]);
-      MKD = Object.fromEntries(SRC.apps.map((a) => [a.name, a.markets.map(([c, p]) => [c, LBL[c] || MKN(c) || c, p])]));
-      MKS = [['ALL', 'Tous les marchés', '']].concat(D.markets.map(([c, l]) => [c, l || MKN(c) || c, c]));
+      MKD = Object.fromEntries(SRC.apps.map((a) => [a.name, a.markets.map(([c, p]) => [c, RN(c, LBL[c] || MKN(c) || c), p])]));
+      MKS = [['ALL', $T('Tous les marchés', "All markets"), '']].concat(D.markets.map(([c, l]) => [c, RN(c, l || MKN(c) || c), c]));
       NIS = D.niches;
     } else if (D === null) {
       A = [];
@@ -122,7 +126,7 @@ return {};
     const views = (a) => (period === '7' ? a[6][5] : a[5]);
     // Variation de la semaine : celle du document (null quand la semaine d'avant est vide), sinon calculée sur l'exemple.
     const dlt = (a) => (a[14] !== undefined ? a[14] : a[6] && a[6][4] > 0 ? (a[6][5] - a[6][4]) / a[6][4] : null);
-    const dfmt = (d) => (d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
+    const dfmt = (d) => this.num(d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
     const dv = (a) => { const d = dlt(a); return d === null ? -1e9 : d; };
     const avail = (a) => !!a[6] || (period !== '7' && sort === 'vues');
     let list = A.filter((a) => okM(a, market) && okN(a, niches) && avail(a));
@@ -137,24 +141,24 @@ return {};
       // La ligne garde ses 2 premiers pays, sans repère pour le reste (demande du 14/11) : les parts
       // complètes sont dans l'aperçu et sur la fiche.
       const k = l.filter((m) => m[0]);
-      return k.slice(0, 2).map(([c, p, t]) => ({ c, p: p !== null && p !== undefined ? p + '\u202f%' : '', t })); };
+      return k.slice(0, 2).map(([c, p, t]) => ({ c, p: p !== null && p !== undefined ? this.num(p + '\u202f%') : '', t })); };
     const rows = list.slice(0, limit).map((a, i) => { const w = a[6] || [1, 1, 1, 1, 1, 1], mx = Math.max.apply(null, w) || 1, d = a[6] ? dlt(a) : null, up = d === null || d >= 0;
       const pts = w.map((v, j) => [j * 20, 36 - (v / mx) * 32]);
       const line = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
-      return { rank: String(i + 1).padStart(2, '0'), n: a[0], niche: a[1], mkText: mkText(a), mks: mkList(a), v30: nfm(views(a) * 1e6),
+      return { rank: String(i + 1).padStart(2, '0'), n: a[0], niche: a[1], nicheL: this.trd(a[1]), mkText: mkText(a), mks: mkList(a), v30: nfm(views(a) * 1e6),
         hasDelta: d !== null, delta: d === null ? '' : dfmt(d), dInk: up ? 'var(--accent)' : 'var(--ink-faint)', stroke: up ? '#4C9AFF' : '#8A93A3',
         line, area: line + ' L100 40 L0 40 Z', gid: 'mapl' + i, ex: '100', ey: (pts[5][1] / 40 * 100).toFixed(1), hasW: !!a[6],
         covs: a[8].map((src, j) => ({ src, v: a[9][j] || '', href: videoOf(a, j), paid: !!(a[17] && a[17][j]), car: a[20] && a[20][j] ? String(a[20][j]) : '' })).filter((c) => c.src),
-        kindL: ({ app: 'App', saas: 'SaaS', jeu_mobile: 'Jeu mobile' })[a[19]] || '', plc: a[18] > 0 ? a[18] + (a[18] > 1 ? ' placements payés' : ' placement payé') : '', logo: a[10] || false, nologo: !a[10], blank: a[10] ? '' : 'sw-app-blank', open: () => this.setState({ pv: a[0] }) }; });
-    const mLabel = market === 'ALL' ? 'Tous' : MKS.filter((m) => m[0] === market)[0][1];
+        kindL: ({ app: 'App', saas: 'SaaS', jeu_mobile: $T('Jeu mobile', "Mobile game") })[a[19]] || '', plc: a[18] > 0 ? $P('{n} placement payé', '{n} placements payés', "{n} paid placement", "{n} paid placements", a[18]) : '', logo: a[10] || false, nologo: !a[10], blank: a[10] ? '' : 'sw-app-blank', open: () => this.setState({ pv: a[0] }) }; });
+    const mLabel = market === 'ALL' ? $T('Tous', "All") : MKS.filter((m) => m[0] === market)[0][1];
     const chips = [];
     if (market !== 'ALL') chips.push({ label: mLabel, clear: () => this.setF({ market: 'ALL' }) });
-    niches.forEach((n) => chips.push({ label: n, clear: () => this.setF({ niches: niches.filter((x) => x !== n) }) }));
+    niches.forEach((n) => chips.push({ label: this.trd(n), clear: () => this.setF({ niches: niches.filter((x) => x !== n) }) }));
     const radio = (on) => ({ box: on ? '#4C9AFF' : 'var(--line-strong)', fill: on ? '#4C9AFF' : 'transparent', tick: on ? '#05070C' : 'transparent' });
     const mItems = MKS.map((m) => { const n = m[0] === 'ALL' ? (D && D.apps ? D.apps.length : A.length) : (MAPPS && MAPPS[m[0]] !== undefined ? MAPPS[m[0]] : A.filter((r) => r[2].indexOf(m[0]) >= 0).length); const on = market === m[0];
-      return Object.assign({ label: m[1], flag: m[2] || false, n: n + ' apps', sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', w: on ? 600 : 500, o: n === 0 ? 0.45 : 1, pick: () => this.setF({ market: m[0] }) }, radio(on)); });
+      return Object.assign({ label: m[1], flag: m[2] || false, n: n + (this.lang === 'en' && n === 1 ? ' app' : ' apps'), sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', w: on ? 600 : 500, o: n === 0 ? 0.45 : 1, pick: () => this.setF({ market: m[0] }) }, radio(on)); });
     const nItems = NIS.map((nm) => { const n = A.filter((r) => okM(r, market) && r[1] === nm && avail(r)).length; const on = niches.indexOf(nm) >= 0;
-      return { label: nm, n, sel: on ? 'true' : 'false', o: n === 0 ? 0.45 : 1, pick: () => this.setF({ niches: on ? niches.filter((x) => x !== nm) : niches.concat([nm]) }) }; });
+      return { label: this.trd(nm), n, sel: on ? 'true' : 'false', o: n === 0 ? 0.45 : 1, pick: () => this.setF({ niches: on ? niches.filter((x) => x !== nm) : niches.concat([nm]) }) }; });
     const sheetKeys = (k) => (e) => { if (e.key === 'Escape') { e.preventDefault(); this.setState({ [k]: k === 'pv' ? null : false }); } };
     const pa = A.filter((a) => a[0] === st.pv)[0];
     // Suivre une app : sur le site, follows.apps (saved) par slug, comme sur ordinateur — 18/11 : ici, seul l'écran
@@ -188,33 +192,33 @@ return {};
       const shown = at1 < 6 ? pool.slice(0, 6) : pool.slice(0, 5).concat([pa]);
       const t10 = typeof pa[15] === 'number' && pa[3] > 10 ? pa[15] : null;
       const t0 = pa[16] || null;
-      const grp = (n) => Number(n || 0).toLocaleString('en-US').replace(/,/g, '\u202f');
-      pv = { on: true, full: !!pa[6], lite: !pa[6], n: pa[0], niche: pa[1], mkText: mkText(pa), mks: mkList(pa), href: ficheOf(pa), logo: pa[10] || false, nologo: !pa[10], blank: pa[10] ? '' : 'sw-app-blank',
+      const grp = (n) => this.num(Number(n || 0).toLocaleString('en-US').replace(/,/g, '\u202f'));
+      pv = { on: true, full: !!pa[6], lite: !pa[6], n: pa[0], niche: pa[1], nicheL: this.trd(pa[1]), mkText: mkText(pa), mks: mkList(pa), href: ficheOf(pa), logo: pa[10] || false, nologo: !pa[10], blank: pa[10] ? '' : 'sw-app-blank',
         v30: nfm(pa[5] * 1e6), week: nfm(w[5] * 1e6), delta: d === null ? '' : dfmt(d),
         dBg: d !== null && d >= 0 ? 'var(--accent-soft)' : 'rgba(255,255,255,0.09)', dInk: d !== null && d >= 0 ? 'var(--accent)' : 'var(--ink-soft)',
         line, area: line + ' L296 60 L4 60 Z',
-        labels: w.map((_, j) => ({ t: j === 5 ? 'Cette sem.' : at ? day(at - (6 - j) * 7 * 86400000) : 'S−' + (5 - j), ink: j === 5 ? '#FFFFFF' : '#8A93A3', fw: j === 5 ? '600' : '400' })),
-        rank: at1 >= 0 ? 'N°' + (at1 + 1) : '—', rankOf: 'sur ' + pool.length + ' apps ' + (inNiche ? 'de ' + pa[1] : 'du Radar'),
+        labels: w.map((_, j) => ({ t: j === 5 ? $T('Cette sem.', "This wk") : at ? day(at - (6 - j) * 7 * 86400000) : $T('S−{n}', "W−{n}", { n: 5 - j }), ink: j === 5 ? '#FFFFFF' : '#8A93A3', fw: j === 5 ? '600' : '400' })),
+        rank: at1 >= 0 ? $T('N°{n}', "#{n}", { n: at1 + 1 }) : '—', rankOf: inNiche ? $T('sur {n} apps de {niche}', "of {n} {niche} apps", { n: pool.length, niche: this.trd(pa[1]) }) : $T('sur {n} apps du Radar', "of {n} Radar apps", { n: pool.length }),
         bars: shown.map((x) => ({ h: Math.max(4, Math.round(x[5] / (pool[0][5] || 1) * 100)) + '%', bg: x === pa ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : hatchB })),
-        acc: grp(pa[3]), accLabel: pa[3] > 1 ? 'comptes' : 'compte', hasTop10: t10 !== null, top10: Math.round((t10 || 0) * 100) + '\u202f%',
+        acc: grp(pa[3]), accLabel: $P('compte', 'comptes', "account", "accounts", pa[3]), hasTop10: t10 !== null, top10: this.num(Math.round((t10 || 0) * 100) + '\u202f%'),
         waffle: Array.from({ length: 20 }, (_, c) => ({ bg: c < Math.round((t10 || 0) * 20) ? '#4C9AFF' : 'rgba(255,255,255,0.08)' })),
-        hasTop: !!pa[8][0], top: pa[8][0] ? { cover: pa[8][0], views: (pa[9][0] || '') + ' vues', href: videoOf(pa, 0), x: t0 && t0.x ? xfm(t0.x) + ' sa normale' : '', who: t0 && t0.handle ? '@' + t0.handle : '', paid: !!(pa[17] && pa[17][0]) } : {},
+        hasTop: !!pa[8][0], top: pa[8][0] ? { cover: pa[8][0], views: $T('{v} vues', "{v} views", { v: pa[9][0] || '' }), href: videoOf(pa, 0), x: t0 && t0.x ? $T('{x} sa normale', "{x} its usual", { x: xfm(t0.x) }) : '', who: t0 && t0.handle ? '@' + t0.handle : '', paid: !!(pa[17] && pa[17][0]) } : {},
         ppw: grp(pa[4]), best: pa[7] && pa[7] !== '—' ? pa[7] : '',
         hasMk: !!md, noMk: !md, mkd: (() => {
           const l = md || [], top = l.length === 3 ? l : l.slice(0, 2), rest = l.slice(top.length);
-          const out = top.map((m, n) => ({ c: m[0], l: m[1], full: m[1], p: m[2] + '\u202f%', w: m[2] + '%', flex: m[2] + ' 1 0%', bg: n === 0 ? '#4C9AFF' : 'rgba(76,154,255,0.55)', stack: false, fl: [] }));
+          const out = top.map((m, n) => ({ c: m[0], l: m[1], full: m[1], p: this.num(m[2] + '\u202f%'), w: m[2] + '%', flex: m[2] + ' 1 0%', bg: n === 0 ? '#4C9AFF' : 'rgba(76,154,255,0.55)', stack: false, fl: [] }));
           if (rest.length) { const rp = rest.reduce((n, m) => n + m[2], 0);
-            out.push({ c: '', l: '+' + rest.length + '\u00a0pays', full: rest.map((m) => m[1] + ' ' + m[2] + '\u202f%').join(', '), p: rp + '\u202f%', w: rp + '%', flex: rp + ' 1 0%', bg: 'rgba(255,255,255,0.28)', stack: true, fl: rest.slice(0, 2).map((m, j) => ({ c: m[0], ml: j ? '-6px' : '0' })) }); }
+            out.push({ c: '', l: $T('+{n}\u00a0pays', "+{n} more", { n: rest.length }), full: this.num(rest.map((m) => m[1] + ' ' + m[2] + '\u202f%').join(', ')), p: this.num(rp + '\u202f%'), w: rp + '%', flex: rp + ' 1 0%', bg: 'rgba(255,255,255,0.28)', stack: true, fl: rest.slice(0, 2).map((m, j) => ({ c: m[0], ml: j ? '-6px' : '0' })) }); }
           return out; })(),
-        followLabel: followedM(pa) ? 'Suivie' : 'Suivre', followOn: followedM(pa) ? 'true' : 'false', followYes: followedM(pa), followNo: !followedM(pa), follow: () => toggleM(pa) }; }
+        followLabel: followedM(pa) ? $T('Suivie', "Following") : $T('Suivre', "Follow"), followOn: followedM(pa) ? 'true' : 'false', followYes: followedM(pa), followNo: !followedM(pa), follow: () => toggleM(pa) }; }
     const swipe = (k) => ({ s: (e) => { this.y0 = e.touches && e.touches[0] ? e.touches[0].clientY : null; }, e: (e) => { const t = e.changedTouches && e.changedTouches[0]; if (this.y0 != null && t && t.clientY - this.y0 > 60) this.setState({ fs: false, pv: null }); this.y0 = null; } });
     return {
-      rows, empty: total === 0, emptyText: A.length === 0 ? 'Aucune app à montrer pour l’instant.' : 'Aucune app pour ces filtres.', canClear: A.length > 0, chips, hasChips: chips.length > 0, nf: chips.length || false, mLabel, nLabel: niches.length === 0 ? 'Toutes' : (niches.length === 1 ? niches[0] : niches.length + ' niches'),
-      pLabel: period === '7' ? '7 j' : '30 j', togglePeriod: () => this.setF({ period: period === '7' ? '30' : '7' }),
-      sorts: [['vues', 'Les plus vues'], ['accel', 'Qui accélèrent'], ['nouvelles', 'Nouvelles']].map((s) => ({ l: s[1], on: s[0] === sort ? 'true' : 'false', pick: () => this.setF({ sort: s[0], sortBy: null, dir: null }) })),
+      rows, empty: total === 0, emptyText: A.length === 0 ? $T('Aucune app à montrer pour l’instant.', "No apps to show yet.") : $T('Aucune app pour ces filtres.', "No apps match these filters."), canClear: A.length > 0, chips, hasChips: chips.length > 0, nf: chips.length || false, mLabel, nLabel: niches.length === 0 ? $T('Toutes', "All") : (niches.length === 1 ? this.trd(niches[0]) : niches.length + ' niches'),
+      pLabel: period === '7' ? $T('7 j', "7d") : $T('30 j', "30d"), togglePeriod: () => this.setF({ period: period === '7' ? '30' : '7' }),
+      sorts: [['vues', $T('Les plus vues', "Most viewed")], ['accel', $T('Qui accélèrent', "Rising")], ['nouvelles', $T('Nouvelles', "New")]].map((s) => ({ l: s[1], on: s[0] === sort ? 'true' : 'false', pick: () => this.setF({ sort: s[0], sortBy: null, dir: null }) })),
       fs: !!st.fs, fsOpen: st.fs ? 'true' : 'false', openFs: () => this.setState({ fs: true }), closeFs: () => this.setState({ fs: false }), fsKeys: sheetKeys('fs'), setFsClose: (el) => { this.fsClose = el; },
-      hasMore: total > limit, moreLabel: 'Voir ' + Math.min(30, total - limit) + ' apps de plus', showMore: () => this.setState({ limit: limit + 30 }),
-      mItems, nItems, seeLabel: total === 0 ? 'Aucune app, élargis les filtres' : (total === 1 ? 'Voir l’app' : 'Voir les ' + total + ' apps'), clearAll: () => this.setF({ market: 'ALL', niches: [], sort: 'vues' }),
+      hasMore: total > limit, moreLabel: $T('Voir {n} apps de plus', "Show {n} more apps", { n: Math.min(30, total - limit) }), showMore: () => this.setState({ limit: limit + 30 }),
+      mItems, nItems, seeLabel: total === 0 ? $T('Aucune app, élargis les filtres', "No apps, widen your filters") : (total === 1 ? $T('Voir l’app', "Show the app") : $T('Voir les {n} apps', "Show {n} apps", { n: total })), clearAll: () => this.setF({ market: 'ALL', niches: [], sort: 'vues' }),
       pv, closePv: () => this.setState({ pv: null }), pvKeys: sheetKeys('pv'), setPvClose: (el) => { this.pvClose = el; },
       tStart: swipe().s, tEnd: swipe().e
     };
@@ -246,7 +250,7 @@ return {};
             )
           )
         ),
-        $h("section", { "aria-label": $T("Classement et filtres", "Classement et filtres"), "class": "m-fc" },
+        $h("section", { "aria-label": $T("Classement et filtres", "Ranking and filters"), "class": "m-fc" },
           $h("div", { "class": "m-fc-row" },
             $h("button", { "class": "m-fb is-on", "type": "button", "aria-pressed": $v.fsOpen, "onClick": $v.openFs },
               $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -292,7 +296,7 @@ return {};
                 $h("path", { "d": "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
               $h("span", { "class": "m-fb-k" },
-                $T("Période", "Période")
+                $T("Période", "Period")
               ),
               $h("span", { "class": "m-fb-v" },
                 $t($v.pLabel)
@@ -354,7 +358,7 @@ return {};
                   ),
                   $h("span", { "class": "m-tagn" },
                     $h("span", { "class": "m-ic", "data-i": r?.niche, "aria-hidden": "true" }),
-                    $t(r?.niche)
+                    $t(r?.nicheL)
                   ),
                   $h("span", { "style": "display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-faint); white-space: nowrap;" },
                     ($l(r?.mks)).map((k) => [
@@ -439,17 +443,17 @@ return {};
           ] : null
         ),
         $h("p", { "class": "sw-calc", "style": "margin: 16px 20px 0;" },
-          $T("Vues des vidéos publiées par les comptes de chaque app.", "Vues des vidéos publiées par les comptes de chaque app.")
+          $T("Vues des vidéos publiées par les comptes de chaque app.", "Views on videos posted by each app’s accounts.")
         ),
         ($v.fs) ? [
           $h("button", { "data-sheet-veil": "", "type": "button", "aria-label": $T("Fermer", "Close"), "tabindex": "-1", "onClick": $v.closeFs, "style": "position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); touch-action: none; -webkit-tap-highlight-color: transparent;" }),
-          $h("section", { "data-sheet": "", "role": "dialog", "aria-modal": "true", "aria-label": $T("Filtrer les apps", "Filtrer les apps"), "onKeyDown": $v.fsKeys, "style": "position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; border-radius: 28px 28px 0 0; background: var(--surface-raised); border-top: 1px solid var(--line-strong); box-shadow: 0 -30px 80px rgba(0,0,0,0.55); padding: 0 20px;" },
+          $h("section", { "data-sheet": "", "role": "dialog", "aria-modal": "true", "aria-label": $T("Filtrer les apps", "Filter apps"), "onKeyDown": $v.fsKeys, "style": "position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; border-radius: 28px 28px 0 0; background: var(--surface-raised); border-top: 1px solid var(--line-strong); box-shadow: 0 -30px 80px rgba(0,0,0,0.55); padding: 0 20px;" },
             $h("div", { "data-sheet-handle": "", "style": "display: flex; justify-content: center; padding: 10px 0 6px; " },
               $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 5px; border-radius: 3px; background: var(--line-strong);" })
             ),
             $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; padding: 2px 0 10px;" },
               $h("span", { "style": "font-size: 20px; font-weight: 700; letter-spacing: -0.02em;" },
-                $T("Filtrer", "Filtrer")
+                $T("Filtrer", "Filter")
               ),
               $h("span", { "style": "display: flex; align-items: center; gap: 4px;" },
                 $h("button", { "type": "button", "onClick": $v.clearAll, "style": "min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 15px; cursor: pointer;" },
@@ -487,7 +491,7 @@ return {};
               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                 $h("path", { "d": "M3 12V4h8l10 10-8 8zM7.5 7.5h.01", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $T("Niche, plusieurs possibles", "Niche, plusieurs possibles")
+              $T("Niche, plusieurs possibles", "Niche, pick several")
             ),
             $h("div", { "style": "display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 6px;" },
               ($l($v.nItems)).map((it) => [
@@ -540,7 +544,7 @@ return {};
                 $h("span", { "style": "display: flex;" },
                   $h("span", { "class": "m-tagn" },
                     $h("span", { "class": "m-ic", "data-i": $v.pv?.niche, "aria-hidden": "true" }),
-                    $t($v.pv?.niche)
+                    $t($v.pv?.nicheL)
                   )
                 )
               ),
@@ -559,14 +563,14 @@ return {};
               )
             ),
             $h("div", { "style": "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1vh, 8px);" },
-              $h("section", { "aria-label": $T("Vues sur 30 jours", "Vues sur 30 jours"), "style": "grid-column: 1 / span 2; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); padding: clamp(10px, 1.8vh, 14px) 16px clamp(8px, 1.2vh, 10px); display: flex; flex-direction: column;" },
+              $h("section", { "aria-label": $T("Vues sur 30 jours", "Views over 30 days"), "style": "grid-column: 1 / span 2; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); padding: clamp(10px, 1.8vh, 14px) 16px clamp(8px, 1.2vh, 10px); display: flex; flex-direction: column;" },
                 $h("div", { "style": "display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;" },
                   $h("div", { "style": "display: flex; flex-direction: column; gap: 4px;" },
                     $h("span", { "style": "display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-muted); white-space: nowrap;" },
                       $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                         $h("path", { "d": "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                       ),
-                      $T("Vues sur 30 jours", "Vues sur 30 jours")
+                      $T("Vues sur 30 jours", "Views over 30 days")
                     ),
                     $h("span", { "style": "font-family: var(--font-display); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-size: clamp(26px, 4.2vh, 34px);" },
                       $t($v.pv?.v30)
@@ -574,7 +578,7 @@ return {};
                   ),
                   $h("div", { "style": "display: flex; flex-direction: column; align-items: flex-end; gap: 4px;" },
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                      $T("Cette semaine", "Cette semaine")
+                      $T("Cette semaine", "This week")
                     ),
                     $h("span", { "style": "display: inline-flex; align-items: center; gap: 6px;" },
                       $h("span", { "style": "font-family: var(--font-display); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-size: 17px; letter-spacing: -0.02em;" },
@@ -589,7 +593,7 @@ return {};
                   )
                 ),
                 ($v.pv?.full) ? [
-                  $h("svg", { "viewBox": "0 0 300 60", "preserveAspectRatio": "none", "role": "img", "aria-label": $T("Vues par semaine sur 6 semaines", "Vues par semaine sur 6 semaines"), "class": "m-pv-ch", "style": "width: 100%; height: clamp(34px, 7vh, 62px); margin-top: clamp(6px, 1vh, 10px); overflow: visible;" },
+                  $h("svg", { "viewBox": "0 0 300 60", "preserveAspectRatio": "none", "role": "img", "aria-label": $T("Vues par semaine sur 6 semaines", "Views per week over 6 weeks"), "class": "m-pv-ch", "style": "width: 100%; height: clamp(34px, 7vh, 62px); margin-top: clamp(6px, 1vh, 10px); overflow: visible;" },
                     $h("defs", null,
                       $h("linearGradient", { "id": "mpvAr", "x1": "0", "y1": "0", "x2": "0", "y2": "1" },
                         $h("stop", { "offset": "0", "stop-color": "#4C9AFF", "stop-opacity": "0.32" }),
@@ -609,7 +613,7 @@ return {};
                 ] : null,
                 ($v.pv?.lite) ? [
                   $h("span", { "style": "margin-top: 8px; font-size: 13px; color: var(--ink-muted);" },
-                    $T("Pas encore de détail par semaine pour cette app.", "Pas encore de détail par semaine pour cette app.")
+                    $T("Pas encore de détail par semaine pour cette app.", "No weekly breakdown for this app yet.")
                   )
                 ] : null
               ),
@@ -655,14 +659,14 @@ return {};
                   ),
                   $h("span", { "style": "margin-top: 5px; font-size: 11px; color: var(--ink-faint);" },
                     $h("span", { "style": "color: var(--ink); font-weight: 600;" },
-                      $T("10 comptes", "10 comptes")
+                      $T("10 comptes", "10 accounts")
                     ),
-                    " ", $T("font {0} des vues", "font {0} des vues", [$t($v.pv?.top10)])
+                    " ", $T("font {0} des vues", "drive {0} of the views", [$t($v.pv?.top10)])
                   )
                 ] : null
               ),
               ($v.pv?.hasTop) ? [
-                $h("a", { "href": $p($u($v.pv?.top?.href)), "aria-label": $T("Lire sa vidéo la plus vue", "Lire sa vidéo la plus vue"), "style": "grid-column: 1 / span 2; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); padding: 8px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink);" },
+                $h("a", { "href": $p($u($v.pv?.top?.href)), "aria-label": $T("Lire sa vidéo la plus vue", "Play its most-viewed video"), "style": "grid-column: 1 / span 2; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); padding: 8px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink);" },
                   $h("span", { "class": "sw-video", "style": "flex: 0 0 auto; width: clamp(42px, 7vh, 72px); aspect-ratio: 3 / 4; border-radius: 12px;" },
                     $h("img", { "class": "sw-cover", "src": $u($v.pv?.top?.cover), "alt": "", "loading": "lazy", "decoding": "async" })
                   ),
@@ -671,7 +675,7 @@ return {};
                       $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                         $h("path", { "d": "M4 5h16v14H4zM10 9l5 3-5 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                       ),
-                      $T("Sa vidéo la plus vue", "Sa vidéo la plus vue")
+                      $T("Sa vidéo la plus vue", "Its most-viewed video")
                     ),
                     $h("span", { "style": "font-family: var(--font-display); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-size: clamp(20px, 3vh, 24px);" },
                       $t($v.pv?.top?.views)
@@ -697,19 +701,19 @@ return {};
                   )
                 )
               ] : null,
-              $h("section", { "aria-label": $T("Vidéos par semaine", "Vidéos par semaine"), "style": "min-width: 0; border-radius: 20px; background: var(--track); padding: clamp(10px, 1.6vh, 14px) 14px; display: flex; flex-direction: column; gap: 5px;" },
+              $h("section", { "aria-label": $T("Vidéos par semaine", "Videos per week"), "style": "min-width: 0; border-radius: 20px; background: var(--track); padding: clamp(10px, 1.6vh, 14px) 14px; display: flex; flex-direction: column; gap: 5px;" },
                 $h("span", { "style": "display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-muted); white-space: nowrap;" },
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  $T("Vidéos par semaine", "Vidéos par semaine")
+                  $T("Vidéos par semaine", "Videos per week")
                 ),
                 $h("span", { "style": "font-family: var(--font-display); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-size: clamp(20px, 3vh, 24px);" },
                   $t($v.pv?.ppw)
                 ),
                 ($v.pv?.best) ? [
                   $h("span", { "style": "font-size: 11px; color: var(--ink-faint);" },
-                    $T("meilleure à", "meilleure à"), " ",
+                    $T("meilleure à", "best at"), " ",
                     $h("span", { "style": "color: var(--accent); font-weight: 600;" },
                       $t($v.pv?.best)
                     ),
@@ -785,7 +789,7 @@ return {};
           )
         ] : null,
         $h("div", { "data-swipe-skip": "", "style": "position: fixed; left: 12px; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px); z-index: 29; padding: 4px; border-radius: 16px; background: rgba(22,27,38,0.84); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 14px 36px rgba(0,0,0,0.45);" },
-          $h("div", { "class": "m-tc is-flat", "role": "tablist", "aria-label": $T("Classement", "Classement"), "data-swipe-tabs": "" },
+          $h("div", { "class": "m-tc is-flat", "role": "tablist", "aria-label": $T("Classement", "Ranking"), "data-swipe-tabs": "" },
             ($l($v.sorts)).map((s) => [
               $h("button", { "class": "sw-tab", "role": "tab", "aria-selected": s?.on, "onClick": s?.pick, "style": "min-height: 40px; font-size: 13px; font-weight: 600;" },
                 $t(s?.l)

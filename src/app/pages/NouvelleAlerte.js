@@ -9,6 +9,7 @@ export default class NouvelleAlerte extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   componentDidMount() { if (this.first) this.first.focus(); }
   renderVals() {
     // Exemple du canevas : ce que l'alerte par défaut trouve dans la semaine d'exemple.
@@ -16,12 +17,16 @@ export default class NouvelleAlerte extends DCLogic {
     const NICHES = ["Études", "Couple", "Séduction IA", "Jalousie et ex", "Side hustle", "Santé et physique", "Langues", "Foi", "Social et loisirs", "Beauté IA"];
     // Libellé à l'écran -> valeur gardée dans l'alerte (AlertesA l'enregistre dans saved('alertRules')) :
     // { quoi: 'compte'|'video'|'format', niche: nom|null, seuil: nombre, marche: code du marché|null }.
-    const QUOI = [['un compte', 'compte'], ['une vidéo d’app', 'video'], ['un format', 'format']];
-    const SE = { compte: [['10×', 10], ['100×', 100], ['1 000×', 1000]], video: [['500 k', 5e5], ['1 M', 1e6], ['5 M', 5e6]], format: [['3', 3], ['5', 5], ['10', 10]] };
+    // Les libellés suivent la langue de la page ; la valeur gardée, jamais.
+    const QUOI = [[$T('un compte', "an account"), 'compte'], [$T('une vidéo d’app', "an app video"), 'video'], [$T('un format', "a format"), 'format']];
+    const SE = { compte: [['10×', 10], ['100×', 100], [this.num('1 000×'), 1000]], video: [[this.num('500 k'), 5e5], [this.num('1 M'), 1e6], [this.num('5 M'), 5e6]], format: [['3', 3], ['5', 5], ['10', 10]] };
     const DEF = { compte: 100, video: 1e6, format: 3 };
     const PREP = (n) => { n = String(n || ''); if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return ['aux', 'les ']; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return ['en', 'l’']; return /e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? ['en', 'la '] : ['au', 'le ']; }; // « en France », « au Mexique », « aux États-Unis »
     const ADM = this.props && typeof this.props.get === 'function' ? this.props.get('apps') : null;
-    const MK = [['sur tous les marchés', null]].concat(((ADM && ADM.markets) || [['FR', 'France'], ['US', 'États-Unis'], ['MX', 'Mexique'], ['ES', 'Espagne'], ['BR', 'Brésil']]).filter((m) => m[0] && m[0] !== 'XX').map((m) => [PREP(m[1])[0] + ' ' + m[1], m[0]]));
+    // Le nom d'un marché : celui du document « apps » en français ; en anglais, celui de son code (« in the United States »).
+    const MKN = (c) => ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") })[c] || (typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c : c);
+    const THE = (n) => (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' + n : n);
+    const MK = [[$T('sur tous les marchés', "in all markets"), null]].concat(((ADM && ADM.markets) || ['FR', 'US', 'MX', 'ES', 'BR'].map((c) => [c, MKN(c)])).filter((m) => m[0] && m[0] !== 'XX').map((m) => [this.lang === 'en' ? 'in ' + THE(MKN(m[0])) : PREP(m[1])[0] + ' ' + m[1], m[0]]));
     const P = this.props || {};
     const r0 = P.rule && P.rule.quoi ? P.rule : null; // alerte à modifier, sinon une nouvelle
     const st = this.state || {};
@@ -33,27 +38,39 @@ export default class NouvelleAlerte extends DCLogic {
     const seuil = SE[quoi].some((x) => x[1] === s0) ? s0 : DEF[quoi];
     const niche = pick('niche', null);
     const marche = pick('marche', null);
-    const ANY = 'n’importe quelle niche';
+    const ANY = $T('n’importe quelle niche', "any niche");
     const names = (P.niches && P.niches.length ? P.niches : NICHES).slice();
     if (niche && names.indexOf(niche) < 0) names.push(niche);
-    const NI = [[ANY, null]].concat(names.map((n) => [n, n]));
+    if (this.lang === 'en') names.sort((p, q) => this.trd(p).localeCompare(this.trd(q), 'en')); // rangées par leur nom affiché
+    const NI = [[ANY, null]].concat(names.map((n) => [this.trd(n), n]));
     const opt = (xs) => xs.map((x) => ({ v: x[0] }));
     const close = () => { if (P.onClose) P.onClose(); };
     const rule = { quoi, niche, seuil, marche };
     // Aperçu : ce que l'alerte trouve dans les alertes de la semaine (fourni par AlertesA ; null tant qu'il ne sait pas).
     const pv = typeof P.preview === 'function' ? P.preview(rule) : undefined;
     const sample = pv === undefined && quoi === 'compte' && seuil === 100 && !marche && (!niche || niche === 'Études');
+    // La phrase : une phrase entière par cas, découpée entre les quatre menus (toujours dans l'ordre quoi, niche, seuil,
+    // marché : une traduction garde cet ordre). Pas d'espace avant le menu du marché : le rendu d'avant n'en avait pas.
+    const PH = niche ? {
+      compte: $T('Montre-moi quand {quoi} de la niche {niche} fait {seuil} sa normale,{marche}.', "Show me when {quoi} in the {niche} niche hits {seuil} its usual, {marche}."),
+      video: $T('Montre-moi quand {quoi} de la niche {niche} passe {seuil} de vues,{marche}.', "Show me when {quoi} in the {niche} niche hits {seuil} views, {marche}."),
+      format: $T('Montre-moi quand {quoi} de la niche {niche} est repris par {seuil} comptes ou plus,{marche}.', "Show me when {quoi} in the {niche} niche is used by {seuil} or more accounts, {marche}.")
+    } : {
+      compte: $T('Montre-moi quand {quoi} de {niche} fait {seuil} sa normale,{marche}.', "Show me when {quoi} in {niche} hits {seuil} its usual, {marche}."),
+      video: $T('Montre-moi quand {quoi} de {niche} passe {seuil} de vues,{marche}.', "Show me when {quoi} in {niche} hits {seuil} views, {marche}."),
+      format: $T('Montre-moi quand {quoi} de {niche} est repris par {seuil} comptes ou plus,{marche}.', "Show me when {quoi} in {niche} is used by {seuil} or more accounts, {marche}.")
+    };
+    const w = PH[quoi].split(/\{(?:quoi|niche|seuil|marche)\}/);
     return {
-      head: r0 ? 'Modifier l’alerte' : 'Nouvelle alerte', cta: r0 ? 'Enregistrer' : 'Créer l’alerte',
+      head: r0 ? $T('Modifier l’alerte', "Edit alert") : $T('Nouvelle alerte', "New alert"), cta: r0 ? $T('Enregistrer', "Save") : $T('Créer l’alerte', "Create alert"),
       quoi: lab(QUOI, quoi), niche: lab(NI, niche), seuil: lab(SE[quoi], seuil), marche: lab(MK, marche),
-      deNiche: niche ? 'de la niche' : 'de',
+      phrase: { a: w[0], b: w[1], c: w[2], d: w[3], e: w[4] },
       quois: opt(QUOI), niches: opt(NI), seuils: opt(SE[quoi]), marches: opt(MK),
-      isCompte: quoi === 'compte', isApp: quoi === 'video', isFormat: quoi === 'format',
       setQuoi: (e) => { const q = val(QUOI, e.target.value); this.setState({ quoi: q, seuil: DEF[q] }); },
       setNiche: (e) => this.setState({ niche: val(NI, e.target.value) }),
       setSeuil: (e) => this.setState({ seuil: val(SE[quoi], e.target.value) }),
       setMarche: (e) => this.setState({ marche: val(MK, e.target.value) }),
-      showHits: pv ? true : sample, hits: pv ? pv.hits : HITS, hitsText: pv ? pv.text : 'Trois vidéos d’Astra AI, entre le 07 et le 09/11',
+      showHits: pv ? true : sample, hits: pv ? pv.hits : HITS, hitsText: pv ? pv.text : $T('Trois vidéos d’Astra AI, entre le 07 et le 09/11', "Three Astra AI videos, between 11/07 and 11/09"),
       setFirst: (el) => { this.first = el; },
       keys: (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } },
       close,
@@ -88,7 +105,7 @@ export default class NouvelleAlerte extends DCLogic {
               )
             ),
             $h("p", { "style": "margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.8; font-weight: 700; letter-spacing: -0.035em; color: var(--ink-soft);" },
-              $T("Montre-moi quand", "Montre-moi quand"), " ",
+              $t($v.phrase?.a),
               $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
                 $h("select", { "value": $v.quoi, "onChange": $v.setQuoi, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
                   ($l($v.quois)).map((o) => [
@@ -103,105 +120,37 @@ export default class NouvelleAlerte extends DCLogic {
                   )
                 )
               ),
-              ($v.isCompte) ? [
-                " ", $t($v.deNiche), " ",
-                $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
-                  $h("select", { "value": $v.niche, "onChange": $v.setNiche, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
-                    ($l($v.niches)).map((o) => [
-                      $h("option", { "value": o?.v },
-                        $t(o?.v)
-                      )
-                    ])
-                  ),
-                  $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
-                    $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+              $t($v.phrase?.b),
+              $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
+                $h("select", { "value": $v.niche, "onChange": $v.setNiche, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
+                  ($l($v.niches)).map((o) => [
+                    $h("option", { "value": o?.v },
+                      $t(o?.v)
                     )
-                  )
+                  ])
                 ),
-                " ", $T("fait", "fait"), " ",
-                $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
-                  $h("select", { "value": $v.seuil, "onChange": $v.setSeuil, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
-                    ($l($v.seuils)).map((o) => [
-                      $h("option", { "value": o?.v },
-                        $t(o?.v)
-                      )
-                    ])
-                  ),
-                  $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
-                    $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
+                  $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                    $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                  )
+                )
+              ),
+              $t($v.phrase?.c),
+              $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
+                $h("select", { "value": $v.seuil, "onChange": $v.setSeuil, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
+                  ($l($v.seuils)).map((o) => [
+                    $h("option", { "value": o?.v },
+                      $t(o?.v)
                     )
-                  )
+                  ])
                 ),
-                " ", $T("sa normale,", "sa normale,")
-              ] : null,
-              ($v.isApp) ? [
-                " ", $t($v.deNiche), " ",
-                $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
-                  $h("select", { "value": $v.niche, "onChange": $v.setNiche, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
-                    ($l($v.niches)).map((o) => [
-                      $h("option", { "value": o?.v },
-                        $t(o?.v)
-                      )
-                    ])
-                  ),
-                  $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
-                    $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
+                $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
+                  $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                    $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   )
-                ),
-                " ", $T("passe", "passe"), " ",
-                $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
-                  $h("select", { "value": $v.seuil, "onChange": $v.setSeuil, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
-                    ($l($v.seuils)).map((o) => [
-                      $h("option", { "value": o?.v },
-                        $t(o?.v)
-                      )
-                    ])
-                  ),
-                  $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
-                    $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                ),
-                " ", $T("de vues,", "de vues,")
-              ] : null,
-              ($v.isFormat) ? [
-                " ", $t($v.deNiche), " ",
-                $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
-                  $h("select", { "value": $v.niche, "onChange": $v.setNiche, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
-                    ($l($v.niches)).map((o) => [
-                      $h("option", { "value": o?.v },
-                        $t(o?.v)
-                      )
-                    ])
-                  ),
-                  $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
-                    $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                ),
-                " ", $T("est repris par", "est repris par"), " ",
-                $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
-                  $h("select", { "value": $v.seuil, "onChange": $v.setSeuil, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
-                    ($l($v.seuils)).map((o) => [
-                      $h("option", { "value": o?.v },
-                        $t(o?.v)
-                      )
-                    ])
-                  ),
-                  $h("span", { "aria-hidden": "true", "style": "position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--accent); display: inline-flex;" },
-                    $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                ),
-                " ", $T("comptes ou plus,", "comptes ou plus,")
-              ] : null,
+                )
+              ),
+              $t($v.phrase?.d),
               $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
                 $h("select", { "value": $v.marche, "onChange": $v.setMarche, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
                   ($l($v.marches)).map((o) => [
@@ -216,13 +165,13 @@ export default class NouvelleAlerte extends DCLogic {
                   )
                 )
               ),
-              "."
+              $t($v.phrase?.e)
             ),
             ($v.showHits) ? [
               $h("div", { "style": "border-radius: 22px; border: 1px solid var(--line); background: var(--surface); padding: 18px 20px; display: flex; align-items: center; gap: 20px;" },
                 $h("span", { "style": "flex: 1; display: flex; flex-direction: column; gap: 4px;" },
                   $h("span", { "style": "font-size: 14px; font-weight: 700;" },
-                    $T("Dans les alertes de la semaine", "Dans les alertes de la semaine")
+                    $T("Dans les alertes de la semaine", "In this week’s alerts")
                   ),
                   $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
                     $t($v.hitsText)

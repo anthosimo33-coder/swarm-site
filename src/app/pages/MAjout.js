@@ -56,14 +56,14 @@ export default class MAjout extends DCLogic {
       write([{ id: now.toString(36) + Math.random().toString(36).slice(2, 6), name, createdAt: now, items: item ? [entry()] : [] }].concat(fresh())); this.setState({ q: '' }); };
     const rows = all.filter((f) => !nq || norm(f.name).indexOf(nq) >= 0).map((f) => { const c = has(f); const n = (f.items || []).length;
       const src = ((f.items || []).filter((x) => x.cover)[0] || {}).cover || '';
-      return { name: f.name, src, nosrc: !src, count: n + (n > 1 ? ' éléments' : ' élément'), on: c ? 'true' : 'false', box: c ? 'var(--blue-600)' : 'transparent', boxe: c ? 'var(--blue-600)' : 'var(--line-strong)', ck: c ? '#FFFFFF' : 'transparent',
+      return { name: f.name, src, nosrc: !src, count: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", n), on: c ? 'true' : 'false', box: c ? 'var(--blue-600)' : 'transparent', boxe: c ? 'var(--blue-600)' : 'var(--line-strong)', ck: c ? '#FFFFFF' : 'transparent',
         toggle: () => toggle(f.id) }; });
     const n = all.filter(has).length;
     return {
       kb: ((this.state || {}).kb || 0) + 'px',
       sheet, q, rows, canCreate, create, noFolders: !loading && all.length === 0 && !nq,
       onQ: (e) => this.setState({ q: e.target.value }), setInput: (el) => { this.inp = el; },
-      saved: n > 0, savedLabel: 'Dans ' + n + (n > 1 ? ' dossiers' : ' dossier'), save: close
+      saved: n > 0, savedLabel: $P('Dans {n} dossier', 'Dans {n} dossiers', "In {n} folder", "In {n} folders", n), save: close
     };
   }
 
@@ -85,7 +85,7 @@ export default class MAjout extends DCLogic {
             $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": $T("Chercher ou créer un dossier", "Chercher ou créer un dossier"), "placeholder": $T("Chercher ou créer un dossier…", "Chercher ou créer un dossier…"), "autocomplete": "off", "style": "font-size: 16px;" })
+            $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": $T("Chercher ou créer un dossier", "Search or create a folder"), "placeholder": $T("Chercher ou créer un dossier…", "Search or create a folder…"), "autocomplete": "off", "style": "font-size: 16px;" })
           ),
           $h("div", { "role": "group", "aria-label": $T("Dossiers", "Folders"), "style": "display: flex; flex-direction: column; margin-top: 6px;" },
             ($l($v.rows)).map((d) => [
@@ -120,7 +120,7 @@ export default class MAjout extends DCLogic {
           ),
           ($v.noFolders) ? [
             $h("p", { "style": "margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
-              $T("Pas encore de dossier. Écris un nom ci-dessus pour en créer un.", "Pas encore de dossier. Écris un nom ci-dessus pour en créer un.")
+              $T("Pas encore de dossier. Écris un nom ci-dessus pour en créer un.", "No folders yet. Type a name above to create one.")
             )
           ] : null,
           ($v.canCreate) ? [
@@ -128,7 +128,7 @@ export default class MAjout extends DCLogic {
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $T("Créer « {0} »", "Créer « {0} »", [$t($v.q)])
+              $T("Créer « {0} »", "Create “{0}”", [$t($v.q)])
             )
           ] : null,
           ($v.saved) ? [

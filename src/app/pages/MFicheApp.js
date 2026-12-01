@@ -11,6 +11,7 @@ export default class MFicheApp extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -43,10 +44,11 @@ export default class MFicheApp extends DCLogic {
       next.apps = l.indexOf(fid) >= 0 ? l.filter((x) => x !== fid) : [fid].concat(l);
       P.save('follows', next);
     };
-    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'app', id: fid, label: b.app.name, cover: (b.a && b.a.logo) || null } : null }, { followYes: f, followNo: !f, followAria: 'Ne plus suivre ' + b.app.name, followLabel: 'Suivre ' + b.app.name,
+    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'app', id: fid, label: b.app.name, cover: (b.a && b.a.logo) || null } : null }, { followYes: f, followNo: !f, followAria: $T('Ne plus suivre {name}', "Unfollow {name}", { name: b.app.name }), followLabel: $T('Suivre {name}', "Follow {name}", { name: b.app.name }),
       // La capsule retour (6C) : l'écran d'où l'on vient (history.state.from, posé par tabbar.js), sinon la liste des apps.
       backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || 'Apps',
-      secs: (b.secs || []).map((s, i) => Object.assign({}, s, { href: ['#m-vues', '#m-vid', '#m-fmt', '#m-cr'][i] || '#m-vues', on: (st.sec || 0) === i ? 'true' : 'false', pick: () => this.setState({ sec: i }) })) });
+      // Le libellé de chaque section, dans la langue de la page ; son icône (data-i) se lit sur le nom français.
+      secs: (b.secs || []).map((s, i) => Object.assign({}, s, { i: s.l, l: ({ 'Vue d’ensemble': $T('Vue d’ensemble', "Overview"), 'Vidéos': $T('Vidéos', "Videos"), 'Formats': $T('Formats', "Formats"), 'Créateurs': $T('Créateurs', "Creators") })[s.l] || s.l, n: this.num(s.n), href: ['#m-vues', '#m-vid', '#m-fmt', '#m-cr'][i] || '#m-vues', on: (st.sec || 0) === i ? 'true' : 'false', pick: () => this.setState({ sec: i }) })) });
   }
 
   baseVals() {
@@ -78,7 +80,7 @@ export default class MFicheApp extends DCLogic {
       const xf = (x) => this.num((x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const pct = (d) => (d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
       const day = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? 'aujourd’hui' : 'il y a ' + d + '\u202fj'; };
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? $T('aujourd’hui', "today") : $T('il y a {n}\u202fj', "{n}d ago", { n: d }); };
       const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
       const ML = new Proxy({}, { get: (o, c) => MKN(String(c)) });
       const ico = (o) => ({ logo: (o && o.icon) || '', nologo: !(o && o.icon), blank: o && o.icon ? '' : 'sw-app-blank' });
@@ -88,11 +90,11 @@ export default class MFicheApp extends DCLogic {
       const hasD = D.weekDelta !== null && D.weekDelta !== undefined;
       const W = D.weeks || [];
       a = Object.assign({ name: D.name, mk: flags((D.markets || []).map((x) => x[0])) }, ico(D));
-      app = { name: D.name, niche: D.niche || '', kind: ({ app: 'App', saas: 'SaaS', jeu_mobile: 'Jeu mobile' })[D.kind] || '', hasDelta: hasD, delta: hasD ? pct(D.weekDelta) + ' cette semaine' : '', hasDesc: false, desc: '',
+      app = { name: D.name, niche: D.niche || '', kind: ({ app: $T('App', "App"), saas: $T('SaaS', "SaaS"), jeu_mobile: $T('Jeu mobile', "Mobile game") })[D.kind] || '', hasDelta: hasD, delta: hasD ? $T('{d} cette semaine', "{d} this week", { d: this.num(pct(D.weekDelta)) }) : '', hasDesc: false, desc: '',
         hasStore: !!D.store, store: D.store || '', play: 'https://play.google.com/store/search?q=' + encodeURIComponent(D.name) + '&c=apps', hasSite: false, site: '',
-        v30: nf(D.views30 || 0), ig: D.views30Ig > 0 ? 'dont ' + nf(D.views30Ig) + ' sur Instagram' : 'vidéos publiées ces 30 jours',
-        week: nf(W[W.length - 1] || 0), wd: hasD ? pct(D.weekDelta) + ' face à la semaine d’avant' : 'première semaine suivie',
-        acc: (D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f'), ppw: (D.videosPerWeek || 0).toLocaleString('en-US').replace(/,/g, '\u202f') + ' vidéos par semaine' };
+        v30: nf(D.views30 || 0), ig: D.views30Ig > 0 ? $T('dont {n} sur Instagram', "{n} of them on Instagram", { n: nf(D.views30Ig) }) : $T('vidéos publiées ces 30 jours', "videos posted in the last 30 days"),
+        week: nf(W[W.length - 1] || 0), wd: hasD ? $T('{d} face à la semaine d’avant', "{d} vs. the week before", { d: this.num(pct(D.weekDelta)) }) : $T('première semaine suivie', "first week tracked"),
+        acc: this.num((D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f')), ppw: $P('{n} vidéo par semaine', '{n} vidéos par semaine', "{n} video per week", "{n} videos per week", D.videosPerWeek || 0, { n: this.num((D.videosPerWeek || 0).toLocaleString('en-US').replace(/,/g, '\u202f')) }) };
       const mx = Math.max.apply(null, W.concat([1]));
       wk = W.map((w, j) => ({ h: Math.max(4, Math.round(w / mx * 120)), v: nf(w), bg: j === W.length - 1 ? 'var(--accent)' : 'var(--line-strong)', ink: j === W.length - 1 ? 'var(--ink)' : 'var(--ink-faint)',
         l: new Date((D.updatedAt || Date.now()) - (W.length - 1 - j) * 7 * 86400000).toLocaleDateString($loc(), { day: 'numeric', month: 'short' }) }));
@@ -101,15 +103,15 @@ export default class MFicheApp extends DCLogic {
       const nPaid = DV.filter((v) => v.paid).length;
       const vf = (this.state || {}).vf || 'all';
       vfOn = nPaid > 0;
-      vfTabs = [['all', 'Toutes', DV.length], ['sans', 'Sans les placements', DV.length - nPaid], ['seuls', 'Placements payés', nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
+      vfTabs = [['all', $T('Toutes', "All"), DV.length], ['sans', $T('Sans les placements', "Without placements"), DV.length - nPaid], ['seuls', $T('Placements payés', "Paid placements"), nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
         on: vf === k ? 'true' : 'false', pick: () => this.setState({ vf: k }) }));
       fv = DV.filter((v) => (vf === 'sans' ? !v.paid : vf === 'seuls' ? !!v.paid : true)).slice(0, 6)
         .map((v) => ({ src: v.cover || '', v: nf(v.views), h: '@' + v.handle, age: ago(v.publishedAt), href: '/app/videos/' + v.id, paid: !!v.paid, car: v.carousel ? String(v.carousel) : '', bTop: v.carousel ? '17px' : '8px', segs: Array.from({ length: Math.min(+(v.carousel || 0), 12) }, (_, j) => ({ bg: j === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.34)' })) }));
-      ff = (D.formats || []).slice(0, 4).map((f) => ({ ico: f.kind === 'sound' ? SON : TXT, t: f.kind === 'sound' ? 'Son « ' + f.label + ' »' : '« ' + f.label + ' »',
-        m: f.accounts + ' comptes', x: f.medX ? xf(f.medX) + ' en médiane' : '', o: nf(f.maxViews || 0) + ' vues au mieux', href: f.page === false ? null : '/app/formats/' + f.id }));
-      fm = (D.markets || []).map(([c, p], i) => ({ c, l: ML[c] || c, v: nf((D.views30 || 0) * p / 100), p: p + '\u202f%', w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
+      ff = (D.formats || []).slice(0, 4).map((f) => ({ ico: f.kind === 'sound' ? SON : TXT, t: f.kind === 'sound' ? $T('Son « {l} »', "Sound “{l}”", { l: f.label }) : $T('« {l} »', "“{l}”", { l: f.label }),
+        m: $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", f.accounts), x: f.medX ? $T('{x} en médiane', "{x} median", { x: xf(f.medX) }) : '', o: $T('{v} vues au mieux', "up to {v} views", { v: nf(f.maxViews || 0) }), href: f.page === false ? null : '/app/formats/' + f.id }));
+      fm = (D.markets || []).map(([c, p], i) => ({ c, l: ML[c] || c, v: nf((D.views30 || 0) * p / 100), p: this.num(p + '\u202f%'), w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
       fc = (D.creators || []).slice(0, 6).map((c) => ({ av: c.avatar || '', noav: true, h: '@' + c.handle, mk: c.market || '',
-        s: nf(c.fans || 0) + ' abonnés' + (c.median ? ' · ' + nf(c.median) + ' vues médianes' : ''), page: !!c.page, nopage: !c.page, href: '/app/createurs/' + c.handle }));
+        s: c.median ? $T('{f} abonnés · {m} vues médianes', "{f} followers · {m} median views", { f: nf(c.fans || 0), m: nf(c.median) }) : $T('{f} abonnés', "{f} followers", { f: nf(c.fans || 0) }), page: !!c.page, nopage: !c.page, href: '/app/createurs/' + c.handle }));
       secs = secs.map((x, i) => Object.assign({}, x, { n: ['', String(D.videoCount || (D.videos || []).length), String((D.formats || []).length), (D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f')][i] || '' }));
       // Rang : dans sa niche (document « apps », toujours chargé), sinon parmi toutes les apps du Radar.
       WK = W.slice();
@@ -132,9 +134,9 @@ export default class MFicheApp extends DCLogic {
         top: t0 ? { cover: t0.cover || '', views: t0.views, handle: t0.handle, x: t0.x, at: t0.publishedAt, href: '/app/videos/' + t0.id } : null };
     }
     // ── Tableau de bord (FicheA) ──
-    const nfD = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-    const grp = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
-    const xfD = (x) => (x >= 100 ? grp(x) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nfD = (n) => this.num(n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
+    const grp = (n) => this.num(String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'));
+    const xfD = (x) => this.num((x >= 100 ? grp(x) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     const wTop = Math.max(1, ...WK) * 1.22;
     const wMax = Math.max(0, ...WK);
     const hatch = 'repeating-linear-gradient(135deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 7px), rgba(255,255,255,0.03)';
@@ -143,37 +145,38 @@ export default class MFicheApp extends DCLogic {
     const f0 = fv[0];
     const dash = {
       v30: nfD(src.views30),
-      v30Sub: 'vues sur 30 jours' + (src.ig > 0 ? ', dont ' + nfD(src.ig) + ' sur Instagram' : ''),
-      delta: src.weekDelta === null ? '' : (src.weekDelta >= 9 ? '×' + grp(1 + src.weekDelta) : (src.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(src.weekDelta) * 100) + '\u202f%') + ' cette semaine',
+      v30Sub: src.ig > 0 ? $T('vues sur 30 jours, dont {n} sur Instagram', "views over 30 days, {n} of them on Instagram", { n: nfD(src.ig) }) : $T('vues sur 30 jours', "views over 30 days"),
+      delta: src.weekDelta === null ? '' : $T('{d} cette semaine', "{d} this week", { d: this.num(src.weekDelta >= 9 ? '×' + grp(1 + src.weekDelta) : (src.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(src.weekDelta) * 100) + '\u202f%') }),
       deltaBg: src.weekDelta >= 0 ? 'rgba(76,154,255,0.16)' : 'rgba(255,255,255,0.09)', deltaInk: src.weekDelta >= 0 ? '#4C9AFF' : '#E6E9EF',
       weeks: WK.map((v, i) => {
         const now = i === WK.length - 1;
         const prev = i ? WK[i - 1] : 0;
         const noise = Math.max(v, prev) < wMax * 0.08; // deux semaines quasi vides : la variation ne dit rien
         const r = prev > 0 && !noise ? v / prev : null;
-        const chip = r === null ? '' : r >= 2 ? '×' + (Math.round(r * 10) / 10).toString().replace('.', ',') : (r >= 1 ? '+' : '−') + Math.round(Math.abs(r - 1) * 100) + '\u202f%';
+        const chip = r === null ? '' : this.num(r >= 2 ? '×' + (Math.round(r * 10) / 10).toString().replace('.', ',') : (r >= 1 ? '+' : '−') + Math.round(Math.abs(r - 1) * 100) + '\u202f%');
         const up = r !== null && r >= 1;
-        return { isNow: now, val: nfD(v), title: (now ? 'Cette semaine' : 'Semaine du ' + LB[i]) + ' : ' + nfD(v) + ' vues',
-          label: now ? 'Cette sem.' : LB[i], pct: ((v / wTop) * 100).toFixed(1),
+        return { isNow: now, val: nfD(v), title: now ? $T('Cette semaine : {v} vues', "This week: {v} views", { v: nfD(v) }) : $T('Semaine du {d} : {v} vues', "Week of {d}: {v} views", { d: LB[i], v: nfD(v) }),
+          label: now ? $T('Cette sem.', "This wk") : LB[i], pct: ((v / wTop) * 100).toFixed(1),
           bg: now ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : hatch,
           shadow: now ? '0 10px 26px rgba(11,111,224,0.45), inset 0 1px 0 rgba(255,255,255,0.35)' : 'inset 0 0 0 1px rgba(255,255,255,0.06)',
           chip, chipBg: up ? 'rgba(76,154,255,0.16)' : 'rgba(255,255,255,0.09)', chipInk: up ? '#4C9AFF' : '#E6E9EF',
           fw: now ? '600' : '400', labelInk: now ? '#FFFFFF' : '#8A93A3' };
       }),
       avgPct: ((mean / wTop) * 100).toFixed(1), avgLabel: nfD(mean),
-      shareLabel: src.scope ? 'Part de sa niche' : 'Part du Radar', share: src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%', shareW: Math.min(100, Math.round(src.share * 100)) + '%',
-      rank: src.rank ? 'N°' + src.rank : '—', rankOf: src.rank ? 'sur ' + src.rankOf + ' apps ' + (src.scope ? 'de ' + src.scope : 'du Radar') : '',
-      rankBadge: src.scope && src.rank && src.rank <= 3 ? 'N°' + src.rank + ' de sa niche' : '',
-      acc: grp(src.accounts), accLabel: src.accounts > 1 ? 'comptes' : 'compte', ppw: grp(src.ppw) + ' vidéos / sem.',
-      hasTop10: src.top10 !== null && src.accounts > 10, top10: Math.round((src.top10 || 0) * 100) + '\u202f%', top10W: Math.round((src.top10 || 0) * 100) + '%',
-      othersLine: 'Les ' + (src.accounts - 10) + ' autres : ' + (100 - Math.round((src.top10 || 0) * 100)) + '\u202f%',
+      shareLabel: src.scope ? $T('Part de sa niche', "Share of its niche") : $T('Part du Radar', "Share of the Radar"), share: this.num(src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%'), shareW: Math.min(100, Math.round(src.share * 100)) + '%',
+      rank: src.rank ? $T('N°{n}', "#{n}", { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? $T('sur {n} apps de {niche}', "of {n} {niche} apps", { n: src.rankOf, niche: this.trd(src.scope) }) : $T('sur {n} apps du Radar', "of {n} Radar apps", { n: src.rankOf })) : '',
+      rankBadge: src.scope && src.rank && src.rank <= 3 ? $T('N°{n} de sa niche', "#{n} in its niche", { n: src.rank }) : '',
+      acc: grp(src.accounts), accLabel: $P('compte', 'comptes', "account", "accounts", src.accounts), ppw: $P('{n} vidéo / sem.', '{n} vidéos / sem.', "{n} video / wk", "{n} videos / wk", src.ppw, { n: grp(src.ppw) }),
+      hasTop10: src.top10 !== null && src.accounts > 10, top10: this.num(Math.round((src.top10 || 0) * 100) + '\u202f%'), top10W: Math.round((src.top10 || 0) * 100) + '%',
+      othersLine: $T('Les {n} autres : {p}\u202f%', "The other {n}: {p}%", { n: src.accounts - 10, p: 100 - Math.round((src.top10 || 0) * 100) }),
       hasTop: !!t1 || !(this.props && this.props.data),
-      top: t1 ? { cover: t1.cover, href: t1.href, views: nfD(t1.views) + ' vues', x: t1.x ? xfD(t1.x) + ' sa normale' : '',
-        who: '@' + t1.handle + ' · ' + new Date(t1.at).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }), aria: 'Lire la vidéo de @' + t1.handle }
-        : { cover: f0 ? f0.src : '', href: f0 ? f0.href : '/app/videos', views: f0 ? f0.v + ' vues' : '', x: '', who: f0 ? f0.h : '', aria: 'Lire la vidéo' },
+      top: t1 ? { cover: t1.cover, href: t1.href, views: $T('{v} vues', "{v} views", { v: nfD(t1.views) }), x: t1.x ? $T('{x} sa normale', "{x} its usual", { x: xfD(t1.x) }) : '',
+        who: '@' + t1.handle + ' · ' + new Date(t1.at).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }), aria: $T('Lire la vidéo de @{h}', "Play @{h}’s video", { h: t1.handle }) }
+        : { cover: f0 ? f0.src : '', href: f0 ? f0.href : '/app/videos', views: f0 ? $T('{v} vues', "{v} views", { v: this.num(f0.v) }) : '', x: '', who: f0 ? f0.h : '', aria: $T('Lire la vidéo', "Play video") },
       vid30: grp(src.videoCount), best: src.bestX ? xfD(src.bestX) : '—',
     };
     app.hasLinks = !!(app.hasStore || app.hasSite);
+    app.nicheL = this.trd(app.niche || ''); // le nom affiché de la niche ; app.niche (français) choisit son icône
     return { a, secs, wk, fv, ff, fm, fc, app, dash, vfOn, vfTabs, fvNone: vfOn && fv.length === 0, hasFv: fv.length > 0 || vfOn, hasFf: ff.length > 0, hasFc: fc.length > 0 };
   }
 
@@ -222,7 +225,7 @@ export default class MFicheApp extends DCLogic {
               $h("span", { "style": "display: flex; align-items: center; gap: 6px; flex-wrap: wrap;" },
                 $h("span", { "class": "m-tagn" },
                   $h("span", { "class": "m-ic", "data-i": $v.app?.niche, "aria-hidden": "true" }),
-                  $t($v.app?.niche)
+                  $t($v.app?.nicheL)
                 ),
                 ($v.app?.kind) ? [
                   $h("span", { "class": "m-tagn" },
@@ -251,7 +254,7 @@ export default class MFicheApp extends DCLogic {
               ] : null,
               ($v.app?.hasSite) ? [
                 $h("a", { "class": "sw-pill", "href": $p($u($v.app?.site)), "target": "_blank", "rel": "noopener", "style": "height: 44px;" },
-                  $T("Site", "Site")
+                  $T("Site", "Website")
                 )
               ] : null
             )
@@ -261,7 +264,7 @@ export default class MFicheApp extends DCLogic {
           $h("div", { "class": "m-tc is-scroll", "role": "tablist" },
             ($l($v.secs)).map((s) => [
               $h("a", { "class": "sw-tab", "role": "tab", "aria-selected": s?.on, "href": $p($u(s?.href)), "onClick": s?.pick, "style": "flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center; text-decoration: none;" },
-                $h("span", { "class": "m-ic", "data-i": s?.l, "aria-hidden": "true" }),
+                $h("span", { "class": "m-ic", "data-i": s?.i, "aria-hidden": "true" }),
                 $t(s?.l),
                 $h("span", { "style": "font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint);" },
                   $t(s?.n)
@@ -277,11 +280,11 @@ export default class MFicheApp extends DCLogic {
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                   $h("path", { "d": "M3 3v18h18M7 15l4-4 3 3 5-6", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $T("Vues par semaine", "Vues par semaine")
+                $T("Vues par semaine", "Views per week")
               ),
               $h("span", { "style": "display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; color: var(--ink-faint); white-space: nowrap;" },
                 $h("span", { "aria-hidden": "true", "style": "width: 14px; border-top: 1.5px dashed rgba(255,255,255,0.4);" }),
-                $T("MOYENNE {0}", "MOYENNE {0}", [$t($v.dash?.avgLabel)])
+                $T("MOYENNE {0}", "AVERAGE {0}", [$t($v.dash?.avgLabel)])
               )
             ),
             $h("div", { "style": "display: flex; align-items: center; gap: 10px; margin-top: 12px;" },
@@ -353,7 +356,7 @@ export default class MFicheApp extends DCLogic {
                 $h("span", { "style": `width: ${$t($v.dash?.shareW)}; border-radius: 8px; background: linear-gradient(180deg, #4C9AFF, #0B6FE0);` })
               ),
               $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                $T("en vues sur 30 jours", "en vues sur 30 jours")
+                $T("en vues sur 30 jours", "by views over 30 days")
               )
             )
           ),
@@ -379,7 +382,7 @@ export default class MFicheApp extends DCLogic {
               $h("div", { "style": "margin-top: 16px; display: flex; flex-direction: column; gap: 8px;" },
                 $h("div", { "style": "display: flex; justify-content: space-between; gap: 10px; font-size: 13px; white-space: nowrap;" },
                   $h("span", { "style": "color: var(--ink-muted);" },
-                    $T("Part des 10 premiers", "Part des 10 premiers")
+                    $T("Part des 10 premiers", "Top 10 share")
                   ),
                   $h("span", { "style": "font-weight: 600;" },
                     $t($v.dash?.top10)
@@ -400,10 +403,10 @@ export default class MFicheApp extends DCLogic {
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                   $h("path", { "d": "M4 5h16v14H4zM10 9l5 3-5 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $T("Sa vidéo n°1", "Sa vidéo n°1")
+                $T("Sa vidéo n°1", "Its #1 video")
               ),
               $h("span", { "style": "font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-faint);" },
-                $T("30 JOURS", "30 JOURS")
+                $T("30 JOURS", "30 DAYS")
               )
             ),
             ($v.dash?.hasTop) ? [
@@ -436,7 +439,7 @@ export default class MFicheApp extends DCLogic {
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  $T("Vidéos · 30 j", "Vidéos · 30 j")
+                  $T("Vidéos · 30 j", "Videos · 30d")
                 ),
                 $h("span", { "style": "font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.03em;" },
                   $t($v.dash?.vid30)
@@ -447,7 +450,7 @@ export default class MFicheApp extends DCLogic {
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M13 2L4 14h7l-1 8 9-12h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  $T("Meilleure · 7 j", "Meilleure · 7 j")
+                  $T("Meilleure · 7 j", "Best · 7d")
                 ),
                 $h("span", { "style": "font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; color: var(--accent);" },
                   $t($v.dash?.best)
@@ -468,7 +471,7 @@ export default class MFicheApp extends DCLogic {
             ),
             ($v.vfOn) ? [
               $h("div", { "style": "padding: 0 20px;" },
-                $h("div", { "class": "m-tc is-scroll", "role": "tablist", "aria-label": $T("Placements payés", "Placements payés") },
+                $h("div", { "class": "m-tc is-scroll", "role": "tablist", "aria-label": $T("Placements payés", "Paid placements") },
                   ($l($v.vfTabs)).map((f) => [
                     $h("button", { "class": "sw-tab", "type": "button", "role": "tab", "aria-selected": f?.on, "onClick": f?.pick },
                       (f?.coin) ? [
@@ -487,7 +490,7 @@ export default class MFicheApp extends DCLogic {
             ] : null,
             ($v.fvNone) ? [
               $h("p", { "style": "margin: 0; padding: 0 20px; font-size: 14px; color: var(--ink-muted);" },
-                $T("Aucune vidéo pour ce choix.", "Aucune vidéo pour ce choix.")
+                $T("Aucune vidéo pour ce choix.", "No videos for this filter.")
               )
             ] : null,
             $h("div", { "style": "display: flex; gap: 10px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; -webkit-overflow-scrolling: touch;" },
@@ -545,7 +548,7 @@ export default class MFicheApp extends DCLogic {
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                   $h("path", { "d": "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $T("Les formats qui cartonnent chez eux", "Les formats qui cartonnent chez eux")
+                $T("Les formats qui cartonnent chez eux", "The formats blowing up for them")
               )
             ),
             $h("div", { "style": "padding: 0 20px; display: flex; flex-direction: column; gap: 8px;" },
@@ -616,7 +619,7 @@ export default class MFicheApp extends DCLogic {
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                   $h("path", { "d": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $T("Les créateurs qui le poussent", "Les créateurs qui le poussent")
+                $T("Les créateurs qui le poussent", "The creators promoting it")
               )
             ),
             $h("div", { "class": "sw-card", "style": "margin: 0 20px; border-radius: 20px; padding: 4px 0;" },
@@ -720,7 +723,7 @@ export default class MFicheApp extends DCLogic {
                   $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
                 $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
-                  $T("Suivie", "Suivie")
+                  $T("Suivie", "Following")
                 )
               )
             ] : null

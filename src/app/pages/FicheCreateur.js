@@ -11,6 +11,7 @@ export default class FicheCreateur extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -53,11 +54,11 @@ export default class FicheCreateur extends DCLogic {
     // La barre des sections, collée en haut au défilement (src/app/sections.js) : Vidéos et Formats repris toujours (avec
     // leur nombre), Apps poussées s'il y a une app. Chaque onglet mène à sa section ; plus rien n'est caché.
     const hasApp = !!(b.z.app && b.z.app.name);
-    const tabs = [['#fc-vid', 'Vidéos', b.vids.length], ['#fc-fmt', 'Formats repris', b.fmts.length]].concat(hasApp ? [['#fc-app', 'Apps poussées', 1]] : [])
+    const tabs = [['#fc-vid', $T('Vidéos', "Videos"), b.vids.length], ['#fc-fmt', $T('Formats repris', "Formats used"), b.fmts.length]].concat(hasApp ? [['#fc-app', $T('Apps poussées', "Promoted apps"), 1]] : [])
       .map((t) => ({ href: t[0], l: t[1], n: String(t[2]), d: ({ '#fc-vid': 'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4', '#fc-fmt': 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5', '#fc-app': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' })[t[0]] }));
-    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: { kind: 'creator', id: handle, label: '@' + handle, cover } }, { followAria: f ? 'Ne plus suivre ce compte' : 'Suivre ce compte', followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f,
+    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: { kind: 'creator', id: handle, label: '@' + handle, cover } }, { followAria: f ? $T('Ne plus suivre ce compte', "Unfollow this account") : $T('Suivre ce compte', "Follow this account"), followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f,
       vids: (st.sort === 'vues') ? (b.vids || []).slice().sort((x, y) => y.raw - x.raw) : b.vids,
-      sorts: [['recent', 'Récentes'], ['vues', 'Les plus vues']].map((s) => ({ l: s[1], on: (st.sort || 'recent') === s[0] ? 'true' : 'false', pick: () => this.setState({ sort: s[0] }) })),
+      sorts: [['recent', $T('Récentes', "Recent")], ['vues', $T('Les plus vues', "Most viewed")]].map((s) => ({ l: s[1], on: (st.sort || 'recent') === s[0] ? 'true' : 'false', pick: () => this.setState({ sort: s[0] }) })),
       cards: ((st.sort === 'vues') ? (b.vids || []).slice().sort((x, y) => y.raw - x.raw) : (b.vids || [])).map((v, i) => {
         const id = v.id || 'v' + i;
         const z = b.z;
@@ -68,14 +69,14 @@ export default class FicheCreateur extends DCLogic {
         return { href: v.href || '/app/videos', src: v.src, v: v.v, x: v.x, xBg: typeof v.xr === 'number' && v.xr >= 2 ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : 'rgba(5,7,12,0.6)',
           // Carrousel (15/11) : barre de diaporama en haut (un segment par photo, 12 au plus), « ⧉ N » à droite sous la
           // barre ; plus de pastille « TikTok » (évident), Instagram reste signalé.
-          plat: v.ig ? 'Instagram' : '', carN: v.car ? String(v.car) : '', carT: v.car ? 'Carrousel de ' + v.car + ' photos' : '',
+          plat: v.ig ? 'Instagram' : '', carN: v.car ? String(v.car) : '', carT: v.car ? $T('Carrousel de {n} photos', "{n}-photo carousel", { n: v.car }) : '',
           segs: Array.from({ length: Math.min(v.car || 0, 12) }, (_, j) => ({ bg: j === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.34)' })), bTop: v.car ? '20px' : '10px',
           url: v.url || z.tt, urlLabel: v.ig ? 'Instagram' : 'TikTok',
           av: z.av || '', noav: !z.av, ini: String(z.h || '').replace(/^@/, '').charAt(0).toUpperCase(), h: z.h, flag: z.flag || '', mk: z.mk || '', noSrc: v.src ? 'false' : 'true',
           appName: app.name || '', appIcon: app.logo || '', appBlank: app.logo ? '' : 'sw-app-blank', appLine: app.name ? app.name + (app.niche ? ' · ' + app.niche : '') : '',
-          ago: v.ago || v.date || '', st: typeof v.xr === 'number' ? (up ? 'AU-DESSUS DE SA NORMALE' : 'SOUS SA NORMALE') : '', stInk: up ? '#4C9AFF' : '#8A93A3',
-          t: v.t || '', tShown: v.t || 'Pas d’accroche lue sur cette vidéo.', tInk: v.t ? 'var(--ink-soft)' : 'var(--ink-faint)',
-          copyLabel: copied ? 'Accroche copiée' : 'Copier l’accroche', copyInk: copied ? 'var(--accent)' : 'var(--ink)', copyIc: copied ? 'M5 12.5l4.5 4.5L19 7.5' : 'M9 9h10v11H9zM5 15V4h10',
+          ago: v.ago || v.date || '', st: typeof v.xr === 'number' ? (up ? $T('AU-DESSUS DE SA NORMALE', "ABOVE ITS USUAL") : $T('SOUS SA NORMALE', "BELOW ITS USUAL")) : '', stInk: up ? '#4C9AFF' : '#8A93A3',
+          t: v.t || '', tShown: v.t || $T('Pas d’accroche lue sur cette vidéo.', "No hook detected on this video."), tInk: v.t ? 'var(--ink-soft)' : 'var(--ink-faint)',
+          copyLabel: copied ? $T('Accroche copiée', "Hook copied") : $T('Copier l’accroche', "Copy hook"), copyInk: copied ? 'var(--accent)' : 'var(--ink)', copyIc: copied ? 'M5 12.5l4.5 4.5L19 7.5' : 'M9 9h10v11H9zM5 15V4h10',
           copy: () => { const done = () => { this.setState({ copied: id }); clearTimeout(this.copyT); this.copyT = setTimeout(() => { if ((this.state || {}).copied === id) this.setState({ copied: null }); }, 1800); };
             const legacy = () => { const ta = document.createElement('textarea'); ta.value = v.t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
               document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); if (ok) done(); };
@@ -96,9 +97,10 @@ export default class FicheCreateur extends DCLogic {
 
     const nav = [{"d": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Accueil", "href": "/app", "cur": "false"}, {"d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Apps", "href": "/app/apps", "cur": "false"}, {"d": "M4 5h16v14H4zM10 9l5 3-5 3z", "label": "Formats", "href": "/app/formats", "cur": "false"}, {"d": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "label": "Créateurs", "href": "/app/createurs", "cur": "page"}, {"d": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "label": "Alertes", "href": "#", "cur": "false"}, {"d": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "label": "Dossiers", "href": "#", "cur": "false"}];
     let z = (globalThis.__dcSample?.["FicheCreateur"]?.["z"] ?? {"av":"","noav":false,"h":"","bio":"","fans":"","med":"","p7":"","views":"","best":"","app":{"name":"","niche":"","logo":"","nologo":true,"blank":"","href":""},"hits":4,"mk":"","flag":"","mkHref":"","tt":""});
-    let ins = { b: '4 vidéos sur 10 à plus de 10× sa normale,', r: ' toutes publiées entre le 24/10 et le 31/10. Depuis, aucune n’a dépassé 2×.' };
+    let ins = { b: $P('{n} vidéo sur {t} à plus de 10× sa normale,', '{n} vidéos sur {t} à plus de 10× sa normale,', "{n} video out of {t} hit over 10× its usual,", "{n} of {t} videos hit over 10× their usual,", 4, { t: 10 }),
+      r: ' ' + $T('toutes publiées entre le {a} et le {b}.', "all posted between {a} and {b}.", this.lang === 'en' ? { a: '10/24', b: '10/31' } : { a: '24/10', b: '31/10' }) + ' ' + $T('Depuis, aucune n’a dépassé {x}.', "Since then, none has topped {x}.", { x: '2×' }) };
     let fmts = [];
-    let tiles = [{"l": "Abonnés", "v": "16 200", "s": " ", "ink": "var(--ink)"}, {"l": "Vues médianes", "v": "7 792", "s": "sa normale", "ink": "var(--ink)"}, {"l": "Rythme", "v": "3 vidéos en 7 j", "s": "dernière il y a 2 j", "ink": "var(--ink)"}, {"l": "Meilleure vidéo", "v": "2,85 M", "s": "366× sa normale", "ink": "var(--accent)"}];
+    let tiles = [{"l": "Abonnés", "v": this.num("16 200"), "s": " ", "ink": "var(--ink)"}, {"l": "Vues médianes", "v": this.num("7 792"), "s": $T("sa normale", "its usual"), "ink": "var(--ink)"}, {"l": "Rythme", "v": $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", 3), "s": $T('dernière {ago}', "last post {ago}", { ago: $T('il y a {n} j', "{n}d ago", { n: 2 }) }), "ink": "var(--ink)"}, {"l": "Meilleure vidéo", "v": this.num("2,85 M"), "s": $T('{x} sa normale', "{x} its usual", { x: '366×' }), "ink": "var(--accent)"}];
     let vids = (globalThis.__dcSample?.["FicheCreateur"]?.["vids"] ?? []);
 
     // Sur le site : la fiche du créateur depuis le Radar (document « creator:<handle> », convex/radarModels.ts).
@@ -119,16 +121,15 @@ export default class FicheCreateur extends DCLogic {
       const big = (n) => (n >= 1e6 ? nf(n) : Math.round(n).toLocaleString($loc()));
       // jj/mm, avec l'année quand ce n'est pas celle d'aujourd'hui.
       const day = (ms) => new Date(ms).toLocaleDateString($loc(), new Date(ms).getFullYear() === new Date().getFullYear() ? { day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / DAY)); return d === 0 ? "aujourd'hui" : 'il y a ' + d + '\u202fj'; };
-      const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / DAY)); return d === 0 ? $T("aujourd'hui", "today") : $T('il y a {n}\u202fj', "{n}d ago", { n: d }); };
       const V = (D.videos || []).slice().sort((p, q) => q.publishedAt - p.publishedAt);
       const ref = D.updatedAt || Date.now();
       const ink = 'var(--ink)';
       const a = D.app;
       z = {
         av: D.avatar || '', noav: true, h: '@' + D.handle, bio: D.bio ? D.bio.replace(/\s+/g, ' ').trim() : '',
-        kindL: ((KINDL) => KINDL(D.kind, D.gender))((k, g) => ({ ambassadeur: g === 'femme' ? 'Ambassadrice' : 'Ambassadeur', carrousel: 'Carrousel', extrait_repris: 'Extrait repris', histoire_messages: 'Histoire en messages', demo_ecran: 'Démo d’écran', motion: 'Motion', ambiance_texte: 'Ambiance + texte' })[k] || ''), mk: M[D.market] || '', mkHero: D.market && DEPUIS(M[D.market]) ? ['Publie ' + DEPUIS(M[D.market]), LANGN(D.otherLang)].filter(Boolean).join(' · ') : (M[D.market] || ''), flag: D.market || '', mkHref: '/app/createurs' + (D.market ? '?m=' + D.market : ''), tt: 'https://www.tiktok.com/@' + D.handle,
-        app: a ? { name: a.name, niche: a.niche || '', logo: a.icon || '', nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', href: a.page === false ? null : '/app/apps/' + a.slug }
+        kindL: ((KINDL) => KINDL(D.kind, D.gender))((k, g) => ({ ambassadeur: g === 'femme' ? $T('Ambassadrice', "Ambassador") : $T('Ambassadeur', "Ambassador"), carrousel: $T('Carrousel', "Carousel"), extrait_repris: $T('Extrait repris', "Reused clip"), histoire_messages: $T('Histoire en messages', "Texting story"), demo_ecran: $T('Démo d’écran', "Screen demo"), motion: $T('Motion', "Motion graphics"), ambiance_texte: $T('Ambiance + texte', "B-roll + text") })[k] || ''), mk: M[D.market] || '', mkHero: D.market && DEPUIS(M[D.market]) ? [$T('Publie {from}', "Posts {from}", { from: DEPUIS(M[D.market]) }), LANGN(D.otherLang)].filter(Boolean).join(' · ') : (M[D.market] || ''), flag: D.market || '', mkHref: '/app/createurs' + (D.market ? '?m=' + D.market : ''), tt: 'https://www.tiktok.com/@' + D.handle,
+        app: a ? { name: a.name, niche: a.niche ? this.trd(a.niche) : '', logo: a.icon || '', nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', href: a.page === false ? null : '/app/apps/' + a.slug }
                : { name: '', niche: '', logo: '', nologo: true, blank: 'sw-app-blank', href: '' }
       };
       // Rythme : le compte, complété par ses vidéos de la liste (une vidéo Instagram n'est pas dans posts7d).
@@ -140,10 +141,10 @@ export default class FicheCreateur extends DCLogic {
       const top = V.concat(D.best || []).reduce((m, v) => (!m || v.views > m.views ? v : m), null);
       tiles = [
         typeof D.fans === 'number' ? { l: 'Abonnés', v: big(D.fans), s: ' ', ink } : null,
-        D.median ? { l: 'Vues médianes', v: big(D.median), s: 'sa normale', ink } : null,
-        typeof D.posts7d === 'number' || V.length ? { l: 'Rythme', v: (cap ? 'au moins ' + n7 + ' vidéos' : plural(n7, 'vidéo')) + ' en 7 j', s: last ? 'dernière ' + ago(last) : ' ', ink,
-          tip: cap ? 'Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.' : '' } : null,
-        top ? { l: 'Meilleure vidéo', v: nf(top.views), s: typeof top.x === 'number' ? xf(top.x) + ' sa normale' : ' ', ink: 'var(--accent)' } : null
+        D.median ? { l: 'Vues médianes', v: big(D.median), s: $T('sa normale', "its usual"), ink } : null,
+        typeof D.posts7d === 'number' || V.length ? { l: 'Rythme', v: cap ? $T('au moins {n} vidéos en 7 j', "{n}+ videos in 7d", { n: n7 }) : $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", n7), s: last ? $T('dernière {ago}', "last post {ago}", { ago: ago(last) }) : ' ', ink,
+          tip: cap ? $T('Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.', "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more.") : '' } : null,
+        top ? { l: 'Meilleure vidéo', v: nf(top.views), s: typeof top.x === 'number' ? $T('{x} sa normale', "{x} its usual", { x: xf(top.x) }) : ' ', ink: 'var(--accent)' } : null
       ].filter(Boolean);
       const isX = (v) => typeof v.x === 'number';
       vids = V.map((v) => ({ src: v.cover || '', v: nf(v.views), raw: v.views, x: isX(v) ? xf(v.x) : '', xr: isX(v) ? v.x : null, hit: isX(v) && v.x >= 10,
@@ -155,23 +156,25 @@ export default class FicheCreateur extends DCLogic {
       ins = null;
       if (hits.length) {
         const first = hits[hits.length - 1].publishedAt, lastHit = hits[0].publishedAt;
-        const when = hits.length === 1 ? ' publiée le ' + day(lastHit) + '.'
-          : day(first) === day(lastHit) ? ' toutes publiées le ' + day(lastHit) + '.'
-          : ' toutes publiées entre le ' + day(first) + ' et le ' + day(lastHit) + '.';
+        const when = hits.length === 1 ? $T('publiée le {d}.', "posted on {d}.", { d: day(lastHit) })
+          : day(first) === day(lastHit) ? $T('toutes publiées le {d}.', "all posted on {d}.", { d: day(lastHit) })
+          : $T('toutes publiées entre le {a} et le {b}.', "all posted between {a} and {b}.", { a: day(first), b: day(lastHit) });
         const after = V.filter((v) => v.publishedAt > lastHit && isX(v));
         const peak = after.length ? Math.ceil(Math.max(...after.map((v) => v.x)) * 10 - 1e-9) / 10 : 0;
         const since = !after.length ? ''
-          : after.length === 1 ? ' Depuis, une seule vidéo, à ' + (after[0].x < 0.05 ? 'moins de 0,1×' : xf(after[0].x)) + '.'
-          : peak < 0.05 ? ' Depuis, aucune n’a atteint 0,1×.' : ' Depuis, aucune n’a dépassé ' + xf(peak) + '.';
-        ins = { b: plural(hits.length, 'vidéo') + ' sur ' + V.length + ' à 10× sa normale ou plus,', r: when + since };
+          : after.length === 1 ? $T('Depuis, une seule vidéo, à {x}.', "Since then, just one video, at {x}.", { x: after[0].x < 0.05 ? $T('moins de 0,1×', "under 0.1×") : xf(after[0].x) })
+          : peak < 0.05 ? $T('Depuis, aucune n’a atteint 0,1×.', "Since then, none has reached 0.1×.") : $T('Depuis, aucune n’a dépassé {x}.', "Since then, none has topped {x}.", { x: xf(peak) });
+        ins = { b: $P('{n} vidéo sur {t} à 10× sa normale ou plus,', '{n} vidéos sur {t} à 10× sa normale ou plus,', "{n} video out of {t} hit 10× its usual or more,", "{n} of {t} videos hit 10× their usual or more,", hits.length, { t: V.length }), r: ' ' + when + (since ? ' ' + since : '') };
       }
       const ic = { texte: 'M5 6h14M12 6v12M8 18h8', son: 'M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
-      fmts = (D.formats || []).map((f) => ({ icon: f.kind === 'sound' ? ic.son : ic.texte, t: f.kind === 'sound' ? 'Son « ' + f.label + ' »' : '« ' + f.label + ' »',
-        meta: 'Repris par ' + f.accounts + ' comptes', href: f.page === false ? null : '/app/formats/' + f.id }));
+      fmts = (D.formats || []).map((f) => ({ icon: f.kind === 'sound' ? ic.son : ic.texte, t: f.kind === 'sound' ? $T('Son « {t} »', "Sound “{t}”", { t: f.label }) : $T('« {t} »', "“{t}”", { t: f.label }),
+        meta: $T('Repris par {n} comptes', "Used by {n} accounts", { n: f.accounts }), href: f.page === false ? null : '/app/formats/' + f.id }));
     }
     vids = vids.map((v) => Object.assign({ href: '/app/videos' }, v));
     const TIL = { 'Abonnés': 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3', 'Vues médianes': 'M3 3v18h18M7 15l4-4 3 3 5-6', 'Rythme': 'M3 12h4l3-8 4 16 3-8h4', 'Meilleure vidéo': 'M13 2L4 14h7l-1 8 9-12h-7z' };
-    return { nav, z, tiles: tiles.map((t) => Object.assign({ tip: '' }, t, { ic: TIL[t.l] || '' })), vids, ins, fmts };
+    // Le libellé d'une tuile : son nom français est la clé de son icône (TIL) ; on traduit à l'affichage.
+    const TLB = { 'Abonnés': $T('Abonnés', "Followers"), 'Vues médianes': $T('Vues médianes', "Median views"), 'Rythme': $T('Rythme', "Pace"), 'Meilleure vidéo': $T('Meilleure vidéo', "Best video") };
+    return { nav, z, tiles: tiles.map((t) => Object.assign({ tip: '' }, t, { ic: TIL[t.l] || '', l: TLB[t.l] || t.l })), vids, ins, fmts };
   }
 
   render() {
@@ -274,7 +277,7 @@ export default class FicheCreateur extends DCLogic {
                         )
                       ] : null
                     ),
-                    $T("Pousse {0}", "Pousse {0}", [$t($v.z?.app?.name)])
+                    $T("Pousse {0}", "Promotes {0}", [$t($v.z?.app?.name)])
                   )
                 ] : null,
                 ($v.z?.app?.niche) ? [
@@ -294,7 +297,7 @@ export default class FicheCreateur extends DCLogic {
                   $t($v.z?.mkHero)
                 ),
                 ($v.z?.kindL) ? [
-                  $h("span", { "title": $T("Type de contenu, lu sur ses vidéos", "Type de contenu, lu sur ses vidéos"), "style": "display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft);" },
+                  $h("span", { "title": $T("Type de contenu, lu sur ses vidéos", "Content type, read from their videos"), "style": "display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft);" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                       $h("path", { "d": "M4 5h16v14H4zM10 9l5 3-5 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linejoin": "round" })
                     ),
@@ -329,7 +332,7 @@ export default class FicheCreateur extends DCLogic {
                     )
                   ] : null
                 ),
-                $h("a", { "class": "sw-btn sw-btn-icon", "href": $p($u($v.z?.tt)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir le profil", "Ouvrir le profil") },
+                $h("a", { "class": "sw-btn sw-btn-icon", "href": $p($u($v.z?.tt)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir le profil", "Open profile") },
                   $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   )
@@ -379,7 +382,7 @@ export default class FicheCreateur extends DCLogic {
           $h("section", { "id": "fc-vid", "class": "fi-sec", "tabindex": "-1", "aria-labelledby": "fc-vid-t" },
             $h("div", { "style": "margin: 10px 32px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;" },
               $h("h2", { "id": "fc-vid-t", "class": "sw-card-title" },
-                $T("Ses vidéos", "Ses vidéos")
+                $T("Ses vidéos", "Videos")
               ),
               ($v.showSort) ? [
                 $h("div", { "class": "sw-tabs", "role": "tablist", "aria-label": $T("Tri", "Sort") },
@@ -443,7 +446,7 @@ export default class FicheCreateur extends DCLogic {
                       ] : null
                     ),
                     $h("span", { "style": "position: relative; display: inline-flex; flex-shrink: 0;" },
-                      $h("button", { "data-aj-trigger": "true", "type": "button", "onClick": v?.toggleAj, "aria-expanded": v?.ajOpen, "aria-haspopup": "dialog", "aria-label": $T("Ranger dans un dossier", "Ranger dans un dossier"), "title": $T("Ranger dans un dossier", "Ranger dans un dossier"), "style": `width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 9px; background: ${$t(v?.ajBg)}; color: ${$t(v?.ajInk)}; cursor: pointer;` },
+                      $h("button", { "data-aj-trigger": "true", "type": "button", "onClick": v?.toggleAj, "aria-expanded": v?.ajOpen, "aria-haspopup": "dialog", "aria-label": $T("Ranger dans un dossier", "Save to a folder"), "title": $T("Ranger dans un dossier", "Save to a folder"), "style": `width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 9px; background: ${$t(v?.ajBg)}; color: ${$t(v?.ajInk)}; cursor: pointer;` },
                         $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": "M7 4h10v16l-5-3.5L7 20z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linejoin": "round" })
                         )
@@ -455,7 +458,7 @@ export default class FicheCreateur extends DCLogic {
                       ] : null
                     )
                   ),
-                  $h("a", { "href": $p($u(v?.href)), "class": "sw-video fc-th", "aria-label": $T("Voir la vidéo, {0} vues", "Voir la vidéo, {0} vues", [$t(v?.v)]), "style": "display: block; margin: 0 12px; aspect-ratio: 4 / 5; border-radius: 14px;" },
+                  $h("a", { "href": $p($u(v?.href)), "class": "sw-video fc-th", "aria-label": $T("Voir la vidéo, {0} vues", "Watch video, {0} views", [$t(v?.v)]), "style": "display: block; margin: 0 12px; aspect-ratio: 4 / 5; border-radius: 14px;" },
                     $h("span", { "class": "fc-ph", "data-none": v?.noSrc, "aria-hidden": "true" },
                       $h("span", { "class": "fc-ph-av" },
                         $t(v?.ini),
@@ -464,7 +467,7 @@ export default class FicheCreateur extends DCLogic {
                         ] : null
                       ),
                       $h("span", { "class": "fc-ph-t" },
-                        $T("Miniature indisponible", "Miniature indisponible")
+                        $T("Miniature indisponible", "Thumbnail unavailable")
                       )
                     ),
                     (v?.src) ? [
@@ -545,14 +548,14 @@ export default class FicheCreateur extends DCLogic {
               ]),
               ($v.noVids) ? [
                 $h("p", { "style": "grid-column: 1 / -1; margin: 8px 0; font-size: 15px; color: var(--ink-muted);" },
-                  $T("Aucune vidéo de ce compte pour l’instant.", "Aucune vidéo de ce compte pour l’instant.")
+                  $T("Aucune vidéo de ce compte pour l’instant.", "No videos from this account yet.")
                 )
               ] : null
             )
           ),
           $h("section", { "id": "fc-fmt", "class": "fi-sec", "tabindex": "-1", "aria-labelledby": "fc-fmt-t", "style": "padding: 36px 32px 0;" },
             $h("h2", { "id": "fc-fmt-t", "class": "sw-card-title", "style": "margin-bottom: 14px;" },
-              $T("Formats repris", "Formats repris")
+              $T("Formats repris", "Formats used")
             ),
             $h("div", { "class": "sw-card", "style": "padding: 8px 24px; display: flex; flex-direction: column;" },
               ($l($v.fmts)).map((f) => [
@@ -580,7 +583,7 @@ export default class FicheCreateur extends DCLogic {
               ]),
               ($v.noFmts) ? [
                 $h("p", { "style": "margin: 14px 0; font-size: 15px; color: var(--ink-muted);" },
-                  $T("Aucun format repris pour l’instant.", "Aucun format repris pour l’instant.")
+                  $T("Aucun format repris pour l’instant.", "No formats used yet.")
                 )
               ] : null
             )
@@ -588,7 +591,7 @@ export default class FicheCreateur extends DCLogic {
           ($v.hasApp) ? [
             $h("section", { "id": "fc-app", "class": "fi-sec", "tabindex": "-1", "aria-labelledby": "fc-app-t", "style": "padding: 36px 32px 0;" },
               $h("h2", { "id": "fc-app-t", "class": "sw-card-title", "style": "margin-bottom: 14px;" },
-                $T("Apps poussées", "Apps poussées")
+                $T("Apps poussées", "Promoted apps")
               ),
               $h("div", { "class": "sw-card", "style": "padding: 8px 24px; display: flex; flex-direction: column;" },
                 $h("a", { "href": $p($u($v.z?.app?.href)), "style": "text-decoration: none; color: inherit; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0;" },

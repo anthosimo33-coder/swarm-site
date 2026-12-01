@@ -52,7 +52,7 @@ const db = { get: async (id) => USERS[id] ?? null, query: (table) => ({ withInde
 const board = (who) => { const cache = new Map(); return { cache, async load(keys) { for (const k of keys) if (!cache.has(k)) cache.set(k, await get.handler({ userId: who, db }, { key: k, pass: passFor(who, k, Date.now() + 3_600_000) })); } }; };
 
 // ─── Les écrans : les routes, et ce que le routeur monte ────────────────────────────────────────────────────────
-const routes = [...readFileSync(path.join(root, 'src/app/routes.js'), 'utf8').matchAll(/path: '([^']+)', title: "[^"]*", data: (null|"[^"]*"), load: [^\n]*?import\('\.\/pages\/(\w+)\.js'\)[^\n]*?loadMobile: [^\n]*?import\('\.\/pages\/(\w+)\.js'\)/g)]
+const routes = [...readFileSync(path.join(root, 'src/app/routes.js'), 'utf8').matchAll(/path: '([^']+)', title: \$T\("[^"]*", "[^"]*"\), data: (null|"[^"]*"), load: [^\n]*?import\('\.\/pages\/(\w+)\.js'\)[^\n]*?loadMobile: [^\n]*?import\('\.\/pages\/(\w+)\.js'\)/g)]
   .map(([, p, data, desk, mob]) => ({ path: p, data: data === 'null' ? null : JSON.parse(data), desk, mob }));
 const page = async (n) => (await import(pathToFileURL(path.join(root, 'src/app/pages', n + '.js')).href)).default;
 const APERCU = '/app/apps';

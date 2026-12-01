@@ -1088,6 +1088,9 @@ def factor_mobile_css():
     return sorted(with_mobile)
 
 
+DATA_EN = {'creators:FR': 'creators:US'}
+
+
 def write_app_routes(mobile_base=False):
     lines = ['// Généré par scripts/dc2preact.py — ne pas modifier à la main.',
              '// Adresses de l\'app (fixes d\'abord) : titre de l\'onglet, clé des données (convex/boards.ts),',
@@ -1113,7 +1116,10 @@ def write_app_routes(mobile_base=False):
             extra = f", loadMobile: () => Promise.all([import('./pages/{mname}.js'), {mcss}]).then(([m]) => m)"
         I18N.update(on=True, group='app', comp='routes')
         en = english(title) or title
-        lines.append(f"  {{ path: '{route}', title: $T({json.dumps(title, ensure_ascii=False)}, {json.dumps(en, ensure_ascii=False)}), data: {json.dumps(data)}, load: () => {load}{extra} }},")
+        # Le document d'une route en anglais, s'il diffère : la liste des créateurs ouvre sur les États-Unis (marché par
+        # défaut d'un anglophone, décision du 01/12), lu par src/app/main.js à la place de data.
+        data_en = f', dataEn: {json.dumps(DATA_EN[data])}' if data in DATA_EN else ''
+        lines.append(f"  {{ path: '{route}', title: $T({json.dumps(title, ensure_ascii=False)}, {json.dumps(en, ensure_ascii=False)}), data: {json.dumps(data)}, load: () => {load}{extra}{data_en} }},")
     lines.append('];')
     (ROOT / 'src' / 'app' / 'routes.js').write_text('\n'.join(lines) + '\n')
     print('src/app/routes.js')

@@ -11,6 +11,7 @@ export default class MAccueil extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   // L'accueil du téléphone (maquette T1 « Le même écran, en poche », 20/11) : l'accueil de l'ordinateur (Main, A3) en une
   // colonne. Une vidéo à voir, puis le fil de la semaine (Tout / Apps / Formats / Créateurs, qu'on balaie d'une sorte à
   // l'autre, T3), puis les suivis, les dossiers et les niches. Mêmes données et mêmes règles que Main (document « home »).
@@ -41,17 +42,17 @@ export default class MAccueil extends DCLogic {
     // Le fil : Tout, ou une seule sorte d'événement ; seules les sortes présentes ont leur onglet (et il en faut deux).
     const kinds = ['apps', 'formats', 'creators'].filter((k) => b.events.some((e) => e.kind === k));
     const cur = st.fil && kinds.indexOf(st.fil) >= 0 ? st.fil : 'all';
-    const tabs = [['all', 'Tout']].concat([['apps', 'Apps'], ['formats', 'Formats'], ['creators', 'Créateurs']].filter((t) => kinds.indexOf(t[0]) >= 0)).map(([k, l]) => {
+    const tabs = [['all', $T('Tout', "All")]].concat([['apps', $T('Apps', "Apps")], ['formats', $T('Formats', "Formats")], ['creators', $T('Créateurs', "Creators")]].filter((t) => kinds.indexOf(t[0]) >= 0)).map(([k, l]) => {
       const on = k === cur;
       return { l, on: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', edge: on ? 'var(--accent-edge)' : 'var(--glass-edge)', ink: on ? 'var(--ink)' : 'var(--ink-soft)', fw: on ? '600' : '500',
         pick: () => { if ((this.state || {}).fil !== k) this.setState({ fil: k }); } };
     });
     const rows = cur === 'all' ? b.events : b.events.filter((e) => e.kind === cur);
     return {
-      greet: p ? 'Bon retour, ' + p + '.' : 'Bon retour.',
-      lede: b.hasHero ? 'Une chose à voir, puis ce qui a bougé.' : 'Ce qui a bougé cette semaine.',
+      greet: p ? $T('Bon retour, {p}.', "Welcome back, {p}.", { p }) : $T('Bon retour.', "Welcome back."),
+      lede: b.hasHero ? $T('Une chose à voir, puis ce qui a bougé.', "One thing to watch, then what moved.") : $T('Ce qui a bougé cette semaine.', "What moved this week."),
       ajItem: b.hero.item,
-      keep: { on: kept ? 'true' : 'false', aria: kept ? 'Vidéo gardée, changer ses dossiers' : 'Garder la vidéo dans un dossier', bg: kept ? 'var(--accent-soft)' : 'var(--track)', ink: kept ? 'var(--accent)' : 'var(--ink)',
+      keep: { on: kept ? 'true' : 'false', aria: kept ? $T('Vidéo gardée, changer ses dossiers', "Video saved, change its folders") : $T('Garder la vidéo dans un dossier', "Save the video to a folder"), bg: kept ? 'var(--accent-soft)' : 'var(--track)', ink: kept ? 'var(--accent)' : 'var(--ink)',
         edge: kept ? 'var(--accent-edge)' : 'var(--glass-edge)', fill: kept ? 'currentColor' : 'none' },
       fil: { on: b.events.length > 0, tabsOn: kinds.length > 1, tabs, rows },
       nothing: !b.hasHero && !b.events.length,
@@ -67,10 +68,10 @@ export default class MAccueil extends DCLogic {
     const P = this.props || {};
     const site = typeof P.saved === 'function';
     const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
-    const pct = (d) => (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100).toLocaleString($loc()) + ' %';
+    const pct = (d) => this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100).toLocaleString($loc()) + ' %');
     const ico = (a) => ({ logo: a.icon || '', nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank' });
     const row = (a, i) => { const has = typeof a.weekDelta === 'number', up = has && a.weekDelta >= 0;
-      return Object.assign({ ck: 's:' + a.slug, name: a.name, sub: nf(a.views7 || 0) + ' vues · 7 j', href: '/app/apps/' + a.slug,
+      return Object.assign({ ck: 's:' + a.slug, name: a.name, sub: $T('{v} vues · 7 j', "{v} views · 7d", { v: nf(a.views7 || 0) }), href: '/app/apps/' + a.slug,
         v: has ? pct(a.weekDelta) : '', ink: up ? '#5CD394' : '#FF9A9A', bg: up ? 'rgba(92,211,148,0.12)' : 'rgba(255,122,122,0.10)', sep: i === 0 ? 'transparent' : 'var(--line)' }, ico(a)); };
     if (!site) {
       const ex = (globalThis.__dcSample?.["MAccueil"]?.["ex"] ?? []);
@@ -91,7 +92,7 @@ export default class MAccueil extends DCLogic {
       const l = next.apps || [];
       if (l.indexOf(slug) < 0) { next.apps = [slug].concat(l); P.save('follows', next); }
     };
-    const picks = top.map((a, i) => Object.assign({ ck: 's:' + a.slug, name: a.name, sub: nf(a.views30 || 0) + ' vues · 30 j', href: '/app/apps/' + a.slug,
+    const picks = top.map((a, i) => Object.assign({ ck: 's:' + a.slug, name: a.name, sub: $T('{v} vues · 30 j', "{v} views · 30d", { v: nf(a.views30 || 0) }), href: '/app/apps/' + a.slug,
       sep: i === 0 ? 'transparent' : 'var(--line)', follow: follow(a.slug) }, ico(a)));
     return { rows: apps.slice(0, 4).map(row), list: apps.length > 0, pick: picks.length > 0, picks, empty: none && picks.length === 0, wait };
   }
@@ -104,7 +105,7 @@ export default class MAccueil extends DCLogic {
     const ex = site ? [] : [{ id: 'ex1', name: 'Études, ce qui marche', createdAt: 2, items: [{}, {}, {}] }, { id: 'ex2', name: 'Side hustle', createdAt: 1, items: [{}] }];
     const fs = (Array.isArray(fv) ? fv : ex).filter((f) => f && typeof f === 'object').slice().sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0));
     const rows = fs.slice(0, 4).map((f, i) => { const k = Array.isArray(f.items) ? f.items.length : 0;
-      return { ck: 'd:' + f.id, name: f.name || 'Sans nom', sub: k === 0 ? 'Vide' : k + (k > 1 ? ' éléments' : ' élément'), href: '/app/dossiers/' + f.id, sep: i === 0 ? 'transparent' : 'var(--line)' }; });
+      return { ck: 'd:' + f.id, name: f.name || $T('Sans nom', "Untitled"), sub: k === 0 ? $T('Vide', "Empty") : $P('{n} élément', '{n} éléments', "{n} item", "{n} items", k), href: '/app/dossiers/' + f.id, sep: i === 0 ? 'transparent' : 'var(--line)' }; });
     return { rows, list: fs.length > 0, empty: !wait && fs.length === 0, wait };
   }
 
@@ -126,20 +127,19 @@ export default class MAccueil extends DCLogic {
     const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
     const nb = (n) => Math.round(n).toLocaleString($loc());
     const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
-    const pct = (d) => (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100).toLocaleString($loc()) + ' %';
+    const pct = (d) => this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100).toLocaleString($loc()) + ' %');
     // Dans un titre, l'espace fine des milliers ne se voit plus (« 1947× ») : une espace insécable ordinaire.
     const xfT = (x) => xf(x).replace(/ /g, ' ');
-    const pl = (n, one, many) => nb(n) + ' ' + (n > 1 ? many : one);
     const country = (c) => (!c || c === 'XX' ? '' : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany") })[c] || (/^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || '') : ''));
     // Le moment d'un événement : « il y a 2 h », « hier », « il y a 3 j ».
     const day0 = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
     const ago = (t) => {
       if (typeof t !== 'number') return '';
       const m = Math.max(0, Math.round((now - t) / 60000));
-      if (m < 60) return 'il y a ' + Math.max(1, m) + ' min';
-      if (m < 24 * 60) return 'il y a ' + Math.round(m / 60) + ' h';
+      if (m < 60) return $T('il y a {n} min', "{n}m ago", { n: Math.max(1, m) });
+      if (m < 24 * 60) return $T('il y a {n} h', "{n}h ago", { n: Math.round(m / 60) });
       const d = Math.round((day0(now) - day0(t)) / 864e5);
-      return d <= 1 ? 'hier' : 'il y a ' + d + ' j';
+      return d <= 1 ? $T('hier', "yesterday") : $T('il y a {n} j', "{n}d ago", { n: d });
     };
     const kick = (what, t) => what + (ago(t) ? ' · ' + ago(t) : '');
 
@@ -152,10 +152,11 @@ export default class MAccueil extends DCLogic {
       const who = '@' + v0.handle;
       const x = typeof v0.x === 'number' && v0.x > 0 ? v0.x : null;
       hero = {
-        href: '/app/videos/' + v0.id, aria: 'Voir la vidéo de ' + who + ', ' + nf(v0.views || 0) + ' vues', cover: v0.cover || '', views: nf(v0.views || 0), paid: !!v0.paid,
-        title: (app ? 'Une vidéo ' + app.name : 'Une vidéo de ' + who) + (x ? ' fait ' + xfT(x) + ' la normale de son compte' : ' en est à ' + nf(v0.views || 0) + ' vues'),
+        href: '/app/videos/' + v0.id, aria: $T('Voir la vidéo de {who}, {v} vues', "Watch the video by {who}, {v} views", { who, v: nf(v0.views || 0) }), cover: v0.cover || '', views: nf(v0.views || 0), paid: !!v0.paid,
+        title: x ? (app ? $T('Une vidéo {app} fait {x} la normale de son compte', "One {app} video is getting {x} its account’s usual views", { app: app.name, x: xfT(x) }) : $T('Une vidéo de {who} fait {x} la normale de son compte', "A video by {who} is getting {x} its account’s usual views", { who, x: xfT(x) }))
+          : (app ? $T('Une vidéo {app} en est à {v} vues', "One {app} video is at {v} views", { app: app.name, v: nf(v0.views || 0) }) : $T('Une vidéo de {who} en est à {v} vues', "A video by {who} is at {v} views", { who, v: nf(v0.views || 0) })),
         // Seulement ce que les chiffres disent : la normale du compte (vues ÷ multiplicateur).
-        usual: x ? 'D’habitude ' + nf((v0.views || 0) / x) + ' vues' : 'Publiée par ' + who,
+        usual: x ? $T('D’habitude {v} vues', "Usually {v} views", { v: nf((v0.views || 0) / x) }) : $T('Publiée par {who}', "Posted by {who}", { who }),
         item: { kind: 'video', id: v0.id, label: who, cover: v0.cover || null }
       };
     }
@@ -169,8 +170,10 @@ export default class MAccueil extends DCLogic {
       const pts = w ? w.map((v, j) => [3 + j * (54 / (w.length - 1)), 27 - (v / max) * 22]) : [];
       const line = w ? 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L') : '';
       events.push({ kind: 'apps', key: 'a:' + a.slug, t: D.updatedAt, order: 0, href: '/app/apps/' + a.slug,
-        kicker: kick('Une app accélère', D.updatedAt), tint: '#5CD394', title: a.name + ' : ' + pct(a.weekDelta) + ' de vues',
-        sub: typeof a.accounts === 'number' && typeof a.videoCount === 'number' ? pl(a.accounts, 'compte', 'comptes') + ' · ' + pl(a.videoCount, 'vidéo', 'vidéos') + ' en 30 j' : nf(a.views7 || 0) + ' vues en 7 jours',
+        kicker: kick($T('Une app accélère', "App on the rise"), D.updatedAt), tint: '#5CD394', title: $T('{app} : {p} de vues', "{app}: {p} views", { app: a.name, p: pct(a.weekDelta) }),
+        sub: typeof a.accounts === 'number' && typeof a.videoCount === 'number'
+          ? $T('{a} · {v} en 30 j', "{a} · {v} in 30d", { a: $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", a.accounts, { n: nb(a.accounts) }), v: $P('{n} vidéo', '{n} vidéos', "{n} video", "{n} videos", a.videoCount, { n: nb(a.videoCount) }) })
+          : $T('{v} vues en 7 jours', "{v} views in 7 days", { v: nf(a.views7 || 0) }),
         isApp: true, isFmt: false, isCrea: false, logo: a.icon || '', nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank',
         spark: !!w, gid: 'ma-sk' + i, line, area: line + ' L57 30 L3 30 Z', ex: w ? pts[pts.length - 1][0].toFixed(1) : '0', ey: w ? pts[pts.length - 1][1].toFixed(1) : '0' });
     });
@@ -178,9 +181,10 @@ export default class MAccueil extends DCLogic {
     (D.formats || []).filter((f) => f && f.id).forEach((f) => {
       const m = (f.members || [])[0];
       const w = f.wins || 0, n = f.n || 0;
-      const better = w === 0 ? 'aucune de ses ' + pl(n, 'reprise', 'reprises') + ' au-dessus de sa normale' : pl(w, 'reprise', 'reprises') + ' sur ' + nb(n) + ' au-dessus de ' + (w > 1 ? 'leur' : 'sa') + ' normale';
+      const better = w === 0 ? $P('aucune de ses {n} reprise au-dessus de sa normale', 'aucune de ses {n} reprises au-dessus de sa normale', "its {n} remake isn’t above its usual", "none of its {n} remakes are above their usual", n, { n: nb(n) })
+        : $P('{w} reprise sur {t} au-dessus de sa normale', '{w} reprises sur {t} au-dessus de leur normale', "{w} of {t} remakes above its usual", "{w} of {t} remakes above their usual", w, { w: nb(w), t: nb(n) });
       events.push({ kind: 'formats', key: 'f:' + f.id, t: f.lastPostAt, order: 1, href: '/app/formats/' + f.id,
-        kicker: kick('Un format se répand', f.lastPostAt), tint: '#6FB0FF', title: pl(f.accounts || 0, 'compte reprend', 'comptes reprennent') + ' « ' + f.label + ' »',
+        kicker: kick($T('Un format se répand', "Format spreading"), f.lastPostAt), tint: '#6FB0FF', title: $P('{n} compte reprend « {t} »', '{n} comptes reprennent « {t} »', "{n} account is using “{t}”", "{n} accounts are using “{t}”", f.accounts || 0, { n: nb(f.accounts || 0), t: f.label }),
         sub: [better.charAt(0).toUpperCase() + better.slice(1), country(f.market)].filter(Boolean).join(' · '),
         isApp: false, isFmt: true, isCrea: false, cover: (m && m.cover) || '', spark: false });
     });
@@ -189,9 +193,9 @@ export default class MAccueil extends DCLogic {
       const k = c.posts7d || 0;
       const tint = ['#3A86F0', '#22A06B', '#D95926', '#9085E9', '#C98500', '#D55181', '#199E70'][Array.from(c.handle).reduce((s, ch) => s + ch.charCodeAt(0), 0) % 7];
       events.push({ kind: 'creators', key: 'c:' + c.handle, t: c.lastPostAt, order: 2, href: '/app/createurs/' + c.handle,
-        kicker: kick('Un créateur publie beaucoup', c.lastPostAt), tint: '#FF8FB8',
-        title: '@' + c.handle + ' : ' + (k >= 30 ? 'au moins 30 vidéos' : pl(k, 'vidéo', 'vidéos')) + ' en 7 j',
-        sub: [c.app ? c.app.name : '', typeof c.median === 'number' ? nf(c.median) + ' vues médianes' : ''].filter(Boolean).join(' · '),
+        kicker: kick($T('Un créateur publie beaucoup', "Creator posting a lot"), c.lastPostAt), tint: '#FF8FB8',
+        title: k >= 30 ? $T('{h} : au moins 30 vidéos en 7 j', "{h}: 30+ videos in 7d", { h: '@' + c.handle }) : $P('{h} : {n} vidéo en 7 j', '{h} : {n} vidéos en 7 j', "{h}: {n} video in 7d", "{h}: {n} videos in 7d", k, { h: '@' + c.handle, n: nb(k) }),
+        sub: [c.app ? c.app.name : '', typeof c.median === 'number' ? $T('{v} vues médianes', "{v} median views", { v: nf(c.median) }) : ''].filter(Boolean).join(' · '),
         isApp: false, isFmt: false, isCrea: true, avatar: c.avatar || '', ini: (Array.from(c.handle)[0] || '@').toUpperCase(), avBg: 'linear-gradient(160deg, ' + tint + ', #0B1220)', spark: false });
     });
     // Le plus récent d'abord ; à moment égal, apps, formats puis créateurs.
@@ -199,7 +203,7 @@ export default class MAccueil extends DCLogic {
 
     // Une niche mène au classement des apps filtré sur elle (/app/apps?niche=…).
     const NIC = { 'Rencontres': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', 'Bien-être mental': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01', 'Finance': 'M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', 'Productivité': 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', 'Création de contenu': 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', 'Séduction IA': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', 'Couple': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', 'Études': 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7', 'Jalousie et ex': 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'Side hustle': 'M3 17l6-6 4 4 8-8M15 7h6v6', 'Langues': 'M4 5h8M8 3v2M5 9c1.5 3 4 5 7 6M11 5c-1 4-3.5 7-7 9M13 21l4-9 4 9M14.5 18h5', 'Foi': 'M12 3v18M7 8h10', 'Social et loisirs': 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3', 'Santé et physique': 'M3 12h4l3-8 4 16 3-8h4', 'Beauté IA': 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z' };
-    const niches = (D.niches || []).map((n) => ({ label: n, d: NIC[n] || 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', href: '/app/apps?niche=' + encodeURIComponent(n) }));
+    const niches = (D.niches || []).map((n) => ({ label: this.trd(n), d: NIC[n] || 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', href: '/app/apps?niche=' + encodeURIComponent(n) }));
     return { hero, hasHero: !!v0, events, niches, hasNiches: niches.length > 0 };
   }
 
@@ -274,7 +278,7 @@ export default class MAccueil extends DCLogic {
                 $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                   $h("path", { "d": "M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.6-.8z", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $T("À voir aujourd’hui", "À voir aujourd’hui")
+                $T("À voir aujourd’hui", "Today’s must-watch")
               ),
               $h("h2", { "id": "ma-hero-t", "class": "ma-clamp4", "style": "margin: 8px 0 0; font-size: 16px; line-height: 1.28; font-weight: 700; letter-spacing: -0.01em; color: var(--ink);" },
                 $t($v.hero?.title)
@@ -304,11 +308,11 @@ export default class MAccueil extends DCLogic {
         ($v.fil?.on) ? [
           $h("section", { "aria-labelledby": "ma-fil-t", "style": "padding-top: 28px;" },
             $h("h2", { "id": "ma-fil-t", "style": "margin: 0; padding: 0 20px; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink);" },
-              $T("Le fil de la semaine", "Le fil de la semaine")
+              $T("Le fil de la semaine", "This week’s feed")
             ),
             ($v.fil?.tabsOn) ? [
               $h("div", { "data-swipe-skip": "", "style": "margin-top: 12px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;" },
-                $h("div", { "role": "tablist", "aria-label": $T("Montrer dans le fil", "Montrer dans le fil"), "data-swipe-tabs": "", "style": "display: flex; gap: 8px; width: max-content;" },
+                $h("div", { "role": "tablist", "aria-label": $T("Montrer dans le fil", "Show in feed"), "data-swipe-tabs": "", "style": "display: flex; gap: 8px; width: max-content;" },
                   ($l($v.fil?.tabs)).map((t) => [
                     $h("button", { "type": "button", "role": "tab", "aria-selected": t?.on, "onClick": t?.pick, "style": `height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: ${$t(t?.bg)}; box-shadow: inset 0 0 0 1px ${$t(t?.edge)}; color: ${$t(t?.ink)}; font: inherit; font-size: 14px; font-weight: ${$t(t?.fw)}; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;` },
                       $t(t?.l)
@@ -380,12 +384,12 @@ export default class MAccueil extends DCLogic {
         ] : null,
         ($v.nothing) ? [
           $h("div", { "style": "margin: 18px 20px 0; padding: 40px 20px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); text-align: center; font-size: 15px; color: var(--ink-muted);" },
-            $T("Rien de neuf dans le Radar cette semaine.", "Rien de neuf dans le Radar cette semaine.")
+            $T("Rien de neuf dans le Radar cette semaine.", "Nothing new on the Radar this week.")
           )
         ] : null,
         $h("section", { "aria-labelledby": "ma-sui-t", "style": "margin: 28px 20px 0; padding: 16px 16px 6px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
           $h("h2", { "id": "ma-sui-t", "style": "margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink);" },
-            $T("Tes suivis", "Tes suivis")
+            $T("Tes suivis", "Following")
           ),
           ($v.fol?.list) ? [
             $h("div", { "style": "margin-top: 6px; display: flex; flex-direction: column;" },
@@ -421,7 +425,7 @@ export default class MAccueil extends DCLogic {
           ($v.fol?.pick) ? [
             $h("div", { "style": "padding-top: 8px;" },
               $h("p", { "style": "margin: 0 0 6px; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--ink);" },
-                $T("Suis une app : ses vues de la semaine s’affichent ici", "Suis une app : ses vues de la semaine s’affichent ici")
+                $T("Suis une app : ses vues de la semaine s’affichent ici", "Follow an app to see its weekly views here")
               ),
               ($l($v.fol?.picks)).map((a) => [
                 $h("div", { "data-lq-card": a?.ck, "style": `min-height: 60px; display: flex; align-items: center; gap: 12px; border-top: 1px solid ${$t(a?.sep)};` },
@@ -445,7 +449,7 @@ export default class MAccueil extends DCLogic {
                       )
                     )
                   ),
-                  $h("button", { "class": "ma-hit ma-press", "type": "button", "onClick": a?.follow, "aria-label": $T("Suivre {0}", "Suivre {0}", [$t(a?.name)]), "style": "flex-shrink: 0; height: 36px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-edge); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
+                  $h("button", { "class": "ma-hit ma-press", "type": "button", "onClick": a?.follow, "aria-label": $T("Suivre {0}", "Follow {0}", [$t(a?.name)]), "style": "flex-shrink: 0; height: 36px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-edge); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
@@ -454,15 +458,15 @@ export default class MAccueil extends DCLogic {
                 )
               ]),
               $h("p", { "style": "margin: 2px 0 10px; font-size: 12px; color: var(--ink-faint);" },
-                $T("Les trois plus vues sur 30 jours.", "Les trois plus vues sur 30 jours.")
+                $T("Les trois plus vues sur 30 jours.", "The 3 most viewed over 30 days.")
               )
             )
           ] : null,
           ($v.fol?.empty) ? [
             $h("p", { "style": "margin: 10px 0 12px; font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
-              $T("Suis une app depuis sa fiche pour voir ici ses vues de la semaine.", "Suis une app depuis sa fiche pour voir ici ses vues de la semaine."), " ",
+              $T("Suis une app depuis sa fiche pour voir ici ses vues de la semaine.", "Follow an app from its page to see its weekly views here."), " ",
               $h("a", { "class": "sw-more", "href": $p("/app/apps"), "style": "display: inline-flex;" },
-                $T("Parcourir les apps", "Parcourir les apps"),
+                $T("Parcourir les apps", "Browse apps"),
                 $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
@@ -476,11 +480,11 @@ export default class MAccueil extends DCLogic {
         $h("section", { "aria-labelledby": "ma-dos-t", "style": "margin: 14px 20px 0; padding: 16px 16px 6px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
           $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px;" },
             $h("h2", { "id": "ma-dos-t", "style": "margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink);" },
-              $T("Tes dossiers", "Tes dossiers")
+              $T("Tes dossiers", "Your folders")
             ),
             ($v.dos?.list) ? [
               $h("a", { "class": "sw-more", "href": $p("/app/dossiers") },
-                $T("Tout voir", "Tout voir"),
+                $T("Tout voir", "See all"),
                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
@@ -513,7 +517,7 @@ export default class MAccueil extends DCLogic {
           ] : null,
           ($v.dos?.empty) ? [
             $h("p", { "style": "margin: 10px 0 14px; font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
-              $T("Garde ce qui t’inspire en un clic depuis le fil : il se range ici.", "Garde ce qui t’inspire en un clic depuis le fil : il se range ici.")
+              $T("Garde ce qui t’inspire en un clic depuis le fil : il se range ici.", "Save what inspires you from the feed in one click. It lands here.")
             ),
             $h("div", { "style": "padding-bottom: 12px;" },
               $h("a", { "class": "sw-btn sw-btn-sm", "href": $p("/app/dossiers?nouveau=1"), "style": "height: 42px; gap: 10px; padding: 0 16px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--glass-edge); color: var(--ink);" },
@@ -531,7 +535,7 @@ export default class MAccueil extends DCLogic {
         ($v.hasNiches) ? [
           $h("section", { "aria-labelledby": "ma-nic-t", "style": "margin: 14px 20px 0; padding: 16px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
             $h("h2", { "id": "ma-nic-t", "style": "margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink);" },
-              $T("Ça explose par niche", "Ça explose par niche")
+              $T("Ça explose par niche", "Blowing up by niche")
             ),
             $h("div", { "style": "margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;" },
               ($l($v.niches)).map((t) => [

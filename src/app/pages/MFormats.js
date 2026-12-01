@@ -11,6 +11,7 @@ export default class MFormats extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -93,7 +94,10 @@ export default class MFormats extends DCLogic {
     const market = MKS.some((m) => m[0] === market0) ? market0 : 'ALL';
     // Sans toLocaleString : chaque appel construit un formateur Intl (45 options à chaque rendu, mesuré).
     const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); // « 1 500 », comme fr-FR
-    const count = (n) => grp(n) + (n > 1 ? ' formats' : ' format');
+    const count = (n) => $P('{n} format', '{n} formats', "{n} format", "{n} formats", n, { n: this.num(grp(n)) });
+    // À l'affichage : la niche dans la langue de la page (sa valeur, rangée dans l'adresse, reste le nom français) ; le type.
+    const nL = (nm) => (nm === 'Toutes' ? $T('Toutes', "All") : this.trd(nm));
+    const TYL = { Tout: $T('Tout', "All"), Accroches: $T('Accroches', "Hooks"), Sons: $T('Sons', "Sounds") };
     const okN = (c, nm) => nm === 'Toutes' || c.niche === nm;
     const okT = (c, t) => t === 'Tout' || (t === 'Accroches' ? c.kind === 'hook' : c.kind === 'sound');
     const okM = (c, m) => m === 'ALL' || c.market === m;
@@ -107,7 +111,7 @@ export default class MFormats extends DCLogic {
     const rest = list.slice(1);
     const limit = st.limit || 4;
     const cards = rest.slice(0, limit);
-    const mName = (c) => (MKS.filter((m) => m[0] === c)[0] || ['ALL', 'Tous les marchés'])[1];
+    const mName = (c) => (MKS.filter((m) => m[0] === c)[0] || ['ALL', $T('Tous les marchés', "All markets")])[1];
 
     // ── Niche et Marché en feuilles du bas (maquette T2), une option suivie au doigt ──
     const sh = st.sh || '';
@@ -127,32 +131,36 @@ export default class MFormats extends DCLogic {
     });
     const mItems = MKS.filter((m) => (m[0] === 'ALL' || b.MHAS[m[0]] || m[0] === market) && (sh !== 'marche' || keep(m[1]))).map((m) => opt(m[1], mN[m[0]] || 0, market === m[0],
       { flag: m[0] === 'ALL' ? false : m[0], ic: m[0] === 'ALL' ? b.GLOBE : false }, () => set({ market: m[0] })));
-    const nItems = ['Toutes'].concat(NIS).filter((nm) => sh !== 'niche' || keep(nm)).map((nm) => opt(nm, nN[nm] || 0, niche === nm,
+    const nItems = ['Toutes'].concat(NIS).filter((nm) => sh !== 'niche' || keep(nL(nm))).map((nm) => opt(nL(nm), nN[nm] || 0, niche === nm,
       { ic: NIC[nm] || NIC.Autres }, () => set({ niche: nm })));
     const SH = {
-      marche: { title: 'Marché', search: 'Chercher un pays', items: mItems, canReset: market !== 'ALL', resetLabel: 'Tous', reset: () => set({ market: 'ALL' }) },
-      niche: { title: 'Niche', search: 'Chercher une niche', items: nItems, canReset: niche !== 'Toutes', resetLabel: 'Toutes', reset: () => set({ niche: 'Toutes' }) } };
+      marche: { title: $T('Marché', "Market"), search: $T('Chercher un pays', "Search countries"), items: mItems, canReset: market !== 'ALL', resetLabel: $T('Tous', "All"), reset: () => set({ market: 'ALL' }) },
+      niche: { title: $T('Niche', "Niche"), search: $T('Chercher une niche', "Search niches"), items: nItems, canReset: niche !== 'Toutes', resetLabel: $T('Toutes', "All"), reset: () => set({ niche: 'Toutes' }) } };
     const cur = SH[sh] || null;
     const BIC = { marche: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z', niche: 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01' };
     const openSh = (k) => () => this.setState({ sh: k, q: '' });
     const bar = [
-      { k: 'Marché', v: market === 'ALL' ? 'Tous' : mName(market), flag: market === 'ALL' ? false : market, d: BIC.marche, cls: market === 'ALL' ? '' : 'is-on', exp: sh === 'marche' ? 'true' : 'false', open: openSh('marche') },
-      { k: 'Niche', v: niche, flag: false, d: BIC.niche, cls: niche === 'Toutes' ? '' : 'is-on', exp: sh === 'niche' ? 'true' : 'false', open: openSh('niche') }];
+      { k: $T('Marché', "Market"), v: market === 'ALL' ? $T('Tous', "All") : mName(market), flag: market === 'ALL' ? false : market, d: BIC.marche, cls: market === 'ALL' ? '' : 'is-on', exp: sh === 'marche' ? 'true' : 'false', open: openSh('marche') },
+      { k: $T('Niche', "Niche"), v: nL(niche), flag: false, d: BIC.niche, cls: niche === 'Toutes' ? '' : 'is-on', exp: sh === 'niche' ? 'true' : 'false', open: openSh('niche') }];
 
     // ── Écran vide (maquette V3, « Filtres sans résultat ») : ce qui manque, puis un filtre de moins, avec son nombre ──
     const TIC = { Tout: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', Accroches: 'M5 6h14M12 6v13M9 19h6', Sons: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
     const on = [];
-    if (type !== 'Tout') on.push({ k: 'type', t: type, d: TIC[type], flag: false, off: { type: 'Tout' } });
-    if (niche !== 'Toutes') on.push({ k: 'niche', t: niche, d: BIC.niche, flag: false, off: { niche: 'Toutes' } });
+    if (type !== 'Tout') on.push({ k: 'type', t: TYL[type], d: TIC[type], flag: false, off: { type: 'Tout' } });
+    if (niche !== 'Toutes') on.push({ k: 'niche', t: nL(niche), d: BIC.niche, flag: false, off: { niche: 'Toutes' } });
     if (market !== 'ALL') on.push({ k: 'market', t: mName(market), d: false, flag: market, off: { market: 'ALL' } });
     const empty = list.length === 0 && all.length > 0;
-    const noun = type === 'Accroches' ? 'Aucune accroche' : type === 'Sons' ? 'Aucun son' : 'Aucun format';
-    const forWhat = [niche !== 'Toutes' ? niche : '', market !== 'ALL' ? mName(market) : ''].filter(Boolean);
-    const emptyTitle = noun + (forWhat.length ? ' pour ' + forWhat.join(' et ') : ' pour l’instant');
-    const descr = (t, nm, m) => { const s = [nm === 'Toutes' ? 'toutes niches' : nm, m === 'ALL' ? 'tous les marchés' : mName(m), t === 'Tout' ? '' : t.toLowerCase()].filter(Boolean).join(', ');
+    const noun = type === 'Accroches' ? $T('Aucune accroche', "No hooks") : type === 'Sons' ? $T('Aucun son', "No sounds") : $T('Aucun format', "No formats");
+    // Anglais : « No hooks for Study in Mexico », « … in the United States » ; français : « … pour Études et Mexique ».
+    const THE = /^(United |Dominican Republic|Central African Republic|Czech Republic)|^(Netherlands|Philippines|Bahamas|Maldives|Seychelles|Comoros|Gambia)$|Islands$/;
+    const place = (n) => (this.lang === 'en' && THE.test(n) ? 'the ' + n : n);
+    const forWhat = [niche !== 'Toutes' ? nL(niche) : '', market !== 'ALL' ? place(mName(market)) : ''].filter(Boolean);
+    const emptyTitle = forWhat.length ? $T('{a} pour {b}', "{a} for {b}", { a: noun, b: forWhat.length > 1 ? $T('{niche} et {pays}', "{niche} in {pays}", { niche: forWhat[0], pays: forWhat[1] }) : forWhat[0] })
+      : $T('{a} pour l’instant', "{a} yet", { a: noun });
+    const descr = (t, nm, m) => { const s = [nm === 'Toutes' ? $T('toutes niches', "all niches") : this.trd(nm), m === 'ALL' ? $T('tous les marchés', "all markets") : mName(m), t === 'Tout' ? '' : TYL[t].toLowerCase()].filter(Boolean).join(', ');
       return s.charAt(0).toUpperCase() + s.slice(1); };
     const fewer = empty ? on.map((f) => { const s = Object.assign({ type, niche, market }, f.off); const n = n3(s.type, s.niche, s.market);
-      return { what: f.t, sub: descr(s.type, s.niche, s.market), n: grp(n), k: n, unit: n > 1 ? 'formats' : 'format', go: () => set(f.off) }; })
+      return { what: f.t, sub: descr(s.type, s.niche, s.market), n: this.num(grp(n)), k: n, unit: n > 1 ? 'formats' : 'format', go: () => set(f.off) }; })
       .filter((x) => x.k > 0).sort((p, q2) => q2.k - p.k) : [];
 
     const total = list.length;
@@ -162,9 +170,9 @@ export default class MFormats extends DCLogic {
       shKeys: (e) => { if (e.key === 'Escape') { e.preventDefault(); this.setState({ sh: '' }); } },
       // Gardées dans les valeurs même feuille fermée (banc des filtres : un choix se fait par son libellé).
       mItems, nItems,
-      seeLabel: total === 0 ? 'Aucun format, élargis les filtres' : total === 1 ? 'Voir le format' : 'Voir les ' + grp(total) + ' formats',
-      types: ['Tout', 'Accroches', 'Sons'].map((l) => ({ l, on: l === type ? 'true' : 'false', pick: () => set({ type: l }) })),
-      totalTxt: count(total), eyebrow: 'Le plus repris en ce moment',
+      seeLabel: total === 0 ? $T('Aucun format, élargis les filtres', "No formats, widen your filters") : total === 1 ? $T('Voir le format', "View format") : $T('Voir les {n} formats', "View {n} formats", { n: this.num(grp(total)) }),
+      types: ['Tout', 'Accroches', 'Sons'].map((k) => ({ l: TYL[k], on: k === type ? 'true' : 'false', pick: () => set({ type: k }) })),
+      totalTxt: count(total), eyebrow: $T('Le plus repris en ce moment', "Most used right now"),
       hasHero: !!hero, hero: hero || b.blank, cards, hasList: list.length > 0, noOther: list.length === 1,
       more: rest.length > limit, none: all.length === 0,
       empty, emptyTitle, chips: on, fewer, hasFewer: fewer.length > 0,
@@ -182,6 +190,9 @@ export default class MFormats extends DCLogic {
     // Les cartes ne dépendent que du document : calculées une fois par document, pas à chaque choix ou ouverture de feuille.
     // (this.memo et non this.base : Preact range dans this.base l'élément de l'écran.)
     if (this.memo && this.memo.F === F && this.memo.MK === MK.length) return this.memo.v;
+    // Les noms des marchés viennent des données, en français : sur le site anglais, le nom anglais du pays (Intl, un seul formateur).
+    const DN = this.lang === 'en' && typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+    if (DN) MK = MK.map((m) => { try { return [m[0], DN.of(m[0]) || m[1]]; } catch (e) { return m; } });
     const NIC = { 'Rencontres': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', 'Bien-être mental': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01', 'Finance': 'M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', 'Productivité': 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', 'Création de contenu': 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', 'Séduction IA': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', 'Couple': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
       'Études': 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7', 'Jalousie et ex': 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
       'Side hustle': 'M3 17l6-6 4 4 8-8M15 7h6v6', 'Langues': 'M4 5h8M8 3v2M5 9c1.5 3 4 5 7 6M11 5c-1 4-3.5 7-7 9M13 21l4-9 4 9M14.5 18h5', 'Foi': 'M12 3v18M7 8h10',
@@ -195,13 +206,13 @@ export default class MFormats extends DCLogic {
     const xf = (x) => this.num((x >= 100 ? String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     // Le texte d'un format « hook » : espaces resserrés, sans les guillemets qui l'entourent (l'écran pose les siens).
     const clean = (t) => { let s = String(t || '').replace(/\s+/g, ' ').trim(); if (/^["“”«»„]/.test(s)) s = s.replace(/^["“”«»„]+\s*/, '').replace(/\s*["“”«»„]+$/, ''); return s; };
-    const quote = (t) => '« ' + t + ' »';
+    const quote = (t) => $T('« {t} »', "“{t}”", { t });
     // Le son : « son de @x » pour un son original (« original sound - x », et ses traductions), sinon son titre.
     const OS = /^(?:original sound|son original|sonido original|som original|suono originale|originalton|оригинальный звук)\s*[-–—]\s*/i;
-    const sound = (l) => { const who = OS.test(l) ? l.replace(OS, '').trim() : ''; return who ? 'son de @' + who : quote(clean(l)); };
+    const sound = (l) => { const who = OS.test(l) ? l.replace(OS, '').trim() : ''; return who ? $T('son de @{w}', "sound by @{w}", { w: who }) : quote(clean(l)); };
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-    const others = (n) => n + (n > 1 ? ' autres apps' : ' autre app');
-    const appsLine = (as) => { const ns = as.map((a) => a.name); return ns.length > 3 ? ns.slice(0, 3).join(', ') + ' et ' + others(ns.length - 3) : ns.length > 1 ? ns.slice(0, -1).join(', ') + ' et ' + ns[ns.length - 1] : ns.join(''); };
+    const others = (n) => $P('{n} autre app', '{n} autres apps', "{n} other app", "{n} other apps", n);
+    const appsLine = (as) => { const ns = as.map((a) => a.name); return ns.length > 3 ? $T('{a} et {b}', "{a} and {b}", { a: ns.slice(0, 3).join(', '), b: others(ns.length - 3) }) : ns.length > 1 ? $T('{a} et {b}', "{a} and {b}", { a: ns.slice(0, -1).join(', '), b: ns[ns.length - 1] }) : ns.join(''); };
     const card = (f, i) => {
       const hook = f.kind === 'hook';
       // Nommé par ce qu'on y voit (maquette C1, comme FormatsB) : le texte à l'écran (title) ; sinon le libellé :
@@ -214,19 +225,19 @@ export default class MFormats extends DCLogic {
       const wins = f.wins || 0, n = f.n || 0;
       return {
         key, href: f.id ? '/app/formats/' + f.id : '/app/formats',
-        kind: hook ? 'hook' : 'sound', niche: f.niche || 'Autres', market: f.market, accounts: f.accounts || 0, medX: typeof f.medX === 'number' ? f.medX : 0,
+        kind: hook ? 'hook' : 'sound', niche: f.niche || 'Autres', nicheL: this.trd(f.niche || 'Autres'), market: f.market, accounts: f.accounts || 0, medX: typeof f.medX === 'number' ? f.medX : 0,
         name, fsm: len <= 44 ? 28 : len <= 70 ? 24 : 21,
         // La ligne sous le nom : le son quand le nom vient du texte à l'écran ; sinon le genre du format.
-        line: hook ? 'Accroche' : f.title ? sound(f.label) : 'Son', lineIc: ICO[f.kind] || ICO.hook,
+        line: hook ? $T('Accroche', "Hook") : f.title ? sound(f.label) : $T('Son', "Sound"), lineIc: ICO[f.kind] || ICO.hook,
         mk: f.market && f.market !== 'XX' ? f.market : false, mkName: ML[f.market] || f.market || '',
-        nNum: String(f.accounts || 0), nTxt: (f.accounts || 0) + ' comptes', nLab: 'comptes le reprennent', ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
-        okTitle: wins + ' reprises sur ' + n + ' au-dessus de la normale de leur compte',
+        nNum: String(f.accounts || 0), nTxt: $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", f.accounts || 0), nLab: $T('comptes le reprennent', "accounts using it"), ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
+        okTitle: $T('{w} reprises sur {n} au-dessus de la normale de leur compte', "{w} of {n} remakes beat their account’s usual views", { w: wins, n }),
         med: typeof f.medX === 'number' ? xf(f.medX) : '—',
         best: top ? nf(top.views) : '', cover: top && top.cover ? top.cover : false,
         apps: (f.apps || []).slice(0, 3).map((a, j) => ({ logo: a.icon || false, nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', ml: j ? '-7px' : '0' })),
         appsLine: appsLine(f.apps || []),
         thumbsM: ms.slice(0, 3).map((m, k) => ({ src: m.cover || '', v: nf(m.views), href: m.videoId ? '/app/videos/' + m.videoId : '/app/videos',
-          aria: 'Lire la reprise de @' + m.handle + ', ' + nf(m.views) + ' vues', fs: k ? 11 : 13 }))
+          aria: $T('Lire la reprise de @{h}, {v} vues', "Play the remake by @{h}, {v} views", { h: m.handle, v: nf(m.views) }), fs: k ? 11 : 13 }))
       };
     };
     const all = F.map(card);
@@ -234,10 +245,10 @@ export default class MFormats extends DCLogic {
     const cnt = {};
     all.forEach((c) => { cnt[c.niche] = (cnt[c.niche] || 0) + 1; });
     const NIS = Object.keys(cnt).sort((p, q) => (p === 'Autres') - (q === 'Autres') || cnt[q] - cnt[p]);
-    const MKS = [['ALL', 'Tous les marchés']].concat(MK);
+    const MKS = [['ALL', $T('Tous les marchés', "All markets")]].concat(MK);
     const MHAS = {};
     F.forEach((f) => { if (f.market) MHAS[f.market] = true; });
-    const blank = Object.assign(card({ kind: 'sound', label: '', members: [], apps: [] }, 0), { name: '', line: '', niche: '', nTxt: '', ok: '', med: '', appsLine: '' });
+    const blank = Object.assign(card({ kind: 'sound', label: '', members: [], apps: [] }, 0), { name: '', line: '', niche: '', nicheL: '', nTxt: '', ok: '', med: '', appsLine: '' });
     const v = { all, MKS, MHAS, NIS, NIC, GLOBE, blank };
     this.memo = { F, MK: MK.length, v };
     return v;
@@ -293,11 +304,11 @@ export default class MFormats extends DCLogic {
         $h("div", { "data-swipe": "", "style": "padding: 14px 20px 0; display: flex; flex-direction: column;" },
           ($v.none) ? [
             $h("p", { "style": "margin: 16px 0; font-size: 15px; line-height: 1.5; color: var(--ink-muted);" },
-              $T("Aucun format à montrer pour l’instant.", "Aucun format à montrer pour l’instant.")
+              $T("Aucun format à montrer pour l’instant.", "No formats to show yet.")
             )
           ] : null,
           ($v.empty) ? [
-            $h("section", { "aria-label": $T("Aucun résultat", "Aucun résultat"), "style": "padding: 20px 18px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); display: flex; flex-direction: column; gap: 12px;" },
+            $h("section", { "aria-label": $T("Aucun résultat", "No results"), "style": "padding: 20px 18px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); display: flex; flex-direction: column; gap: 12px;" },
               $h("span", { "style": "font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em;" },
                 $t($v.emptyTitle)
               ),
@@ -374,10 +385,10 @@ export default class MFormats extends DCLogic {
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M3 12V4h8l10 10-8 8zM7.5 7.5h.01", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  $t($v.hero?.niche)
+                  $t($v.hero?.nicheL)
                 )
               ),
-              $h("div", { "aria-label": $T("Ses reprises les plus vues", "Ses reprises les plus vues"), "style": "margin-top: 16px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; align-items: end;" },
+              $h("div", { "aria-label": $T("Ses reprises les plus vues", "Its most-viewed remakes"), "style": "margin-top: 16px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; align-items: end;" },
                 ($l($v.hero?.thumbsM)).map((v) => [
                   $h("a", { "class": "sw-video", "href": $p($u(v?.href)), "aria-label": v?.aria, "style": "display: block; aspect-ratio: 3 / 4; border-radius: 14px; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);" },
                     $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy", "decoding": "async" }),
@@ -402,7 +413,7 @@ export default class MFormats extends DCLogic {
                     $t($v.hero?.ok)
                   ),
                   $h("span", { "style": "font-size: 11px; line-height: 1.3; color: var(--ink-faint);" },
-                    $T("reprises réussies", "reprises réussies")
+                    $T("reprises réussies", "remakes that hit")
                   )
                 ),
                 $h("span", { "style": "display: flex; flex-direction: column; gap: 5px;" },
@@ -410,7 +421,7 @@ export default class MFormats extends DCLogic {
                     $t($v.hero?.med)
                   ),
                   $h("span", { "style": "font-size: 11px; line-height: 1.3; color: var(--ink-faint);" },
-                    $T("la normale des comptes", "la normale des comptes")
+                    $T("la normale des comptes", "the accounts’ usual views")
                   )
                 )
               ),
@@ -446,7 +457,7 @@ export default class MFormats extends DCLogic {
           ($v.hasList) ? [
             $h("div", { "style": "padding: 24px 0 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;" },
               $h("h2", { "style": "margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;" },
-                $T("Les autres formats du moment", "Les autres formats du moment")
+                $T("Les autres formats du moment", "Other formats trending now")
               ),
               $h("span", { "style": "font-size: 12px; color: var(--ink-faint); white-space: nowrap;" },
                 $t($v.totalTxt)
@@ -454,7 +465,7 @@ export default class MFormats extends DCLogic {
             ),
             ($v.noOther) ? [
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
-                $T("Aucun autre format pour ces filtres.", "Aucun autre format pour ces filtres.")
+                $T("Aucun autre format pour ces filtres.", "No other formats for these filters.")
               )
             ] : null,
             $h("div", { "style": "display: flex; flex-direction: column; gap: 10px;" },
@@ -486,7 +497,7 @@ export default class MFormats extends DCLogic {
                         $h("span", { "class": "sw-flag sw-flag-16", "data-c": f?.mk, "title": f?.mkName, "aria-hidden": "true" })
                       ] : null,
                       $h("span", { "style": "min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
-                        $t(f?.niche)
+                        $t(f?.nicheL)
                       )
                     ),
                     $h("span", { "style": "margin-top: auto; padding-top: 4px; display: flex; align-items: center; gap: 10px;" },

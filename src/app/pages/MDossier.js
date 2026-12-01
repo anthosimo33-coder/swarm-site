@@ -11,6 +11,7 @@ export default class MDossier extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -31,10 +32,13 @@ export default class MDossier extends DCLogic {
     const P = this.props || {};
     const live = typeof P.saved === 'function' && typeof P.save === 'function';
     const DAY = 86400000;
-    const dayTxt = (ms) => { if (!ms) return ''; const d = new Date(ms), z = new Date();
-      const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
-      return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : 'le ' + d.toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }); };
-    const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+    // « modifié / Ajouté / Ajoutée aujourd’hui, hier, le 12/11 » : des phrases entières (l'anglais dit « Added on 11/12 »).
+    const days = (ms) => { const d = new Date(ms), z = new Date();
+      return Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY); };
+    const dd = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
+    const edited = (ms) => { const n = days(ms); return n <= 0 ? $T('modifié aujourd’hui', "updated today") : n === 1 ? $T('modifié hier', "updated yesterday") : $T('modifié le {d}', "updated on {d}", { d: dd(ms) }); };
+    const addedM = (ms) => { if (!ms) return $T('Ajouté', "Added"); const n = days(ms); return n <= 0 ? $T('Ajouté aujourd’hui', "Added today") : n === 1 ? $T('Ajouté hier', "Added yesterday") : $T('Ajouté le {d}', "Added on {d}", { d: dd(ms) }); };
+    const addedF = (ms) => { if (!ms) return $T('Ajoutée', "Added"); const n = days(ms); return n <= 0 ? $T('Ajoutée aujourd’hui', "Added today") : n === 1 ? $T('Ajoutée hier', "Added yesterday") : $T('Ajoutée le {d}', "Added on {d}", { d: dd(ms) }); };
     const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
     const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     const ICO = { app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', format: 'M5 6h14M12 6v13M9 19h6', sound: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -42,7 +46,7 @@ export default class MDossier extends DCLogic {
     // Sur le canevas : le dossier d'exemple, en état local.
     const EX = [{ id: 'etudes', name: 'Études, ce qui marche', createdAt: 0, items: []
       .concat((b.apps || []).map((a) => ({ kind: 'app', id: a.n, label: a.n, cover: a.logo || null, at: 0, s: a.niche + ' · ' + a.v })))
-      .concat((b.fmts || []).map((f) => ({ kind: 'format', id: f.raw, label: f.quote, cover: ((f.cov || [])[0] || {}).src || null, at: 0, s: f.n + ' comptes · ' + f.med + ' la normale' })))
+      .concat((b.fmts || []).map((f) => ({ kind: 'format', id: f.raw, label: f.quote, cover: ((f.cov || [])[0] || {}).src || null, at: 0, s: $T('{n} comptes', "{n} accounts", { n: f.n }) + ' · ' + $T('{x} la normale', "{x} usual", { x: f.med }) })))
       .concat(b.joel ? [{ kind: 'creator', id: 'learnwithjoel1', label: b.joel.h, cover: b.joel.av || null, at: 0, s: b.joel.s }] : [])
       .concat(b.vid ? [{ kind: 'video', id: b.vid.id, label: b.vid.h, cover: b.vid.src || null, at: 0, s: b.vid.app + ' · ' + b.vid.when }] : []) }];
     const read = () => (live ? P.saved('folders') : ((this.state || {}).local || EX));
@@ -56,8 +60,8 @@ export default class MDossier extends DCLogic {
     let folder = all.filter((f) => f.id === id)[0] || null;
     if (!folder && !live) folder = all[0] || null;
     const gone = !loading && !folder;
-    const goneText = st.deleted ? 'Dossier supprimé.' : 'Ce dossier n’existe plus.';
-    if (!folder) return { has: false, gone, goneText, folderName: st.deleted ? 'Dossier supprimé' : 'Dossier', metaLabel: '', secs: [], tabs: [], empty: false };
+    const goneText = st.deleted ? $T('Dossier supprimé.', "Folder deleted.") : $T('Ce dossier n’existe plus.', "This folder no longer exists.");
+    if (!folder) return { has: false, gone, goneText, folderName: st.deleted ? $T('Dossier supprimé', "Folder deleted") : $T('Dossier', "Folder"), metaLabel: '', secs: [], tabs: [], empty: false };
     const G = (k) => (live && typeof P.get === 'function' ? P.get(k) : undefined);
     const byKey = (doc, list, key) => { const m = {}; ((doc && doc[list]) || []).forEach((x) => { m[x[key]] = x; }); return m; };
     const A = byKey(G('apps'), 'apps', 'slug'), F = byKey(G('formats'), 'formats', 'id');
@@ -65,32 +69,34 @@ export default class MDossier extends DCLogic {
     const drop = (it) => change((fs) => fs.map((f) => (f.id !== folder.id ? f : Object.assign({}, f, { items: (f.items || []).filter((x) => !(x.kind === it.kind && x.id === it.id)) }))));
     const row = (x) => {
       let t = x.label || x.id, s = x.s || '', src = x.cover || '', ico = ICO[x.kind] || ICO.video, href = '/app/videos/' + x.id;
-      if (x.kind === 'app') { const a = A[x.id]; t = a ? a.name : t; s = a ? a.niche + ' · ' + nf(a.views30) + ' vues en 30 j' : s || 'App'; src = (a && a.icon) || src; href = live ? '/app/apps/' + x.id : '/app/apps'; }
-      else if (x.kind === 'format') { const f = F[x.id]; if (f) { t = f.kind === 'sound' ? 'Son « ' + f.label + ' »' : '« ' + f.label + ' »'; ico = f.kind === 'sound' ? ICO.sound : ICO.format;
-          s = f.accounts + ' comptes' + (f.medX ? ' · ' + xf(f.medX) + ' la normale' : ''); src = src || ((f.members || []).filter((m) => m.cover)[0] || {}).cover || ''; }
-        s = s || 'Format'; href = live ? '/app/formats/' + x.id : '/app/formats'; }
-      else if (x.kind === 'creator') { s = s || 'Ajouté ' + dayTxt(x.at); href = live ? '/app/createurs/' + x.id : '/app/createurs'; }
-      else { s = s || 'Ajoutée ' + dayTxt(x.at); }
-      return { t, s, src, ico, href, rad: x.kind === 'creator' ? '50%' : '12px', remove: () => drop(x), rmLabel: 'Retirer ' + t + ' du dossier' };
+      if (x.kind === 'app') { const a = A[x.id]; t = a ? a.name : t; s = a ? this.trd(a.niche) + ' · ' + $T('{v} vues en 30 j', "{v} views in 30d", { v: nf(a.views30) }) : s || $T('App', "App"); src = (a && a.icon) || src; href = live ? '/app/apps/' + x.id : '/app/apps'; }
+      else if (x.kind === 'format') { const f = F[x.id]; if (f) { t = f.kind === 'sound' ? $T('Son « {x} »', "Sound “{x}”", { x: f.label }) : $T('« {x} »', "“{x}”", { x: f.label }); ico = f.kind === 'sound' ? ICO.sound : ICO.format;
+          s = $T('{n} comptes', "{n} accounts", { n: f.accounts }) + (f.medX ? ' · ' + $T('{x} la normale', "{x} usual", { x: xf(f.medX) }) : ''); src = src || ((f.members || []).filter((m) => m.cover)[0] || {}).cover || ''; }
+        s = s || $T('Format', "Format"); href = live ? '/app/formats/' + x.id : '/app/formats'; }
+      else if (x.kind === 'creator') { s = s || addedM(x.at); href = live ? '/app/createurs/' + x.id : '/app/createurs'; }
+      else { s = s || addedF(x.at); }
+      return { t, s, src, ico, href, rad: x.kind === 'creator' ? '50%' : '12px', remove: () => drop(x), rmLabel: $T('Retirer {x} du dossier', "Remove {x} from folder", { x: t }) };
     };
     const GR = [['app', 'Apps'], ['format', 'Formats'], ['creator', 'Créateurs'], ['video', 'Vidéos']];
     const tab = st.tab || 'Tout';
     const TL = { Apps: 'app', Formats: 'format', 'Créateurs': 'creator', 'Vidéos': 'video' };
+    // Les onglets et les titres : la clé (française) reste dans l'état et choisit l'icône (data-i), le libellé suit la langue.
+    const TABL = { Tout: $T('Tout', "All"), Apps: $T('Apps', "Apps"), Formats: $T('Formats', "Formats"), 'Créateurs': $T('Créateurs', "Creators"), 'Vidéos': $T('Vidéos', "Videos") };
     const secs = GR.filter((g) => tab === 'Tout' || TL[tab] === g[0]).map((g) => { const its = items.filter((x) => x.kind === g[0]).map(row);
-      return { title: g[1], n: String(its.length), items: its.map((r, i) => Object.assign(r, { sep: i === 0 ? 'transparent' : 'var(--line)' })) }; }).filter((g) => g.items.length);
+      return { ki: g[1], title: TABL[g[1]], n: String(its.length), items: its.map((r, i) => Object.assign(r, { sep: i === 0 ? 'transparent' : 'var(--line)' })) }; }).filter((g) => g.items.length);
     const last = Math.max(folder.createdAt || 0, ...items.map((x) => x.at || 0));
     const name = folder.name, draft = st.draft == null ? name : st.draft;
     const saveName = () => { const n = draft.trim(); if (!n) return; change((fs) => fs.map((f) => (f.id === folder.id ? Object.assign({}, f, { name: n }) : f))); this.setState({ renaming: false, draft: null }); };
     return { has: true, gone: false, goneText, folderName: name, empty: items.length === 0, secs,
-      metaLabel: plural(items.length, 'élément') + (last ? ' · modifié ' + dayTxt(last) : ''),
+      metaLabel: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", items.length) + (last ? ' · ' + edited(last) : ''),
       tabs: [['Tout', items.length]].concat(GR.map((g) => [g[1], items.filter((x) => x.kind === g[0]).length])).filter((t, i) => i === 0 || t[1] > 0)
-        .map((t) => ({ l: t[0], n: t[1], on: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) })),
+        .map((t) => ({ l: TABL[t[0]], n: t[1], on: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) })),
       renaming: !!st.renaming, draft, startRename: () => this.setState({ renaming: true, confirming: false, draft: name }), cancelRename: () => this.setState({ renaming: false, draft: null }),
       onDraft: (e) => this.setState({ draft: e.target.value }), saveName,
       draftKeys: (e) => { if (e.key === 'Enter') { e.preventDefault(); saveName(); } else if (e.key === 'Escape') { e.preventDefault(); this.setState({ renaming: false, draft: null }); } },
       setDraft: (el) => { if (el && el !== this.draftEl) { this.draftEl = el; el.focus(); el.select(); } },
-      confirming: !!st.confirming, confirmText: 'Supprimer « ' + name + ' » ?',
-      confirmSub: items.length ? 'Les ' + plural(items.length, 'élément') + ' qu’il range ne seront plus gardés ici.' : 'Il est vide.',
+      confirming: !!st.confirming, confirmText: $T('Supprimer « {name} » ?', "Delete “{name}”?", { name }),
+      confirmSub: items.length ? $P('Les {n} élément qu’il range ne seront plus gardés ici.', 'Les {n} éléments qu’il range ne seront plus gardés ici.', "The {n} item in it won’t be saved here anymore.", "The {n} items in it won’t be saved here anymore.", items.length) : $T('Il est vide.', "It’s empty."),
       askDelete: () => this.setState({ confirming: true, renaming: false }), cancelDelete: () => this.setState({ confirming: false }),
       doDelete: () => { change((fs) => fs.filter((f) => f.id !== folder.id)); this.setState({ confirming: false, deleted: true }); } };
   }
@@ -112,7 +118,7 @@ export default class MDossier extends DCLogic {
       $h("div", { "class": "sw ", "style": "position: relative; width: 100%; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-x: clip; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
         $h("header", { "style": "position: sticky; top: 0; z-index: 6; height: 56px; padding: 0 14px 0 20px; display: flex; align-items: center; gap: 4px; background: rgba(8,11,18,0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);" },
           $h("span", { "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;" },
-            $h("a", { "class": "sw-btn sw-btn-icon", "href": $p("/app/dossiers"), "aria-label": $T("Retour", "Retour"), "style": "flex-shrink: 0; width: 44px; height: 44px; margin-left: -10px;" },
+            $h("a", { "class": "sw-btn sw-btn-icon", "href": $p("/app/dossiers"), "aria-label": $T("Retour", "Back"), "style": "flex-shrink: 0; width: 44px; height: 44px; margin-left: -10px;" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M15 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
@@ -128,7 +134,7 @@ export default class MDossier extends DCLogic {
               $t($v.goneText)
             ),
             $h("a", { "class": "sw-link", "href": $p("/app/dossiers"), "style": "min-height: 44px; display: inline-flex; align-items: center;" },
-              $T("Voir mes dossiers", "Voir mes dossiers")
+              $T("Voir mes dossiers", "Go to my folders")
             )
           )
         ] : null,
@@ -138,12 +144,12 @@ export default class MDossier extends DCLogic {
               $t($v.metaLabel)
             ),
             $h("span", { "style": "display: flex; gap: 2px;" },
-              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.startRename, "aria-label": $T("Renommer le dossier", "Renommer le dossier"), "style": "width: 44px; height: 44px; flex-shrink: 0;" },
+              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.startRename, "aria-label": $T("Renommer le dossier", "Rename folder"), "style": "width: 44px; height: 44px; flex-shrink: 0;" },
                 $h("svg", { "width": "19", "height": "19", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M4 20h4L19 9l-4-4L4 16zM14 6l4 4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
-              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askDelete, "aria-label": $T("Supprimer le dossier", "Supprimer le dossier"), "style": "width: 44px; height: 44px; flex-shrink: 0;" },
+              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askDelete, "aria-label": $T("Supprimer le dossier", "Delete folder"), "style": "width: 44px; height: 44px; flex-shrink: 0;" },
                 $h("svg", { "width": "19", "height": "19", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
@@ -153,7 +159,7 @@ export default class MDossier extends DCLogic {
           ($v.renaming) ? [
             $h("div", { "class": "sw-card is-featured", "style": "margin: 12px 20px 0; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px;" },
               $h("label", { "class": "sw-label", "for": "m-rn" },
-                $T("Nouveau nom", "Nouveau nom")
+                $T("Nouveau nom", "New name")
               ),
               $h("input", { "ref": $v.setDraft, "class": "sw-input", "id": "m-rn", "type": "text", "value": $v.draft, "onInput": $v.onDraft, "onKeyDown": $v.draftKeys, "autocomplete": "off", "style": "font-size: 16px;" }),
               $h("div", { "style": "display: flex; justify-content: flex-end; align-items: center; gap: 14px;" },
@@ -161,7 +167,7 @@ export default class MDossier extends DCLogic {
                   $T("Annuler", "Cancel")
                 ),
                 $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.saveName },
-                  $T("Enregistrer", "Enregistrer"),
+                  $T("Enregistrer", "Save"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -206,13 +212,13 @@ export default class MDossier extends DCLogic {
           ),
           ($v.empty) ? [
             $h("p", { "style": "margin: 24px 20px 0; font-size: 15px; line-height: 1.5; color: var(--ink-muted);" },
-              $T("Ce dossier est vide. Range-y une app, un format, un créateur ou une vidéo depuis sa fiche, avec le bouton dossier.", "Ce dossier est vide. Range-y une app, un format, un créateur ou une vidéo depuis sa fiche, avec le bouton dossier.")
+              $T("Ce dossier est vide. Range-y une app, un format, un créateur ou une vidéo depuis sa fiche, avec le bouton dossier.", "This folder is empty. Add an app, a format, a creator or a video from its page with the folder button.")
             )
           ] : null,
           ($l($v.secs)).map((g) => [
             $h("div", { "style": "padding: 22px 20px 10px; display: flex; align-items: baseline; gap: 8px;" },
               $h("h2", { "style": "display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 700;" },
-                $h("span", { "class": "m-ic", "data-i": g?.title, "aria-hidden": "true", "style": "width: 16px; height: 16px;" }),
+                $h("span", { "class": "m-ic", "data-i": g?.ki, "aria-hidden": "true", "style": "width: 16px; height: 16px;" }),
                 $t(g?.title)
               ),
               $h("span", { "style": "font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint);" },

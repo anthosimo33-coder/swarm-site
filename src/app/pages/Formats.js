@@ -10,6 +10,7 @@ export default class Formats extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -78,12 +79,12 @@ export default class Formats extends DCLogic {
   // groups : [{ key, name (son libellé), frag (dans la phrase), where (à la fin de la phrase), desc (dans le détail d'un
   // autre retrait, sinon frag ou name), all (le détail sans lui), chips, n (ce qu'on aurait sans lui), drop }].
   voidVals(noun, groups, unit) {
-    const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
-    const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' et ' + xs[xs.length - 1] : xs[0] || '');
+    const grp = (n) => this.num(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'));
+    const and = (xs) => (xs.length > 1 ? $T('{a} et {b}', "{a} and {b}", { a: xs.slice(0, -1).join(', '), b: xs[xs.length - 1] }) : xs[0] || '');
     const frags = groups.filter((g) => g.frag).map((g) => g.frag), wheres = groups.filter((g) => g.where).map((g) => g.where);
-    const rows = groups.filter((g) => g.n > 0).sort((p, q) => q.n - p.n).slice(0, 3).map((g) => ({ key: g.key, label: 'Retirer « ' + g.name + ' »',
+    const rows = groups.filter((g) => g.n > 0).sort((p, q) => q.n - p.n).slice(0, 3).map((g) => ({ key: g.key, label: $T('Retirer « {0} »', "Remove “{0}”", { 0: g.name }),
       sub: groups.filter((x) => x !== g).map((x) => x.desc || x.frag || x.name).concat([g.all]).join(', '), n: grp(g.n), unit: g.n > 1 ? unit[1] : unit[0], drop: g.drop }));
-    return { title: noun + (frags.length ? ' pour ' + and(frags) : '') + (wheres.length ? ' ' + wheres.join(' ') : ''),
+    return { title: (frags.length ? $T('{a} pour {b}', "{a} for {b}", { a: noun, b: and(frags) }) : noun) + (wheres.length ? ' ' + wheres.join(' ') : ''),
       chips: groups.reduce((a, g) => a.concat(g.chips), []), rows, hasRows: rows.length > 0 };
   }
 
@@ -115,7 +116,10 @@ export default class Formats extends DCLogic {
     const market = MKS.some((m) => m[0] === market0) ? market0 : 'ALL';
     const sort = sort0 === 'normale' ? 'normale' : 'comptes';
     const open = st.open || '';
-    const count = (n) => n.toLocaleString($loc()) + (n > 1 ? ' formats' : ' format');
+    const count = (n) => $P('{n} format', '{n} formats', "{n} format", "{n} formats", n, { n: n.toLocaleString($loc()) });
+    // À l'affichage : la niche dans la langue de la page (sa valeur, rangée dans l'adresse, reste le nom français) ; le type.
+    const nL = (nm) => (nm === 'Toutes' ? $T('Toutes', "All") : this.trd(nm));
+    const TYL = { Tout: $T('Tout', "All"), Accroches: $T('Accroches', "Hooks"), Sons: $T('Sons', "Sounds") };
     const okN = (c, nm) => nm === 'Toutes' || c.niche === nm;
     const okT = (c, t) => t === 'Tout' || (t === 'Accroches' ? c.kind === 'hook' : c.kind === 'sound');
     const okM = (c, m) => m === 'ALL' || c.market === m;
@@ -134,12 +138,12 @@ export default class Formats extends DCLogic {
     const cards = rest.slice(0, limit);
     if (!this.setMore) this.setMore = (el) => { if (this.moreEl && this.moreIo) this.moreIo.unobserve(this.moreEl); this.moreEl = el; if (el && this.moreIo) this.moreIo.observe(el); };
     // ── Fenêtres de choix (choice.js), comme sur Apps : un clic choisit et ferme ──
-    const mLabel = (MKS.filter((m) => m[0] === market)[0] || ['ALL', 'Tous'])[1];
+    const mLabel = (MKS.filter((m) => m[0] === market)[0] || ['ALL', $T('Tous', "All")])[1];
     const BIC = { marche: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z', niche: 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01' };
     const mkBar = (key, k, v, extra) => Object.assign({ key, k, v, d: BIC[key], open: open === key ? 'true' : 'false', flag: false, active: 'false' }, extra, {
       toggle: (e) => { const el = e && e.currentTarget; this.setState({ open: open === key ? '' : key, mq: '', menuX: el && typeof el.offsetLeft === 'number' ? el.offsetLeft : null }); } });
-    const bar = [mkBar('marche', 'Marché', market === 'ALL' ? 'Tous' : mLabel, { flag: market === 'ALL' ? false : market, active: market === 'ALL' ? 'false' : 'true' }),
-      mkBar('niche', 'Niche', niche, { active: niche === 'Toutes' ? 'false' : 'true' })];
+    const bar = [mkBar('marche', $T('Marché', "Market"), market === 'ALL' ? $T('Tous', "All") : mLabel, { flag: market === 'ALL' ? false : market, active: market === 'ALL' ? 'false' : 'true' }),
+      mkBar('niche', $T('Niche', "Niche"), nL(niche), { active: niche === 'Toutes' ? 'false' : 'true' })];
     const fold = (t) => Array.from(String(t)).map((c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().charAt(0) || c).join('');
     const mq = String(st.mq || '').trim();
     const fq = fold(mq);
@@ -152,37 +156,40 @@ export default class Formats extends DCLogic {
       // Les nombres tiennent compte du type et de la niche choisis.
       const items = MKS.filter((m) => keep(m[1])).map((m) => opt(m[0], m[1], all.filter((c) => okN(c, niche) && okT(c, type) && okM(c, m[0])).length, market === m[0],
         { flag: m[0] === 'ALL' ? false : m[0], globe: m[0] === 'ALL' }, () => set({ market: m[0] })));
-      menu = { on: true, kind: 'marche', title: 'Marché', search: 'Chercher un pays', w: '380px', left: menuLeft('0px'), hasQ: !!fq, q: mq, empty: items.length === 0, items };
+      menu = { on: true, kind: 'marche', title: $T('Marché', "Market"), search: $T('Chercher un pays', "Search countries"), w: '380px', left: menuLeft('0px'), hasQ: !!fq, q: mq, empty: items.length === 0, items };
     } else if (open === 'niche') {
       // Les niches et leurs nombres (avant : une rangée de pastilles) ; les nombres tiennent compte du type et du marché.
-      const items = ['Toutes'].concat(NIS).filter(keep).map((nm) => opt(nm, nm, all.filter((c) => okN(c, nm) && okT(c, type) && okM(c, market)).length, niche === nm,
+      const items = ['Toutes'].concat(NIS).filter((nm) => keep(nL(nm))).map((nm) => opt(nm, nL(nm), all.filter((c) => okN(c, nm) && okT(c, type) && okM(c, market)).length, niche === nm,
         { ic: NIC[nm] || NIC.Autres }, () => set({ niche: nm })));
-      menu = { on: true, kind: 'niche', title: 'Niche', search: 'Chercher une niche', w: '380px', left: menuLeft('0px'), hasQ: !!fq, q: mq, empty: items.length === 0, items };
+      menu = { on: true, kind: 'niche', title: $T('Niche', "Niche"), search: $T('Chercher une niche', "Search niches"), w: '380px', left: menuLeft('0px'), hasQ: !!fq, q: mq, empty: items.length === 0, items };
     }
     // ── Tri ──
-    const SORTS = [['comptes', 'Les plus repris', 'Par nombre de comptes qui le reprennent', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3'],
-      ['normale', 'Au-dessus de la normale', 'Par × la normale des comptes qui le reprennent', 'M13 2L4 14h7l-1 8 9-12h-7z']];
+    const SORTS = [['comptes', $T('Les plus repris', "Most used"), $T('Par nombre de comptes qui le reprennent', "By number of accounts using it"), 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3'],
+      ['normale', $T('Au-dessus de la normale', "Most above usual"), $T('Par × la normale des comptes qui le reprennent', "By × the usual views of the accounts using it"), 'M13 2L4 14h7l-1 8 9-12h-7z']];
     const sortMenu = { on: open === 'tri', items: SORTS.map(([k, l, sub, d]) => { const on = k === sort;
       return { l, sub, d, on, sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', fw: on ? '600' : '500', ic: on ? 'var(--accent)' : 'var(--ink-faint)', pick: () => set({ sort: k }) }; }) };
     const sortBtn = { open: open === 'tri' ? 'true' : 'false', toggle: () => this.setState({ open: open === 'tri' ? '' : 'tri' }) };
     const TIC = { Tout: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', Accroches: 'M5 6h14M12 6v13M9 19h6', Sons: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
-    const types = ['Tout', 'Accroches', 'Sons'].map((l) => { const on = l === type;
-      return { l, d: TIC[l], on: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', edge: on ? 'var(--accent-edge)' : 'var(--line)', ink: on ? 'var(--ink)' : 'var(--ink-muted)', fw: on ? '600' : '500', ic: on ? 'var(--accent)' : 'var(--ink-faint)', pick: () => set({ type: l }) }; });
+    const types = ['Tout', 'Accroches', 'Sons'].map((k) => { const on = k === type;
+      return { l: TYL[k], d: TIC[k], on: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', edge: on ? 'var(--accent-edge)' : 'var(--line)', ink: on ? 'var(--ink)' : 'var(--ink-muted)', fw: on ? '600' : '500', ic: on ? 'var(--accent)' : 'var(--ink-faint)', pick: () => set({ type: k }) }; });
     // Filtres sans résultat (maquette V3 du 20/11) : un filtre de moins, compté sur la liste du document (les mêmes règles).
     let vz = this.voidVals('', [], []);
     if (!list.length) {
       const PREP = (n) => (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n) ? 'aux' : /^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n) ? 'en' : /e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? 'en' : 'au');
+      // Anglais : « in Mexico », « in the United States » (au lieu de au / aux / en).
+      const THE = /^(United |Dominican Republic|Central African Republic|Czech Republic)|^(Netherlands|Philippines|Bahamas|Maldives|Seychelles|Comoros|Gambia)$|Islands$/;
+      const IN = (n) => (this.lang === 'en' ? 'in ' + (THE.test(n) ? 'the ' : '') + n : PREP(n) + ' ' + n);
       const posed = [];
-      if (market !== 'ALL') posed.push({ key: 'm', name: mLabel, where: PREP(mLabel) + ' ' + mLabel, all: 'tous marchés', chips: [{ label: mLabel, flag: market, ic: false }], patch: { market: 'ALL' } });
-      if (niche !== 'Toutes') posed.push({ key: 'niche', name: niche, frag: niche, all: 'toutes niches', chips: [{ label: niche, flag: false, ic: NIC[niche] || NIC.Autres }], patch: { niche: 'Toutes' } });
-      if (type !== 'Tout') posed.push({ key: 'type', name: type, desc: type.toLowerCase() + ' seulement', all: 'accroches et sons', chips: [{ label: type, flag: false, ic: TIC[type] }], patch: { type: 'Tout' } });
+      if (market !== 'ALL') posed.push({ key: 'm', name: mLabel, where: IN(mLabel), all: $T('tous marchés', "all markets"), chips: [{ label: mLabel, flag: market, ic: false }], patch: { market: 'ALL' } });
+      if (niche !== 'Toutes') posed.push({ key: 'niche', name: nL(niche), frag: nL(niche), all: $T('toutes niches', "all niches"), chips: [{ label: nL(niche), flag: false, ic: NIC[niche] || NIC.Autres }], patch: { niche: 'Toutes' } });
+      if (type !== 'Tout') posed.push({ key: 'type', name: TYL[type], desc: $T('{t} seulement', "{t} only", { t: TYL[type].toLowerCase() }), all: $T('accroches et sons', "hooks and sounds"), chips: [{ label: TYL[type], flag: false, ic: TIC[type] }], patch: { type: 'Tout' } });
       posed.forEach((g) => { const f = Object.assign({}, cur, g.patch); g.n = all.filter((c) => keepF(c, f)).length; g.drop = () => set(g.patch); });
-      vz = this.voidVals(type === 'Accroches' ? 'Aucune accroche' : type === 'Sons' ? 'Aucun son' : 'Aucun format', posed, ['format', 'formats']);
+      vz = this.voidVals(type === 'Accroches' ? $T('Aucune accroche', "No hooks") : type === 'Sons' ? $T('Aucun son', "No sounds") : $T('Aucun format', "No formats"), posed, ['format', 'formats']);
     }
     return {
-      types, bar, menu, sortMenu, sortBtn, sortLabel: sort === 'normale' ? 'Au-dessus de la normale' : 'Les plus repris',
+      types, bar, menu, sortMenu, sortBtn, sortLabel: sort === 'normale' ? $T('Au-dessus de la normale', "Most above usual") : $T('Les plus repris', "Most used"),
       totalTxt: count(list.length),
-      eyebrow: sort === 'normale' ? 'Le plus au-dessus de la normale' : 'Le plus repris en ce moment',
+      eyebrow: sort === 'normale' ? $T('Le plus au-dessus de la normale', "Most above usual") : $T('Le plus repris en ce moment', "Most used right now"),
       hasHero: !!hero, hero: hero || b.blank, cards, hasList: list.length > 0, noOther: list.length === 1, empty: list.length === 0, vz,
       more: rest.length > limit, setMore: this.setMore,
       closeMenu: () => this.setState({ open: '' }), onMq: (e) => this.setState({ mq: e.target.value }),
@@ -202,6 +209,9 @@ export default class Formats extends DCLogic {
     if (D && D.formats) { F = D.formats; MK = (D.markets || []).map((m) => [m[0], m[1]]); }
     // Les cartes ne dépendent que du document : calculées une fois par document, pas à chaque ouverture de fenêtre.
     if (this.memo && this.memo.F === F && this.memo.MK === MK.length) return this.memo.v; // this.memo : Preact range dans this.base l’élément de l’écran
+    // Les noms des marchés viennent des données, en français : sur le site anglais, le nom anglais du pays (Intl, un seul formateur).
+    const DN = this.lang === 'en' && typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+    if (DN) MK = MK.map((m) => { try { return [m[0], DN.of(m[0]) || m[1]]; } catch (e) { return m; } });
     const NIC = { 'Rencontres': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', 'Bien-être mental': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01', 'Finance': 'M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6', 'Productivité': 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', 'Création de contenu': 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', 'Séduction IA': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', 'Couple': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
       'Études': 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7', 'Jalousie et ex': 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
       'Side hustle': 'M3 17l6-6 4 4 8-8M15 7h6v6', 'Langues': 'M4 5h8M8 3v2M5 9c1.5 3 4 5 7 6M11 5c-1 4-3.5 7-7 9M13 21l4-9 4 9M14.5 18h5', 'Foi': 'M12 3v18M7 8h10',
@@ -214,13 +224,13 @@ export default class Formats extends DCLogic {
     const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     // Le texte d'un format « hook » : espaces resserrés, sans les guillemets qui l'entourent (l'écran pose les siens).
     const clean = (t) => { let s = String(t || '').replace(/\s+/g, ' ').trim(); if (/^["“”«»„]/.test(s)) s = s.replace(/^["“”«»„]+\s*/, '').replace(/\s*["“”«»„]+$/, ''); return s; };
-    const quote = (t) => '« ' + t + ' »';
+    const quote = (t) => $T('« {t} »', "“{t}”", { t });
     // Le son : « son de @x » pour un son original (« original sound - x », et ses traductions), sinon son titre.
     const OS = /^(?:original sound|son original|sonido original|som original|suono originale|originalton|оригинальный звук)\s*[-–—]\s*/i;
-    const sound = (l) => { const who = OS.test(l) ? l.replace(OS, '').trim() : ''; return who ? 'son de @' + who : quote(clean(l)); };
+    const sound = (l) => { const who = OS.test(l) ? l.replace(OS, '').trim() : ''; return who ? $T('son de @{w}', "sound by @{w}", { w: who }) : quote(clean(l)); };
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-    const others = (n) => n + (n > 1 ? ' autres apps' : ' autre app');
-    const appsLine = (as) => { const ns = as.map((a) => a.name); return ns.length > 3 ? ns.slice(0, 3).join(', ') + ' et ' + others(ns.length - 3) : ns.length > 1 ? ns.slice(0, -1).join(', ') + ' et ' + ns[ns.length - 1] : ns.join(''); };
+    const others = (n) => $P('{n} autre app', '{n} autres apps', "{n} other app", "{n} other apps", n);
+    const appsLine = (as) => { const ns = as.map((a) => a.name); return ns.length > 3 ? $T('{a} et {b}', "{a} and {b}", { a: ns.slice(0, 3).join(', '), b: others(ns.length - 3) }) : ns.length > 1 ? $T('{a} et {b}', "{a} and {b}", { a: ns.slice(0, -1).join(', '), b: ns[ns.length - 1] }) : ns.join(''); };
     const card = (f, i) => {
       const hook = f.kind === 'hook';
       // Nommé par ce qu'on y voit (maquette C1) : le texte à l'écran (title) ; sinon le libellé : l'accroche, ou le son.
@@ -234,19 +244,19 @@ export default class Formats extends DCLogic {
         key, hkey: 'h:' + key, href: f.id ? '/app/formats/' + f.id : '/app/formats',
         // Glisser vers un dossier (src/app/drag.js) : ce que la carte range, comme « Ajouter à un dossier » de la fiche du format.
         id: f.id || '', dgLabel: hook ? '« ' + f.label + ' »' : f.label, dgCover: (ms.filter((m) => m.cover)[0] || {}).cover || '',
-        kind: hook ? 'hook' : 'sound', niche: f.niche || 'Autres', market: f.market, accounts: f.accounts || 0, medX: typeof f.medX === 'number' ? f.medX : 0,
+        kind: hook ? 'hook' : 'sound', niche: f.niche || 'Autres', nicheL: this.trd(f.niche || 'Autres'), market: f.market, accounts: f.accounts || 0, medX: typeof f.medX === 'number' ? f.medX : 0,
         name, fs: len <= 44 ? 36 : len <= 70 ? 30 : 26,
         // La ligne sous le nom : le son quand le nom vient du texte à l'écran ; sinon le genre du format.
-        line: hook ? 'Accroche' : f.title ? sound(f.label) : 'Son', lineIc: ICO[f.kind] || ICO.hook,
+        line: hook ? $T('Accroche', "Hook") : f.title ? sound(f.label) : $T('Son', "Sound"), lineIc: ICO[f.kind] || ICO.hook,
         mk: f.market && f.market !== 'XX' ? f.market : false, mkName: ML[f.market] || f.market || '',
-        nNum: String(f.accounts || 0), nTxt: (f.accounts || 0) + ' comptes', nLab: 'comptes le reprennent', ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
-        okTitle: wins + ' reprises sur ' + n + ' au-dessus de la normale de leur compte',
+        nNum: String(f.accounts || 0), nTxt: $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", f.accounts || 0), nLab: $T('comptes le reprennent', "accounts using it"), ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
+        okTitle: $T('{w} reprises sur {n} au-dessus de la normale de leur compte', "{w} of {n} remakes beat their account’s usual views", { w: wins, n }),
         med: typeof f.medX === 'number' ? xf(f.medX) : '—',
         best: top ? nf(top.views) : '', cover: top && top.cover ? top.cover : false,
         apps: (f.apps || []).slice(0, 3).map((a, j) => ({ logo: a.icon || false, nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', ml: j ? '-8px' : '0' })),
         appsLine: appsLine(f.apps || []),
         thumbs: ms.slice(0, 4).map((m, k) => ({ src: m.cover || '', v: nf(m.views), href: m.videoId ? '/app/videos/' + m.videoId : '/app/videos',
-          aria: 'Lire la reprise de @' + m.handle + ', ' + nf(m.views) + ' vues', w: k ? 92 : 112, h: k ? 164 : 200, fs: k ? 11 : 12 }))
+          aria: $T('Lire la reprise de @{h}, {v} vues', "Play the remake by @{h}, {v} views", { h: m.handle, v: nf(m.views) }), w: k ? 92 : 112, h: k ? 164 : 200, fs: k ? 11 : 12 }))
       };
     };
     const all = F.map(card);
@@ -254,8 +264,8 @@ export default class Formats extends DCLogic {
     const cnt = {};
     all.forEach((c) => { cnt[c.niche] = (cnt[c.niche] || 0) + 1; });
     const NIS = Object.keys(cnt).sort((p, q) => (p === 'Autres') - (q === 'Autres') || cnt[q] - cnt[p]);
-    const MKS = [['ALL', 'Tous les marchés']].concat(MK);
-    const blank = Object.assign(card({ kind: 'sound', label: '', members: [], apps: [] }, 0), { name: '', line: '', niche: '', nTxt: '', ok: '', med: '', appsLine: '' });
+    const MKS = [['ALL', $T('Tous les marchés', "All markets")]].concat(MK);
+    const blank = Object.assign(card({ kind: 'sound', label: '', members: [], apps: [] }, 0), { name: '', line: '', niche: '', nicheL: '', nTxt: '', ok: '', med: '', appsLine: '' });
     const v = { all, MKS, NIS, NIC, blank };
     this.memo = { F, MK: MK.length, v };
     return v;
@@ -310,14 +320,14 @@ export default class Formats extends DCLogic {
                 $T("Formats", "Formats")
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
-                $T("Repris par au moins 3 comptes ces 21 derniers jours. Une reprise réussie fait mieux que la normale de son compte.", "Repris par au moins 3 comptes ces 21 derniers jours. Une reprise réussie fait mieux que la normale de son compte.")
+                $T("Repris par au moins 3 comptes ces 21 derniers jours. Une reprise réussie fait mieux que la normale de son compte.", "Used by at least 3 accounts in the last 21 days. A remake hits when it beats its account’s usual views.")
               )
             ),
             $h("div", { "role": "search", "class": "sw-search", "style": "flex: 0 1 360px; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none;" },
               $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qfb", "type": "search", "aria-label": $T("Chercher une accroche ou un son", "Chercher une accroche ou un son"), "placeholder": $T("Chercher une accroche ou un son…", "Chercher une accroche ou un son…"), "style": "font-size: 14px;" })
+              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qfb", "type": "search", "aria-label": $T("Chercher une accroche ou un son", "Search for a hook or a sound"), "placeholder": $T("Chercher une accroche ou un son…", "Search for a hook or a sound…"), "style": "font-size: 14px;" })
             )
           ),
           $h("section", { "aria-label": $T("Filtres", "Filters"), "style": "margin: 20px 40px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" },
@@ -434,7 +444,7 @@ export default class Formats extends DCLogic {
                   )
                 ),
                 ($v.sortMenu?.on) ? [
-                  $h("div", { "ref": $v.setMenu, "role": "listbox", "aria-label": $T("Trier les formats", "Trier les formats"), "style": "position: absolute; top: 46px; right: 0; z-index: 30; width: 340px; box-sizing: border-box; padding: 8px; border-radius: 20px; background: #0E121B; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.4); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
+                  $h("div", { "ref": $v.setMenu, "role": "listbox", "aria-label": $T("Trier les formats", "Sort formats"), "style": "position: absolute; top: 46px; right: 0; z-index: 30; width: 340px; box-sizing: border-box; padding: 8px; border-radius: 20px; background: #0E121B; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.4); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
                     $h("span", { "style": "display: block; padding: 10px 12px 6px; font-size: 13px; font-weight: 600; color: var(--ink-muted);" },
                       $T("Trier par", "Sort by")
                     ),
@@ -550,7 +560,7 @@ export default class Formats extends DCLogic {
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                       $h("path", { "d": "M3 12V4h8l10 10-8 8zM7.5 7.5h.01", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $t($v.hero?.niche)
+                    $t($v.hero?.nicheL)
                   )
                 ),
                 $h("div", { "style": "margin-top: 20px; display: flex; flex-wrap: wrap; gap: 14px 30px;" },
@@ -567,7 +577,7 @@ export default class Formats extends DCLogic {
                       $t($v.hero?.ok)
                     ),
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                      $T("reprises réussies", "reprises réussies")
+                      $T("reprises réussies", "remakes that hit")
                     )
                   ),
                   $h("span", { "style": "display: flex; flex-direction: column; gap: 6px;" },
@@ -575,7 +585,7 @@ export default class Formats extends DCLogic {
                       $t($v.hero?.med)
                     ),
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                      $T("la normale des comptes", "la normale des comptes")
+                      $T("la normale des comptes", "the accounts’ usual views")
                     )
                   )
                 ),
@@ -607,7 +617,7 @@ export default class Formats extends DCLogic {
                   )
                 )
               ),
-              $h("div", { "aria-label": $T("Ses reprises les plus vues", "Ses reprises les plus vues"), "style": "flex-shrink: 0; display: flex; align-items: flex-end; gap: 10px;" },
+              $h("div", { "aria-label": $T("Ses reprises les plus vues", "Its most-viewed remakes"), "style": "flex-shrink: 0; display: flex; align-items: flex-end; gap: 10px;" },
                 ($l($v.hero?.thumbs)).map((v) => [
                   $h("a", { "class": "sw-video fm-hero-th", "href": $p($u(v?.href)), "aria-label": v?.aria, "style": `display: block; flex-shrink: 0; width: ${$t(v?.w)}px; height: ${$t(v?.h)}px; aspect-ratio: auto; border-radius: 14px; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);` },
                     $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy", "decoding": "async" }),
@@ -623,12 +633,12 @@ export default class Formats extends DCLogic {
           ($v.hasList) ? [
             $h("div", { "style": "margin: 30px 40px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px;" },
               $h("h2", { "style": "margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink);" },
-                $T("Les autres formats du moment", "Les autres formats du moment")
+                $T("Les autres formats du moment", "Other formats trending now")
               )
             ),
             ($v.noOther) ? [
               $h("p", { "style": "margin: 0 40px; font-size: 15px; color: var(--ink-muted);" },
-                $T("Aucun autre format pour ces filtres.", "Aucun autre format pour ces filtres.")
+                $T("Aucun autre format pour ces filtres.", "No other formats for these filters.")
               )
             ] : null,
             $h("div", { "style": "margin: 0 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(340px, calc((100% - 24px) / 3)), 1fr)); gap: 12px;" },
@@ -660,7 +670,7 @@ export default class Formats extends DCLogic {
                         $h("span", { "class": "sw-flag sw-flag-16", "data-c": f?.mk, "title": f?.mkName, "aria-hidden": "true" })
                       ] : null,
                       $h("span", { "style": "min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
-                        $t(f?.niche)
+                        $t(f?.nicheL)
                       )
                     ),
                     $h("span", { "style": "margin-top: auto; padding-top: 4px; display: flex; align-items: center; gap: 10px;" },

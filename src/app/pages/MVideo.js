@@ -35,9 +35,9 @@ export default class MVideo extends DCLogic {
     const vid0 = (P.data && P.data.id) || (P.params && P.params.id) || '';
     const fsv = typeof P.saved === 'function' ? P.saved('folders') : null;
     const kept = !!vid0 && Array.isArray(fsv) && fsv.some((x) => (x.items || []).some((i) => i.kind === 'video' && i.id === vid0));
-    return { ajItem: vid0 ? { kind: 'video', id: vid0, label: b.vid.hook || b.vid.who || '', cover: (b.v && b.v.src) || null } : null, saveLabel: kept ? 'Dans tes dossiers' : 'Enregistrer dans un dossier',
+    return { ajItem: vid0 ? { kind: 'video', id: vid0, label: b.vid.hook || b.vid.who || '', cover: (b.v && b.v.src) || null } : null, saveLabel: kept ? $T('Dans tes dossiers', "In your folders") : $T('Enregistrer dans un dossier', "Save to a folder"),
       // Au pouce (6C), le libellé court ; le lecteur d'écran garde la phrase entière.
-      saveShort: kept ? 'Dans tes dossiers' : 'Enregistrer',
+      saveShort: kept ? $T('Dans tes dossiers', "In your folders") : $T('Enregistrer', "Save"),
       // La capsule retour : l'écran d'où la visionneuse a été ouverte (history.state.from, posé par tabbar.js, qui y revient
       // d'un coup même après plusieurs vidéos enchaînées) ; sinon son lien, la fiche de l'app (ou Apps).
       backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || b.vid.backName || 'Apps',
@@ -59,7 +59,7 @@ export default class MVideo extends DCLogic {
       const xf = (x) => this.num((x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const pct = (d) => (d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
       const day = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? 'aujourd’hui' : 'il y a ' + d + '\u202fj'; };
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? $T('aujourd’hui', "today") : $T('il y a {n}\u202fj', "{n}d ago", { n: d }); };
       const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
       // « depuis la France », « depuis les États-Unis », « depuis l’Allemagne », « depuis Singapour » ; rien pour un pays inconnu.
       const DEPUIS = (n) => { n = String(n || ''); if (this.lang === 'en') return !n || n === $T('Pays inconnu', "Unknown country") || /^[A-Z]{2}$/.test(n) ? '' : 'from ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n; if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
@@ -80,30 +80,31 @@ export default class MVideo extends DCLogic {
       let growth = '';
       if (snaps.length >= 2 && snaps[0].views > 0) {
         const g = (snaps[snaps.length - 1].views - snaps[0].views) / snaps[0].views;
-        growth = ' ' + pct(g) + ' entre H+' + H(snaps[0].at) + ' et H+' + H(snaps[snaps.length - 1].at) + '.';
+        growth = ' ' + $T('{p} entre H+{a} et H+{b}.', "{p} from hour {a} to hour {b}.", { p: this.num(pct(g)), a: H(snaps[0].at), b: H(snaps[snaps.length - 1].at) });
       }
       const dur = Math.round(D.durationSec || 0);
       au = { av: D.avatar || '', noav: true };
       // Type de contenu de la vidéo (lu sur sa miniature ; le carrousel a sa propre pastille).
-      const KINDL = (k, g) => ({ ambassadeur: g === 'femme' ? 'Ambassadrice' : 'Ambassadeur', carrousel: 'Carrousel', extrait_repris: 'Extrait repris', histoire_messages: 'Histoire en messages', demo_ecran: 'Démo d’écran', motion: 'Motion', ambiance_texte: 'Ambiance + texte' })[k] || '';
+      const KINDL = (k, g) => ({ ambassadeur: g === 'femme' ? $T('Ambassadrice', "Ambassador") : $T('Ambassadeur', "Ambassador"), carrousel: $T('Carrousel', "Carousel"), extrait_repris: $T('Extrait repris', "Reused clip"), histoire_messages: $T('Histoire en messages', "Texting story"), demo_ecran: $T('Démo d’écran', "Screen demo"), motion: $T('Motion', "Motion graphics"), ambiance_texte: $T('Ambiance + texte', "B-roll + text") })[k] || '';
       vid = { embed: D.platform === 'instagram' ? 'https://www.instagram.com/reel/' + String(D.id).replace(/^ig:/, '') + '/embed/'
           : /^\d+$/.test(String(D.id)) ? 'https://www.tiktok.com/player/v1/' + D.id + '?autoplay=1&rel=0&description=0&music_info=0&native_context_menu=0' : '',
-        pos: idx >= 0 ? (idx + 1) + ' sur ' + list.length : 'Vidéo', back: D.app && D.app.page !== false ? '/app/apps/' + D.app.slug : '/app/apps', backName: D.app && D.app.page !== false ? D.app.name : 'Apps',
+        pos: idx >= 0 ? $T('{i} sur {n}', "{i} of {n}", { i: idx + 1, n: list.length }) : $T('Vidéo', "Video"), back: D.app && D.app.page !== false ? '/app/apps/' + D.app.slug : '/app/apps', backName: D.app && D.app.page !== false ? D.app.name : 'Apps',
         hook: D.hook || D.caption || '@' + D.handle, hasApp: !!D.app, appName: D.app ? D.app.name : '',
         // Placement payé : le compte a été payé pour cette vidéo, ce n'est pas un créateur de l'app.
-        car: D.carousel ? 'Carrousel · ' + D.carousel + ' photos' : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid, paidNote: 'Ce compte a été payé pour cette vidéo : elle compte dans les vues de ' + (D.app ? D.app.name : 'l’app') + ', mais il n’est pas compté parmi ses créateurs.',
-        mk: D.market || '', when: D.publishedAt ? 'Le ' + day(D.publishedAt) : '', where: [D.market && DEPUIS(ML[D.market]) ? 'Publiée ' + DEPUIS(ML[D.market]) : '', LANGN(D.otherLang)].filter(Boolean).join(' · '), views: nf(D.views || 0),
-        who: '@' + D.handle + (D.fans ? ' · ' + nf(D.fans) + ' abonnés' : ''), hasDur: dur > 0, dur: Math.floor(dur / 60) + ':' + String(dur % 60).padStart(2, '0'),
+        car: D.carousel ? $T('Carrousel · {n} photos', "Carousel · {n} photos", { n: D.carousel }) : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid,
+        paidNote: D.app ? $T('Ce compte a été payé pour cette vidéo : elle compte dans les vues de {app}, mais il n’est pas compté parmi ses créateurs.', "This account was paid for this video: it counts toward {app}’s views, but the account isn’t counted among its creators.", { app: D.app.name }) : $T('Ce compte a été payé pour cette vidéo : elle compte dans les vues de l’app, mais il n’est pas compté parmi ses créateurs.', "This account was paid for this video: it counts toward the app’s views, but the account isn’t counted among its creators."),
+        mk: D.market || '', when: D.publishedAt ? $T('Le {d}', "On {d}", { d: day(D.publishedAt) }) : '', where: [D.market && DEPUIS(ML[D.market]) ? $T('Publiée {d}', "Posted {d}", { d: DEPUIS(ML[D.market]) }) : '', LANGN(D.otherLang)].filter(Boolean).join(' · '), views: nf(D.views || 0),
+        who: '@' + D.handle + (D.fans ? ' · ' + $T('{f} abonnés', "{f} followers", { f: nf(D.fans) }) : ''), hasDur: dur > 0, dur: Math.floor(dur / 60) + ':' + String(dur % 60).padStart(2, '0'),
         url: D.url || 'https://www.tiktok.com/@' + D.handle, hasX: !!D.x, x: D.x ? xf(D.x) : '',
-        story: nf(D.views || 0) + ' vues ' + (hours >= 48 ? 'en ' + Math.round(hours / 24) + ' jours' : 'en ' + hours + ' heures')
-          + (D.normal ? ', alors que le compte fait d’habitude ' + nf(D.normal) + ' vues.' : '.') + growth,
-        appHref: D.app ? (D.app.page === false ? null : '/app/apps/' + D.app.slug) : '/app/apps', appLink: D.app ? 'Voir l’app ' + D.app.name : '',
-        copyText: [D.hook, D.caption, D.music ? 'Son : ' + D.music : ''].filter(Boolean).join('\n') || '@' + D.handle };
+        story: (D.normal ? $T('{v} vues {t}, alors que le compte fait d’habitude {n} vues.', "{v} views {t}, while the account usually gets {n} views.", { v: nf(D.views || 0), t: hours >= 48 ? $T('en {n} jours', "in {n} days", { n: Math.round(hours / 24) }) : $P('en {n} heure', 'en {n} heures', "in {n} hour", "in {n} hours", hours), n: nf(D.normal) })
+          : $T('{v} vues {t}.', "{v} views {t}.", { v: nf(D.views || 0), t: hours >= 48 ? $T('en {n} jours', "in {n} days", { n: Math.round(hours / 24) }) : $P('en {n} heure', 'en {n} heures', "in {n} hour", "in {n} hours", hours) })) + growth,
+        appHref: D.app ? (D.app.page === false ? null : '/app/apps/' + D.app.slug) : '/app/apps', appLink: D.app ? $T('Voir l’app {name}', "View {name}", { name: D.app.name }) : '',
+        copyText: [D.hook, D.caption, D.music ? $T('Son : {m}', "Sound: {m}", { m: D.music }) : ''].filter(Boolean).join('\n') || '@' + D.handle };
       v = { src: D.cover || '' };
       const rr = (n) => (n === null || n === undefined ? '' : nf(n));
       const said = D.transcript && D.transcript.length > 280 ? D.transcript.slice(0, 280).replace(/\s+\S*$/, '') + ' …' : D.transcript;
       facts = [['Texte à l’écran', D.hook], ['Ce qui est dit', said], ['Son', D.music], ['Légende', D.caption],
-        ['Réactions', [rr(D.likes) && rr(D.likes) + ' j’aime', rr(D.saves) && rr(D.saves) + ' enregistrements', rr(D.shares) && rr(D.shares) + ' partages', rr(D.comments) && rr(D.comments) + ' commentaires'].filter(Boolean).join(' · ')]]
+        ['Réactions', [rr(D.likes) && $T('{n} j’aime', "{n} likes", { n: rr(D.likes) }), rr(D.saves) && $P('{n} enregistrement', '{n} enregistrements', "{n} save", "{n} saves", D.saves, { n: rr(D.saves) }), rr(D.shares) && $P('{n} partage', '{n} partages', "{n} share", "{n} shares", D.shares, { n: rr(D.shares) }), rr(D.comments) && $P('{n} commentaire', '{n} commentaires', "{n} comment", "{n} comments", D.comments, { n: rr(D.comments) })].filter(Boolean).join(' · ')]]
         .filter((f) => f[1]).map((f) => ({ k: f[0], v: f[1] }));
       const ap = D.app && D.app.page !== false && this.props.get ? this.props.get('app:' + D.app.slug) : null; // app en pause : pas de fiche à lire
       const cards = ap && ap.videos ? ap.videos : [];
@@ -112,7 +113,7 @@ export default class MVideo extends DCLogic {
     }
     // Courbe : la publication, les relevés de vues, la normale du compte (modèle VideoA, makeChart), à la largeur réelle.
     const CW = Math.max(240, Math.min(600, (this.state || {}).cw || 314));
-    const nfc = (n) => (n >= 999500 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 999.5 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(Math.round(n)));
+    const nfc = (n) => this.num(n >= 999500 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 999.5 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(Math.round(n)));
     const makeChart = (obs, views, normal) => {
       const W = CW, Y0 = 160, Y1 = 34, f = (n) => n.toFixed(1);
       const lastH = Math.max(1, obs.length ? obs[obs.length - 1].h : 1);
@@ -124,8 +125,8 @@ export default class MVideo extends DCLogic {
       const E = PT[PT.length - 1];
       const below = E.y < 56;
       const ny = normal ? Yv(normal) : 0;
-      const days = (hh) => (hh >= 48 ? 'J+' + Math.round(hh / 24) : 'H+' + Math.round(hh));
-      const ticks = [{ x: 6, a: 'start', label: 'Publiée' }];
+      const days = (hh) => (hh >= 48 ? $T('J+{n}', "Day {n}", { n: Math.round(hh / 24) }) : $T('H+{n}', "{n}h", { n: Math.round(hh) }));
+      const ticks = [{ x: 6, a: 'start', label: $T('Publiée', "Posted") }];
       if (lastH >= 96) ticks.push({ x: f(X(lastH / 2)), a: 'middle', label: days(lastH / 2) });
       ticks.push({ x: W - 6, a: 'end', label: days(lastH) });
       return { w: W, area: PT.length > 1 ? smooth(PT) + ' L' + f(E.x) + ' ' + Y0 + ' L' + f(PT[0].x) + ' ' + Y0 + ' Z' : '',
@@ -134,8 +135,8 @@ export default class MVideo extends DCLogic {
         lx: f(E.x > W - 60 ? E.x + 4 : E.x), ly: f(below ? E.y + 30 : E.y - 18), la: E.x > W - 60 ? 'end' : 'middle',
         // La normale basse : son étiquette va à droite, sous l'aire, là où le tronçon en pointillés ne passe pas.
         nx: ny > Y0 - (Y0 - Y1) * 0.35 && Math.abs(E.y - ny) > 28 ? f(W - 6) : '0', na: ny > Y0 - (Y0 - Y1) * 0.35 && Math.abs(E.y - ny) > 28 ? 'end' : 'start',
-        hasNormal: !!normal && ny > Y1 - 4, ny: f(ny), nty: f(ny - 9 < 14 ? ny + 18 : ny - 9), nLabel: normal ? 'Sa normale · ' + nfc(normal) + ' vues' : '',
-        ticks, aria: 'Vues : ' + nfc(views) + ' à ' + days(lastH) + (normal ? ', sa normale est de ' + nfc(normal) + ' vues' : '') };
+        hasNormal: !!normal && ny > Y1 - 4, ny: f(ny), nty: f(ny - 9 < 14 ? ny + 18 : ny - 9), nLabel: normal ? $T('Sa normale · {n} vues', "Its usual · {n} views", { n: nfc(normal) }) : '',
+        ticks, aria: normal ? $T('Vues : {v} à {t}, sa normale est de {n} vues', "Views: {v} by {t}; its usual is {n} views", { v: nfc(views), t: days(lastH), n: nfc(normal) }) : $T('Vues : {v} à {t}', "Views: {v} by {t}", { v: nfc(views), t: days(lastH) }) };
     };
     let obs = [{ h: 52, v: 1360000 }, { h: 67, v: 1530000 }, { h: 92, v: 1870000 }];
     let chart = makeChart(obs, 1870000, 28500);
@@ -151,10 +152,13 @@ export default class MVideo extends DCLogic {
       const last = obs[obs.length - 1];
       const ref = obs.slice(0, -1).reverse().find((p) => last.h - p.h >= 20) || obs[0];
       const gain = last.v - ref.v, span = last.h - ref.h;
-      const per = span >= 20 && span <= 30 ? 'sur les dernières 24 h' : span >= 48 ? 'en ' + Math.round(span / 24) + ' jours' : 'en ' + Math.max(1, span) + '\u202fh';
-      vid.growth = gain > Math.max(50, last.v * 0.01) ? '+' + nfc(gain) + ' vues ' + per + ' : elle continue de monter.' : 'Presque plus de nouvelles vues ' + per + ' : l’essentiel est fait.';
+      const per = span >= 20 && span <= 30 ? $T('sur les dernières 24 h', "in the last 24h") : span >= 48 ? $T('en {n} jours', "in {n} days", { n: Math.round(span / 24) }) : $T('en {n}\u202fh', "in {n}h", { n: Math.max(1, span) });
+      vid.growth = gain > Math.max(50, last.v * 0.01) ? $T('+{g} vues {per} : elle continue de monter.', "+{g} views {per}: still climbing.", { g: nfc(gain), per }) : $T('Presque plus de nouvelles vues {per} : l’essentiel est fait.', "Barely any new views {per}: it’s peaked.", { per });
     }
     const playing = !!((this.state || {}).playing && vid.embed); // lecteur officiel de la plateforme, au tap
+    // Le libellé de chaque fait, dans la langue de la page ; son icône (data-i) se lit sur le nom français.
+    const FL = { 'Texte à l’écran': $T('Texte à l’écran', "On-screen text"), 'Ce qui est dit': $T('Ce qui est dit', "What’s said"), 'Son': $T('Son', "Sound"), 'Légende': $T('Légende', "Caption"), 'Réactions': $T('Réactions', "Engagement") };
+    facts = facts.map((f) => Object.assign({}, f, { i: f.k, k: FL[f.k] || f.k }));
     return { v, facts, nxt, vid, au, chart, hasNxt: nxt.length > 0, playing, notPlaying: !playing, play: () => { if (vid.embed) this.setState({ playing: true }); } };
   }
 
@@ -181,7 +185,7 @@ export default class MVideo extends DCLogic {
             ),
             $h("img", { "src": $u($v.v?.src), "alt": "", "style": "position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;", "loading": "lazy", "decoding": "async" }),
             $h("span", { "class": "sw-video-shade" }),
-            $h("button", { "type": "button", "onClick": $v.play, "aria-label": $T("Lire la vidéo", "Lire la vidéo"), "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; color: #FFFFFF;" },
+            $h("button", { "type": "button", "onClick": $v.play, "aria-label": $T("Lire la vidéo", "Play video"), "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; color: #FFFFFF;" },
               $h("span", { "style": "position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: rgba(5,7,12,0.5); backdrop-filter: blur(8px); display: inline-flex; align-items: center; justify-content: center; color: #FFFFFF;" },
                 $h("svg", { "width": "26", "height": "26", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M9 7l9 5-9 5z", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -263,7 +267,7 @@ export default class MVideo extends DCLogic {
                 )
               ] : null
             ),
-            $h("a", { "class": "sw-btn sw-btn-icon", "href": $p($u($v.vid?.url)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir la vidéo sur sa plateforme", "Ouvrir la vidéo sur sa plateforme"), "style": "position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; background: rgba(5,7,12,0.55); color: #FFFFFF; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" },
+            $h("a", { "class": "sw-btn sw-btn-icon", "href": $p($u($v.vid?.url)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir la vidéo sur sa plateforme", "Open the original video"), "style": "position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; background: rgba(5,7,12,0.55); color: #FFFFFF; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" },
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
@@ -280,7 +284,7 @@ export default class MVideo extends DCLogic {
         ] : null,
         $h("div", { "class": "sw-card is-featured", "style": "margin: 18px 20px 0; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px;" },
           $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-            $T("Pourquoi elle sort du lot", "Pourquoi elle sort du lot")
+            $T("Pourquoi elle sort du lot", "Why it stands out")
           ),
           ($v.vid?.hasX) ? [
             $h("span", { "style": "display: flex; align-items: baseline; gap: 10px;" },
@@ -293,7 +297,7 @@ export default class MVideo extends DCLogic {
             )
           ] : null,
           $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-            $T("Ses vues face à sa normale", "Ses vues face à sa normale")
+            $T("Ses vues face à sa normale", "Views vs. its usual")
           ),
           $h("div", { "ref": $v.setChartBox, "style": "width: 100%;" },
             $h("svg", { "viewBox": `0 0 ${$t($v.chart?.w)} 200`, "width": "100%", "height": "200", "role": "img", "aria-label": $v.chart?.aria, "style": "display: block; overflow: visible;" },
@@ -337,12 +341,12 @@ export default class MVideo extends DCLogic {
             $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
               $h("path", { "d": "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            $T("Ce qu’elle fait", "Ce qu’elle fait")
+            $T("Ce qu’elle fait", "Breakdown")
           ),
           ($l($v.facts)).map((f) => [
             $h("div", { "style": "padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px;" },
               $h("span", { "style": "display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-muted);" },
-                $h("span", { "class": "m-ic", "data-i": f?.k, "aria-hidden": "true", "style": "width: 14px; height: 14px;" }),
+                $h("span", { "class": "m-ic", "data-i": f?.i, "aria-hidden": "true", "style": "width: 14px; height: 14px;" }),
                 $t(f?.k)
               ),
               $h("span", { "style": "font-size: 15px; line-height: 1.5; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;" },

@@ -93,14 +93,14 @@ class Component extends DCLogic {
       write([{ id: now.toString(36) + Math.random().toString(36).slice(2, 6), name, createdAt: now, items: item ? [entry()] : [] }].concat(fresh())); this.setState({ q: '' }); };
     const rows = all.filter((f) => !nq || norm(f.name).indexOf(nq) >= 0).map((f) => { const c = has(f); const n = (f.items || []).length;
       const src = ((f.items || []).filter((x) => x.cover)[0] || {}).cover || '';
-      return { name: f.name, src, nosrc: !src, count: n + (n > 1 ? ' éléments' : ' élément'), on: c ? 'true' : 'false', box: c ? 'var(--blue-600)' : 'transparent', boxe: c ? 'var(--blue-600)' : 'var(--line-strong)', ck: c ? '#FFFFFF' : 'transparent',
+      return { name: f.name, src, nosrc: !src, count: this.trp('{n} élément', '{n} éléments', n), on: c ? 'true' : 'false', box: c ? 'var(--blue-600)' : 'transparent', boxe: c ? 'var(--blue-600)' : 'var(--line-strong)', ck: c ? '#FFFFFF' : 'transparent',
         toggle: () => toggle(f.id) }; });
     const n = all.filter(has).length;
     return {
       kb: ((this.state || {}).kb || 0) + 'px',
       sheet, q, rows, canCreate, create, noFolders: !loading && all.length === 0 && !nq,
       onQ: (e) => this.setState({ q: e.target.value }), setInput: (el) => { this.inp = el; },
-      saved: n > 0, savedLabel: 'Dans ' + n + (n > 1 ? ' dossiers' : ' dossier'), save: close
+      saved: n > 0, savedLabel: this.trp('Dans {n} dossier', 'Dans {n} dossiers', n), save: close
     };
   }
 }

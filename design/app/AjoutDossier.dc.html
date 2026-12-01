@@ -90,7 +90,7 @@ class Component extends DCLogic {
       const c = has(f);
       const n = (f.items || []).length;
       const src = ((f.items || []).filter((x) => x.cover)[0] || {}).cover || '';
-      return { name: f.name, src, nosrc: !src, count: n + (n > 1 ? ' éléments' : ' élément'), on: c ? 'true' : 'false',
+      return { name: f.name, src, nosrc: !src, count: this.trp('{n} élément', '{n} éléments', n), on: c ? 'true' : 'false',
         box: c ? 'var(--blue-600)' : 'transparent', boxe: c ? 'var(--blue-600)' : 'var(--line-strong)', ck: c ? '#FFFFFF' : 'transparent',
         toggle: () => toggle(f.id) };
     });
@@ -98,7 +98,7 @@ class Component extends DCLogic {
     return {
       q, rows, canCreate, create,
       noCreate: !loading && !nq && n === 0,
-      inAny: n > 0, inLabel: 'Dans ' + n + (n > 1 ? ' dossiers' : ' dossier'),
+      inAny: n > 0, inLabel: this.trp('Dans {n} dossier', 'Dans {n} dossiers', n),
       onQ: (e) => this.setState({ q: e.target.value }),
       inputKeys: (e) => { if (e.key === 'Enter') { e.preventDefault(); create(); } },
       setInput: (el) => { this.inp = el; },

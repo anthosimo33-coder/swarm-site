@@ -85,6 +85,7 @@ class Component extends DCLogic {
   trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
   num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
   lang = 'fr'; // la langue de la page
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais (src/i18n.js)
   componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
   }
@@ -104,18 +105,18 @@ class Component extends DCLogic {
     const u = p.user;
     const me = { initiale: (Array.from(String((u && (u.initiale || u.prenom || u.email)) || '?'))[0] || '?').toUpperCase() };
     const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
-    const int = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+    const int = (n) => this.num(String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'));
     const apps = (d.apps || []).slice(0, 3);
     const top = apps.map((a, i) => {
       const t = (a.top || []).find((v) => v && v.cover);
       const m = (a.markets || [])[0];
-      const delta = typeof a.weekDelta === 'number' ? (a.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(a.weekDelta) * 100) + ' %' : '';
+      const delta = typeof a.weekDelta === 'number' ? this.num((a.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(a.weekDelta) * 100) + ' %') : '';
       return {
-        rank: String(i + 1).padStart(2, '0'), name: a.name, niche: a.niche || '', icon: a.icon || '', cover: t ? t.cover : '',
-        href: 'FicheA.dc.html?app=' + a.slug, aria: 'N°' + (i + 1) + ' : ' + a.name,
+        rank: String(i + 1).padStart(2, '0'), name: a.name, niche: this.trd(a.niche || ''), icon: a.icon || '', cover: t ? t.cover : '',
+        href: 'FicheA.dc.html?app=' + a.slug, aria: this.tr('N°{n} : {a}', { n: i + 1, a: a.name }),
         views: nf(a.views30 || 0), delta, deltaInk: typeof a.weekDelta === 'number' && a.weekDelta > 0 ? 'var(--accent)' : 'var(--ink-faint)',
-        meta: int(a.accounts) + ' comptes · ' + int(a.videosPerWeek) + ' vidéos / sem.',
-        market: m ? m[0] + ' ' + Math.round(m[1]) + ' %' : ''
+        meta: this.tr('{a} comptes · {v} vidéos / sem.', { a: int(a.accounts), v: int(a.videosPerWeek) }),
+        market: m ? this.num(m[0] + ' ' + Math.round(m[1]) + ' %') : ''
       };
     });
     const total = typeof d.total === 'number' ? d.total : apps.length;
@@ -126,8 +127,8 @@ class Component extends DCLogic {
     // Black Friday : jusqu’au 30 novembre minuit, heure de Paris (même fin que la landing et les tarifs).
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
     const bf2 = (n) => String(n).padStart(2, '0');
-    const bfTime = Math.floor(bfLeft / 864e5) + 'j ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
-    const locked = [['Formats', 'FormatsB.dc.html'], ['Créateurs', 'CreateursA.dc.html'], ['Alertes', 'AlertesA.dc.html'], ['Dossiers', 'DossiersA.dc.html']].map((x) => ({ label: x[0], href: x[1] }));
+    const bfTime = this.tr('{d}j {t}', { d: Math.floor(bfLeft / 864e5), t: bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60) });
+    const locked = [[this.tr('Formats'), 'FormatsB.dc.html'], [this.tr('Créateurs'), 'CreateursA.dc.html'], [this.tr('Alertes'), 'AlertesA.dc.html'], [this.tr('Dossiers'), 'DossiersA.dc.html']].map((x) => ({ label: x[0], href: x[1] }));
     const checkout = p.checkout || {};
     return {
       me, top, ghosts, locked,

@@ -10,6 +10,7 @@ export default class Dossier extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -50,13 +51,13 @@ export default class Dossier extends DCLogic {
     if (!id && !live && all[0]) id = all[0].id;
     const folder = all.filter((f) => f.id === id)[0] || null;
     const DAY = 86400000;
-    const dayTxt = (ms) => {
-      const d = new Date(ms), z = new Date();
-      const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
-      return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : 'le ' + d.toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
-    };
+    // « modifié aujourd’hui / hier / le 12/11 », « créé … » : des phrases entières (l'anglais dit « updated on 11/12 »).
+    const days = (ms) => { const d = new Date(ms), z = new Date();
+      return Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY); };
+    const dd = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
+    const edited = (ms) => { const n = days(ms); return n <= 0 ? $T('modifié aujourd’hui', "updated today") : n === 1 ? $T('modifié hier', "updated yesterday") : $T('modifié le {d}', "updated on {d}", { d: dd(ms) }); };
+    const made = (ms) => { const n = days(ms); return n <= 0 ? $T('créé aujourd’hui', "created today") : n === 1 ? $T('créé hier', "created yesterday") : $T('créé le {d}', "created on {d}", { d: dd(ms) }); };
     const last = (f) => Math.max(f.createdAt || 0, ...(f.items || []).map((x) => x.at || 0));
-    const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
     const side = all.slice().sort((x, y) => last(y) - last(x)).map((f) => {
       const on = f.id === id;
       const src = ((f.items || []).filter((x) => x.cover)[0] || {}).cover || '';
@@ -82,25 +83,25 @@ export default class Dossier extends DCLogic {
     const day = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
     const items = folder.items || [];
     const drop = (it) => this.change((fs) => fs.map((f) => (f.id !== folder.id ? f : Object.assign({}, f, { items: (f.items || []).filter((x) => !(x.kind === it.kind && x.id === it.id)) }))));
-    const base = (it, href) => ({ href: href + it.id, remove: () => drop(it), rmLabel: 'Retirer ' + it.label + ' du dossier' });
+    const base = (it, href) => ({ href: href + it.id, remove: () => drop(it), rmLabel: $T('Retirer {x} du dossier', "Remove {x} from folder", { x: it.label }) });
     const apps = items.filter((x) => x.kind === 'app').map((it) => {
       const a = A[it.id], ex = EX['app:' + it.id] || {};
       const logo = (a && a.icon) || it.cover || '';
-      return Object.assign(base(it, '/app/apps/'), { n: a ? a.name : it.label, niche: a ? a.niche : (ex.niche || ''), logo: logo || false, nologo: !logo, blank: logo ? '' : 'sw-app-blank',
+      return Object.assign(base(it, '/app/apps/'), { n: a ? a.name : it.label, niche: this.trd(a ? a.niche : (ex.niche || '')), logo: logo || false, nologo: !logo, blank: logo ? '' : 'sw-app-blank',
         v: a ? nf(a.views30) : (ex.v || '—'),
         covs: (a ? (a.top || []).map((t) => t.cover) : (ex.covs || [])).filter(Boolean).slice(0, 3).map((src) => ({ src })) });
     });
     const fmts = items.filter((x) => x.kind === 'format').map((it) => {
       const f = F[it.id] || one('format:' + it.id), ex = EX['format:' + it.id] || {};
       const cov = (f ? (f.members || []).map((m) => m.cover) : (ex.cov || [it.cover])).filter(Boolean).slice(0, 3).map((src) => ({ src }));
-      return Object.assign(base(it, '/app/formats/'), { quote: f ? (f.kind === 'hook' ? '« ' + f.label + ' »' : f.label) : it.label,
-        meta: f ? (f.kind === 'hook' ? 'Accroche' : 'Son') + ' · ' + f.accounts + ' comptes' : (ex.meta || 'Format'), med: f && f.medX ? xf(f.medX) : (ex.med || ''), cov, hasCov: cov.length > 0 });
+      return Object.assign(base(it, '/app/formats/'), { quote: f ? (f.kind === 'hook' ? $T('« {x} »', "“{x}”", { x: f.label }) : f.label) : it.label,
+        meta: f ? (f.kind === 'hook' ? $T('Accroche', "Hook") : $T('Son', "Sound")) + ' · ' + $T('{n} comptes', "{n} accounts", { n: f.accounts }) : (ex.meta || $T('Format', "Format")), med: f && f.medX ? xf(f.medX) : (ex.med || ''), cov, hasCov: cov.length > 0 });
     });
     const crs = items.filter((x) => x.kind === 'creator').map((it) => {
       const c = one('creator:' + it.id), ex = EX['creator:' + it.id] || {};
       return Object.assign(base(it, '/app/createurs/'), { h: c ? '@' + c.handle : it.label, av: ex.av || '', noav: !ex.av,
-        s: c ? [typeof c.fans === 'number' ? nf(c.fans) + ' abonnés' : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
-        big: c && c.median ? nf(c.median) : (ex.big || ''), bigLabel: 'vues d’habitude' });
+        s: c ? [typeof c.fans === 'number' ? $T('{n} abonnés', "{n} followers", { n: nf(c.fans) }) : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
+        big: c && c.median ? nf(c.median) : (ex.big || ''), bigLabel: $T('vues d’habitude', "usual views") });
     });
     const vids = items.filter((x) => x.kind === 'video').map((it) => {
       const d = one('video:' + it.id), ex = EX['video:' + it.id] || {};
@@ -109,6 +110,8 @@ export default class Dossier extends DCLogic {
         v: d ? nf(d.views) : (ex.v || ''), x: d && typeof d.x === 'number' ? xf(d.x) : (ex.x || '') });
     });
     const N = { Apps: apps.length, Formats: fmts.length, 'Créateurs': crs.length, 'Vidéos': vids.length };
+    // Les onglets : la clé (française) reste dans l'état, le libellé suit la langue.
+    const TABL = { Tout: $T('Tout', "All"), Apps: $T('Apps', "Apps"), Formats: $T('Formats', "Formats"), 'Créateurs': $T('Créateurs', "Creators"), 'Vidéos': $T('Vidéos', "Videos") };
     const kinds = Object.keys(N).filter((k) => N[k] > 0);
     const tab = N[st.tab] ? st.tab : 'Tout';
     const see = (k) => N[k] > 0 && (tab === 'Tout' || tab === k);
@@ -116,9 +119,9 @@ export default class Dossier extends DCLogic {
     const draft = st.draft === undefined ? folder.name : st.draft;
     const commitEdit = () => { const name = draft.trim(); if (!name) return; this.change((fs) => fs.map((f) => (f.id === folder.id ? Object.assign({}, f, { name }) : f))); this.setState({ editing: false, draft: undefined }); };
     return Object.assign(out, {
-      name: folder.name, meta: 'Dossier · ' + plural(items.length, 'élément') + ' · ' + (items.length ? 'modifié ' : 'créé ') + dayTxt(last(folder)),
+      name: folder.name, meta: [$T('Dossier', "Folder"), $P('{n} élément', '{n} éléments', "{n} item", "{n} items", items.length), (items.length ? edited : made)(last(folder))].join(' · '),
       apps, fmts, crs, vids, nApps: apps.length, nFmts: fmts.length, nCr: crs.length, nVid: vids.length,
-      tabs: [['Tout', items.length]].concat(kinds.map((k) => [k, N[k]])).map((t) => ({ l: t[0], n: t[1], on: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) })),
+      tabs: [['Tout', items.length]].concat(kinds.map((k) => [k, N[k]])).map((t) => ({ l: TABL[t[0]], n: t[1], on: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) })),
       hasTabs: kinds.length > 1, bare: items.length === 0,
       showApps: see('Apps'), showFmts: see('Formats'), showCr: see('Créateurs'), showVid: see('Vidéos'), showPeople: see('Créateurs') || see('Vidéos'),
       titleOn: !editing && !confirming, editing, confirming, draft,
@@ -130,7 +133,7 @@ export default class Dossier extends DCLogic {
       askDel: () => this.setState({ confirm: true, editing: false }),
       cancelDel: () => this.setState({ confirm: false }),
       setDel: (el) => { if (el && el !== this.delEl) { this.delEl = el; el.focus(); } },
-      delText: items.length ? plural(items.length, 'élément') + ' dedans' : 'Dossier vide',
+      delText: items.length ? $P('{n} élément dedans', '{n} éléments dedans', "{n} item inside", "{n} items inside", items.length) : $T('Dossier vide', "Empty folder"),
       // Le lien mène à /app/dossiers ; le dossier part avant.
       commitDel: () => { this.setState({ deleted: true, confirm: false }); this.change((fs) => fs.filter((f) => f.id !== folder.id)); }
     });
@@ -220,7 +223,7 @@ export default class Dossier extends DCLogic {
           $h("div", { "style": "display: flex; min-height: 100%; flex: 1;" },
             $h("aside", { "style": "width: 280px; flex-shrink: 0; border-right: 1px solid var(--line); padding: 28px 16px; display: flex; flex-direction: column; gap: 6px;" },
               $h("span", { "style": "padding: 0 12px 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint);" },
-                $T("Mes dossiers", "Mes dossiers")
+                $T("Mes dossiers", "My folders")
               ),
               ($l($v.side)).map((d) => [
                 $h("a", { "href": $p($u(d?.href)), "aria-current": d?.cur, "style": `display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 14px; background: ${$t(d?.bg)}; box-shadow: inset 0 0 0 1px ${$t(d?.edge)}; text-decoration: none; color: ${$t(d?.ink)};` },
@@ -246,7 +249,7 @@ export default class Dossier extends DCLogic {
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $T("Nouveau dossier", "Nouveau dossier")
+                $T("Nouveau dossier", "New folder")
               )
             ),
             $h("div", { "style": "flex: 1; min-width: 0; padding: 32px 32px 48px; display: flex; flex-direction: column; gap: 18px;" },
@@ -254,10 +257,10 @@ export default class Dossier extends DCLogic {
                 $h("div", { "class": "sw-empty", "style": "padding: 96px 24px;" },
                   $h("div", { "class": "sw-empty-radar" }),
                   $h("p", { "class": "sw-empty-title" },
-                    $T("Ce dossier n’existe plus", "Ce dossier n’existe plus")
+                    $T("Ce dossier n’existe plus", "This folder no longer exists")
                   ),
                   $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $p("/app/dossiers") },
-                    $T("Voir mes dossiers", "Voir mes dossiers"),
+                    $T("Voir mes dossiers", "Go to my folders"),
                     $h("span", { "class": "sw-btn-tile" },
                       $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -278,12 +281,12 @@ export default class Dossier extends DCLogic {
                       )
                     ),
                     $h("span", { "style": "display: flex; gap: 4px; flex-shrink: 0;" },
-                      $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askEdit, "aria-label": $T("Renommer le dossier", "Renommer le dossier"), "title": $T("Renommer", "Renommer") },
+                      $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askEdit, "aria-label": $T("Renommer le dossier", "Rename folder"), "title": $T("Renommer", "Rename") },
                         $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": "M4 20h4L19 9l-4-4L4 16zM14 6l4 4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         )
                       ),
-                      $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askDel, "aria-label": $T("Supprimer le dossier", "Supprimer le dossier"), "title": $T("Supprimer", "Delete") },
+                      $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askDel, "aria-label": $T("Supprimer le dossier", "Delete folder"), "title": $T("Supprimer", "Delete") },
                         $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         )
@@ -293,7 +296,7 @@ export default class Dossier extends DCLogic {
                   ($v.editing) ? [
                     $h("div", { "style": "flex: 1; display: flex; flex-direction: column; gap: 10px; max-width: 560px;" },
                       $h("label", { "class": "sw-label", "for": "db-nom" },
-                        $T("Renommer le dossier", "Renommer le dossier")
+                        $T("Renommer le dossier", "Rename folder")
                       ),
                       $h("div", { "style": "display: flex; align-items: center; gap: 14px;" },
                         $h("input", { "ref": $v.setEdit, "class": "sw-input", "id": "db-nom", "type": "text", "value": $v.draft, "onInput": $v.onDraft, "onKeyDown": $v.editKeys, "maxlength": "60", "autocomplete": "off" }),
@@ -301,7 +304,7 @@ export default class Dossier extends DCLogic {
                           $T("Annuler", "Cancel")
                         ),
                         $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm", "type": "button", "onClick": $v.commitEdit },
-                          $T("Renommer", "Renommer"),
+                          $T("Renommer", "Rename"),
                           $h("span", { "class": "sw-btn-tile" },
                             $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                               $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -312,13 +315,13 @@ export default class Dossier extends DCLogic {
                     )
                   ] : null,
                   ($v.confirming) ? [
-                    $h("div", { "role": "alertdialog", "aria-label": $T("Supprimer le dossier", "Supprimer le dossier"), "style": "flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;" },
+                    $h("div", { "role": "alertdialog", "aria-label": $T("Supprimer le dossier", "Delete folder"), "style": "flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;" },
                       $h("div", { "style": "display: flex; flex-direction: column; gap: 6px; min-width: 0;" },
                         $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
                           $t($v.delText)
                         ),
                         $h("span", { "style": "font-family: var(--font-display); font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em;" },
-                          $T("Supprimer « {0} » ?", "Supprimer « {0} » ?", [$t($v.name)])
+                          $T("Supprimer « {0} » ?", "Delete “{0}”?", [$t($v.name)])
                         )
                       ),
                       $h("span", { "style": "display: flex; align-items: center; gap: 14px;" },
@@ -353,13 +356,13 @@ export default class Dossier extends DCLogic {
                   $h("div", { "class": "sw-empty", "style": "padding: 72px 24px;" },
                     $h("div", { "class": "sw-empty-radar" }),
                     $h("p", { "class": "sw-empty-title" },
-                      $T("Dossier vide", "Dossier vide")
+                      $T("Dossier vide", "Empty folder")
                     ),
                     $h("p", { "class": "sw-empty-text" },
-                      $T("Garde une app, une vidéo, un format ou un créateur depuis sa page.", "Garde une app, une vidéo, un format ou un créateur depuis sa page.")
+                      $T("Garde une app, une vidéo, un format ou un créateur depuis sa page.", "Save an app, a video, a format or a creator from its page.")
                     ),
                     $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $p("/app/apps") },
-                      $T("Voir les apps", "Voir les apps"),
+                      $T("Voir les apps", "Browse apps"),
                       $h("span", { "class": "sw-btn-tile" },
                         $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -409,7 +412,7 @@ export default class Dossier extends DCLogic {
                               $t(a?.v)
                             ),
                             $h("span", { "style": "font-size: 11px; color: var(--ink-faint);" },
-                              $T("vues en 30 j", "vues en 30 j")
+                              $T("vues en 30 j", "views in 30d")
                             )
                           ),
                           $h("span", { "style": "display: flex; gap: 4px; justify-content: flex-end;" },
@@ -420,7 +423,7 @@ export default class Dossier extends DCLogic {
                             ])
                           )
                         ),
-                        $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": a?.remove, "aria-label": a?.rmLabel, "title": $T("Retirer du dossier", "Retirer du dossier"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
+                        $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": a?.remove, "aria-label": a?.rmLabel, "title": $T("Retirer du dossier", "Remove from folder"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
                           $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                             $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                           )
@@ -463,13 +466,13 @@ export default class Dossier extends DCLogic {
                               (f?.med) ? [
                                 " · ",
                                 $h("span", { "style": "color: var(--accent); font-weight: 600;" },
-                                  $T("{0} la normale", "{0} la normale", [$t(f?.med)])
+                                  $T("{0} la normale", "{0} usual", [$t(f?.med)])
                                 )
                               ] : null
                             )
                           )
                         ),
-                        $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": f?.remove, "aria-label": f?.rmLabel, "title": $T("Retirer du dossier", "Retirer du dossier"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
+                        $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": f?.remove, "aria-label": f?.rmLabel, "title": $T("Retirer du dossier", "Remove from folder"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
                           $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                             $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                           )
@@ -526,7 +529,7 @@ export default class Dossier extends DCLogic {
                                 )
                               ] : null
                             ),
-                            $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": c?.remove, "aria-label": c?.rmLabel, "title": $T("Retirer du dossier", "Retirer du dossier"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
+                            $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": c?.remove, "aria-label": c?.rmLabel, "title": $T("Retirer du dossier", "Remove from folder"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
                               $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                 $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                               )
@@ -542,7 +545,7 @@ export default class Dossier extends DCLogic {
                             $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                               $h("path", { "d": "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                             ),
-                            $T("Vidéos", "Vidéos")
+                            $T("Vidéos", "Videos")
                           ),
                           $h("span", { "style": "font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint);" },
                             $t($v.nVid)
@@ -577,7 +580,7 @@ export default class Dossier extends DCLogic {
                                 )
                               ] : null
                             ),
-                            $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": v?.remove, "aria-label": v?.rmLabel, "title": $T("Retirer du dossier", "Retirer du dossier"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
+                            $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": v?.remove, "aria-label": v?.rmLabel, "title": $T("Retirer du dossier", "Remove from folder"), "style": "width: 36px; height: 36px; flex-shrink: 0;" },
                               $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                 $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                               )

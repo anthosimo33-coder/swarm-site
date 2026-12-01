@@ -131,7 +131,7 @@ const leak = (x) => { const s = JSON.stringify(x) ?? ''; return (s.match(/zz-app
 
 // Les clés que l'app demande : les données de chaque écran (src/app/routes.js), le préchauffage (src/app/main.js, WARM),
 // et celles qu'un curieux peut taper (listes par pays ou plateforme, pages suivantes, fiches hors du top 3).
-const routeKeys = [...readFileSync(path.join(root, 'src/app/routes.js'), 'utf8').matchAll(/data: "([^"]+)"/g)].map((m) => m[1]);
+const routeKeys = [...readFileSync(path.join(root, 'src/app/routes.js'), 'utf8').matchAll(/(?:data|dataEn): "([^"]+)"/g)].map((m) => m[1]); // dataEn : le document de la route en anglais
 const warm = JSON.parse((readFileSync(path.join(root, 'src/app/main.js'), 'utf8').match(/const WARM = (\[[^\]]*\])/)?.[1] ?? '[]').replace(/'/g, '"'));
 // Depuis F15 (20/11), WARM = apps, search, stats : les autres listes s'ouvrent avec leur écran (clés de routes, essayées ici).
 ok(routeKeys.length >= 8 && warm.length >= 3, `clés relevées : ${routeKeys.length} routes, ${warm.length} préchauffées`);

@@ -79,6 +79,7 @@ class Component extends DCLogic {
   trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
   num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
   lang = 'fr'; // la langue de la page
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais
 
   renderVals() {
     const b = this.baseVals();
@@ -119,13 +120,13 @@ class Component extends DCLogic {
     if (!id && !live && all[0]) id = all[0].id;
     const folder = all.filter((f) => f.id === id)[0] || null;
     const DAY = 86400000;
-    const dayTxt = (ms) => {
-      const d = new Date(ms), z = new Date();
-      const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
-      return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : 'le ' + d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-    };
+    // « modifié aujourd’hui / hier / le 12/11 », « créé … » : des phrases entières (l'anglais dit « updated on 11/12 »).
+    const days = (ms) => { const d = new Date(ms), z = new Date();
+      return Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY); };
+    const dd = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    const edited = (ms) => { const n = days(ms); return n <= 0 ? this.tr('modifié aujourd’hui') : n === 1 ? this.tr('modifié hier') : this.tr('modifié le {d}', { d: dd(ms) }); };
+    const made = (ms) => { const n = days(ms); return n <= 0 ? this.tr('créé aujourd’hui') : n === 1 ? this.tr('créé hier') : this.tr('créé le {d}', { d: dd(ms) }); };
     const last = (f) => Math.max(f.createdAt || 0, ...(f.items || []).map((x) => x.at || 0));
-    const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
     const side = all.slice().sort((x, y) => last(y) - last(x)).map((f) => {
       const on = f.id === id;
       const src = ((f.items || []).filter((x) => x.cover)[0] || {}).cover || '';
@@ -151,25 +152,25 @@ class Component extends DCLogic {
     const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
     const items = folder.items || [];
     const drop = (it) => this.change((fs) => fs.map((f) => (f.id !== folder.id ? f : Object.assign({}, f, { items: (f.items || []).filter((x) => !(x.kind === it.kind && x.id === it.id)) }))));
-    const base = (it, href) => ({ href: href + it.id, remove: () => drop(it), rmLabel: 'Retirer ' + it.label + ' du dossier' });
+    const base = (it, href) => ({ href: href + it.id, remove: () => drop(it), rmLabel: this.tr('Retirer {x} du dossier', { x: it.label }) });
     const apps = items.filter((x) => x.kind === 'app').map((it) => {
       const a = A[it.id], ex = EX['app:' + it.id] || {};
       const logo = (a && a.icon) || it.cover || '';
-      return Object.assign(base(it, 'FicheA.dc.html?app='), { n: a ? a.name : it.label, niche: a ? a.niche : (ex.niche || ''), logo: logo || false, nologo: !logo, blank: logo ? '' : 'sw-app-blank',
+      return Object.assign(base(it, 'FicheA.dc.html?app='), { n: a ? a.name : it.label, niche: this.trd(a ? a.niche : (ex.niche || '')), logo: logo || false, nologo: !logo, blank: logo ? '' : 'sw-app-blank',
         v: a ? nf(a.views30) : (ex.v || '—'),
         covs: (a ? (a.top || []).map((t) => t.cover) : (ex.covs || [])).filter(Boolean).slice(0, 3).map((src) => ({ src })) });
     });
     const fmts = items.filter((x) => x.kind === 'format').map((it) => {
       const f = F[it.id] || one('format:' + it.id), ex = EX['format:' + it.id] || {};
       const cov = (f ? (f.members || []).map((m) => m.cover) : (ex.cov || [it.cover])).filter(Boolean).slice(0, 3).map((src) => ({ src }));
-      return Object.assign(base(it, 'FormatFicheA.dc.html?f='), { quote: f ? (f.kind === 'hook' ? '« ' + f.label + ' »' : f.label) : it.label,
-        meta: f ? (f.kind === 'hook' ? 'Accroche' : 'Son') + ' · ' + f.accounts + ' comptes' : (ex.meta || 'Format'), med: f && f.medX ? xf(f.medX) : (ex.med || ''), cov, hasCov: cov.length > 0 });
+      return Object.assign(base(it, 'FormatFicheA.dc.html?f='), { quote: f ? (f.kind === 'hook' ? this.tr('« {x} »', { x: f.label }) : f.label) : it.label,
+        meta: f ? (f.kind === 'hook' ? this.tr('Accroche') : this.tr('Son')) + ' · ' + this.tr('{n} comptes', { n: f.accounts }) : (ex.meta || this.tr('Format')), med: f && f.medX ? xf(f.medX) : (ex.med || ''), cov, hasCov: cov.length > 0 });
     });
     const crs = items.filter((x) => x.kind === 'creator').map((it) => {
       const c = one('creator:' + it.id), ex = EX['creator:' + it.id] || {};
       return Object.assign(base(it, 'CreateurFicheA.dc.html?h='), { h: c ? '@' + c.handle : it.label, av: ex.av || '', noav: !ex.av,
-        s: c ? [typeof c.fans === 'number' ? nf(c.fans) + ' abonnés' : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
-        big: c && c.median ? nf(c.median) : (ex.big || ''), bigLabel: 'vues d’habitude' });
+        s: c ? [typeof c.fans === 'number' ? this.tr('{n} abonnés', { n: nf(c.fans) }) : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
+        big: c && c.median ? nf(c.median) : (ex.big || ''), bigLabel: this.tr('vues d’habitude') });
     });
     const vids = items.filter((x) => x.kind === 'video').map((it) => {
       const d = one('video:' + it.id), ex = EX['video:' + it.id] || {};
@@ -178,6 +179,8 @@ class Component extends DCLogic {
         v: d ? nf(d.views) : (ex.v || ''), x: d && typeof d.x === 'number' ? xf(d.x) : (ex.x || '') });
     });
     const N = { Apps: apps.length, Formats: fmts.length, 'Créateurs': crs.length, 'Vidéos': vids.length };
+    // Les onglets : la clé (française) reste dans l'état, le libellé suit la langue.
+    const TABL = { Tout: this.tr('Tout'), Apps: this.tr('Apps'), Formats: this.tr('Formats'), 'Créateurs': this.tr('Créateurs'), 'Vidéos': this.tr('Vidéos') };
     const kinds = Object.keys(N).filter((k) => N[k] > 0);
     const tab = N[st.tab] ? st.tab : 'Tout';
     const see = (k) => N[k] > 0 && (tab === 'Tout' || tab === k);
@@ -185,9 +188,9 @@ class Component extends DCLogic {
     const draft = st.draft === undefined ? folder.name : st.draft;
     const commitEdit = () => { const name = draft.trim(); if (!name) return; this.change((fs) => fs.map((f) => (f.id === folder.id ? Object.assign({}, f, { name }) : f))); this.setState({ editing: false, draft: undefined }); };
     return Object.assign(out, {
-      name: folder.name, meta: 'Dossier · ' + plural(items.length, 'élément') + ' · ' + (items.length ? 'modifié ' : 'créé ') + dayTxt(last(folder)),
+      name: folder.name, meta: [this.tr('Dossier'), this.trp('{n} élément', '{n} éléments', items.length), (items.length ? edited : made)(last(folder))].join(' · '),
       apps, fmts, crs, vids, nApps: apps.length, nFmts: fmts.length, nCr: crs.length, nVid: vids.length,
-      tabs: [['Tout', items.length]].concat(kinds.map((k) => [k, N[k]])).map((t) => ({ l: t[0], n: t[1], on: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) })),
+      tabs: [['Tout', items.length]].concat(kinds.map((k) => [k, N[k]])).map((t) => ({ l: TABL[t[0]], n: t[1], on: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) })),
       hasTabs: kinds.length > 1, bare: items.length === 0,
       showApps: see('Apps'), showFmts: see('Formats'), showCr: see('Créateurs'), showVid: see('Vidéos'), showPeople: see('Créateurs') || see('Vidéos'),
       titleOn: !editing && !confirming, editing, confirming, draft,
@@ -199,7 +202,7 @@ class Component extends DCLogic {
       askDel: () => this.setState({ confirm: true, editing: false }),
       cancelDel: () => this.setState({ confirm: false }),
       setDel: (el) => { if (el && el !== this.delEl) { this.delEl = el; el.focus(); } },
-      delText: items.length ? plural(items.length, 'élément') + ' dedans' : 'Dossier vide',
+      delText: items.length ? this.trp('{n} élément dedans', '{n} éléments dedans', items.length) : this.tr('Dossier vide'),
       // Le lien mène à /app/dossiers ; le dossier part avant.
       commitDel: () => { this.setState({ deleted: true, confirm: false }); this.change((fs) => fs.filter((f) => f.id !== folder.id)); }
     });

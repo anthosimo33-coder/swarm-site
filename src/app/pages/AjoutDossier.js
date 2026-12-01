@@ -64,7 +64,7 @@ export default class AjoutDossier extends DCLogic {
       const c = has(f);
       const n = (f.items || []).length;
       const src = ((f.items || []).filter((x) => x.cover)[0] || {}).cover || '';
-      return { name: f.name, src, nosrc: !src, count: n + (n > 1 ? ' éléments' : ' élément'), on: c ? 'true' : 'false',
+      return { name: f.name, src, nosrc: !src, count: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", n), on: c ? 'true' : 'false',
         box: c ? 'var(--blue-600)' : 'transparent', boxe: c ? 'var(--blue-600)' : 'var(--line-strong)', ck: c ? '#FFFFFF' : 'transparent',
         toggle: () => toggle(f.id) };
     });
@@ -72,7 +72,7 @@ export default class AjoutDossier extends DCLogic {
     return {
       q, rows, canCreate, create,
       noCreate: !loading && !nq && n === 0,
-      inAny: n > 0, inLabel: 'Dans ' + n + (n > 1 ? ' dossiers' : ' dossier'),
+      inAny: n > 0, inLabel: $P('Dans {n} dossier', 'Dans {n} dossiers', "In {n} folder", "In {n} folders", n),
       onQ: (e) => this.setState({ q: e.target.value }),
       inputKeys: (e) => { if (e.key === 'Enter') { e.preventDefault(); create(); } },
       setInput: (el) => { this.inp = el; },
@@ -90,7 +90,7 @@ export default class AjoutDossier extends DCLogic {
           $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
             $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
           ),
-          $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "onKeyDown": $v.inputKeys, "maxlength": "60", "aria-label": $T("Chercher ou créer un dossier", "Chercher ou créer un dossier"), "placeholder": $T("Chercher ou créer un dossier…", "Chercher ou créer un dossier…"), "autocomplete": "off", "style": "font-size: 14px;" })
+          $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "onKeyDown": $v.inputKeys, "maxlength": "60", "aria-label": $T("Chercher ou créer un dossier", "Search or create a folder"), "placeholder": $T("Chercher ou créer un dossier…", "Search or create a folder…"), "autocomplete": "off", "style": "font-size: 14px;" })
         ),
         $h("div", { "role": "group", "aria-label": $T("Dossiers", "Folders"), "style": "display: flex; flex-direction: column; max-height: 260px; overflow-y: auto;" },
           ($l($v.rows)).map((d) => [
@@ -126,12 +126,12 @@ export default class AjoutDossier extends DCLogic {
             $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            $T("Créer « {0} »", "Créer « {0} »", [$t($v.q)])
+            $T("Créer « {0} »", "Create “{0}”", [$t($v.q)])
           )
         ] : null,
         ($v.noCreate) ? [
           $h("span", { "style": "padding: 2px 8px; font-size: 12px; color: var(--ink-faint);" },
-            $T("Tape un nom pour créer un dossier.", "Tape un nom pour créer un dossier.")
+            $T("Tape un nom pour créer un dossier.", "Type a name to create a folder.")
           )
         ] : null,
         ($v.inAny) ? [

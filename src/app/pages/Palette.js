@@ -9,6 +9,7 @@ export default class Palette extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   componentDidMount() {
     if (this.inp) this.inp.focus({ preventScroll: true });
     // Les créateurs de l'index (plus de 4 000) se mettent en forme juste après l'ouverture, dans un temps mort : la
@@ -52,7 +53,7 @@ export default class Palette extends DCLogic {
       const docs = [S, AD, FD].concat(SC);
       const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
       const crOf = (c) => ({ k: 'cr', av: c.avatar || '', h: '@' + c.handle, handle: c.handle,
-        sub: [c.app ? 'pousse ' + c.app : '', c.median ? nf(c.median) + ' vues médianes' : ''].filter(Boolean).join(' · '),
+        sub: [c.app ? $T('pousse {app}', "promotes {app}", { app: c.app }) : '', c.median ? $T('{n} vues médianes', "{n} median views", { n: nf(c.median) }) : ''].filter(Boolean).join(' · '),
         id: c.handle, href: '/app/createurs/' + c.handle, key: '@' + c.handle + ' ' + (c.app || ''), _n: norm('@' + c.handle + ' ' + (c.app || '')) });
       const allCr = () => (S.creators || []).concat(...SC.map((d) => (d && d.creators) || [])).map(crOf);
       let ix = this.constructor._ix;
@@ -64,22 +65,24 @@ export default class Palette extends DCLogic {
         const byApp = {}, byFmt = {};
         ((AD && AD.apps) || []).forEach((a) => { byApp[a.slug] = a; });
         ((FD && FD.formats) || []).forEach((f) => { byFmt[f.id] = f; });
-        const KIND = { hook: 'Accroche', sound: 'Son' };
+        const KIND = { hook: $T('Accroche', "Hook"), sound: $T('Son', "Sound") };
+        // Les mots de recherche gardent le nom français de la niche ; sur le site anglais, son nom anglais s'y ajoute.
+        const nk = (n) => (n && this.lang === 'en' ? ' ' + this.trd(n) : '');
         const ICO = { hook: 'M5 6h14M12 6v13M9 19h6', sound: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
         AP = (S.apps || []).map((a) => {
           const full = byApp[a.slug];
           // La grande carte (comptes, vidéos par semaine, variation, vignettes) se met en forme à l'affichage, pour une app.
           return { k: 'app', n: a.name, niche: a.niche || '', logo: a.icon || '', nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', full: full || null,
-            v30: nf(a.views30 || 0), sub: (a.niche ? a.niche + ' · ' : '') + nf(a.views30 || 0) + ' vues en 30 j',
-            id: a.slug, href: '/app/apps/' + a.slug, key: a.name + ' ' + (a.niche || '') };
+            v30: nf(a.views30 || 0), sub: (a.niche ? this.trd(a.niche) + ' · ' : '') + $T('{v} vues en 30 j', "{v} views in 30d", { v: nf(a.views30 || 0) }),
+            id: a.slug, href: '/app/apps/' + a.slug, key: a.name + ' ' + (a.niche || '') + nk(a.niche) };
         });
         FM = (S.formats || []).map((f) => {
           const full = byFmt[f.id];
-          const kind = KIND[f.kind] || 'Format';
+          const kind = KIND[f.kind] || $T('Format', "Format");
           const names = full && full.apps ? full.apps.filter(Boolean).map((a) => a.name) : [];
-          return { k: 'fm', t: f.kind === 'sound' ? f.label : '« ' + f.label + ' »', ico: ICO[f.kind] || ICO.hook,
-            sub: kind + ' · ' + f.accounts + ' comptes' + (full && full.medX ? ' · ' + xf(full.medX) + ' la normale' : ''),
-            id: f.id, href: '/app/formats/' + f.id, key: f.label + ' ' + names.join(' ') + ' ' + ((full && full.niche) || '') };
+          return { k: 'fm', t: f.kind === 'sound' ? f.label : $T('« {x} »', "“{x}”", { x: f.label }), ico: ICO[f.kind] || ICO.hook,
+            sub: kind + ' · ' + $T('{n} comptes', "{n} accounts", { n: f.accounts }) + (full && full.medX ? ' · ' + $T('{x} la normale', "{x} usual", { x: xf(full.medX) }) : ''),
+            id: f.id, href: '/app/formats/' + f.id, key: f.label + ' ' + names.join(' ') + ' ' + ((full && full.niche) || '') + nk(full && full.niche) };
         });
         [AP, FM].forEach((L) => L.forEach((x) => { x._n = norm(x.key); }));
         // Sans recherche, seuls les 3 premiers créateurs s'affichent : le reste attend un temps mort (componentDidMount),
@@ -93,8 +96,8 @@ export default class Palette extends DCLogic {
       ixNow = this.constructor._ix;
     } else {
       // Le canevas : l'exemple, mis à la forme des données du site.
-      AP = AP.map((a) => Object.assign({}, a, { sub: a.niche + ' · ' + a.v30 + ' vues en 30 j' }));
-      FM = FM.map((f) => Object.assign({}, f, { sub: f.kind + ' · ' + f.n + ' comptes · ' + f.med + ' la normale' }));
+      AP = AP.map((a) => Object.assign({}, a, { sub: this.trd(a.niche) + ' · ' + $T('{v} vues en 30 j', "{v} views in 30d", { v: a.v30 }) }));
+      FM = FM.map((f) => Object.assign({}, f, { sub: f.kind + ' · ' + $T('{n} comptes', "{n} accounts", { n: f.n }) + ' · ' + $T('{x} la normale', "{x} usual", { x: f.med }) }));
       CR = CR.map((c) => Object.assign({}, c, { sub: c.s }));
     }
     const hit = (x) => !nq || (x._n !== undefined ? x._n : norm(x.key)).indexOf(nq) >= 0;
@@ -150,18 +153,18 @@ export default class Palette extends DCLogic {
       const w = full && full.weeks;
       const d = w && w.length >= 2 && w[w.length - 2] > 0 ? (w[w.length - 1] - w[w.length - 2]) / w[w.length - 2] : null;
       const fr = (n) => n.toLocaleString($loc());
-      const net = full ? [typeof full.accounts === 'number' ? fr(full.accounts) + ' comptes' : '', typeof full.videosPerWeek === 'number' ? fr(full.videosPerWeek) + ' vidéos / sem.' : ''] : [big.acc ? big.acc + ' comptes' : ''];
-      B = Object.assign(row(big), { sub: [big.niche].concat(net).filter(Boolean).join(' · '), v30: big.v30,
-        delta: d === null ? '' : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%', dInk: d !== null && d >= 0 ? '#5CD394' : '#FF9A9A', hasCov: covs.length > 0, covs });
+      const net = full ? [typeof full.accounts === 'number' ? $T('{n} comptes', "{n} accounts", { n: fr(full.accounts) }) : '', typeof full.videosPerWeek === 'number' ? $T('{n} vidéos / sem.', "{n} videos / wk", { n: fr(full.videosPerWeek) }) : ''] : [big.acc ? $T('{n} comptes', "{n} accounts", { n: big.acc }) : ''];
+      B = Object.assign(row(big), { sub: [this.trd(big.niche)].concat(net).filter(Boolean).join(' · '), v30: big.v30,
+        delta: d === null ? '' : this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%'), dInk: d !== null && d >= 0 ? '#5CD394' : '#FF9A9A', hasCov: covs.length > 0, covs });
     }
     const groups = [
-      [rec, 'Ouverts récemment', true],
-      [apps, nq ? 'Autres apps' : 'Les plus vues en 30 jours'],
-      [crs, nq ? 'Créateurs' : (real ? 'Les plus vus' : 'Créateurs à suivre')],
-      [fms, nq ? 'Formats' : (real ? 'Les plus repris' : 'Formats de la semaine')],
+      [rec, $T('Ouverts récemment', "Recently opened"), true],
+      [apps, nq ? $T('Autres apps', "Other apps") : $T('Les plus vues en 30 jours', "Most viewed in 30 days")],
+      [crs, nq ? $T('Créateurs', "Creators") : (real ? $T('Les plus vus', "Most viewed") : $T('Créateurs à suivre', "Creators to follow"))],
+      [fms, nq ? $T('Formats', "Formats") : (real ? $T('Les plus repris', "Most used") : $T('Formats de la semaine', "This week’s formats"))],
     ].filter((g) => g[0].length).map((g) => ({ l: g[1], ic: !!g[2], rows: g[0].map(row) }));
     const close = () => { if (this.props.onClose) this.props.onClose(); };
-    const scopes = [['tout', 'Tout'], ['apps', 'Apps'], ['formats', 'Formats'], ['createurs', 'Créateurs']]
+    const scopes = [['tout', $T('Tout', "All")], ['apps', $T('Apps', "Apps")], ['formats', $T('Formats', "Formats")], ['createurs', $T('Créateurs', "Creators")]]
       .map((s) => ({ l: s[1], on: s[0] === scope ? 'true' : 'false', pick: () => this.setState({ scope: s[0], sel: 0 }) }));
     return {
       q, scopes, close, big: B, pa: !!big, groups,
@@ -177,7 +180,7 @@ export default class Palette extends DCLogic {
           if (go) { e.preventDefault(); go.click(); }
         }
       },
-      none: flat.length === 0, count: nq ? total + (total > 1 ? ' résultats' : ' résultat') : ''
+      none: flat.length === 0, count: nq ? $P('{n} résultat', '{n} résultats', "{n} result", "{n} results", total) : ''
     };
   }
 
@@ -185,20 +188,20 @@ export default class Palette extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "position: absolute; inset: 0; color: var(--ink); font-family: var(--font-body);" },
-        $h("button", { "type": "button", "aria-label": $T("Fermer la recherche", "Fermer la recherche"), "onClick": $v.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" }),
+        $h("button", { "type": "button", "aria-label": $T("Fermer la recherche", "Close search"), "onClick": $v.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" }),
         $h("div", { "style": "position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding: 80px 24px 24px; box-sizing: border-box; pointer-events: none;" },
-          $h("section", { "role": "dialog", "aria-modal": "true", "aria-label": $T("Recherche", "Recherche"), "onKeyDown": $v.keys, "style": "pointer-events: auto; width: 100%; max-width: 760px; border-radius: 26px; background: var(--surface-raised); border: 1px solid var(--line-strong); box-shadow: 0 40px 120px rgba(0,0,0,0.7), 0 0 0 6px rgba(76,154,255,0.05); overflow: hidden; animation: sw-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
+          $h("section", { "role": "dialog", "aria-modal": "true", "aria-label": $T("Recherche", "Search"), "onKeyDown": $v.keys, "style": "pointer-events: auto; width: 100%; max-width: 760px; border-radius: 26px; background: var(--surface-raised); border: 1px solid var(--line-strong); box-shadow: 0 40px 120px rgba(0,0,0,0.7), 0 0 0 6px rgba(76,154,255,0.05); overflow: hidden; animation: sw-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
             $h("div", { "style": "padding: 16px 16px 0;" },
               $h("div", { "style": "display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; border-radius: 14px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(76,154,255,0.12);" },
                 $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "color: var(--accent); flex-shrink: 0;" },
                   $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $h("input", { "ref": $v.setInput, "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": $T("Chercher une app, un format ou un créateur", "Search for an app, a format or a creator"), "placeholder": $T("Cherche une app, un format, un créateur…", "Cherche une app, un format, un créateur…"), "autocomplete": "off", "spellcheck": "false", "style": "flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-body); font-size: 18px; font-weight: 500;" }),
+                $h("input", { "ref": $v.setInput, "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": $T("Chercher une app, un format ou un créateur", "Search for an app, a format or a creator"), "placeholder": $T("Cherche une app, un format, un créateur…", "Search for an app, a format, a creator…"), "autocomplete": "off", "spellcheck": "false", "style": "flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-body); font-size: 18px; font-weight: 500;" }),
                 $h("span", { "aria-live": "polite", "style": "flex-shrink: 0; font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap;" },
                   $t($v.count)
                 )
               ),
-              $h("div", { "role": "tablist", "aria-label": $T("Chercher dans", "Chercher dans"), "style": "display: flex; gap: 6px; padding: 12px 0 4px;" },
+              $h("div", { "role": "tablist", "aria-label": $T("Chercher dans", "Search in"), "style": "display: flex; gap: 6px; padding: 12px 0 4px;" },
                 ($l($v.scopes)).map((s) => [
                   $h("button", { "class": "sw-pill", "type": "button", "role": "tab", "aria-pressed": s?.on, "aria-selected": s?.on, "onClick": s?.pick, "style": "height: 28px; padding: 0 12px; font-size: 13px;" },
                     $t(s?.l)
@@ -211,10 +214,10 @@ export default class Palette extends DCLogic {
                 $h("div", { "class": "sw-empty", "style": "padding: 40px 24px;" },
                   $h("div", { "class": "sw-empty-radar" }),
                   $h("p", { "class": "sw-empty-title" },
-                    $T("Rien pour « {0} »", "Rien pour « {0} »", [$t($v.q)])
+                    $T("Rien pour « {0} »", "No results for “{0}”", [$t($v.q)])
                   ),
                   $h("p", { "class": "sw-empty-text" },
-                    $T("Essaie un nom d’app, un @compte ou un mot de l’accroche.", "Essaie un nom d’app, un @compte ou un mot de l’accroche.")
+                    $T("Essaie un nom d’app, un @compte ou un mot de l’accroche.", "Try an app name, an @account or a word from the hook.")
                   )
                 )
               ] : null,
@@ -256,7 +259,7 @@ export default class Palette extends DCLogic {
                             $t($v.big?.delta)
                           ),
                           $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                            $T("cette semaine", "cette semaine")
+                            $T("cette semaine", "this week")
                           )
                         )
                       ] : null

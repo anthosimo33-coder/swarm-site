@@ -42,7 +42,7 @@ import { ConvexError } from 'convex/values';
 import { api } from '../../convex/_generated/api.js';
 import { client, mount } from '../auth.js';
 import { track } from '../ab.js';
-import { MOBILE_QUERY, $T, $p } from '../runtime.js';
+import { MOBILE_QUERY, $T, $lang, $p } from '../runtime.js';
 import { ROUTES } from './routes.js';
 import { createWatcher } from './watcher.js';
 import { createBoards, untilText } from './passes.js';
@@ -118,7 +118,9 @@ const WARM = ['apps', 'search', 'stats'];
 const SAVED = ['follows', 'folders', 'alertRules', 'seen', 'views', 'recent'];
 
 /** L'adresse -> sa route, ses paramètres (décodés sans lever, audit Q31) et la clé de ses données (src/app/plan.js). */
-const matchRoute = routeMatcher(ROUTES);
+// En anglais, une route peut ouvrir un autre document (dataEn : la liste des créateurs sur les États-Unis, src/app/routes.js).
+const LOCAL_ROUTES = ROUTES.map((r) => (r.dataEn && $lang() === 'en' ? { ...r, data: r.dataEn } : r));
+const matchRoute = routeMatcher(LOCAL_ROUTES);
 
 // Démarrage : le code du premier écran se télécharge tout de suite, en même temps que la
 // session se vérifie ; et la connexion aux miniatures (/cover/…) s'ouvre d'avance.
@@ -493,7 +495,7 @@ function App() {
     const timer = setTimeout(() => {
       WARM.forEach((key) => board(key));
       SAVED.forEach((key) => savedEntry(key));
-      routesToWarm(ROUTES, proNow).forEach((route) => loaderOf(route, MOBILE.matches)().catch(() => {}));
+      routesToWarm(LOCAL_ROUTES, proNow).forEach((route) => loaderOf(route, MOBILE.matches)().catch(() => {}));
       // Les écrans secondaires, d'avance mais hors du démarrage (audit F4).
       [Reglages, MenuCompte, ...(proNow ? [] : [MOBILE.matches ? MFormules : Formules])].forEach((l) => l.preload());
     }, 800);

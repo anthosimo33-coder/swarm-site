@@ -11,6 +11,7 @@ export default class Createurs extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -167,9 +168,9 @@ export default class Createurs extends DCLogic {
     const okN = (c) => niches.length === 0 || niches.indexOf(c.niche) >= 0;
     const okA = (c) => apps.length === 0 || apps.indexOf(c.appName) >= 0;
     // Type de contenu (lu par l'IA sur ses miniatures, carrousel dit par TikTok) et genre de la personne qui se filme.
-    const KL = [['ambassadeur', 'Ambassadeur'], ['carrousel', 'Carrousel'], ['extrait_repris', 'Extrait repris'], ['histoire_messages', 'Histoire en messages'],
-      ['demo_ecran', 'Démo d’écran'], ['motion', 'Motion'], ['ambiance_texte', 'Ambiance + texte']];
-    const GL = [['ALL', 'Tous', ''], ['femme', 'Femmes', 'Femmes'], ['homme', 'Hommes', 'Hommes'], ['sans_visage', 'Sans visage', 'Sans visage']];
+    const KL = [['ambassadeur', $T('Ambassadeur', "Ambassador")], ['carrousel', $T('Carrousel', "Carousel")], ['extrait_repris', $T('Extrait repris', "Reused clip")], ['histoire_messages', $T('Histoire en messages', "Texting story")],
+      ['demo_ecran', $T('Démo d’écran', "Screen demo")], ['motion', $T('Motion', "Motion graphics")], ['ambiance_texte', $T('Ambiance + texte', "B-roll + text")]];
+    const GL = [['ALL', $T('Tous', "All"), ''], ['femme', $T('Femmes', "Women"), $T('Femmes', "Women")], ['homme', $T('Hommes', "Men"), $T('Hommes', "Men")], ['sans_visage', $T('Sans visage', "No face"), $T('Sans visage', "No face")]];
     const kinds = kinds0.filter((k) => KL.some((x) => x[0] === k));
     const gender = GL.some((x) => x[0] === gender0) ? gender0 : 'ALL';
     const kl = (k) => (KL.filter((x) => x[0] === k)[0] || [k, k])[1];
@@ -184,9 +185,9 @@ export default class Createurs extends DCLogic {
     const SORTKEY = { med: (c) => c.nMed, fans: (c) => c.nFans, pace: (c) => c.n7 || 0, recent: (c) => c.lastAt || 0 };
     if (sort0 && sort0 !== 'med' && Object.prototype.hasOwnProperty.call(SORTKEY, sort0)) list.sort((x, y) => SORTKEY[sort0](y) - SORTKEY[sort0](x));
     const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); // Safari écrit « 1059 » en fr-FR
-    const comptes = (n) => grp(n) + (n > 1 ? ' comptes' : ' compte');
-    const fk = (n) => (n >= 1e6 ? String(Math.round(n / 1e5) / 10).replace('.', ',') + ' M' : n >= 1e3 ? String(Math.round(n / 100) / 10).replace('.', ',').replace(/,0$/, '') + ' k' : String(n));
-    const fansLabel = !FR.on ? 'Tous' : lo > 0 && hi < Infinity ? fk(lo) + ' à ' + fk(hi) : lo > 0 ? fk(lo) + ' et plus' : 'Moins de ' + fk(hi);
+    const comptes = (n) => $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", n, { n: this.num(grp(n)) });
+    const fk = (n) => this.num(n >= 1e6 ? String(Math.round(n / 1e5) / 10).replace('.', ',') + ' M' : n >= 1e3 ? String(Math.round(n / 100) / 10).replace('.', ',').replace(/,0$/, '') + ' k' : String(n));
+    const fansLabel = !FR.on ? $T('Tous', "All") : lo > 0 && hi < Infinity ? $T('{a} à {b}', "{a}–{b}", { a: fk(lo), b: fk(hi) }) : lo > 0 ? $T('{a} et plus', "{a}+", { a: fk(lo) }) : $T('Moins de {b}', "Under {b}", { b: fk(hi) });
 
     // ── La barre de filtres (maquettes D1 et D2) : les boutons et fenêtres de choix d'Apps (choice.js) ──
     const BIC = { kind: 'M4 5h16v14H4zM10 9l5 3-5 3z', gender: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5', niche: 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01', app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', fans: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3' };
@@ -194,32 +195,34 @@ export default class Createurs extends DCLogic {
     const mkBar = (key, k, v, extra) => Object.assign({ key, k, v, d: BIC[key], open: open === key ? 'true' : 'false', more: false, active: 'false' }, extra || {}, {
       toggle: (e) => set({ open: open === key ? '' : key, mq: '', left: at(e) }) });
     const more = (xs) => (xs.length > 1 ? '+' + (xs.length - 1) : false);
-    const filters = [mkBar('niche', 'Niche', niches.length ? niches[0] : 'Toutes', { more: more(niches), active: niches.length ? 'true' : 'false' }),
-      mkBar('app', 'App', apps.length ? apps[0] : 'Toutes', { more: more(apps), active: apps.length ? 'true' : 'false' }),
-      mkBar('fans', 'Abonnés', fansLabel, { active: FR.on ? 'true' : 'false' }),
-      mkBar('kind', 'Contenu', kinds.length ? kl(kinds[0]) : 'Tous', { more: more(kinds), active: kinds.length ? 'true' : 'false' }),
-      mkBar('gender', 'Genre', gl[1], { active: gender !== 'ALL' ? 'true' : 'false' })];
+    const filters = [mkBar('niche', $T('Niche', "Niche"), niches.length ? this.trd(niches[0]) : $T('Toutes', "All"), { more: more(niches), active: niches.length ? 'true' : 'false' }),
+      mkBar('app', $T('App', "App"), apps.length ? apps[0] : $T('Toutes', "All"), { more: more(apps), active: apps.length ? 'true' : 'false' }),
+      mkBar('fans', $T('Abonnés', "Followers"), fansLabel, { active: FR.on ? 'true' : 'false' }),
+      mkBar('kind', $T('Contenu', "Content"), kinds.length ? kl(kinds[0]) : $T('Tous', "All"), { more: more(kinds), active: kinds.length ? 'true' : 'false' }),
+      mkBar('gender', $T('Genre', "Gender"), gl[1], { active: gender !== 'ALL' ? 'true' : 'false' })];
     const mkAll = b.mkt || [];
     const allOn = b.market === 'ALL';
-    const mkName = (c) => (c === 'ALL' ? 'Tous' : ((mkAll.filter((m) => m.c === c)[0] || {}).l || c));
+    const mkName = (c) => (c === 'ALL' ? $T('Tous', "All") : ((mkAll.filter((m) => m.c === c)[0] || {}).l || c));
     const mkb = { v: mkName(b.market), flag: allOn ? false : b.market, active: allOn ? 'false' : 'true', open: open === 'market' ? 'true' : 'false',
       toggle: (e) => set({ open: open === 'market' ? '' : 'market', mq: '', left: at(e) }) };
     const chips = [];
-    niches.forEach((n) => chips.push({ label: n, clear: () => set({ niches: niches.filter((x) => x !== n) }) }));
+    niches.forEach((n) => chips.push({ label: this.trd(n), clear: () => set({ niches: niches.filter((x) => x !== n) }) }));
     apps.forEach((n) => chips.push({ label: n, clear: () => set({ apps: apps.filter((x) => x !== n) }) }));
-    if (FR.on) chips.push({ label: fansLabel + ' abonnés', clear: () => this.setFans(0, Infinity) });
+    if (FR.on) chips.push({ label: $T('{r} abonnés', "{r} followers", { r: fansLabel }), clear: () => this.setFans(0, Infinity) });
     kinds.forEach((k) => chips.push({ label: kl(k), clear: () => set({ kinds: kinds.filter((x) => x !== k) }) }));
     if (gender !== 'ALL') chips.push({ label: gl[2], clear: () => set({ gender: 'ALL' }) });
     // Filtres sans résultat (maquette V3) : chaque filtre posé, ce qu'il dit, ce qu'on aurait sans lui, et son retrait.
     const fkn = (n) => fk(n).replace(' ', '\u00a0'); // « 100 k » ne se coupe pas en fin de ligne
-    const fansLong = lo > 0 && hi < Infinity ? fkn(lo) + ' à ' + fkn(hi) + ' abonnés' : lo > 0 ? fkn(lo) + ' abonnés et plus' : 'moins de ' + fkn(hi) + ' abonnés';
+    const fansLong = lo > 0 && hi < Infinity ? $T('{a} à {b} abonnés', "{a}–{b} followers", { a: fkn(lo), b: fkn(hi) }) : lo > 0 ? $T('{a} abonnés et plus', "{a}+ followers", { a: fkn(lo) }) : $T('moins de {b} abonnés', "under {b} followers", { b: fkn(hi) });
     const posed = [];
     const chipsOf = (xs, ic) => xs.map((label) => ({ label, ic, flag: false }));
-    if (niches.length) posed.push({ key: 'niche', name: niches.join(', '), frag: niches.join(' ou '), all: 'toutes niches', chips: chipsOf(niches, BIC.niche), drop: () => set({ niches: [] }) });
-    if (apps.length) posed.push({ key: 'app', name: apps.join(', '), frag: apps.join(' ou '), all: 'toutes apps', chips: chipsOf(apps, BIC.app), drop: () => set({ apps: [] }) });
-    if (FR.on) posed.push({ key: 'fans', name: fansLabel, frag: fansLong, all: 'tous abonnés', chips: chipsOf([fansLabel], BIC.fans), drop: () => this.setFans(0, Infinity) });
-    if (kinds.length) posed.push({ key: 'kind', name: kinds.map(kl).join(', '), frag: kinds.map(kl).join(' ou '), all: 'tous contenus', chips: chipsOf(kinds.map(kl), BIC.kind), drop: () => set({ kinds: [] }) });
-    if (gender !== 'ALL') posed.push({ key: 'gender', name: gl[2], frag: gl[2], all: 'tous genres', chips: chipsOf([gl[2]], BIC.gender), drop: () => set({ gender: 'ALL' }) });
+    const OR = ' ' + $T('ou', "or") + ' ';
+    const nicheL = niches.map((x) => this.trd(x));
+    if (niches.length) posed.push({ key: 'niche', name: nicheL.join(', '), frag: nicheL.join(OR), all: $T('toutes niches', "all niches"), chips: chipsOf(nicheL, BIC.niche), drop: () => set({ niches: [] }) });
+    if (apps.length) posed.push({ key: 'app', name: apps.join(', '), frag: apps.join(OR), all: $T('toutes apps', "all apps"), chips: chipsOf(apps, BIC.app), drop: () => set({ apps: [] }) });
+    if (FR.on) posed.push({ key: 'fans', name: fansLabel, frag: fansLong, all: $T('tous abonnés', "any follower count"), chips: chipsOf([fansLabel], BIC.fans), drop: () => this.setFans(0, Infinity) });
+    if (kinds.length) posed.push({ key: 'kind', name: kinds.map(kl).join(', '), frag: kinds.map(kl).join(OR), all: $T('tous contenus', "all content types"), chips: chipsOf(kinds.map(kl), BIC.kind), drop: () => set({ kinds: [] }) });
+    if (gender !== 'ALL') posed.push({ key: 'gender', name: gl[2], frag: gl[2], all: $T('tous genres', "all genders"), chips: chipsOf([gl[2]], BIC.gender), drop: () => set({ gender: 'ALL' }) });
 
     // Les fenêtres : recherche sans accents, ce qui est trouvé surligné, les nombres tiennent compte des autres filtres.
     const fold = (t) => Array.from(String(t)).map((c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().charAt(0) || c).join('');
@@ -229,11 +232,11 @@ export default class Createurs extends DCLogic {
     const tally = (key) => { const m = {}; all.forEach((c) => { if (c[key]) m[c[key]] = (m[c[key]] || 0) + 1; }); return Object.keys(m).sort((x, y) => m[y] - m[x] || x.localeCompare(y, 'fr')); };
     const flip = (k, xs, v) => () => set({ [k]: xs.indexOf(v) >= 0 ? xs.filter((x) => x !== v) : xs.concat([v]) });
     const opt = (key, label, n, on, pick, shape, extra) => Object.assign({ key, shape, flag: false, globe: false, logo: false, ic: false, n: comptes(n), sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, pick }, extra || {}, hit(label));
-    const foot = 'Les nombres tiennent compte des autres filtres.';
+    const foot = $T('Les nombres tiennent compte des autres filtres.', "Counts reflect your other filters.");
     const left = (st.left || 0) + 'px';
-    const base = { on: true, multi: 'false', left, hasSearch: true, hasList: true, range: false, head: false, tray: false, clearable: false, note: false, hasQ: !!fq, q: mq, count: grp(list.length), unit: list.length > 1 ? 'comptes' : 'compte' };
+    const base = { on: true, multi: 'false', left, hasSearch: true, hasList: true, range: false, head: false, tray: false, clearable: false, note: false, hasQ: !!fq, q: mq, count: this.num(grp(list.length)), unit: $P('compte', 'comptes', "account", "accounts", list.length) };
     const multi = (kind, title, search, trayPh, ic, xs, key, items, note) => Object.assign({}, base, { kind, multi: 'true', w: '400px', title, search, tray: true, noPick: xs.length === 0, trayPh,
-      picked: xs.map((x) => ({ key: x, label: key === 'kinds' ? kl(x) : x, ic, clear: () => set({ [key]: xs.filter((y) => y !== x) }) })),
+      picked: xs.map((x) => ({ key: x, label: key === 'kinds' ? kl(x) : key === 'niches' ? this.trd(x) : x, ic, clear: () => set({ [key]: xs.filter((y) => y !== x) }) })),
       clearable: true, canClear: xs.length ? 'true' : 'false', clearAll: () => set({ [key]: [] }), note, empty: items.length === 0, items });
     let menu = { on: false, items: [], left: '0px', title: '', search: '', w: '360px', kind: '', multi: 'false' };
     let rg = { bars: [], presets: [] };
@@ -241,32 +244,32 @@ export default class Createurs extends DCLogic {
     all.forEach((c) => { if (c.appName && c.app && c.app.logo && !logoOf[c.appName]) logoOf[c.appName] = c.app.logo; });
     if (open === 'market') {
       const sorted = mkAll.slice().sort((p, q) => (q.n || 0) - (p.n || 0));
-      const items = [{ c: 'ALL', l: 'Tous les marchés', n: mkAll.reduce((s, m) => s + (m.n || 0), 0) }].concat(sorted).filter((m) => keepL(m.l))
+      const items = [{ c: 'ALL', l: $T('Tous les marchés', "All markets"), n: mkAll.reduce((s, m) => s + (m.n || 0), 0) }].concat(sorted).filter((m) => keepL(m.l))
         .map((m) => opt(m.c, m.l, m.n || 0, b.market === m.c, () => set({ market: m.c, open: '', lim: null, qOpen: false, pv: null }), 'radio',
           { flag: m.c !== 'ALL' && m.c !== 'XX' ? m.c : false, globe: m.c === 'ALL' }));
-      menu = Object.assign({}, base, { kind: 'marche', w: '400px', title: 'Marché', search: 'Chercher un pays', head: fq ? false : 'Les plus suivis d’abord', note: 'Le pays de chaque compte.', empty: items.length === 0, items });
+      menu = Object.assign({}, base, { kind: 'marche', w: '400px', title: $T('Marché', "Market"), search: $T('Chercher un pays', "Search countries"), head: fq ? false : $T('Les plus suivis d’abord', "Most accounts first"), note: $T('Le pays de chaque compte.', "Each account’s country."), empty: items.length === 0, items });
     } else if (open === 'niche') {
-      const items = tally('niche').filter(keepL).map((nm) => opt(nm, nm, all.filter((c) => c.niche === nm && okA(c) && okF(c) && okK(c) && okG(c, gender)).length, niches.indexOf(nm) >= 0, flip('niches', niches, nm), 'check', { ic: BIC.niche }));
-      menu = multi('niche', 'Niche', 'Chercher une niche', 'Aucune niche choisie : toutes comptent.', BIC.niche, niches, 'niches', items, foot);
+      const items = tally('niche').filter((nm) => keepL(this.trd(nm))).map((nm) => opt(nm, this.trd(nm), all.filter((c) => c.niche === nm && okA(c) && okF(c) && okK(c) && okG(c, gender)).length, niches.indexOf(nm) >= 0, flip('niches', niches, nm), 'check', { ic: BIC.niche }));
+      menu = multi('niche', $T('Niche', "Niche"), $T('Chercher une niche', "Search niches"), $T('Aucune niche choisie : toutes comptent.', "No niche selected: they all count."), BIC.niche, niches, 'niches', items, foot);
     } else if (open === 'app') {
       const items = tally('appName').filter(keepL).map((nm) => opt(nm, nm, all.filter((c) => c.appName === nm && okN(c) && okF(c) && okK(c) && okG(c, gender)).length, apps.indexOf(nm) >= 0, flip('apps', apps, nm), 'check', logoOf[nm] ? { logo: logoOf[nm] } : { ic: BIC.app }));
-      menu = multi('app', 'App', 'Chercher une app', 'Aucune app choisie : toutes comptent.', BIC.app, apps, 'apps', items, foot);
+      menu = multi('app', $T('App', "App"), $T('Chercher une app', "Search apps"), $T('Aucune app choisie : toutes comptent.', "No app selected: all count."), BIC.app, apps, 'apps', items, foot);
     } else if (open === 'kind') {
       const items = KL.filter((x) => keepL(x[1])).map((x) => opt(x[0], x[1], all.filter((c) => c.kind === x[0] && okN(c) && okA(c) && okF(c) && okG(c, gender)).length, kinds.indexOf(x[0]) >= 0, flip('kinds', kinds, x[0]), 'check', { ic: BIC.kind }));
-      menu = multi('contenu', 'Type de contenu', 'Chercher un type', 'Aucun type choisi : tous comptent.', BIC.kind, kinds, 'kinds', items, 'Lu sur ses vidéos ; le carrousel vient de TikTok.');
+      menu = multi('contenu', $T('Type de contenu', "Content type"), $T('Chercher un type', "Search types"), $T('Aucun type choisi : tous comptent.', "No type selected: all count."), BIC.kind, kinds, 'kinds', items, $T('Lu sur ses vidéos ; le carrousel vient de TikTok.', "Read from their videos; carousels are flagged by TikTok."));
     } else if (open === 'gender') {
       const items = GL.filter((x) => keepL(x[1])).map((x) => opt(x[0], x[1], all.filter((c) => okN(c) && okA(c) && okF(c) && okK(c) && okG(c, x[0])).length, gender === x[0], () => set({ gender: x[0] }), 'radio', { ic: BIC.gender }));
-      menu = Object.assign({}, base, { kind: 'genre', w: '372px', title: 'Genre', search: 'Chercher', note: 'Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', empty: items.length === 0, items });
+      menu = Object.assign({}, base, { kind: 'genre', w: '372px', title: $T('Genre', "Gender"), search: $T('Chercher', "Search"), note: $T('Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', "Apparent gender of the person on camera; “no face”: nobody is on camera."), empty: items.length === 0, items });
     } else if (open === 'fans') {
       // D2 : les comptes par tranche d'abonnés (les autres filtres comptent), un curseur à deux poignées, deux champs, trois raccourcis.
       const S = this.fansStops();
       const pool = all.filter((c) => okN(c) && okA(c) && okK(c) && okG(c, gender) && c.nFans >= 0);
-      const B = [['Moins de 1 000', 'Moins de 1 k', 0, 1e3], ['1 000 à 10 000', '1 k à 10 k', 1e3, 1e4], ['10 000 à 100 000', '10 k à 100 k', 1e4, 1e5], ['100 000 et plus', '100 k et plus', 1e5, Infinity]];
+      const B = [[$T('Moins de 1 000', "Under 1,000"), $T('Moins de 1 k', "Under 1K"), 0, 1e3], [$T('1 000 à 10 000', "1,000 to 10,000"), $T('1 k à 10 k', "1K–10K"), 1e3, 1e4], [$T('10 000 à 100 000', "10,000 to 100,000"), $T('10 k à 100 k', "10K–100K"), 1e4, 1e5], [$T('100 000 et plus', "100,000 and up"), $T('100 k et plus', "100K+"), 1e5, Infinity]];
       const ns = B.map((x) => pool.filter((c) => c.nFans >= x[2] && c.nFans < x[3]).length);
       const mx = Math.max(1, ...ns);
       const inR = (x) => x[2] >= lo && x[3] <= hi;
       const pLo = this.fansPos(lo), pHi = this.fansPos(hi);
-      const PRE = [['Petits comptes', 0, 1e4], ['1 k à 100 k', 1e3, 1e5], ['Gros comptes', 1e5, Infinity]];
+      const PRE = [[$T('Petits comptes', "Small accounts"), 0, 1e4], [$T('1 k à 100 k', "1K–100K"), 1e3, 1e5], [$T('Gros comptes', "Big accounts"), 1e5, Infinity]];
       const step = (which, d) => (e) => {
         if (!e || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].indexOf(e.key) < 0) return;
         e.preventDefault();
@@ -276,15 +279,15 @@ export default class Createurs extends DCLogic {
         else this.setFans(lo, S[Math.min(4, Math.max(iLo + 1, iHi + dir))]);
       };
       rg = { count: comptes(list.length), setTrack: this.setTrack, down: this.onRangeDown,
-        bars: B.map((x, i) => ({ label: x[0], l: x[1], n: grp(ns[i]), s: Math.max(0.05, ns[i] / mx).toFixed(3), on: FR.on && inR(x) ? 'true' : 'false',
+        bars: B.map((x, i) => ({ label: x[0], l: x[1], n: this.num(grp(ns[i])), s: Math.max(0.05, ns[i] / mx).toFixed(3), on: FR.on && inR(x) ? 'true' : 'false',
           bg: inR(x) ? '#3A86F0' : 'rgba(255,255,255,0.12)', nInk: inR(x) ? 'var(--ink)' : 'var(--ink-faint)', pick: () => this.setFans(x[2], x[3]) })),
         fx: (pLo * 100).toFixed(2) + '%', fw: Math.max(0, pHi - pLo).toFixed(4), loP: (pLo * 100).toFixed(2) + '%', hiP: (pHi * 100).toFixed(2) + '%',
-        loI: String(Math.round(pLo * 4)), hiI: String(Math.round(pHi * 4)), loTxt: lo > 0 ? grp(lo) : '', hiTxt: hi < Infinity ? grp(hi) : '',
+        loI: String(Math.round(pLo * 4)), hiI: String(Math.round(pHi * 4)), loTxt: lo > 0 ? this.num(grp(lo)) : '', hiTxt: hi < Infinity ? this.num(grp(hi)) : '',
         keyLo: step('lo'), keyHi: step('hi'),
         onLo: (e) => { const d = String(e.target.value || '').replace(/[^\d]/g, ''); this.setFans(d ? Number(d) : 0, hi); },
         onHi: (e) => { const d = String(e.target.value || '').replace(/[^\d]/g, ''); this.setFans(lo, d ? Number(d) : Infinity); },
         presets: PRE.map((p) => { const on = lo === p[1] && hi === p[2]; return { label: p[0], on: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', edge: on ? 'var(--accent-edge)' : 'var(--line)', pick: () => this.setFans(p[1], p[2]) }; }) };
-      menu = Object.assign({}, base, { kind: 'abonnes', w: '420px', title: 'Abonnés', search: '', hasSearch: false, hasList: false, range: true, note: foot, items: [] });
+      menu = Object.assign({}, base, { kind: 'abonnes', w: '420px', title: $T('Abonnés', "Followers"), search: '', hasSearch: false, hasList: false, range: true, note: foot, items: [] });
     }
 
     // ── Mes vues (maquette D2) : les filtres posés, gardés sous un nom tiré d'eux ; un clic les remet ──
@@ -294,8 +297,8 @@ export default class Createurs extends DCLogic {
     const mine = vAll.filter((w) => w.screen === 'createurs' && typeof w.q === 'string');
     const keepViews = (xs) => (liveS ? P.save('views', xs) : this.setState({ views: xs }));
     const curQ = this.viewQuery(b.market);
-    const parts = [].concat(niches.length ? [niches[0] + (niches.length > 1 ? ' +' + (niches.length - 1) : '')] : [], apps.length ? [apps[0] + (apps.length > 1 ? ' +' + (apps.length - 1) : '')] : [],
-      FR.on ? [fansLabel + ' abonnés'] : [], kinds.length ? [kl(kinds[0]) + (kinds.length > 1 ? ' +' + (kinds.length - 1) : '')] : [], gender !== 'ALL' ? [gl[2]] : []);
+    const parts = [].concat(niches.length ? [this.trd(niches[0]) + (niches.length > 1 ? ' +' + (niches.length - 1) : '')] : [], apps.length ? [apps[0] + (apps.length > 1 ? ' +' + (apps.length - 1) : '')] : [],
+      FR.on ? [$T('{r} abonnés', "{r} followers", { r: fansLabel })] : [], kinds.length ? [kl(kinds[0]) + (kinds.length > 1 ? ' +' + (kinds.length - 1) : '')] : [], gender !== 'ALL' ? [gl[2]] : []);
     const filtered = parts.length > 0;
     const vName = parts.concat(allOn ? [] : [mkName(b.market)]).join(' · ');
     const applyView = (q) => {
@@ -306,11 +309,11 @@ export default class Createurs extends DCLogic {
     };
     const views = { on: !(liveS && vRaw === undefined) && (mine.length > 0 || filtered), canSave: filtered && !mine.some((w) => w.q === curQ) && mine.length < 50,
       save: () => keepViews([{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), screen: 'createurs', name: vName.slice(0, 200), q: curQ, at: Date.now() }].concat(vAll).slice(0, 50)),
-      items: mine.map((w) => { const on = w.q === curQ; return { key: w.id, label: String(w.name || 'Ma vue'), on: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'var(--track)',
+      items: mine.map((w) => { const on = w.q === curQ; return { key: w.id, label: String(w.name || $T('Ma vue', "My view")), on: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'var(--track)',
         edge: on ? 'var(--accent-edge)' : 'var(--line)', ic: on ? 'var(--accent)' : 'var(--ink-faint)', apply: () => applyView(w.q), remove: () => keepViews(vAll.filter((x) => x.id !== w.id)) }; }) };
 
     // ── Actifs d'abord (maquette E1) : ceux qui ont publié cette semaine, puis les autres, repliés ──
-    const SORTS = [['med', 'Vues médianes', 'vues médianes'], ['fans', 'Abonnés', 'abonnés'], ['pace', 'Rythme', 'rythme (vidéos en 7 j)'], ['recent', 'Dernière vidéo', 'dernière vidéo']];
+    const SORTS = [['med', $T('Vues médianes', "Median views"), $T('vues médianes', "median views")], ['fans', $T('Abonnés', "Followers"), $T('abonnés', "followers")], ['pace', $T('Rythme', "Pace"), $T('rythme (vidéos en 7 j)', "pace (videos in 7d)")], ['recent', $T('Dernière vidéo', "Latest video"), $T('dernière vidéo', "latest video")]];
     const sortK = SORTS.some((x) => x[0] === sort0) ? sort0 : 'med';
     const sortDef = SORTS.filter((x) => x[0] === sortK)[0];
     const radio = (on) => ({ radius: '50%', box: on ? '#4C9AFF' : 'var(--line-strong)', fill: on ? '#4C9AFF' : 'transparent', tick: on ? '#05070C' : 'transparent' });
@@ -323,14 +326,15 @@ export default class Createurs extends DCLogic {
     const nCalm = !filtered && typeof b.active7 === 'number' && b.total ? Math.max(0, b.total - b.active7) : calm.length;
     const mkRow = (c, i) => { const h = String(c.h || '').replace(/^@/, ''); const on = h === pvH;
       return Object.assign({}, c, { key: h, rank: String(i + 1).padStart(2, '0'), mk: c.market || (b.market !== 'ALL' ? b.market : 'XX'), bg: on ? 'var(--accent-soft)' : 'transparent', sel: on ? 'true' : 'false',
-        hasCov: !!(c.cov && c.cov.length), noApp: !c.hasApp, badge: c.n7 > 0 ? (c.n7 >= 30 ? 'au moins 30 vidéos' : c.n7 + (c.n7 > 1 ? ' vidéos' : ' vidéo')) + ' / 7 j' : 'Rien en 7 j',
+        niche: this.trd(c.niche || ''), // le nom affiché ; c.niche (français) reste la clé des filtres
+        hasCov: !!(c.cov && c.cov.length), noApp: !c.hasApp, badge: c.n7 > 0 ? (c.n7 >= 30 ? $T('au moins 30 vidéos / 7 j', "30+ videos / 7d") : $P('{n} vidéo / 7 j', '{n} vidéos / 7 j', "{n} video / 7d", "{n} videos / 7d", c.n7)) : $T('Rien en 7 j', "No videos in 7d"),
         open: () => this.setState({ pv: h, open: '' }) }); };
     const rows = act.slice(0, lim).map(mkRow);
     const actDone = lim >= act.length && !(partial && !filtered && act.length < nAct);
     const qrows = qOpen && actDone ? calm.slice(0, qlim).map((c, i) => mkRow(c, act.length + i)) : [];
     const quiet = { on: actDone && !b.wait && !b.none && nCalm > 0,
-      title: comptes(nCalm) + ' sans vidéo cette semaine', cta: qOpen ? 'Masquer' : 'Afficher', open: qOpen ? 'true' : 'false',
-      sub: qOpen ? 'Classés par ' + sortDef[2] + '.' : calm.slice(0, 4).map((c) => c.h).join(', ') + (nCalm > 4 ? '…' : ''),
+      title: $T('{count} sans vidéo cette semaine', "{count} with no videos this week", { count: comptes(nCalm) }), cta: qOpen ? $T('Masquer', "Hide") : $T('Afficher', "Show"), open: qOpen ? 'true' : 'false',
+      sub: qOpen ? $T('Classés par {by}.', "Sorted by {by}.", { by: sortDef[2] }) : calm.slice(0, 4).map((c) => c.h).join(', ') + (nCalm > 4 ? '…' : ''),
       toggle: () => this.setState({ qOpen: !qOpen, qlim: null }) };
     const restAct = Math.max(0, nAct - lim), restCalm = Math.max(0, nCalm - qlim);
     const pv = this.profileVals(pvH, list, b, all);
@@ -338,14 +342,14 @@ export default class Createurs extends DCLogic {
     if (pv.on) ajItem = { kind: 'creator', id: pvH, label: '@' + pvH, cover: pv.av || null };
     const view = { rows, qrows, quiet, mkb, filters, chips, menu, rg, views };
     return Object.assign(view, {
-      none: b.none, noneLabel: 'Aucun compte suivi pour ce marché.', empty: !b.none && !b.wait && list.length === 0,
-      vz: !b.none && !b.wait && list.length === 0 ? this.voidVals('Aucun compte', posed.map((g) => Object.assign(g, { n: all.filter((x) => pass(x, g.key)).length })), ['compte', 'comptes']) : this.voidVals('', [], []),
+      none: b.none, noneLabel: $T('Aucun compte suivi pour ce marché.', "No accounts tracked in this market."), empty: !b.none && !b.wait && list.length === 0,
+      vz: !b.none && !b.wait && list.length === 0 ? this.voidVals($T('Aucun compte', "No accounts"), posed.map((g) => Object.assign(g, { n: all.filter((x) => pass(x, g.key)).length })), [$T('compte', "account"), $T('comptes', "accounts")]) : this.voidVals('', [], []),
       hasMore: !actDone ? restAct > 0 : qOpen && restCalm > 0,
-      moreLabel: 'Voir ' + comptes(Math.min(LIM, !actDone ? restAct : restCalm)) + ' de plus',
+      moreLabel: ((m) => $P('Voir {n} compte de plus', 'Voir {n} comptes de plus', "Show {n} more account", "Show {n} more accounts", m, { n: this.num(grp(m)) }))(Math.min(LIM, !actDone ? restAct : restCalm)),
       showMore: () => (!actDone ? set({ lim: lim + LIM }) : this.setState({ qlim: qlim + LIM })),
       // Barre de résultats : ce qu'on regarde (marché, nombre d'actifs, tri) au-dessus de la liste.
-      resTitle: (b.market === 'ALL' ? 'Actifs cette semaine, tous marchés' : 'Actifs cette semaine ' + (this.inMarket(b) || '')),
-      resSub: b.none || b.wait ? '' : comptes(nAct) + ' · classés par ' + sortDef[2],
+      resTitle: (b.market === 'ALL' ? $T('Actifs cette semaine, tous marchés', "Active this week, all markets") : $T('Actifs cette semaine {where}', "Active this week {where}", { where: this.inMarket(b) || '' })),
+      resSub: b.none || b.wait ? '' : $T('{count} · classés par {by}', "{count} · sorted by {by}", { count: comptes(nAct), by: sortDef[2] }),
       sortLabel: sortDef[1], sortOn: open === 'sort', sortOpen: open === 'sort' ? 'true' : 'false',
       toggleSort: () => set({ open: open === 'sort' ? '' : 'sort' }), setSortEl: (el) => { this.sortEl = el; },
       sorts: SORTS.map(([k, l]) => Object.assign({ label: l, sel: sortK === k ? 'true' : 'false', bg: sortK === k ? 'var(--accent-soft)' : 'transparent', w: sortK === k ? 600 : 500, pick: () => set({ sort: k, open: '' }) }, radio(sortK === k))),
@@ -366,11 +370,11 @@ export default class Createurs extends DCLogic {
   // autre retrait, sinon frag ou name), all (le détail sans lui), chips, n (ce qu'on aurait sans lui), drop }].
   voidVals(noun, groups, unit) {
     const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
-    const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' et ' + xs[xs.length - 1] : xs[0] || '');
+    const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' ' + $T('et', "and") + ' ' + xs[xs.length - 1] : xs[0] || '');
     const frags = groups.filter((g) => g.frag).map((g) => g.frag), wheres = groups.filter((g) => g.where).map((g) => g.where);
-    const rows = groups.filter((g) => g.n > 0).sort((p, q) => q.n - p.n).slice(0, 3).map((g) => ({ key: g.key, label: 'Retirer « ' + g.name + ' »',
+    const rows = groups.filter((g) => g.n > 0).sort((p, q) => q.n - p.n).slice(0, 3).map((g) => ({ key: g.key, label: $T('Retirer « {0} »', "Remove “{0}”", { 0: g.name }),
       sub: groups.filter((x) => x !== g).map((x) => x.desc || x.frag || x.name).concat([g.all]).join(', '), n: grp(g.n), unit: g.n > 1 ? unit[1] : unit[0], drop: g.drop }));
-    return { title: noun + (frags.length ? ' pour ' + and(frags) : '') + (wheres.length ? ' ' + wheres.join(' ') : ''),
+    return { title: (frags.length ? $T('{noun} pour {what}', "{noun} for {what}", { noun, what: and(frags) }) : noun) + (wheres.length ? ' ' + wheres.join(' ') : ''),
       chips: groups.reduce((a, g) => a.concat(g.chips), []), rows, hasRows: rows.length > 0 };
   }
 
@@ -378,6 +382,7 @@ export default class Createurs extends DCLogic {
   inMarket(b) {
     const n = String(((b.mkt || []).filter((m) => m.c === b.shown)[0] || {}).l || '');
     if (!n) return '';
+    if (this.lang === 'en') return b.shown === 'XX' ? '' : 'in ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n;
     if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return 'aux ' + n;
     if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return 'en ' + n;
     return (/e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? 'en ' : 'au ') + n;
@@ -402,9 +407,9 @@ export default class Createurs extends DCLogic {
     const pday = (ms) => { try { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms)); return Math.round(Date.parse(p + 'T00:00:00Z') / 864e5); } catch (e) { return Math.floor(ms / 864e5); } };
     let d7 = Array.isArray(D.days7) && D.days7.length === 7 ? D.days7 : Array.isArray(row.days7) && row.days7.length === 7 ? row.days7 : null;
     if (!d7 && vids.length) { const t = pday(Date.now()); d7 = [0, 0, 0, 0, 0, 0, 0]; vids.forEach((v) => { const k = t - pday(v.publishedAt); if (k >= 0 && k < 7) d7[6 - k]++; }); }
-    const DN = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    const DN = [$T('Dimanche', "Sunday"), $T('Lundi', "Monday"), $T('Mardi', "Tuesday"), $T('Mercredi', "Wednesday"), $T('Jeudi', "Thursday"), $T('Vendredi', "Friday"), $T('Samedi', "Saturday")];
     const days = (d7 || []).map((n, i) => { const k = 6 - i; const wd = new Date(Date.now() - k * 864e5).getDay();
-      return { t: (k === 0 ? 'Aujourd’hui' : k === 1 ? 'Hier' : DN[wd].charAt(0).toUpperCase() + DN[wd].slice(1)) + ' : ' + (n ? n + (n > 1 ? ' vidéos' : ' vidéo') : 'rien'),
+      return { t: $T('{day} : {what}', "{day}: {what}", { day: k === 0 ? $T('Aujourd’hui', "Today") : k === 1 ? $T('Hier', "Yesterday") : DN[wd], what: n ? $P('{n} vidéo', '{n} vidéos', "{n} video", "{n} videos", n) : $T('rien', "no videos") }),
         bg: n >= 2 ? '#4C9AFF' : n === 1 ? 'rgba(76,154,255,0.55)' : 'rgba(255,255,255,0.08)' }; });
     const above = vids.filter((v) => typeof v.x === 'number' && v.x >= 1).sort((p, q) => q.views - p.views).slice(0, 3);
     const pool = (D.best && D.best.length ? D.best : above).slice(0, 3);
@@ -427,18 +432,18 @@ export default class Createurs extends DCLogic {
     // D'autres comptes sur la même app, parmi ceux du marché : les plus vus d'abord.
     const peers = appName ? (all || []).filter((c) => c.appName === appName && String(c.h || '').replace(/^@/, '') !== h).sort((p, q) => (q.nMed || 0) - (p.nMed || 0)).slice(0, 2)
       .map((c) => { const k = String(c.h || '').replace(/^@/, ''); return { h: c.h, av: c.av || '', noav: !c.av, ini: k.charAt(0).toUpperCase(), med: c.med || '—',
-        sub: [c.fans ? c.fans + ' abonnés' : '', c.rythme || ''].filter(Boolean).join(' · '), open: () => this.setState({ pv: k, aj: false }) }; }) : [];
+        sub: [c.fans ? $T('{n} abonnés', "{n} followers", { n: c.fans }) : '', c.rythme || ''].filter(Boolean).join(' · '), open: () => this.setState({ pv: k, aj: false }) }; }) : [];
     const n7 = p7 !== null ? p7 : d7 ? d7.reduce((s, n) => s + n, 0) : null; // le nombre du Radar, comme la ligne
     return { on: true, h: '@' + h, bio: D.bio || row.bio || '', av: D.avatar || row.av || '', noav: !(D.avatar || row.av), ini: h.charAt(0).toUpperCase(), mk: D.market || row.mk || b.shown || '',
       tt: 'https://www.tiktok.com/@' + h, href: '/app/createurs/' + h,
-      stats: [{ l: 'Abonnés', v: fans ? grp(fans) : '—' }, { l: 'Vues médianes', v: med ? nf(med) : '—' }],
-      rythme: n7 === null || n7 === undefined ? '' : n7 > 0 ? (n7 >= 30 ? 'au moins 30 vidéos' : n7 + (n7 > 1 ? ' vidéos' : ' vidéo')) + ' en 7 j' : 'Rien en 7 j', cap: typeof n7 === 'number' && n7 >= 30,
+      stats: [{ l: $T('Abonnés', "Followers"), v: fans ? this.num(grp(fans)) : '—' }, { l: $T('Vues médianes', "Median views"), v: med ? nf(med) : '—' }],
+      rythme: n7 === null || n7 === undefined ? '' : n7 > 0 ? (n7 >= 30 ? $T('au moins 30 vidéos en 7 j', "30+ videos in 7d") : $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", n7)) : $T('Rien en 7 j', "No videos in 7d"), cap: typeof n7 === 'number' && n7 >= 30,
       hasDays: days.length === 7 && d7.some((n) => n > 0), days, wait: F === undefined && !d7,
-      hasTops: (tops.length || rowTops.length) > 0, topsTitle: 'Ses meilleures vidéos', tops: tops.length ? tops : rowTops,
+      hasTops: (tops.length || rowTops.length) > 0, topsTitle: $T('Ses meilleures vidéos', "Best videos"), tops: tops.length ? tops : rowTops,
       hasApp: !!appName, appName, appIcon: app ? app.icon || '' : (row.app && row.app.logo) || '', appBlank: (app ? app.icon : row.app && row.app.logo) ? '' : 'sw-app-blank',
-      appHref: app && app.slug ? (app.page === false ? '' : '/app/apps/' + app.slug) : (row.appHref || ''), niche: app ? app.niche || '' : row.niche || '',
-      hasPeers: peers.length > 0, peersTitle: 'D’autres comptes sur ' + appName, peers,
-      follow, followOn: followed ? 'true' : 'false', followYes: followed, followNo: !followed, followLabel: followed ? 'Suivi' : 'Suivre' };
+      appHref: app && app.slug ? (app.page === false ? '' : '/app/apps/' + app.slug) : (row.appHref || ''), niche: this.trd(app ? app.niche || '' : row.niche || ''),
+      hasPeers: peers.length > 0, peersTitle: $T('D’autres comptes sur {app}', "Other accounts on {app}", { app: appName }), peers,
+      follow, followOn: followed ? 'true' : 'false', followYes: followed, followNo: !followed, followLabel: followed ? $T('Suivi', "Following") : $T('Suivre', "Follow") };
   }
 
   // Les créateurs d'un marché arrivent par pages de 500 (« creators:<marché> », puis « :2 », « :3 »…) : la suite se
@@ -485,7 +490,10 @@ export default class Createurs extends DCLogic {
     const MK = MKD ? MKD.map((m) => m[0]) : mkt.map((m) => m.c);
     let qm = this.fv('market') || null; // l'état (choix dans la fenêtre Marché), sinon l'adresse (?m=US)
     qm = String(qm || '').toUpperCase();
-    const market = MK.indexOf(qm) >= 0 || qm === 'ALL' ? qm : (D && D.market && D.market !== 'ALL' ? D.market : MK[0] || 'FR');
+    // Le marché par défaut (sans ?m=) : en anglais, les États-Unis s'ils ont des comptes (décision du 01/12) ; sinon celui
+    // du document chargé par la route (creators:FR), sinon le plus fourni.
+    const defM = this.lang === 'en' ? 'US' : null;
+    const market = MK.indexOf(qm) >= 0 || qm === 'ALL' ? qm : defM && MK.indexOf(defM) >= 0 ? defM : (D && D.market && D.market !== 'ALL' ? D.market : MK[0] || (this.lang === 'en' ? 'US' : 'FR'));
     let shown = market, total = all.length, none = market !== 'FR', wait = false, active7 = null;
     if (none) all = [];
     if (site) {
@@ -499,7 +507,7 @@ export default class Createurs extends DCLogic {
       const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n))));
       const isN = (n) => typeof n === 'number' && isFinite(n);
       const ago = (ms) => { const hr = Math.max(1, Math.round((Date.now() - ms) / 3600000)); const d = Math.round(hr / 24);
-        return hr < 24 ? 'il y a ' + hr + '\u202fh' : d < 60 ? 'il y a ' + d + '\u202fj' : d < 365 ? 'il y a ' + Math.round(d / 30.4) + ' mois' : 'il y a ' + Math.round(d / 365) + (d < 548 ? ' an' : ' ans'); };
+        return hr < 24 ? $T('il y a {n}\u202fh', "{n}h ago", { n: hr }) : d < 60 ? $T('il y a {n}\u202fj', "{n}d ago", { n: d }) : d < 365 ? $T('il y a {n} mois', "{n}mo ago", { n: Math.round(d / 30.4) }) : $P('il y a {n} an', 'il y a {n} ans', "{n}y ago", "{n}y ago", Math.round(d / 365)); };
       // La bio en une ligne : sa première ligne qui contient du texte (pas seulement des émojis).
       const line = (s) => { const ls = String(s || '').split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean); return ls.filter((x) => /\p{L}/u.test(x))[0] || ls[0] || ''; };
       all = wait || none ? [] : this.creatorsOf(doc, market, P).map((c) => {
@@ -508,7 +516,7 @@ export default class Createurs extends DCLogic {
         const on = c.posts7d > 0;
         // Le Radar lit les 30 dernières vidéos d'un compte : 30 en 7 jours veut dire « au moins 30 » (règle de l'Accueil).
         const cap = isN(c.posts7d) && c.posts7d >= 30;
-        const pace = isN(c.posts7d) ? (on ? (cap ? 'au moins 30 vidéos' : c.posts7d + (c.posts7d > 1 ? ' vidéos' : ' vidéo')) + ' en 7 j' : 'Rien en 7 j') : '';
+        const pace = isN(c.posts7d) ? (on ? (cap ? $T('au moins 30 vidéos en 7 j', "30+ videos in 7d") : $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", c.posts7d)) : $T('Rien en 7 j', "No videos in 7d")) : '';
         return {
           h: '@' + c.handle, market: c.market || '', kind: c.kind || '', gender: c.gender || '', href: '/app/createurs/' + c.handle, bio: line(c.bio), av: c.avatar || '', noav: true,
           app: { name: a ? a.name : '', logo: ic, nologo: !ic, blank: ic ? '' : 'sw-app-blank' }, hasApp: !!a,
@@ -516,17 +524,19 @@ export default class Createurs extends DCLogic {
           fans: isN(c.fans) ? Math.round(c.fans).toLocaleString($loc()) : '', fansK: isN(c.fans) ? nf(c.fans) : '', nFans: isN(c.fans) ? c.fans : -1,
           med: isN(c.median) ? nf(c.median) : '', nMed: isN(c.median) ? c.median : 0,
           rythme: pace, cap,
-          last: c.lastPostAt ? 'Dernière ' + ago(c.lastPostAt) : '', n7: isN(c.posts7d) ? c.posts7d : 0, lastAt: c.lastPostAt || 0,
+          last: c.lastPostAt ? $T('Dernière {ago}', "Last video {ago}", { ago: ago(c.lastPostAt) }) : '', n7: isN(c.posts7d) ? c.posts7d : 0, lastAt: c.lastPostAt || 0,
           dot: on ? 'var(--accent)' : 'var(--line-strong)', active: on, days7: Array.isArray(c.days7) && c.days7.length === 7 ? c.days7 : null,
           hasDays: Array.isArray(c.days7) && c.days7.some((n) => n > 0), noDays: !(Array.isArray(c.days7) && c.days7.some((n) => n > 0)),
           days: (Array.isArray(c.days7) ? c.days7 : []).map((n) => ({ bg: n >= 2 ? '#4C9AFF' : n === 1 ? 'rgba(76,154,255,0.55)' : 'rgba(255,255,255,0.08)' })),
-          daysAria: Array.isArray(c.days7) ? 'Vidéos par jour sur 7 jours : ' + c.days7.join(', ') : '',
+          daysAria: Array.isArray(c.days7) ? $T('Vidéos par jour sur 7 jours : {list}', "Videos per day over 7 days: {list}", { list: c.days7.join(', ') }) : '',
           l2a: pace || (c.lastPostAt ? ago(c.lastPostAt) : ''), l2b: pace && c.lastPostAt ? ago(c.lastPostAt) : '',
           cov: (c.best || []).map((v) => ({ src: v.cover || '', v: nf(v.views), href: '/app/videos/' + v.id }))
         };
       });
     }
-    return { nav, mkt: MKD ? MKD.map((x) => ({ c: x[0], l: x[1], n: x[2] })) : mkt, all, market, shown, total, none, wait, active7 };
+    // Le nom d'un marché : celui du document en français ; en anglais, le nom anglais du pays (Intl suit la langue de la page).
+    const mkL = (c, l) => (this.lang !== 'en' ? l : c === 'XX' ? $T('Pays inconnu', "Unknown country") : (() => { try { return new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || l; } catch (e) { return l; } })());
+    return { nav, mkt: (MKD ? MKD.map((x) => ({ c: x[0], l: x[1], n: x[2] })) : mkt).map((m) => Object.assign({}, m, { l: mkL(m.c, m.l) })), all, market, shown, total, none, wait, active7 };
   }
 
   render() {
@@ -578,20 +588,20 @@ export default class Createurs extends DCLogic {
                 $T("Créateurs", "Creators")
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
-                $T("Les comptes qui font des vues pour des apps. Regarde ce qu’ils publient, et copie ce qui marche.", "Les comptes qui font des vues pour des apps. Regarde ce qu’ils publient, et copie ce qui marche.")
+                $T("Les comptes qui font des vues pour des apps. Regarde ce qu’ils publient, et copie ce qui marche.", "The accounts driving views for apps. See what they post and copy what works.")
               )
             ),
             $h("div", { "role": "search", "class": "sw-search", "style": "flex: 0 1 440px; height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none;" },
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qc", "type": "search", "aria-label": $T("Chercher un compte", "Chercher un compte"), "placeholder": $T("Chercher un compte…", "Chercher un compte…"), "style": "font-size: 15px;" })
+              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qc", "type": "search", "aria-label": $T("Chercher un compte", "Search accounts"), "placeholder": $T("Chercher un compte…", "Search accounts…"), "style": "font-size: 15px;" })
             )
           ),
           $h("div", { "style": "position: relative; z-index: 5; margin: 24px 32px 0; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
             $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;" },
               $h("div", { "style": "position: relative; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;" },
-                $h("button", { "type": "button", "class": "fl-trig", "data-menu-trigger": "true", "data-fl-trig": "marche", "data-on": $v.mkb?.active, "onClick": $v.mkb?.toggle, "aria-expanded": $v.mkb?.open, "aria-haspopup": "listbox", "aria-label": $T("Marché : {0}", "Marché : {0}", [$t($v.mkb?.v)]), "style": "display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;" },
+                $h("button", { "type": "button", "class": "fl-trig", "data-menu-trigger": "true", "data-fl-trig": "marche", "data-on": $v.mkb?.active, "onClick": $v.mkb?.toggle, "aria-expanded": $v.mkb?.open, "aria-haspopup": "listbox", "aria-label": $T("Marché : {0}", "Market: {0}", [$t($v.mkb?.v)]), "style": "display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;" },
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
@@ -691,7 +701,7 @@ export default class Createurs extends DCLogic {
                           ),
                           $h("div", { "style": "margin-top: 14px; display: flex; align-items: flex-end; gap: 10px; height: 112px;" },
                             ($l($v.rg?.bars)).map((h) => [
-                              $h("button", { "type": "button", "onClick": h?.pick, "aria-pressed": h?.on, "aria-label": $T("{0} : {1} comptes", "{0} : {1} comptes", [$t(h?.label), $t(h?.n)]), "style": "flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 6px; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit;" },
+                              $h("button", { "type": "button", "onClick": h?.pick, "aria-pressed": h?.on, "aria-label": $T("{0} : {1} comptes", "{0}: {1} accounts", [$t(h?.label), $t(h?.n)]), "style": "flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 6px; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit;" },
                                 $h("span", { "style": `text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; color: ${$t(h?.nInk)}; transition: color .3s ease;` },
                                   $h("span", { "data-roll": "" },
                                     $t(h?.n)
@@ -712,21 +722,21 @@ export default class Createurs extends DCLogic {
                             $h("i", { "aria-hidden": "true", "style": "position: absolute; left: 0; right: 0; top: 13px; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.10);" }),
                             $h("i", { "aria-hidden": "true", "style": `position: absolute; left: 0; width: 100%; top: 13px; height: 3px; border-radius: 2px; background: var(--accent); transform-origin: left; transform: translateX(${$t($v.rg?.fx)}) scaleX(${$t($v.rg?.fw)}); transition: transform .4s cubic-bezier(0.25, 0.1, 0.1, 1);` }),
                             $h("span", { "style": `position: absolute; inset: 0; pointer-events: none; transform: translateX(${$t($v.rg?.loP)}); transition: transform .4s cubic-bezier(0.34, 1.3, 0.64, 1);` },
-                              $h("button", { "type": "button", "role": "slider", "aria-label": $T("Abonnés, au moins", "Abonnés, au moins"), "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.loI, "aria-valuetext": $v.rg?.loTxt, "onKeyDown": $v.rg?.keyLo, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
+                              $h("button", { "type": "button", "role": "slider", "aria-label": $T("Abonnés, au moins", "Minimum followers"), "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.loI, "aria-valuetext": $v.rg?.loTxt, "onKeyDown": $v.rg?.keyLo, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
                             ),
                             $h("span", { "style": `position: absolute; inset: 0; pointer-events: none; transform: translateX(${$t($v.rg?.hiP)}); transition: transform .4s cubic-bezier(0.34, 1.3, 0.64, 1);` },
-                              $h("button", { "type": "button", "role": "slider", "aria-label": $T("Abonnés, au plus", "Abonnés, au plus"), "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.hiI, "aria-valuetext": $v.rg?.hiTxt, "onKeyDown": $v.rg?.keyHi, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
+                              $h("button", { "type": "button", "role": "slider", "aria-label": $T("Abonnés, au plus", "Maximum followers"), "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.hiI, "aria-valuetext": $v.rg?.hiTxt, "onKeyDown": $v.rg?.keyHi, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
                             )
                           ),
                           $h("div", { "style": "display: flex; align-items: center; gap: 10px; margin-top: 12px;" },
                             $h("label", { "style": "flex: 1; display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line);" },
-                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": $T("Au moins, en abonnés", "Au moins, en abonnés"), "value": $v.rg?.loTxt, "onInput": $v.rg?.onLo, "placeholder": "0", "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
+                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": $T("Au moins, en abonnés", "At least this many followers"), "value": $v.rg?.loTxt, "onInput": $v.rg?.onLo, "placeholder": "0", "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
                             ),
                             $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
-                              $T("à", "à")
+                              $T("à", "to")
                             ),
                             $h("label", { "style": "flex: 1; display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line);" },
-                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": $T("Au plus, en abonnés", "Au plus, en abonnés"), "value": $v.rg?.hiTxt, "onInput": $v.rg?.onHi, "placeholder": $T("et plus", "et plus"), "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
+                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": $T("Au plus, en abonnés", "At most this many followers"), "value": $v.rg?.hiTxt, "onInput": $v.rg?.onHi, "placeholder": $T("et plus", "No max"), "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
                             )
                           ),
                           $h("div", { "style": "display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px;" },
@@ -828,7 +838,7 @@ export default class Createurs extends DCLogic {
           ($v.views?.on) ? [
             $h("div", { "style": "margin: 12px 32px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" },
               $h("span", { "style": "font-size: 13px; color: var(--ink-faint); margin-right: 2px;" },
-                $T("Mes vues", "Mes vues")
+                $T("Mes vues", "Saved views")
               ),
               ($l($v.views?.items)).map((w) => [
                 $h("span", { "data-view": w?.key, "style": `display: inline-flex; align-items: center; height: 34px; border-radius: 10px; background: ${$t(w?.bg)}; box-shadow: inset 0 0 0 1px ${$t(w?.edge)}; transition: background-color .25s ease, box-shadow .25s ease;` },
@@ -838,7 +848,7 @@ export default class Createurs extends DCLogic {
                     ),
                     $t(w?.label)
                   ),
-                  $h("button", { "type": "button", "onClick": w?.remove, "aria-label": $T("Retirer la vue {0}", "Retirer la vue {0}", [$t(w?.label)]), "title": $T("Retirer cette vue", "Retirer cette vue"), "style": "width: 30px; height: 34px; padding: 0; border: 0; background: transparent; color: var(--ink-faint); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;" },
+                  $h("button", { "type": "button", "onClick": w?.remove, "aria-label": $T("Retirer la vue {0}", "Remove the “{0}” view", [$t(w?.label)]), "title": $T("Retirer cette vue", "Remove this view"), "style": "width: 30px; height: 34px; padding: 0; border: 0; background: transparent; color: var(--ink-faint); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;" },
                     $h("svg", { "width": "11", "height": "11", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round" })
                     )
@@ -850,7 +860,7 @@ export default class Createurs extends DCLogic {
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                     $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" })
                   ),
-                  $T("Enregistrer cette vue", "Enregistrer cette vue")
+                  $T("Enregistrer cette vue", "Save this view")
                 )
               ] : null
             )
@@ -871,7 +881,7 @@ export default class Createurs extends DCLogic {
                     $h("path", { "d": "M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
                   $h("span", { "style": "color: var(--ink-muted);" },
-                    $T("Trier", "Trier")
+                    $T("Trier", "Sort")
                   ),
                   $h("span", { "style": "font-weight: 600;" },
                     $t($v.sortLabel)
@@ -894,18 +904,18 @@ export default class Createurs extends DCLogic {
                     ])
                   )
                 ] : null,
-                $h("div", { "class": "sw-tabs", "role": "tablist", "aria-label": $T("Affichage", "Affichage") },
+                $h("div", { "class": "sw-tabs", "role": "tablist", "aria-label": $T("Affichage", "Layout") },
                   $h("a", { "class": "sw-tab", "role": "tab", "aria-selected": "true", "href": $p($u($v.tableHref)), "style": "height: 32px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none;" },
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M4 5h16v14H4zM4 10h16M4 15h16M10 10v9", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $T("Tableau", "Tableau")
+                    $T("Tableau", "Table")
                   ),
                   $h("a", { "class": "sw-tab", "role": "tab", "aria-selected": "false", "href": $p($u($v.cardsHref)), "style": "height: 32px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none;" },
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $T("Cartes", "Cartes")
+                    $T("Cartes", "Cards")
                   )
                 )
               )
@@ -930,7 +940,7 @@ export default class Createurs extends DCLogic {
                         $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                           $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         ),
-                        $T("Pousse", "Pousse")
+                        $T("Pousse", "Promotes")
                       )
                     ),
                     $h("th", { "class": "sw-num" },
@@ -962,7 +972,7 @@ export default class Createurs extends DCLogic {
                         $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                           $h("path", { "d": "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         ),
-                        $T("Ses meilleures", "Ses meilleures")
+                        $T("Ses meilleures", "Best videos")
                       )
                     )
                   )
@@ -1363,8 +1373,8 @@ export default class Createurs extends DCLogic {
           )
         ),
         ($v.pv?.on) ? [
-          $h("button", { "data-morph-veil": "", "type": "button", "aria-label": $T("Fermer le profil", "Fermer le profil"), "onClick": $v.closePv, "tabindex": "-1", "style": "position: fixed; inset: 0; z-index: 40; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.52); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" }),
-          $h("aside", { "data-morph": "", "role": "dialog", "aria-modal": "true", "aria-label": $T("Profil de {0}", "Profil de {0}", [$t($v.pv?.h)]), "onKeyDown": $v.pvKeys, "style": "position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 41; width: 470px; max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
+          $h("button", { "data-morph-veil": "", "type": "button", "aria-label": $T("Fermer le profil", "Close profile"), "onClick": $v.closePv, "tabindex": "-1", "style": "position: fixed; inset: 0; z-index: 40; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.52); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" }),
+          $h("aside", { "data-morph": "", "role": "dialog", "aria-modal": "true", "aria-label": $T("Profil de {0}", "{0}’s profile", [$t($v.pv?.h)]), "onKeyDown": $v.pvKeys, "style": "position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 41; width: 470px; max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
             $h("header", { "style": "flex-shrink: 0; padding: clamp(16px, 2.6vh, 24px) 24px clamp(10px, 1.8vh, 16px); display: flex; align-items: flex-start; gap: 14px;" },
               $h("span", { "data-mo-ico": "", "style": "position: relative; flex-shrink: 0; width: 56px; height: 56px; display: inline-flex;" },
                 $h("span", { "style": "display: flex; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10);" },
@@ -1400,7 +1410,7 @@ export default class Createurs extends DCLogic {
                     )
                   ] : null
                 ),
-                $h("button", { "ref": $v.setPvClose, "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.closePv, "aria-label": $T("Fermer le profil", "Fermer le profil"), "style": "width: 40px; height: 40px; background: var(--track);" },
+                $h("button", { "ref": $v.setPvClose, "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.closePv, "aria-label": $T("Fermer le profil", "Close profile"), "style": "width: 40px; height: 40px; background: var(--track);" },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   )
@@ -1420,10 +1430,10 @@ export default class Createurs extends DCLogic {
                   )
                 ])
               ),
-              $h("section", { "data-mo-in": "", "aria-label": $T("Rythme sur 7 jours", "Rythme sur 7 jours"), "style": "padding: clamp(10px, 1.6vh, 14px) 16px; border-radius: 16px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+              $h("section", { "data-mo-in": "", "aria-label": $T("Rythme sur 7 jours", "Pace over 7 days"), "style": "padding: clamp(10px, 1.6vh, 14px) 16px; border-radius: 16px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
                 $h("div", { "style": "display: flex; align-items: baseline; justify-content: space-between; gap: 10px;" },
                   $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                    $T("Rythme · 7 derniers jours", "Rythme · 7 derniers jours")
+                    $T("Rythme · 7 derniers jours", "Pace · last 7 days")
                   ),
                   $h("span", { "style": "display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap;" },
                     $t($v.pv?.rythme),
@@ -1443,7 +1453,7 @@ export default class Createurs extends DCLogic {
                 ] : null,
                 ($v.pv?.wait) ? [
                   $h("p", { "style": "margin: 10px 0 0; font-size: 13px; color: var(--ink-faint);" },
-                    $T("Chargement de ses vidéos…", "Chargement de ses vidéos…")
+                    $T("Chargement de ses vidéos…", "Loading their videos…")
                   )
                 ] : null
               ),
@@ -1471,9 +1481,9 @@ export default class Createurs extends DCLogic {
                 )
               ] : null,
               ($v.pv?.hasApp) ? [
-                $h("section", { "data-mo-in": "", "aria-label": $T("L’app qu’il pousse", "L’app qu’il pousse"), "style": "display: flex; flex-direction: column; gap: 6px;" },
+                $h("section", { "data-mo-in": "", "aria-label": $T("L’app qu’il pousse", "The app they promote"), "style": "display: flex; flex-direction: column; gap: 6px;" },
                   $h("span", { "style": "font-size: 13px; font-weight: 600; color: var(--ink-soft);" },
-                    $T("L’app qu’il pousse", "L’app qu’il pousse")
+                    $T("L’app qu’il pousse", "The app they promote")
                   ),
                   $h("div", { "style": "display: flex; align-items: center; gap: 12px; min-height: 50px;" },
                     $h("span", { "class": `sw-app-icon ${$t($v.pv?.appBlank)}`, "style": "width: 34px; height: 34px; border-radius: 9px;" },
@@ -1503,7 +1513,7 @@ export default class Createurs extends DCLogic {
                     $t($v.pv?.peersTitle)
                   ),
                   ($l($v.pv?.peers)).map((o) => [
-                    $h("button", { "type": "button", "onClick": o?.open, "aria-label": $T("Profil de {0}", "Profil de {0}", [$t(o?.h)]), "style": "display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
+                    $h("button", { "type": "button", "onClick": o?.open, "aria-label": $T("Profil de {0}", "{0}’s profile", [$t(o?.h)]), "style": "display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
                       $h("span", { "style": "width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); font-size: 12px; font-weight: 700; color: var(--ink-faint);" },
                         (o?.av) ? [
                           $h("img", { "src": $u(o?.av), "alt": "", "style": "width: 100%; height: 100%; object-fit: cover;", "loading": "lazy", "decoding": "async" })
@@ -1549,7 +1559,7 @@ export default class Createurs extends DCLogic {
                   )
                 ] : null
               ),
-              $h("a", { "href": $p($u($v.pv?.tt)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir sur TikTok", "Ouvrir sur TikTok"), "title": $T("Ouvrir sur TikTok", "Ouvrir sur TikTok"), "class": "sw-btn sw-btn-icon", "style": "width: 48px; height: 48px; flex-shrink: 0; background: var(--track); color: var(--ink-muted);" },
+              $h("a", { "href": $p($u($v.pv?.tt)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir sur TikTok", "Open on TikTok"), "title": $T("Ouvrir sur TikTok", "Open on TikTok"), "class": "sw-btn sw-btn-icon", "style": "width: 48px; height: 48px; flex-shrink: 0; background: var(--track); color: var(--ink-muted);" },
                 $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )

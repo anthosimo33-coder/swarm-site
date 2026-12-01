@@ -37,18 +37,18 @@ export default class Formules extends DCLogic {
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
     const bf2 = (n) => String(n).padStart(2, '0');
     const dd = Math.floor(bfLeft / 864e5), hh = Math.floor(bfLeft / 36e5) % 24, mm = Math.floor(bfLeft / 6e4) % 60, ss = Math.floor(bfLeft / 1e3) % 60;
-    const tiles = [[dd, 'Jours'], [hh, 'Heures'], [mm, 'Min'], [ss, 'Sec']].map((x) => ({ v: bf2(x[0]), l: x[1] }));
+    const tiles = [[dd, $T('Jours', "Days")], [hh, $T('Heures', "Hours")], [mm, $T('Min', "Mins")], [ss, $T('Sec', "Secs")]].map((x) => ({ v: bf2(x[0]), l: x[1] }));
     const total = typeof p.total === 'number' ? p.total : 516;
     const checkout = p.checkout || {};
     return {
       bfOn: bfLeft > 0, tiles,
-      annualPrice: bfLeft > 0 ? '14,99 €' : '29,99 €',
-      annualBilled: bfLeft > 0 ? 'Facturé 179,88 € par an' : 'Facturé 359,88 € par an',
-      bfAria: dd + ' jours, ' + hh + ' heures, ' + mm + ' minutes',
+      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"),
+      annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
+      bfAria: $T('{d} jours, {h} heures, {m} minutes', "{d} days, {h} hours, {m} minutes", { d: dd, h: hh, m: mm }),
       titleId: bfLeft > 0 ? 'for-sous-titre' : 'for-titre',
-      annualCta: bfLeft > 0 ? 'J’en profite' : 'Choisir l’annuel',
+      annualCta: bfLeft > 0 ? $T('J’en profite', "Grab it") : $T('Choisir l’annuel', "Choose yearly"),
       annual: checkout.annuel || '/tarifs', monthly: checkout.mensuel || '/tarifs',
-      inc: ['Les ' + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + ' apps', 'Formats qui explosent', 'Créateurs derrière chaque app', 'Tous les marchés', 'Alertes'],
+      inc: [$T('Les {n} apps', "All {n} apps", { n: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')) }), $T('Formats qui explosent', "Formats blowing up"), $T('Créateurs derrière chaque app', "Creators behind every app"), $T('Tous les marchés', "All markets"), $T('Alertes', "Alerts")],
       close,
       bg: (e) => { if (e && e.target === e.currentTarget) close(); }
     };
@@ -66,13 +66,13 @@ export default class Formules extends DCLogic {
                   $T("BLACK FRIDAY", "BLACK FRIDAY")
                 ),
                 $h("span", { "style": "display: inline-flex; padding: 8px 16px 7px; transform: rotate(-2deg); transform-origin: left center; background: #FF6A1F; color: #170602; font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; box-shadow: 0 10px 28px rgba(255,106,31,0.35);" },
-                  $T("JUSQU’À −50 % SUR KOPYCAT PRO", "JUSQU’À −50 % SUR KOPYCAT PRO")
+                  $T("JUSQU’À −50 % SUR KOPYCAT PRO", "UP TO 50% OFF KOPYCAT PRO")
                 ),
                 $h("span", { "style": "font-size: 15px; color: rgba(255,255,255,0.82);" },
-                  $T("Fin le 30 novembre à minuit", "Fin le 30 novembre à minuit")
+                  $T("Fin le 30 novembre à minuit", "Ends November 30 at midnight")
                 )
               ),
-              $h("div", { "role": "timer", "aria-label": $T("Fin dans {0}", "Fin dans {0}", [$t($v.bfAria)]), "style": "display: flex; gap: 8px; flex-shrink: 0;" },
+              $h("div", { "role": "timer", "aria-label": $T("Fin dans {0}", "Ends in {0}", [$t($v.bfAria)]), "style": "display: flex; gap: 8px; flex-shrink: 0;" },
                 ($l($v.tiles)).map((t) => [
                   $h("span", { "style": "display: flex; flex-direction: column; align-items: center; gap: 8px;" },
                     $h("span", { "style": "width: 64px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background-color: #07090D; background-image: radial-gradient(rgba(255,255,255,0.07) 1px, rgba(0,0,0,0) 1.4px); background-size: 4px 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 24px rgba(0,0,0,0.35); font-family: 'Doto', var(--font-mono); font-size: 36px; font-weight: 800; color: #FFFFFF; text-shadow: 0 0 10px rgba(255,255,255,0.3); font-variant-numeric: tabular-nums;" },
@@ -94,10 +94,10 @@ export default class Formules extends DCLogic {
           $h("div", { "style": "padding: 24px 20px 12px; display: flex; flex-direction: column; gap: 16px;" },
             $h("div", { "style": "display: flex; flex-direction: column; gap: 4px;" },
               $h("span", { "id": $v.titleId, "style": "font-size: 18px; font-weight: 700; letter-spacing: -0.01em;" },
-                $T("Choisis ta formule", "Choisis ta formule")
+                $T("Choisis ta formule", "Choose your plan")
               ),
               $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
-                $T("Un seul plan, tout Kopycat.", "Un seul plan, tout Kopycat.")
+                $T("Un seul plan, tout Kopycat.", "One plan, all of Kopycat.")
               )
             ),
             $h("div", { "style": "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch;" },
@@ -143,7 +143,7 @@ export default class Formules extends DCLogic {
                     $T("Mensuel", "Monthly")
                   ),
                   $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                    $T("Facturé chaque mois, sans engagement", "Facturé chaque mois, sans engagement")
+                    $T("Facturé chaque mois, sans engagement", "Billed monthly, no commitment")
                   )
                 ),
                 $h("div", { "style": "display: flex; align-items: baseline; gap: 8px;" },
@@ -155,7 +155,7 @@ export default class Formules extends DCLogic {
                   )
                 ),
                 $h("a", { "class": "for-cta", "href": $p($u($v.monthly)), "style": "margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; background: #F4F5F7; color: #0B0E14; font-size: 15px; font-weight: 700; text-decoration: none;" },
-                  $T("Tout débloquer", "Tout débloquer"),
+                  $T("Tout débloquer", "Unlock everything"),
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M7 17L17 7M9 7h8v8", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   )
@@ -164,7 +164,7 @@ export default class Formules extends DCLogic {
             ),
             $h("div", { "style": "display: flex; align-items: center; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-soft);" },
               $h("span", { "class": "mono-label", "style": "color: var(--ink-faint);" },
-                $T("Inclus", "Inclus")
+                $T("Inclus", "Included")
               ),
               $h("span", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: 1; flex-wrap: wrap;" },
                 ($l($v.inc)).map((i) => [

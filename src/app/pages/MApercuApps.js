@@ -9,6 +9,7 @@ export default class MApercuApps extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
   }
@@ -27,17 +28,17 @@ export default class MApercuApps extends DCLogic {
     const u = p.user;
     const me = { initiale: (Array.from(String((u && (u.initiale || u.prenom || u.email)) || '?'))[0] || '?').toUpperCase() };
     const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
-    const int = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+    const int = (n) => this.num(String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'));
     const apps = (d.apps || []).slice(0, 3);
     const top = apps.map((a, i) => {
       const t = (a.top || []).find((v) => v && v.cover);
       const m = (a.markets || [])[0];
-      const delta = typeof a.weekDelta === 'number' ? (a.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(a.weekDelta) * 100) + ' %' : '';
+      const delta = typeof a.weekDelta === 'number' ? this.num((a.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(a.weekDelta) * 100) + ' %') : '';
       return {
-        rank: String(i + 1).padStart(2, '0'), name: a.name, niche: a.niche || '', icon: a.icon || '', cover: t ? t.cover : '',
-        href: '/app/apps/' + a.slug, aria: 'N°' + (i + 1) + ' : ' + a.name,
+        rank: String(i + 1).padStart(2, '0'), name: a.name, niche: this.trd(a.niche || ''), icon: a.icon || '', cover: t ? t.cover : '',
+        href: '/app/apps/' + a.slug, aria: $T('N°{n} : {a}', "#{n}: {a}", { n: i + 1, a: a.name }),
         views: nf(a.views30 || 0), delta, deltaInk: typeof a.weekDelta === 'number' && a.weekDelta > 0 ? 'var(--accent)' : 'var(--ink-faint)',
-        meta: int(a.accounts) + ' comptes · ' + int(a.videosPerWeek) + ' vidéos / sem.' + (m ? ' · ' + m[0] + ' ' + Math.round(m[1]) + ' %' : '')
+        meta: $T('{a} comptes · {v} vidéos / sem.', "{a} accounts · {v} videos / wk", { a: int(a.accounts), v: int(a.videosPerWeek) }) + (m ? this.num(' · ' + m[0] + ' ' + Math.round(m[1]) + ' %') : '')
       };
     });
     const total = typeof d.total === 'number' ? d.total : apps.length;
@@ -47,9 +48,9 @@ export default class MApercuApps extends DCLogic {
     }));
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
     const bf2 = (n) => String(n).padStart(2, '0');
-    const bfTime = Math.floor(bfLeft / 864e5) + 'j ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
+    const bfTime = $T('{d}j {t}', "{d}d {t}", { d: Math.floor(bfLeft / 864e5), t: bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60) });
     // Accueil n’y est pas : sans abonnement, il mène à cet écran (src/app/main.js).
-    const locked = [['Formats', '/app/formats'], ['Créateurs', '/app/createurs'], ['Alertes', '/app/alertes'], ['Dossiers', '/app/dossiers']].map((x) => ({ label: x[0], href: x[1] }));
+    const locked = [[$T('Formats', "Formats"), '/app/formats'], [$T('Créateurs', "Creators"), '/app/createurs'], [$T('Alertes', "Alerts"), '/app/alertes'], [$T('Dossiers', "Folders"), '/app/dossiers']].map((x) => ({ label: x[0], href: x[1] }));
     const checkout = p.checkout || {};
     return {
       me, top, ghosts, locked,
@@ -65,7 +66,7 @@ export default class MApercuApps extends DCLogic {
     return [
       $h("div", { "class": "sw", "style": "position: relative; width: 100%; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-x: clip; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
         ($v.bfOn) ? [
-          $h("button", { "class": "mapr-bf", "type": "button", "onClick": $v.openPlans, "aria-label": $T("Black Friday : −50 % sur l’annuel, fin dans {0}", "Black Friday : −50 % sur l’annuel, fin dans {0}", [$t($v.bfTime)]), "style": "display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 12px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden;" },
+          $h("button", { "class": "mapr-bf", "type": "button", "onClick": $v.openPlans, "aria-label": $T("Black Friday : −50 % sur l’annuel, fin dans {0}", "Black Friday: 50% off yearly, ends in {0}", [$t($v.bfTime)]), "style": "display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 12px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden;" },
             $h("svg", { "width": "14", "height": "16", "viewBox": "0 0 20 23", "aria-hidden": "true", "style": "flex-shrink: 0;" },
               $h("defs", null,
                 $h("linearGradient", { "id": "maprFlame", "x1": "0", "y1": "0", "x2": "0", "y2": "1" },
@@ -85,9 +86,9 @@ export default class MApercuApps extends DCLogic {
             ),
             $h("span", null,
               $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                $T("−50 %", "−50%")
+                $T("−50 %", "50%")
               ),
-              " ", $T("sur l’annuel", "sur l’annuel")
+              " ", $T("sur l’annuel", "off yearly")
             ),
             $h("span", { "aria-hidden": "true", "style": "color: #3A4150;" },
               "•"
@@ -112,10 +113,10 @@ export default class MApercuApps extends DCLogic {
         ),
         $h("div", { "style": "padding: 16px 20px 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;" },
           $h("span", { "style": "font-size: 15px; font-weight: 700;" },
-            $T("Le top 3", "Le top 3")
+            $T("Le top 3", "Top 3")
           ),
           $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
-            $T("sur {0} apps · 30 j", "sur {0} apps · 30 j", [$t($v.totalTxt)])
+            $T("sur {0} apps · 30 j", "of {0} apps · 30d", [$t($v.totalTxt)])
           )
         ),
         $h("div", { "class": "mapr-row", "style": "display: flex; gap: 12px; padding: 0 20px; overflow-x: auto;" },
@@ -149,7 +150,7 @@ export default class MApercuApps extends DCLogic {
                     $t(a?.views)
                   ),
                   $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                    $T("vues", "vues")
+                    $T("vues", "views")
                   )
                 ),
                 $h("span", { "style": `font-size: 13px; font-weight: 600; color: ${$t(a?.deltaInk)};` },
@@ -162,7 +163,7 @@ export default class MApercuApps extends DCLogic {
             )
           ])
         ),
-        $h("section", { "aria-label": $T("Le reste du classement", "Le reste du classement"), "style": "position: relative; margin-top: 12px; height: 360px;" },
+        $h("section", { "aria-label": $T("Le reste du classement", "The rest of the ranking"), "style": "position: relative; margin-top: 12px; height: 360px;" },
           $h("div", { "aria-hidden": "true", "style": "position: absolute; inset: 0; padding: 0 20px; overflow: hidden; pointer-events: none;" },
             ($l($v.ghosts)).map((g) => [
               $h("div", { "style": `display: flex; align-items: center; gap: 12px; height: 60px; border-top: 1px solid var(--line); opacity: ${$t(g?.op)}; filter: blur(${$t(g?.blur)});` },
@@ -186,11 +187,11 @@ export default class MApercuApps extends DCLogic {
                   )
                 ),
                 $h("h2", { "style": "margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15;" },
-                  $T("{0} autres apps t’attendent", "{0} autres apps t’attendent", [$t($v.moreTxt)])
+                  $T("{0} autres apps t’attendent", "{0} more apps are waiting", [$t($v.moreTxt)])
                 )
               ),
               $h("p", { "style": "margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
-                $T("Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés.", "Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés.")
+                $T("Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés.", "The full ranking, the formats that work, the creators behind every app, and every market.")
               ),
               $h("div", { "style": "display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line);" },
                 $h("span", { "style": "display: flex; align-items: baseline; gap: 6px;" },
@@ -202,11 +203,11 @@ export default class MApercuApps extends DCLogic {
                   )
                 ),
                 $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
-                  $T("Sans engagement", "Sans engagement")
+                  $T("Sans engagement", "No commitment")
                 )
               ),
               $h("a", { "href": $p($u($v.monthly)), "class": "sw-btn sw-btn-primary sw-btn-lg sw-btn-block", "style": "text-decoration: none; box-sizing: border-box; width: 100%; max-width: 100%;" },
-                $T("Tout débloquer", "Tout débloquer"),
+                $T("Tout débloquer", "Unlock everything"),
                 $h("span", { "class": "sw-btn-tile" },
                   $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -223,10 +224,10 @@ export default class MApercuApps extends DCLogic {
                   $h("span", { "style": "color: #FFFFFF; font-weight: 700;" },
                     $T("Annuel", "Yearly")
                   ),
-                  " ", $T("à 14,99 € / mois", "à 14,99 € / mois")
+                  " ", $T("à 14,99 € / mois", "at $14.99 / month")
                 ),
                 $h("span", { "style": "margin-left: auto; color: #FF8A4C; font-weight: 700;" },
-                  $T("J’en profite →", "J’en profite →")
+                  $T("J’en profite →", "Grab it →")
                 )
               )
             ] : null
@@ -240,7 +241,7 @@ export default class MApercuApps extends DCLogic {
             $T("Apps", "Apps")
           ),
           ($l($v.locked)).map((n) => [
-            $h("a", { "href": $p($u(n?.href)), "aria-current": "false", "aria-label": $T("{0}, avec Kopycat Pro", "{0}, avec Kopycat Pro", [$t(n?.label)]), "style": "min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 11px; font-weight: 500; opacity: 0.55;" },
+            $h("a", { "href": $p($u(n?.href)), "aria-current": "false", "aria-label": $T("{0}, avec Kopycat Pro", "{0}, with Kopycat Pro", [$t(n?.label)]), "style": "min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 11px; font-weight: 500; opacity: 0.55;" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
