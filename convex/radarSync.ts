@@ -101,6 +101,21 @@ let heapPeak = 0, rssPeak = 0;
 const notePeaks = () => { const m = process.memoryUsage(); heapPeak = Math.max(heapPeak, Math.round(m.heapUsed / 1e6)); rssPeak = Math.max(rssPeak, Math.round(m.rss / 1e6)); return m; };
 const resetPeaks = () => { heapPeak = 0; rssPeak = 0; };
 const MEMLOG = (label: string) => { const m = notePeaks(); console.log(`[mem] ${label} rss=${Math.round(m.rss / 1e6)} heap=${Math.round(m.heapUsed / 1e6)} ext=${Math.round(m.external / 1e6)} buf=${Math.round(m.arrayBuffers / 1e6)}`); };
+/**
+ * Mémoire totale après ramasse-miettes, une fois rendue (01/12/2026). Node rend au système la mémoire libérée par un fil
+ * de fond, APRÈS le ramasse-miettes : mesurée tout de suite, elle reste au niveau d'avant (essai local : 478 Mo juste
+ * après, 129 Mo une seconde plus tard). Le groupe 1 du 01/12 à 12 h 49, parti dans le processus de la préparation, lisait
+ * 505 Mo pour 14 Mo de données, puis 410 Mo vingt secondes plus tard. Au-dessus de `limit`, RELEASE_MS d'attente avant la
+ * seconde mesure (seulement là : une mesure sous le seuil ne coûte rien).
+ */
+const RELEASE_MS = 1_500;
+export async function rssAfterGc(limit: number, wait: (ms: number) => Promise<unknown> = sleep): Promise<number> {
+  gc();
+  const first = process.memoryUsage().rss;
+  if (first <= limit) return first;
+  await wait(RELEASE_MS);
+  return process.memoryUsage().rss;
+}
 /** Le seuil d'arrêt pour mémoire en Mo (SWARM_MEM_STOP_MB), null s'il n'est pas posé : noté pour vérifier la prod sans lire son environnement. */
 const memStopMo = () => (Number.isFinite(MEM_STOP) ? Math.round(MEM_STOP / 1048576) : null);
 /**
@@ -630,7 +645,7 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
   for (const [key, data] of pages()) {
     if (++seen % 1000 === 0) { gc(); notePeaks(); }
     if (Date.now() - runStart > WRITE_DEADLINE_MS) { stopped = "temps écoulé"; break; }
-    if (process.memoryUsage().rss > MEM_STOP) { gc(); if (process.memoryUsage().rss > MEM_STOP) { stopped = "mémoire pleine"; break; } }
+    if (process.memoryUsage().rss > MEM_STOP && (await rssAfterGc(MEM_STOP)) > MEM_STOP) { stopped = "mémoire pleine"; break; }
     const { hash, bytes } = hashLen(data);
     pending.push({ key, hash, data, bytes });
     pendingBytes += bytes;
@@ -886,9 +901,8 @@ export const runGroup = internalAction({
     resetPeaks();
     const mine: Id<"_storage">[] = []; // fichiers rangés par ce groupe, pas encore rendus (audit Q55)
     try {
-      gc();
+      const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
       MEMLOG(`groupe ${i + 1}/${st.groups.length} départ`);
-      const rssStart = Math.round(process.memoryUsage().rss / 1e6);
       const src = exportSource(ctx);
       const set = new Set(st.groups[i]);
       // Les formats d'abord : leurs reprises et les signaux récents servent à toutes les étapes (choix des formats montrés,
@@ -971,9 +985,8 @@ export const runGlobal = internalAction({
     await ctx.runMutation(internal.radarStore.beat, { id });
     resetPeaks();
     try {
-      gc();
+      const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
       MEMLOG('global départ');
-      const rssStart = Math.round(process.memoryUsage().rss / 1e6);
       // Signaux : ceux des alertes possibles et des reprises seulement (les autres n'ont de page que dans leur groupe).
       const formats = await stageRead<RFormat>(ctx, st.globals.formats);
       const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
