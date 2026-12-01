@@ -116,11 +116,12 @@ const texts = (html) => [
   ...[...html.replace(/<style[\s\S]*?<\/style>/g, '').matchAll(/>([^<]+)</g)].map((m) => m[1]),
   ...[...html.matchAll(/\s(?:aria-label|placeholder|title|alt)="([^"]*)"/g)].map((m) => m[1]),
 ].map((s) => s.replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim()).filter(Boolean);
-// Le sélecteur de langue : sur ces écrans ; en français, caché tant que l'anglais n'est pas ouvert (rien ne change).
+// Le sélecteur de langue : sur ces écrans ; en français, caché quand l'anglais est fermé (ici : VITE_EN_PUBLIC absent ;
+// le site construit l'ouvre, scripts/en-public.mjs).
 const SELECTOR = new Set(['LP', 'LPMobile', 'Tarifs', 'TarifsMobile', 'Connexion', 'Inscription', 'MotDePasse', 'Adresse']);
 for (const name of SELECTOR) {
   const Page = (await import(path.join(root, 'src/pages', name + '.js'))).default;
-  ok(!renderToString(h(Page, { stats: null })).includes('aria-haspopup="menu"'), `${name} en français : pas de sélecteur avant l’ouverture`);
+  ok(!renderToString(h(Page, { stats: null })).includes('aria-haspopup="menu"'), `${name} en français, anglais fermé : pas de sélecteur`);
 }
 setLang('en');
 for (const name of screens.filter((n) => fs.existsSync(path.join(root, 'src/pages', n + '.js')))) {
@@ -144,14 +145,16 @@ for (const [fr, en] of Object.entries(SHELLS)) {
   ok(scripts(a) === scripts(b), `${en} charge le même code que ${fr}`);
   const meta = [...b.matchAll(/<(?:title)>([^<]*)<|content="([^"]*)"/g)].map((m) => m[1] || m[2]);
   ok(!meta.some((m) => FR_MARKS.test(m)) && !b.includes('fr_FR'), `${en} : titre et descriptions en anglais`);
-  ok(b.includes('<meta name="robots" content="noindex">'), `${en} hors des moteurs tant que l’anglais n’est pas ouvert`);
+  // Depuis l'ouverture : une page anglaise entre dans les moteurs comme sa jumelle française (connexion, /plan : ni l'une ni l'autre).
+  const robots = (s) => (s.match(/<meta name="robots"[^>]*>/) ?? [''])[0];
+  ok(robots(a) === robots(b), `${en} : même consigne aux moteurs que ${fr} (${robots(b) || 'indexée'})`);
 }
 
 // ─── Les pages légales : le sélecteur sur les anglaises (script externe, CSP), rien sur les françaises avant l'ouverture ───
 for (const [fr, en] of [['cgv', 'terms'], ['confidentialite', 'privacy'], ['mentions-legales', 'legal']]) {
   const f = fs.readFileSync(path.join(root, 'public', fr + '.html'), 'utf8'), e = fs.readFileSync(path.join(root, 'public/en', en + '.html'), 'utf8');
-  ok(!f.includes('data-lang-menu') && e.includes('data-lang-menu') && e.includes('<script src="/lang-menu.js" defer></script>') && e.includes(`data-href="/${fr}"`),
-    `/en/${en} : sélecteur vers /${fr} ; /${fr} : aucun avant l’ouverture`);
+  ok([f, e].every((x) => x.includes('data-lang-menu') && x.includes('<script src="/lang-menu.js" defer></script>')) && e.includes(`data-href="/${fr}"`) && f.includes(`data-href="/en/${en}"`)
+    && ![f, e].some((x) => x.includes('name="robots"')), `/${fr} ⇄ /en/${en} : le sélecteur dans les deux, les deux dans les moteurs`);
 }
 ok(fs.existsSync(path.join(root, 'public/lang-menu.js')), 'public/lang-menu.js existe');
 

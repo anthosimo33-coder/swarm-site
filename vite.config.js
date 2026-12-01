@@ -1,11 +1,11 @@
 import { defineConfig } from 'vite';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { EN_PUBLIC } from './scripts/en-public.mjs';
 
-// L'anglais ouvert au public (navigateur anglais -> anglais d'office, src/i18n.js et public/app-frame.js) : VITE_EN_PUBLIC=1
-// au build, posé par la PR de mise en ligne. Sinon '0', toujours défini : app.html le lit (%VITE_EN_PUBLIC%), et Vite
-// signalerait une variable absente.
-process.env.VITE_EN_PUBLIC ??= '0';
+// L'anglais ouvert au public : scripts/en-public.mjs (toujours défini : app.html le lit, %VITE_EN_PUBLIC%, et Vite
+// signalerait une variable absente).
+process.env.VITE_EN_PUBLIC ??= EN_PUBLIC;
 
 /**
  * En local, les adresses suivent vercel.json, lu ici : redirections, pages sans « .html » (cleanUrls), réécritures
@@ -38,14 +38,25 @@ export const pattern = (source) => {
   return new RegExp(`^${re}$`);
 };
 
+/** Une condition `has` / `missing` de vercel.json (en-tête ou cookie) : présente, et si `value` est donnée, toute la valeur
+ * lui correspond (expression régulière, comme Vercel et Next.js). */
+const headerOf = (headers, key) => { for (const k of Object.keys(headers ?? {})) if (k.toLowerCase() === key.toLowerCase()) return headers[k]; return undefined; };
+const cookieOf = (headers, key) => { const m = new RegExp(`(?:^|;\\s*)${key}=([^;]*)`).exec(headerOf(headers, 'cookie') ?? ''); return m ? m[1] : undefined; };
+const holds = (headers, c) => {
+  const v = c.type === 'header' ? headerOf(headers, c.key) : c.type === 'cookie' ? cookieOf(headers, c.key) : undefined;
+  return v !== undefined && (c.value === undefined || new RegExp(`^(?:${c.value})$`).test(String(v)));
+};
+const applies = (r, headers) => (r.has ?? []).every((c) => holds(headers, c)) && (r.missing ?? []).every((c) => !holds(headers, c));
+
 /**
  * Ce que Vercel fait d'une adresse : { redirect, status } pour une redirection, sinon { url } réécrite. `exists(chemin)`
- * dit si un fichier statique existe (servi avant toute réécriture, comme sur Vercel).
+ * dit si un fichier statique existe (servi avant toute réécriture, comme sur Vercel). `headers` : ceux de la requête, pour
+ * les redirections conditionnelles (la langue : cookie kp_lang, en-tête accept-language).
  */
-export function route(url, exists) {
+export function route(url, exists, headers = {}) {
   const [path, query = ''] = url.split(/\?(.*)/s);
   const q = query ? `?${query}` : '';
-  for (const r of VERCEL.redirects ?? []) if (pattern(r.source).test(path)) return { redirect: r.destination + q, status: r.statusCode ?? (r.permanent ? 308 : 307) };
+  for (const r of VERCEL.redirects ?? []) if (pattern(r.source).test(path) && applies(r, headers)) return { redirect: r.destination + q, status: r.statusCode ?? (r.permanent ? 308 : 307) };
   const clean = (p) => (VERCEL.cleanUrls && !/\.[a-z0-9]+$/i.test(p) && exists(`${p === '/' ? '/index' : p}.html`) ? `${p === '/' ? '/index' : p}.html` : null);
   if (exists(path) && !path.endsWith('/')) return { url };
   const direct = clean(path);
@@ -61,9 +72,10 @@ export function headersOf(path) {
 }
 
 const vercelRoutes = (withHeaders) => (server, roots) => {
-  const exists = (p) => roots.some((r) => existsSync(resolve(r, '.' + decodeURIComponent(p))) && !p.endsWith('/'));
+  // Un fichier, pas un dossier : « /en » est la page en.html (cleanUrls), même si un dossier en/ existe à côté.
+  const exists = (p) => !p.endsWith('/') && roots.some((r) => { const f = resolve(r, '.' + decodeURIComponent(p)); return existsSync(f) && statSync(f).isFile(); });
   server.middlewares.use((req, res, next) => {
-    const r = route(req.url ?? '/', exists);
+    const r = route(req.url ?? '/', exists, req.headers);
     if (r.redirect) { res.statusCode = r.status; res.setHeader('Location', r.redirect); res.end(); return; }
     if (withHeaders) for (const [k, val] of Object.entries(headersOf((req.url ?? '/').split('?')[0]))) res.setHeader(k, val);
     req.url = r.url;

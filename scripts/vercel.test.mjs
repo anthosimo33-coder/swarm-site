@@ -78,9 +78,34 @@ const CASES = [
   ['/app/videos/7705929730054170541?x=1', { url: '/app.html?x=1' }], ['/app.html', { url: '/app.html' }],
   ['/tarifs', { url: '/tarifs.html' }], ['/tarifs?ref=lp', { url: '/tarifs.html?ref=lp' }], ['/simulateur?film=1', { url: '/simulateur.html?film=1' }], ['/cgv', { url: '/cgv.html' }], ['/admin', { url: '/admin.html' }],
   ['/compte', { redirect: '/app/compte', status: 307 }], ['/src/app/main.js', { url: '/src/app/main.js' }], ['/favicon.svg', { url: '/favicon.svg' }],
+  // Les pages des deux langues, sans en-tête de langue ni cookie (un robot) : aucune redirection, chacune sa page.
+  ['/', { url: '/index.html' }], ['/plan', { url: '/plan.html' }], ['/inscription', { url: '/inscription.html' }], ['/connexion', { url: '/connexion.html' }],
+  ['/mot-de-passe-oublie', { url: '/mot-de-passe-oublie.html' }], ['/confidentialite', { url: '/confidentialite.html' }], ['/mentions-legales', { url: '/mentions-legales.html' }],
+  ['/en', { url: '/en.html' }], ['/en/pricing', { url: '/en/pricing.html' }], ['/en/calculator', { url: '/en/calculator.html' }], ['/en/plan', { url: '/en/plan.html' }],
+  ['/en/signup', { url: '/en/signup.html' }], ['/en/login', { url: '/en/login.html' }], ['/en/forgot-password', { url: '/en/forgot-password.html' }],
+  ['/en/terms', { url: '/en/terms.html' }], ['/en/privacy', { url: '/en/privacy.html' }], ['/en/legal', { url: '/en/legal.html' }],
 ];
 const wrong = CASES.filter(([u, want]) => JSON.stringify(route(u)) !== JSON.stringify(want)).map(([u, want]) => `${u} → ${JSON.stringify(route(u))} au lieu de ${JSON.stringify(want)}`);
 ok(!wrong.length, `routage local = vercel.json (adresse à point, /compte, pages sans .html)${wrong.length ? ' :\n      ' + wrong.join('\n      ') : ''}`);
+// La langue (ouverture du site anglais) : la première visite suit le navigateur, puis le choix gardé (cookie kp_lang).
+{
+  const go = (url, headers) => { const req = { url, headers }, res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end() { this.ended = true; } }; let i = 0; const next = () => { const f = mws[i++]; if (f) f(req, res, next); }; next(); return res.ended ? res.headers.location : null; };
+  const EN = { 'accept-language': 'en-US,en;q=0.9' }, FR = { 'accept-language': 'fr-FR,fr;q=0.9,en;q=0.8' };
+  const LANG_CASES = [
+    ['navigateur anglais sur /', '/', EN, '/en'], ['navigateur anglais sur /tarifs, requête gardée', '/tarifs?ref=lp', EN, '/en/pricing?ref=lp'],
+    ['navigateur espagnol sur /simulateur', '/simulateur', { 'accept-language': 'es-MX,es;q=0.9' }, '/en/calculator'],
+    ['navigateur français : rien', '/tarifs', FR, null], ['navigateur « FR » en capitales : rien', '/', { 'accept-language': 'FR' }, null],
+    ['sans en-tête (robot) : rien', '/tarifs', {}, null],
+    ['choix gardé français, navigateur anglais : rien', '/tarifs', { ...EN, cookie: 'a=1; kp_lang=fr' }, null],
+    ['choix gardé anglais, navigateur français : /en/pricing', '/tarifs', { ...FR, cookie: 'kp_lang=en' }, '/en/pricing'],
+    ['choix gardé français sur une page anglaise : la française', '/en/pricing', { cookie: 'kp_lang=fr' }, '/tarifs'],
+    ['navigateur français sur une page anglaise, sans choix : rien (lien explicite)', '/en/pricing', FR, null],
+    ['lien de confirmation d’adresse : jamais redirigé', '/confirmer-adresse?t=abc', EN, null],
+    ['l’app : jamais redirigée', '/app/apps', EN, null],
+  ];
+  const bad = LANG_CASES.filter(([, url, h, want]) => go(url, h) !== want).map(([what, url, h, want]) => `${what} : ${go(url, h)} au lieu de ${want}`);
+  ok(!bad.length, `langue : la première visite suit le navigateur, le choix gardé passe avant, un robot n'est jamais redirigé${bad.length ? ' :\n      ' + bad.join('\n      ') : ''}`);
+}
 // Les redirections et réécritures de vercel.json sont toutes connues du test (une nouvelle doit y être ajoutée).
 ok((conf.redirects ?? []).every((r) => CASES.some(([u]) => pathToRegexp(r.source).test(u.split('?')[0]))) && (conf.rewrites ?? []).every((r) => CASES.some(([u]) => pathToRegexp(r.source).test(u.split('?')[0]))),
   'chaque redirection et réécriture de vercel.json a son cas ici');
