@@ -425,7 +425,41 @@ export type GroupOut = {
   /** Vidéos du groupe qui sont des reprises de formats ou des signaux : leur page est écrite par le groupe. */
   tracked: string[];
 };
-export type Part = { kind: "group"; apps: Set<string> } | { kind: "global"; outs: GroupOut[] };
+/**
+ * `split` (01/12/2026) : l'étape globale ne fait ni les pages de la liste des créateurs, ni les listes d'apps par pays et
+ * plateforme ; elle rend le plan de ces pages (`plans`), que l'étape des pages de la synchro (radarSync.runPages) écrit
+ * à partir des fichiers des groupes, avec les mêmes fonctions (appsListPage, creatorListPages). Ses groupes lui passent
+ * alors des créateurs allégés (cf GroupCreatorLight) et pas de listes. Sans : comme avant.
+ */
+export type Part = { kind: "group"; apps: Set<string> } | { kind: "global"; outs: GroupOut[]; split?: boolean };
+/** Le plan des pages que l'étape globale laisse à l'étape des pages (Part.split). */
+export type PagesPlan = {
+  /** Les pays retenus, tels que les pages les portent. */
+  markets: [string, string, number][];
+  /** Les créateurs dans l'ordre de la liste : leur rang dans la suite des créateurs des groupes, groupe après groupe. */
+  creators: number[];
+  /** Les listes d'apps à écrire (clé, pays, plateforme) et l'ordre des apps de la liste des apps (avant le tri de chaque liste). */
+  lists: { keys: [string, string | null, string | null][]; rank: string[] };
+};
+
+/** Une page de liste d'apps (pays et/ou plateforme) : ses lignes triées par vues sur 30 jours. */
+export function appsListPage(now: number, code: string | null, plat: string | null, rows: { views30: number; niche: string }[]) {
+  rows.sort((p, q) => q.views30 - p.views30);
+  return { updatedAt: now, market: code ?? "ALL", platform: plat ?? "ALL", niches: [...new Set(rows.map((x) => x.niche))].sort(), apps: rows };
+}
+/** Les pages de la liste des créateurs d'un marché : « creators:<marché> » (la 1re, leur nombre, ceux actifs sur 7 jours), puis « :2 », « :3 »… */
+export function creatorListPages(now: number, code: string, plain: { posts7d?: number | null }[], markets: [string, string, number][]): [string, unknown][] {
+  const pages = Math.max(1, Math.ceil(plain.length / CREATOR_PAGE));
+  // active7 : ceux qui ont publié sur 7 jours (posts7d) — la liste les montre d'abord et compte les autres sans tout lire.
+  const out: [string, unknown][] = [[`creators:${code}`, { updatedAt: now, market: code, markets, total: plain.length, active7: plain.filter((c) => (c.posts7d ?? 0) > 0).length, pages, creators: plain.slice(0, CREATOR_PAGE) }]];
+  for (let i = 2; i <= pages; i++) out.push([`creators:${code}:${i}`, { updatedAt: now, market: code, page: i, creators: plain.slice((i - 1) * CREATOR_PAGE, i * CREATOR_PAGE) }]);
+  return out;
+}
+/** Un créateur que l'accueil peut montrer (publie, a une app, dernière vidéo de 7 jours au plus), et l'ordre de l'accueil. */
+export const homeCreatorCandidate = (c: { posts7d: number; app?: unknown; lastPostAt: number | null }, now: number) =>
+  c.posts7d > 0 && !!c.app && c.lastPostAt !== null && now - c.lastPostAt <= 7 * DAY;
+export const homeCreatorOrder = (p: { posts7d: number; median: number | null }, q: { posts7d: number; median: number | null }) =>
+  q.posts7d - p.posts7d || (q.median ?? 0) - (p.median ?? 0);
 
 export type Boards = Map<string, unknown>;
 export type MediaNeed = Map<string, string>; // clé media -> URL source (TikTok, signée)
@@ -462,6 +496,8 @@ export function buildBoards(
   out: GroupOut | null;
   /** Les pays retenus (une étape « groupe » ne les connaît qu'à peu près : l'étape globale compare). */
   markets: string[];
+  /** Étape globale découpée (Part.split) : les pages laissées à l'étape des pages. */
+  plans: PagesPlan | null;
 } {
   const missing = opts.missing ?? (() => false);
   const coverUrl = opts.coverUrl ?? (() => null);
@@ -793,10 +829,8 @@ export function buildBoards(
     }
     return rows;
   };
-  const listPage = (code: string | null, plat: string | null, rows: { views30: number; niche: string }[]) => {
-    rows.sort((p, q) => q.views30 - p.views30);
-    return { updatedAt: now, market: code ?? "ALL", platform: plat ?? "ALL", niches: [...new Set(rows.map((x) => x.niche))].sort(), apps: rows };
-  };
+  const listPage = (code: string | null, plat: string | null, rows: { views30: number; niche: string }[]) => appsListPage(now, code, plat, rows);
+  let listsPlan: PagesPlan["lists"] | null = null;
   const PLATS = [null, "tiktok", "instagram"] as const;
   const groupOut: GroupOut | null = G ? { apps: [], lists: {}, creators: [], accounts: {}, tracked: [] } : null;
   if (groupOut) {
@@ -818,9 +852,11 @@ export function buildBoards(
     // Étape globale : les lignes de tous les groupes, remises dans l'ordre de la liste des apps, puis triées.
     const rank = new Map([...listed.keys()].map((slug, i) => [slug, i]));
     for (const [code] of MARKETS) marketApps.set(code, [...listed.keys()].filter((slug) => fromGroups.get(slug)?.recent.includes(code)).length);
+    if (GL.split) listsPlan = { keys: [], rank: [...listed.keys()] };
     for (const plat of PLATS) for (const code of [null, ...MARKETS.map((m) => m[0])]) {
       if (!plat && !code) continue;
       const k = listKey(code, plat);
+      if (listsPlan) { listsPlan.keys.push([k, code, plat]); continue; }
       const rows = GL.outs.flatMap((o) => (o.lists[k] ?? []) as (Record<string, unknown> & { slug: string; views30: number; niche: string })[])
         .filter((r) => rank.has(r.slug)).sort((p, q) => rank.get(p.slug)! - rank.get(q.slug)!);
       lazy.set(k, () => listPage(code, plat, rows));
@@ -1000,13 +1036,11 @@ export function buildBoards(
   // « creators:<marché> » porte la 1re page et leur nombre, « creators:<marché>:2 », « :3 »… la suite.
   const plainOf = new Map(creators.map(({ _vids, ...c }) => [c.handle, c]));
   const pagesOf = (code: string, list: typeof creators) => {
-    const plain = list.map((c) => plainOf.get(c.handle)!);
-    const pages = Math.max(1, Math.ceil(plain.length / CREATOR_PAGE));
-    // active7 : ceux qui ont publié sur 7 jours (posts7d) — la liste les montre d'abord et compte les autres sans tout lire.
-    boards.set(`creators:${code}`, { updatedAt: now, market: code, markets: MARKETS, total: plain.length, active7: plain.filter((c) => (c.posts7d ?? 0) > 0).length, pages, creators: plain.slice(0, CREATOR_PAGE) });
-    for (let i = 2; i <= pages; i++) boards.set(`creators:${code}:${i}`, { updatedAt: now, market: code, page: i, creators: plain.slice((i - 1) * CREATOR_PAGE, i * CREATOR_PAGE) });
+    for (const [k, d] of creatorListPages(now, code, list.map((c) => plainOf.get(c.handle)!), MARKETS)) boards.set(k, d);
   };
-  if (!G) {
+  // Étape globale découpée : l'ordre seulement (rang de chaque créateur dans la suite des groupes, `_k`), les pages à part.
+  const creatorsPlan = GL?.split ? creators.map((c) => (c as unknown as { _k: number })._k) : null;
+  if (!G && !creatorsPlan) {
     for (const [code] of MARKETS) pagesOf(code, creators.filter((c) => c.market === code));
     pagesOf("ALL", creators);
   }
@@ -1073,8 +1107,8 @@ export function buildBoards(
   // app, hors placements), ceux dont la dernière vidéo a 7 jours au plus, par vidéos sur 7 jours puis vues médianes.
   // Lus sur leurs lignes de liste : l'étape globale de la synchro par groupes les a telles quelles.
   const homeCreators = G ? [] : creators
-    .filter((c) => c.posts7d > 0 && c.app && c.lastPostAt !== null && now - c.lastPostAt <= 7 * DAY)
-    .sort((p, q) => q.posts7d - p.posts7d || (q.median ?? 0) - (p.median ?? 0))
+    .filter((c) => homeCreatorCandidate(c, now))
+    .sort(homeCreatorOrder)
     .slice(0, HOME_CREATORS)
     .map((c) => { const p = plainOf.get(c.handle)!; return { handle: p.handle, fans: p.fans, median: p.median, posts7d: p.posts7d, lastPostAt: p.lastPostAt, app: p.app, best: p.best }; });
   if (!G) boards.set("home", {
@@ -1208,5 +1242,6 @@ export function buildBoards(
     const memberIds = new Set(raw.formats.flatMap((f) => f.members.map((m) => m.videoId)));
     groupOut.tracked = raw.trackedVideos.filter((v) => signalByVideo.has(v.videoId) || memberIds.has(v.videoId)).map((v) => v.videoId);
   }
-  return { boards, lazy, need, used, regionTodo, laterTodos, genderTodo, langTodo, out: groupOut, markets: MARKETS.map((m) => m[0]) };
+  const plans: PagesPlan | null = GL?.split ? { markets: MARKETS, creators: creatorsPlan!, lists: listsPlan! } : null;
+  return { boards, lazy, need, used, regionTodo, laterTodos, genderTodo, langTodo, out: groupOut, markets: MARKETS.map((m) => m[0]), plans };
 }

@@ -11,7 +11,7 @@ import { appStoreHit, appStoreLookup, copyImage } from "./imageCopy";
 import { COVER_ID, signedPage } from "./coverSign";
 import { backgroundOff, TIKTOK_LEASE } from "./background";
 import { nuitDeSynchro } from "./syncCadence";
-import { APP_STORE_ID, buildBoards, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
+import { APP_STORE_ID, appsListPage, buildBoards, creatorListPages, HOME_CREATORS, homeCreatorCandidate, homeCreatorOrder, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type PagesPlan, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
 
 /** Version de la règle qui associe une app à sa fiche App Store (convex/imageCopy.ts, sameApp). */
 const STORE_RULE = 6; // 6 : à plusieurs candidates, titre exact ou nette avance en avis ; 5 : fiche exacte par l'identifiant du Radar ; sinon recherche France puis États-Unis, refusée si le nom est ambigu ; icône gardée
@@ -75,8 +75,8 @@ const BATCH_BYTES = 1_500_000;
  * Mémoire au-delà de laquelle on cesse d'écrire (limite des actions : 512 Mo). 14/11 : la synchro de prod est morte à
  * l'écriture des pages ; désormais elle s'arrête proprement et se relance pour écrire le reste.
  */
-// prod : 1800 (01/12/2026, actions à 2 048 Mo, convex.json node.defaultMemoryMb ; 480 quand elles avaient 512 — Convex
-// n'accepte que 512 ou 2048) ; dev : sans (processus réutilisés, déjà gros au départ). TOUJOURS sous la mémoire des
+// prod : 480, actions à 512 Mo (la valeur par défaut ; convex.json node.defaultMemoryMb n'accepte que 512 ou 2048 : 2 048
+// du 01/12 à 14 h 37 au 01/12 soir, avec 1800) ; dev : sans (processus réutilisés, déjà gros au départ). TOUJOURS sous la mémoire des
 // actions : au-delà, Convex tue l'action (« ran out of memory ») avant que l'écriture ne s'arrête proprement — l'étape
 // globale du 01/12 à 14 h 21, seuil relevé à 540 sur 512.
 const MEM_STOP = (Number(process.env.SWARM_MEM_STOP_MB) || Infinity) * 1024 * 1024;
@@ -374,9 +374,10 @@ export const copyMedia = internalAction({
 /**
  * Comptes par groupe : ≈ 27 000 vidéos à 9 vidéos par compte (banc du 15/11), réglé à 3 000. Le 28/11, 12,6 vidéos par
  * compte (233 979 pour 18 618 comptes) : 3 000 comptes faisaient ~38 000 vidéos, et le groupe 1 du 01/12 a passé MEM_STOP
- * avant sa première page. 2 000 : ~25 000 vidéos, sous le réglage d'origine.
+ * avant sa première page. 2 000 : ~25 000 vidéos, sous le réglage d'origine. 1 500 (01/12/2026, retour des actions à 512 Mo) :
+ * à 2 000, 16,7 vidéos par compte, ~33 000 vidéos et des pics de 430 à 500 Mo sur 537.
  */
-const GROUP_ACCOUNTS = Number(process.env.SWARM_GROUP_ACCOUNTS) || 2_000;
+const GROUP_ACCOUNTS = Number(process.env.SWARM_GROUP_ACCOUNTS) || 1_500;
 /** Reprises d'une étape coupée (temps, mémoire) avant d'abandonner le passage. */
 const STEP_RETRIES = 3;
 /** Une valeur rangée sans son adresse : l'étape d'un groupe sait qu'une image existe, l'adresse ne sert qu'à son groupe. */
@@ -406,6 +407,9 @@ type Stage = {
   extra?: Id<"_storage">[];
   /** Ce que l'étape globale range pour la fin du passage (runFinish, 01/12/2026). */
   globalTail?: Id<"_storage">;
+  /** Le plan des pages laissées à l'étape des pages (runPages, 01/12/2026), et ce que celle-ci range pour la fin. */
+  globalPlan?: Id<"_storage">;
+  pagesTail?: Id<"_storage">;
   sizes: Record<string, number>;
 };
 type Stores = Record<string, { url: string | null; v: number; art: string | null }>;
@@ -433,6 +437,9 @@ export async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, no
   const worker = async () => {
     for (let i = next++; i < n; i = next++) {
       const id = await ctx.storage.store(new Blob([JSON.stringify(rows.slice(i * per, i * per + per))], { type: "application/json" }));
+      // Le texte et sa copie (Blob) sont jetables une fois rangés ; sans ramasse-miettes, ils s'accumulent hors du tas
+      // (préparation du 01/12 : 57 Mo de copies en attente, 510 Mo au total sur 512).
+      gc();
       ids[i] = id;
       if (noted) notes = notes.then(() => noted(id));
     }
@@ -758,8 +765,9 @@ export const run = internalAction({
  * de nuit ne planifie `run` (test:sync). À retirer après le 02/12/2026.
  */
 // Relevé à 10 h 05 UTC (le passage de 09 h 56 UTC est tombé sur des noms de champ accentués), puis à 11 h 30 UTC : le
-// passage de 10 h 06 UTC a passé la préparation, et son groupe 1 a dépassé MEM_STOP avant sa première page.
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T11:30:00Z");
+// passage de 10 h 06 UTC a passé la préparation, et son groupe 1 a dépassé MEM_STOP avant sa première page ; puis à
+// 14 h 15 UTC : premier passage avec les actions revenues à 512 Mo (étape des pages à part, groupes de 1 500 comptes).
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T14:15:00Z");
 export const syncOnce = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
@@ -997,11 +1005,19 @@ export const runGlobal = internalAction({
       const formats = await stageRead<RFormat>(ctx, st.globals.formats);
       const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
       const g = await loadGlobals(ctx, st, (s) => memberIds.has(s.videoId) || (!!s.multiplier && st.now - s.publishedAt <= 7 * 86_400_000), { apps: await stageRead<RApp>(ctx, st.globals.apps), formats });
+      // Étape globale découpée (01/12/2026, prod du 01/12 : 410 Mo de tas, l'action meurt à 512) : ni les listes d'apps
+      // par pays (40 % des fichiers des groupes), ni les créateurs complets — les pages qui les portent sont écrites par
+      // runPages. Il reste à chaque créateur ce que cette étape lit (ordre, accueil, recherche, photo de profil) ; ses
+      // meilleures vidéos, seulement s'il peut être à l'accueil (les HOME_CREATORS premiers de son groupe, ex aequo
+      // compris : les premiers de tous en sont forcément).
       const files: GroupFile[] = [];
+      let creatorAt = 0;
       for (const outId of st.outs) {
         const b = outId ? await ctx.storage.get(outId) : null;
         if (!b) throw new Error("étape globale : un groupe n'a pas rangé son fichier");
-        files.push(JSON.parse(await b.text()) as GroupFile);
+        const f = JSON.parse(await b.text()) as GroupFile;
+        creatorAt = lightenOut(f.out, st.now, creatorAt);
+        files.push(f);
       }
       // Les seules vidéos de cette étape : reprises et signaux que personne ne suit (leur carrousel, leur lecture IA).
       const ids = new Set([...memberIds, ...g.signals.map((s) => s.videoId)]);
@@ -1009,13 +1025,13 @@ export const runGlobal = internalAction({
       const raw: Raw = { apps: g.apps, tracked: g.tracked, trackedVideos: [], formats: g.formats, signals: g.signals };
       gc();
       MEMLOG('global avant calcul');
-      let res: ReturnType<typeof buildBoards> | null = buildBoards(raw, st.now, (k) => store.media[k] ?? null, (slug) => g.stores[slug]?.url ?? null, boardOpts(st.now, store, g.stores, { kind: "global", outs: files.map((f) => f.out) }));
+      let res: ReturnType<typeof buildBoards> | null = buildBoards(raw, st.now, (k) => store.media[k] ?? null, (slug) => g.stores[slug]?.url ?? null, boardOpts(st.now, store, g.stores, { kind: "global", outs: files.map((f) => f.out), split: true }));
       for (const f of files) f.out = null as never; // libéré : seul le calcul s'en servait
       gc();
       MEMLOG('global après calcul');
       const w = await writePages(ctx, res.boards as Map<string, unknown>, res.lazy, st.now, runStart);
       MEMLOG(`global écriture ${w.written}`);
-      const later = res.laterTodos(), resUsed = res.used, resNeed = res.need;
+      const later = res.laterTodos(), resUsed = res.used, resNeed = res.need, plan = res.plans;
       res = null; // le calcul n'est plus utile : libéré avant le ménage
       gc();
       if (w.stopped) {
@@ -1032,8 +1048,112 @@ export const runGlobal = internalAction({
         newAi: later.videoAiTodo.filter((x) => !store.aiKnown.has(x)).slice(0, TODO_MAX),
         files: files.map((f) => ({ videos: f.videos, written: f.written, refused: f.refused ?? [], heap: f.heap ?? 0, rss: f.rss ?? 0, biggest: f.biggest ?? [0, ""], inParts: f.inParts ?? 0 })),
       };
+      if (!plan) throw new Error("étape globale : pas de plan des pages");
       const tailId = await ctx.storage.store(new Blob([JSON.stringify(tail)], { type: "application/json" }));
-      await ctx.runMutation(internal.radarStore.globalDone, { id, tail: tailId });
+      const planId = await ctx.storage.store(new Blob([JSON.stringify(plan)], { type: "application/json" }));
+      await ctx.runMutation(internal.radarStore.globalDone, { id, tail: tailId, plan: planId });
+      await ctx.scheduler.runAfter(0, internal.radarSync.runPages, { id });
+    } catch (e) {
+      await failRun(ctx, id, e, st);
+      throw e;
+    }
+  },
+});
+
+/** Ce que l'étape globale lit d'un créateur (Part.split) : le reste ne sert qu'aux pages de la liste, écrites par runPages. */
+type CreatorFields = { handle: string; market: string | null; posts7d: number; lastPostAt: number | null; median: number | null; fans: number | null; app?: unknown; best?: unknown };
+const lightCreator = (r: CreatorFields, withBest: boolean, k: number) => ({
+  handle: r.handle, market: r.market, posts7d: r.posts7d, lastPostAt: r.lastPostAt, median: r.median, fans: r.fans, app: r.app,
+  ...(withBest ? { best: r.best } : {}), _k: k,
+});
+/**
+ * Ce que l'étape globale garde de ce qu'un groupe lui transmet (Part.split) : sans ses listes par pays, ses créateurs
+ * allégés et numérotés à partir de `k` (leur rang dans la suite des créateurs des groupes, que runPages relit dans le
+ * même ordre). Rend le numéro suivant.
+ */
+export function lightenOut(out: GroupOut, now: number, k: number): number {
+  out.lists = {};
+  const rows = out.creators.map((c) => c.row as CreatorFields);
+  const cands = rows.filter((r) => homeCreatorCandidate(r, now)).sort(homeCreatorOrder);
+  const nth = cands[HOME_CREATORS - 1];
+  const withBest = new Set(nth ? cands.filter((r) => homeCreatorOrder(r, nth) <= 0) : cands);
+  out.creators = out.creators.map((c) => ({ i: c.i, row: lightCreator(c.row as CreatorFields, withBest.has(c.row as CreatorFields), k++) }));
+  return k;
+}
+
+/** Ce que l'étape des pages range pour la fin du passage. */
+type PagesTail = { keys: string[]; written: number; refused: string[]; biggest: [number, string]; inParts: number; heap: number; rss: number };
+
+/**
+ * L'étape des pages (01/12/2026) : la liste des créateurs (« creators:<marché> », « :2 »…) et les listes d'apps par pays
+ * et plateforme (« apps:FR@tiktok »…), sorties de l'étape globale qui ne tenait plus dans 512 Mo. Écrites d'après son
+ * plan (radarModels.PagesPlan) et les fichiers des groupes, par les mêmes fonctions que buildBoards (creatorListPages,
+ * appsListPage) : les mêmes pages. Une famille après l'autre : les créateurs, puis les listes.
+ */
+export const runPages = internalAction({
+  args: { id: v.id("syncRuns") },
+  handler: async (ctx, { id }): Promise<void> => {
+    const runStart = Date.now();
+    const st: Stage | null = await ctx.runQuery(internal.radarStore.getStage, { id });
+    if (!st) return;
+    await ctx.runMutation(internal.radarStore.beat, { id });
+    resetPeaks();
+    try {
+      const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
+      MEMLOG('pages départ');
+      const pb = st.globalPlan ? await ctx.storage.get(st.globalPlan) : null;
+      if (!pb) throw new Error("étape des pages : l'étape globale n'a pas rangé son plan");
+      const plan = JSON.parse(await pb.text()) as PagesPlan;
+      const groupFile = async (outId: Id<"_storage"> | null) => {
+        const b = outId ? await ctx.storage.get(outId) : null;
+        if (!b) throw new Error("étape des pages : un groupe n'a pas rangé son fichier");
+        return JSON.parse(await b.text()) as GroupFile;
+      };
+      // La liste des créateurs : leurs lignes complètes, dans la suite des groupes, remises dans l'ordre du plan.
+      let all: { market?: string | null; posts7d?: number | null }[] = [];
+      for (const outId of st.outs) all.push(...(await groupFile(outId)).out.creators.map((c) => c.row as { market?: string | null }));
+      const ordered = plan.creators.map((k) => all[k]);
+      all = [];
+      const creatorBoards = new Map<string, unknown>();
+      for (const [code] of plan.markets) for (const [k, d] of creatorListPages(st.now, code, ordered.filter((c) => c.market === code), plan.markets)) creatorBoards.set(k, d);
+      for (const [k, d] of creatorListPages(st.now, "ALL", ordered, plan.markets)) creatorBoards.set(k, d);
+      ordered.length = 0;
+      gc();
+      MEMLOG(`pages créateurs : ${creatorBoards.size}`);
+      const w1 = await writePages(ctx, creatorBoards, new Map(), st.now, runStart);
+      if (w1.stopped) {
+        await retryStep(ctx, id, "pages", w1, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runPages, { id }), rssStart);
+        return;
+      }
+      gc();
+      // Les listes d'apps par pays et plateforme : les lignes de tous les groupes, dans l'ordre de la liste des apps.
+      const rows = new Map<string, { slug: string; views30: number; niche: string }[]>();
+      for (const outId of st.outs) {
+        for (const [k, rs] of Object.entries((await groupFile(outId)).out.lists)) {
+          const acc = rows.get(k) ?? [];
+          acc.push(...(rs as { slug: string; views30: number; niche: string }[]));
+          rows.set(k, acc);
+        }
+      }
+      const rank = new Map(plan.lists.rank.map((slug, i) => [slug, i]));
+      const lazy = new Map<string, () => unknown>(plan.lists.keys.map(([k, code, plat]) => [k, () => {
+        const rs = (rows.get(k) ?? []).filter((r) => rank.has(r.slug)).sort((p, q) => rank.get(p.slug)! - rank.get(q.slug)!);
+        rows.delete(k);
+        return appsListPage(st.now, code, plat, rs);
+      }]));
+      MEMLOG(`pages listes : ${lazy.size}`);
+      const w2 = await writePages(ctx, new Map(), lazy, st.now, runStart);
+      if (w2.stopped) {
+        await retryStep(ctx, id, "pages", w2, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runPages, { id }), rssStart);
+        return;
+      }
+      MEMLOG(`pages écriture ${w1.written + w2.written}`);
+      const tail: PagesTail = {
+        keys: [...w1.keys, ...w2.keys], written: w1.written + w2.written, refused: [...w1.refused, ...w2.refused],
+        biggest: w1.biggest[0] >= w2.biggest[0] ? w1.biggest : w2.biggest, inParts: w1.inParts + w2.inParts, heap: heapPeak, rss: rssPeak,
+      };
+      const tailId = await ctx.storage.store(new Blob([JSON.stringify(tail)], { type: "application/json" }));
+      await ctx.runMutation(internal.radarStore.pagesDone, { id, tail: tailId });
       await ctx.scheduler.runAfter(0, internal.radarSync.runFinish, { id });
     } catch (e) {
       await failRun(ctx, id, e, st);
@@ -1068,6 +1188,9 @@ export const runFinish = internalAction({
       const tb = st.globalTail ? await ctx.storage.get(st.globalTail) : null;
       if (!tb) throw new Error("fin du passage : l'étape globale n'a pas rangé son fichier");
       const t = JSON.parse(await tb.text()) as GlobalTail;
+      const pb = st.pagesTail ? await ctx.storage.get(st.pagesTail) : null;
+      if (!pb) throw new Error("fin du passage : l'étape des pages n'a pas rangé son fichier");
+      const pt = JSON.parse(await pb.text()) as PagesTail;
       // Les images rangées, toute la table (clés seulement) : le ménage efface ce qu'aucune page ne cite, il lui faut
       // l'état du moment.
       const stored = new Set<string>();
@@ -1077,7 +1200,7 @@ export const runFinish = internalAction({
       // Ce que chaque groupe a produit, cité et demandé : lu fichier par fichier, une fois les pages écrites.
       // Images citées : seulement celles qui sont rangées (le reste n'a rien à effacer) ; à copier : celles de l'étape
       // globale, puis celles des groupes (leurs vidéos, leurs comptes : jamais deux groupes les mêmes).
-      const produced = new Set(t.keys), usedStored = new Set(t.used.filter((k) => stored.has(k)));
+      const produced = new Set([...t.keys, ...pt.keys]), usedStored = new Set(t.used.filter((k) => stored.has(k)));
       const globalNeed = new Set(t.need.map(([k]) => k));
       let needCount = globalNeed.size;
       const icons: [string, string][] = [], others: [string, string][] = [];
@@ -1115,21 +1238,23 @@ export const runFinish = internalAction({
       // Les images à copier : icônes d'abord, toute la liste (MEDIA_PER_DAY au plus), copiée par une chaîne d'actions.
       const copyTodo = [...icons, ...others].slice(0, MEDIA_PER_DAY);
       // Pages refusées par Convex (écartées, notées) : une page refusée garde sa version d'avant, jamais effacée.
-      const refusedAll = [...t.refused, ...t.files.flatMap((f) => f.refused)];
+      const refusedAll = [...t.refused, ...pt.refused, ...t.files.flatMap((f) => f.refused)];
       const counts = {
         ...st.sizes, trackedVideos: t.files.reduce((n, f) => n + f.videos, 0),
-        boards: produced.size, written: t.written + t.files.reduce((n, f) => n + f.written, 0), writtenGlobal: t.written,
+        boards: produced.size, written: t.written + pt.written + t.files.reduce((n, f) => n + f.written, 0), writtenGlobal: t.written, writtenPages: pt.written,
         mediaToCopy: copyTodo.length, mediaMissing: needCount, mediaDropped: staleOk ? stale.length : 0, boardsDropped: goneOk ? gone.length : 0,
         ...(staleOk ? {} : { mediaDropRefused: stale.length }), ...(goneOk ? {} : { boardsDropRefused: gone.length }),
         ...(refusedAll.length ? { pagesRefused: refusedAll.length, pagesRefusedKeys: refusedAll.slice(0, 20) } : {}),
         // La marge sur les limites de Convex, pour la voir fondre avant qu'une limite casse : pic de tas par étape (sur
         // 512 Mo d'action) et plus grosse page (rangée en morceaux au-delà de 600 000 caractères).
-        heapMaxMo: Math.max(heapPeak, t.heap, st.heapPrep ?? 0, ...t.files.map((f) => f.heap)),
+        heapMaxMo: Math.max(heapPeak, t.heap, pt.heap, st.heapPrep ?? 0, ...t.files.map((f) => f.heap)),
         // Audit Q70 : la mémoire totale (sur laquelle l'action meurt à 512 Mo), et le seuil d'arrêt réellement posé.
-        rssMaxMo: Math.max(rssPeak, t.rss, st.rssPrep ?? 0, ...t.files.map((f) => f.rss)), memStopMo: memStopMo(),
-        biggestPageKio: Math.round(Math.max(t.biggest[0], ...t.files.map((f) => f.biggest[0])) / 1024),
-        biggestPage: ([t.biggest, ...t.files.map((f) => f.biggest)] as [number, string][]).sort((p, q) => q[0] - p[0])[0][1],
-        pagesInParts: t.inParts + t.files.reduce((n, f) => n + f.inParts, 0),
+        rssMaxMo: Math.max(rssPeak, t.rss, pt.rss, st.rssPrep ?? 0, ...t.files.map((f) => f.rss)), memStopMo: memStopMo(),
+        // La mémoire de chaque étape (Mo), pour voir laquelle approche de la limite sans les journaux (01/12/2026).
+        rssByStep: { preparation: st.rssPrep ?? null, groupes: Math.max(0, ...t.files.map((f) => f.rss)), globale: t.rss, pages: pt.rss, fin: rssPeak },
+        biggestPageKio: Math.round(Math.max(t.biggest[0], pt.biggest[0], ...t.files.map((f) => f.biggest[0])) / 1024),
+        biggestPage: ([t.biggest, pt.biggest, ...t.files.map((f) => f.biggest)] as [number, string][]).sort((p, q) => q[0] - p[0])[0][1],
+        pagesInParts: t.inParts + pt.inParts + t.files.reduce((n, f) => n + f.inParts, 0),
         minutes: Math.round((Date.now() - (st.now)) / 6_000) / 10,
       };
       // Langues des comptes que l'export ne connaît plus (audit Q56) : effacées.
