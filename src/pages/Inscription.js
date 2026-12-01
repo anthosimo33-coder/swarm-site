@@ -1,15 +1,17 @@
 // Généré par scripts/dc2preact.py depuis design/Inscription.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l } from '../runtime.js';
+import { DCLogic, $t, $l, $T, $p, $tr } from '../runtime.js';
 
 export default class Inscription extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = $tr;
   renderVals() {
     // Avis : pris tels quels dans le mur d'avis de la landing (la page LP, liste « briefs ») — scripts/check.mjs refuse
     // tout avis qui n'y est pas mot pour mot.
     const avis = [
-      ['« J’ai repris un format qui tournait sur l’app d’un concurrent. Ma première vidéo a fait 54k vues et j’ai eu une centaine de téléchargements dans la semaine. »', 'Lucas', ''],
-      ['« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »', 'Julien', ''],
-      ['« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »', 'Luis', '']
+      [$T('« J’ai repris un format qui tournait sur l’app d’un concurrent. Ma première vidéo a fait 54k vues et j’ai eu une centaine de téléchargements dans la semaine. »', "“I took a format that was working for a competitor’s app. My first video got 54K views and I got about a hundred downloads that week.”"), 'Lucas', ''],
+      [$T('« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »', "“I never would have tried South America. Kopycat showed me study apps were blowing up there with really simple formats. We launched a local version and tripled our revenue.”"), 'Julien', ''],
+      [$T('« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »', "“I used to spend my evenings scrolling TikTok without writing anything down. Now I open Kopycat for 30 minutes in the morning and I know what works.”"), 'Luis', '']
     ].map((a, i) => ({ q: a[0], name: a[1], role: a[2], cls: (i === 1 ? 'is-featured ' : '') + (i === 2 ? 'auth-x2' : i === 1 ? 'auth-x1' : ''), delay: (0.2 + i * 0.12).toFixed(2) + 's' }));
     const q = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('q') || '').trim().slice(0, 80) : '';
     const st = this.state || {};
@@ -52,7 +54,7 @@ export default class Inscription extends DCLogic {
           $h("div", { "style": "position: absolute; right: -170px; top: -190px; width: 540px; height: 540px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.40), transparent); animation: sw-drift 16s ease-in-out infinite;" }),
           $h("div", { "style": "position: absolute; left: -220px; bottom: -240px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.18), transparent);" })
         ),
-        $h("a", { "class": "sw-logo", "href": "/", "aria-label": "Kopycat, page d'accueil", "style": "flex-shrink: 0;" },
+        $h("a", { "class": "sw-logo", "href": $p("/"), "aria-label": $T("Kopycat, page d'accueil", "Kopycat home"), "style": "flex-shrink: 0;" },
           $h("svg", { "class": "sw-logo-mark on-dark", "width": "28", "height": "28", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "width: 28px; height: 28px;" },
             $h("circle", { "class": "d-a", "cx": "5", "cy": "8", "r": "2.3" }),
             $h("circle", { "class": "d-a", "cx": "11", "cy": "5", "r": "2.3" }),
@@ -63,24 +65,24 @@ export default class Inscription extends DCLogic {
             $h("circle", { "class": "d-b", "cx": "11", "cy": "20", "r": "2.3" })
           ),
           $h("span", { "class": "sw-wordmark", "style": "font-size: 24px;" },
-            "kopycat"
+            $T("kopycat", "kopycat")
           )
         ),
         $h("div", { "class": "auth-card", "style": "flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; box-sizing: border-box; padding: 16px; border-radius: 32px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;" },
           $h("section", { "class": "auth-form", "style": "min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4vh, 48px) 40px;" },
             $h("form", { "onSubmit": $v.submit, "aria-labelledby": "t-signup", "style": "width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);" },
               $h("h1", { "id": "t-signup", "style": "margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;" },
-                "Créer un compte"
+                $T("Créer un compte", "Create an account")
               ),
               ($v.showQ) ? [
                 $h("p", { "class": "auth-notice" },
-                  "Ta recherche : ",
+                  $T("Ta recherche :", "Your search:"), " ",
                   $h("span", { "style": "color: var(--ink); font-weight: 600;" },
                     "« ", $t($v.q), " »"
                   ),
                   ".",
                   $h("span", { "class": "auth-q-more" },
-                    " Crée ton compte pour voir ce qui explose dans ce créneau."
+                    " ", $T("Crée ton compte pour voir ce qui explose dans ce créneau.", "Create your account to see what’s blowing up in this niche.")
                   )
                 )
               ] : null,
@@ -91,22 +93,22 @@ export default class Inscription extends DCLogic {
                   $h("path", { "fill": "#4CAF50", "d": "M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" }),
                   $h("path", { "fill": "#1976D2", "d": "M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" })
                 ),
-                "Continuer avec Google"
+                $T("Continuer avec Google", "Continue with Google")
               ),
               $h("div", { "class": "sw-divider" },
-                "Ou avec ton e-mail"
+                $T("Ou avec ton e-mail", "Or with your email")
               ),
               $h("div", { "class": "sw-field" },
                 $h("label", { "class": "sw-label", "for": "sa-mail" },
-                  "E-mail"
+                  $T("E-mail", "Email")
                 ),
-                $h("input", { "class": "sw-input", "id": "sa-mail", "name": "email", "type": "email", "required": true, "autocomplete": "email", "placeholder": "toi@exemple.fr" })
+                $h("input", { "class": "sw-input", "id": "sa-mail", "name": "email", "type": "email", "required": true, "autocomplete": "email", "placeholder": $T("toi@exemple.fr", "you@example.com") })
               ),
               $h("div", { "class": "sw-field" },
                 $h("label", { "class": "sw-label", "for": "sa-pass" },
-                  "Mot de passe"
+                  $T("Mot de passe", "Password")
                 ),
-                $h("input", { "class": "sw-input", "id": "sa-pass", "name": "password", "type": "password", "required": true, "minlength": "8", "autocomplete": "new-password", "placeholder": "8 caractères minimum" })
+                $h("input", { "class": "sw-input", "id": "sa-pass", "name": "password", "type": "password", "required": true, "minlength": "8", "autocomplete": "new-password", "placeholder": $T("8 caractères minimum", "At least 8 characters") })
               ),
               ($v.hasNotice) ? [
                 $h("p", { "class": "auth-notice", "role": "status" },
@@ -118,14 +120,14 @@ export default class Inscription extends DCLogic {
                   $t($v.error),
                   ($v.exists) ? [
                     " ",
-                    $h("a", { "class": "sw-link", "href": "/connexion" },
-                      "Se connecter"
+                    $h("a", { "class": "sw-link", "href": $p("/connexion") },
+                      $T("Se connecter", "Log in")
                     )
                   ] : null
                 )
               ] : null,
               $h("button", { "type": "submit", "class": "cta", "disabled": $v.busy, "aria-busy": $v.busy, "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                "Créer mon compte",
+                $T("Créer mon compte", "Create my account"),
                 $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                   $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -133,43 +135,43 @@ export default class Inscription extends DCLogic {
                 )
               ),
               $h("p", { "style": "margin: 0; text-align: center; font-size: 13px; line-height: 1.6; color: var(--ink-faint);" },
-                "En continuant, tu acceptes nos ",
-                $h("a", { "class": "sw-link-quiet", "href": "/cgv" },
-                  "CGV"
+                $T("En continuant, tu acceptes nos", "By continuing, you agree to our"), " ",
+                $h("a", { "class": "sw-link-quiet", "href": $p("/cgv") },
+                  $T("CGV", "Terms")
                 ),
-                " et notre ",
-                $h("a", { "class": "sw-link-quiet", "href": "/confidentialite" },
-                  "politique de confidentialité"
+                " ", $T("et notre", "and our"), " ",
+                $h("a", { "class": "sw-link-quiet", "href": $p("/confidentialite") },
+                  $T("politique de confidentialité", "Privacy Policy")
                 ),
                 "."
               ),
               $h("p", { "style": "margin: 0; text-align: center; font-size: 14px; color: var(--ink-muted);" },
-                "Déjà un compte ? ",
-                $h("a", { "class": "sw-link", "href": "/connexion" },
-                  "Se connecter"
+                $T("Déjà un compte ?", "Already have an account?"), " ",
+                $h("a", { "class": "sw-link", "href": $p("/connexion") },
+                  $T("Se connecter", "Log in")
                 )
               )
             )
           ),
-          $h("section", { "class": "auth-side", "aria-label": "Ce qu'en disent les membres", "style": "position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);" },
+          $h("section", { "class": "auth-side", "aria-label": $T("Ce qu'en disent les membres", "What members say"), "style": "position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);" },
             $h("div", { "aria-hidden": "true", "class": "sw-dots-bg", "style": "position: absolute; inset: 0; -webkit-mask-image: radial-gradient(80% 70% at 30% 10%, #000, transparent); mask-image: radial-gradient(80% 70% at 30% 10%, #000, transparent);" }),
             $h("div", { "aria-hidden": "true", "style": "position: absolute; left: -160px; bottom: -260px; width: 680px; height: 680px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.28), transparent); animation: sw-drift 16s ease-in-out infinite;" }),
             $h("div", { "style": "position: relative; display: flex; flex-direction: column; gap: clamp(10px, 1.8vh, 16px);" },
               $h("h2", { "class": "sw-enter", "style": "position: relative; margin: 0; max-width: 560px; font-family: var(--font-display); font-size: clamp(34px, 5.4vh, 54px); line-height: 1.04; font-weight: 700; letter-spacing: -0.05em; color: var(--ink);" },
-                "Ta prochaine app ",
+                $T("Ta prochaine app", "Your next app"), " ",
                 $h("span", { "style": "color: var(--accent);" },
-                  "explose déjà sur les réseaux."
+                  $T("explose déjà sur les réseaux.", "is already blowing up on social.")
                 )
               ),
               $h("span", { "style": "font-size: 15px; color: var(--ink-muted);" },
-                "Rejoins les membres qui repèrent les apps avant tout le monde. ",
+                $T("Rejoins les membres qui repèrent les apps avant tout le monde.", "Join the members who spot apps before anyone else."), " ",
                 $h("span", { "style": "white-space: nowrap;" },
                   $h("span", { "style": "color: #F5B941;" },
                     "★★★★★"
                   ),
                   " ",
                   $h("span", { "style": "color: var(--ink); font-weight: 600;" },
-                    "4,8 / 5"
+                    $T("4,8 / 5", "4.8 / 5")
                   )
                 )
               )

@@ -18,13 +18,17 @@ const dist = path.resolve(process.argv[2] ?? path.join(root, 'dist'));
 // elles repartiraient de zéro (le titre entrerait deux fois) : dans le pré-rendu, elles restent à leur premier instant.
 // L'onboarding /plan (test A/B, 27/11) : son premier écran est rendu à l'état final (prop `calme` : pas d'entrée animée),
 // et la page, en prenant la main, garde ce même écran sans le rejouer (src/main-plan.js) ; les écrans suivants s'animent.
+// Le site anglais (src/i18n.js) : les mêmes écrans, rendus en anglais (`lang`).
 const PAGES = [['index.html', 'LP', 'LPMobile'], ['tarifs.html', 'Tarifs', 'TarifsMobile'], ['simulateur.html', 'Simulateur', 'SimulateurMobile', { still: true }],
-  ['plan.html', 'Plan', 'PlanMobile', { props: { calme: true } }]];
+  ['plan.html', 'Plan', 'PlanMobile', { props: { calme: true } }],
+  ['en.html', 'LP', 'LPMobile', { lang: 'en' }], ['en/pricing.html', 'Tarifs', 'TarifsMobile', { lang: 'en' }]];
 const { MOBILE_QUERY } = await import(path.join(root, 'src/runtime.js'));
+const { setLang } = await import(path.join(root, 'src/i18n.js'));
 const SWITCH = `<style>#app>.prerender-m{display:none}@media ${MOBILE_QUERY}{#app>.prerender-d{display:none}#app>.prerender-m{display:block}}</style>`;
 const STILL = '<style>#app>.prerender-d *,#app>.prerender-m *{animation-play-state:paused!important}</style>';
 
-for (const [file, desktop, mobile, { still = false, props = {} } = {}] of PAGES) {
+for (const [file, desktop, mobile, { still = false, props = {}, lang = 'fr' } = {}] of PAGES) {
+  setLang(lang);
   const target = path.join(dist, file);
   let html = fs.readFileSync(target, 'utf8');
   if (!html.includes('<div id="app"></div>')) throw new Error(`${file} : <div id="app"></div> introuvable (déjà pré-rendu ?)`);
@@ -32,5 +36,6 @@ for (const [file, desktop, mobile, { still = false, props = {} } = {}] of PAGES)
   const inner = `<div class="prerender-d">${await page(desktop)}</div><div class="prerender-m">${await page(mobile)}</div>`;
   html = html.replace('<div id="app"></div>', `<div id="app">${inner}</div>`).replace('</head>', `    ${SWITCH}${still ? STILL : ''}\n  </head>`);
   fs.writeFileSync(target, html);
-  console.log(`pré-rendu : ${file} (${desktop} + ${mobile}, ${Math.round(inner.length / 1024)} Ko)`);
+  console.log(`pré-rendu : ${file} (${desktop} + ${mobile}, ${lang}, ${Math.round(inner.length / 1024)} Ko)`);
 }
+setLang('fr');

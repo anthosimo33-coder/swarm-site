@@ -1,8 +1,11 @@
 // Généré par scripts/dc2preact.py depuis design/Tarifs.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $p, $tr, $loc } from '../runtime.js';
 
 export default class Tarifs extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = $tr;
+  loc = $loc(); // la locale des nombres de la page (src/i18n.js)
   componentDidMount() {
     this.t0 = Date.now();
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 100);
@@ -12,7 +15,7 @@ export default class Tarifs extends DCLogic {
   }
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const st = this.state || {};
     // Black Friday (19/11) : jusqu’au 30 novembre minuit, heure de Paris (même fin que TrendTrack). Bandeau et
@@ -36,18 +39,18 @@ export default class Tarifs extends DCLogic {
       export: 'M12 4v11M7 10l5 5 5-5M5 20h14'
     };
     const spec = [
-      ['01', 'Spot it', 'repérer ce qui explose', [
-        ['apps', 'Les apps qui explosent', 'En ce moment, parmi plus de ' + rs.apps + ' apps suivies.'],
-        ['radar', 'Nouvelles apps repérées', 'Celles qui démarrent, avant qu’elles saturent.'],
-        ['alertes', 'Alertes « vidéo qui explose »', 'Une vidéo part très au-dessus de sa normale, tu es prévenu.']
+      ['01', $T('Spot it', "Spot it"), $T('repérer ce qui explose', "spot what’s blowing up"), [
+        ['apps', $T('Les apps qui explosent', "The apps blowing up"), $T('En ce moment, parmi plus de {apps} apps suivies.', "Right now, out of {apps}+ tracked apps.", rs)],
+        ['radar', $T('Nouvelles apps repérées', "New apps spotted"), $T('Celles qui démarrent, avant qu’elles saturent.', "The ones just taking off, before they get crowded.")],
+        ['alertes', $T('Alertes « vidéo qui explose »', "“Video blowing up” alerts"), $T('Une vidéo part très au-dessus de sa normale, tu es prévenu.', "When a video takes off way above its usual views, you get an alert.")]
       ]],
-      ['02', 'Copy it', 'copier ce qui marche', [
-        ['videos', 'Les formats qui explosent', 'Les hooks, les sons et les formats qui font les vues.'],
-        ['fiche', 'Fiches d’app décortiquées', 'Comptes, formats et rythme de publication.']
+      ['02', $T('Copy it', "Copy it"), $T('copier ce qui marche', "copy what works"), [
+        ['videos', $T('Les formats qui explosent', "The formats blowing up"), $T('Les hooks, les sons et les formats qui font les vues.', "The hooks, sounds and formats that drive views.")],
+        ['fiche', $T('Fiches d’app décortiquées', "App breakdowns"), $T('Comptes, formats et rythme de publication.', "Accounts, formats and posting cadence.")]
       ]],
-      ['03', 'Launch it', 'lancer la tienne', [
-        ['createurs', 'Les créateurs derrière chaque app', 'Leurs comptes et leurs vidéos, pour les recruter.'],
-        ['marches', 'Tous les marchés', 'Choisis le pays où lancer, vois ce qui y explose déjà.']
+      ['03', $T('Launch it', "Launch it"), $T('lancer la tienne', "launch your own"), [
+        ['createurs', $T('Les créateurs derrière chaque app', "The creators behind every app"), $T('Leurs comptes et leurs vidéos, pour les recruter.', "Their accounts and videos, so you can recruit them.")],
+        ['marches', $T('Tous les marchés', "Every market"), $T('Choisis le pays où lancer, vois ce qui y explose déjà.', "Pick the country you want to launch in and see what’s already blowing up there.")]
       ]]
     ];
     const groups = spec.map((g, gi) => ({
@@ -57,16 +60,16 @@ export default class Tarifs extends DCLogic {
     }));
     const p = Math.min(1, el / 1600);
     const k = 1 - Math.pow(1 - p, 3);
-    const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, this.loc === 'en-US' ? ',' : ' ');
     const nums = [
-      ['+' + fmt(1000 * k), 'apps qui poussent sur les réseaux'],
-      ['+' + fmt(100000 * k), 'comptes passés au crible chaque jour'],
-      ['Tous', 'les marchés, toutes les langues']
+      [$T('+{n}', "{n}+", { n: fmt(1000 * k) }), $T('apps qui poussent sur les réseaux', "apps growing on social")],
+      [$T('+{n}', "{n}+", { n: fmt(100000 * k) }), $T('comptes passés au crible chaque jour', "accounts screened every day")],
+      [$T('Tous', "All"), $T('les marchés, toutes les langues', "markets, all languages")]
     ].map((x, i) => ({ v: x[0], l: x[1], line: i === 0 ? '0' : '1px solid #E2E4E9', pl: i === 0 ? '0px' : '28px' }));
     const faq = [
-      ['Pourquoi un seul plan ?', 'Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.'],
-      ['Je peux annuler quand je veux ?', 'Oui, en un clic depuis ton compte. Tu gardes l’accès jusqu’à la fin de la période déjà payée.'],
-      ['Ça marche sur quels marchés ?', 'Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.']
+      [$T('Pourquoi un seul plan ?', "Why just one plan?"), $T('Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.', "So there’s nothing to weigh up: Pro is all of Kopycat, no tiers, no add-ons.")],
+      [$T('Je peux annuler quand je veux ?', "Can I cancel whenever I want?"), $T('Oui, en un clic depuis ton compte. Tu gardes l’accès jusqu’à la fin de la période déjà payée.', "Yes, in one click from your account. You keep access until the end of the period you’ve paid for.")],
+      [$T('Ça marche sur quels marchés ?', "Which markets does it cover?"), $T('Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.', "All of them. Pick a country or a language and see the apps, formats and creators blowing up there right now.")]
     ];
     const qs = faq.map((f, i) => {
       const o = openQ === i;
@@ -80,10 +83,10 @@ export default class Tarifs extends DCLogic {
       };
     });
     const ticks = [
-      { app: 'Luv or Pop', text: 'repérée à H+26' },
-      { app: 'Love8', text: '+69 comptes' },
-      { app: 'Astra AI', text: 'une vidéo à 2 333× sa normale' },
-      { app: 'DJ Kartier', text: 'repérée à H+43' }
+      { app: 'Luv or Pop', text: $T('repérée à H+26', "spotted 26h in") },
+      { app: 'Love8', text: $T('+69 comptes', "+69 accounts") },
+      { app: 'Astra AI', text: $T('une vidéo à 2 333× sa normale', "a video at 2,333× its usual views") },
+      { app: 'DJ Kartier', text: $T('repérée à H+43', "spotted 43h in") }
     ];
     const mk = (title, links) => ({ title, links: links.map((l) => ({ t: l[0], href: l[1] })) });
     return {
@@ -91,7 +94,7 @@ export default class Tarifs extends DCLogic {
       payHref: annual ? '/app/payer/annuel' : '/app/payer/mensuel',
       bfOn: bfLeft > 0, bfOff: bfLeft === 0, bfTime,
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
-      annualPrice: bfLeft > 0 ? '14,99 €' : '29,99 €', annualBilled: bfLeft > 0 ? 'Facturé 179,88 € par an' : 'Facturé 359,88 € par an',
+      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"), annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
       bfGo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ bill: 'y' }); const el = typeof document !== 'undefined' && document.getElementById('bf-prix'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
       bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
       menuOpen,
@@ -100,9 +103,9 @@ export default class Tarifs extends DCLogic {
       toggleMenu: () => this.setState({ menu: !menuOpen }),
       closeMenu: () => this.setState({ menu: false }),
       menu: [
-        { t: 'Apps qui explosent', sub: 'En ce moment, sur n’importe quel marché', d: ic.apps },
-        { t: 'Formats qui explosent', sub: 'Les hooks, les sons et les formats qui font les vues', d: ic.videos },
-        { t: 'Créateurs', sub: 'Les comptes qui font exploser chaque app', d: ic.createurs }
+        { t: $T('Apps qui explosent', "Apps blowing up"), sub: $T('En ce moment, sur n’importe quel marché', "Right now, in any market"), d: ic.apps },
+        { t: $T('Formats qui explosent', "Formats blowing up"), sub: $T('Les hooks, les sons et les formats qui font les vues', "The hooks, sounds and formats that drive views"), d: ic.videos },
+        { t: $T('Créateurs', "Creators"), sub: $T('Les comptes qui font exploser chaque app', "The accounts making every app blow up"), d: ic.createurs }
       ],
       thumbL: annual ? '185px' : '5px',
       isM: !annual, isY: annual,
@@ -112,14 +115,14 @@ export default class Tarifs extends DCLogic {
       toY: () => this.setState({ bill: 'y' }),
       oM: annual ? 0 : 1, trM: annual ? 'translateY(-12px)' : 'translateY(0)',
       oY: annual ? 1 : 0, trY: annual ? 'translateY(0)' : 'translateY(12px)',
-      lastNote: annual ? (bfLeft > 0 ? '14,99 €' : '29,99 €') + ' par mois · annulable en un clic' : '29,99 € par mois · annulable en un clic',
+      lastNote: annual ? $T('{p} par mois · annulable en un clic', "{p} a month · cancel in one click", { p: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99") }) : $T('29,99 € par mois · annulable en un clic', "$29.99 a month · cancel in one click"),
       groups, nums, qs,
       tick: ticks[Math.floor(el / 3200) % ticks.length],
       tickO: (el % 3200) < 2900 ? 1 : 0,
       cols: [
-        mk('Produit', [['Comment ça marche', '/#produit'], ['Exemple', '/#exemple'], ['Tarifs', '/tarifs'], ['FAQ', '/#faq']]),
-        mk('Fonctionnalités', [['Apps qui explosent', '/#produit'], ['Formats qui explosent', '/#exemple'], ['Créateurs derrière chaque app', '/#produit'], ['Tous les marchés', '/#produit']]),
-        mk('Légal', [['CGV', '/cgv'], ['Confidentialité', '/confidentialite'], ['Mentions légales', '/mentions-legales'], ['Contact', '/mentions-legales#contact']])
+        mk($T('Produit', "Product"), [[$T('Comment ça marche', "How it works"), '/#produit'], [$T('Exemple', "Example"), '/#exemple'], [$T('Tarifs', "Pricing"), $p('/tarifs')], ['FAQ', '/#faq']]),
+        mk($T('Fonctionnalités', "Features"), [[$T('Apps qui explosent', "Apps blowing up"), '/#produit'], [$T('Formats qui explosent', "Formats blowing up"), '/#exemple'], [$T('Créateurs derrière chaque app', "Creators behind every app"), '/#produit'], [$T('Tous les marchés', "Every market"), '/#produit']]),
+        mk($T('Légal', "Legal"), [[$T('CGV', "Terms"), '/cgv'], [$T('Confidentialité', "Privacy"), '/confidentialite'], [$T('Mentions légales', "Legal notice"), '/mentions-legales'], [$T('Contact', "Contact"), '/mentions-legales#contact']])
       ]
     };
   }
@@ -135,7 +138,7 @@ export default class Tarifs extends DCLogic {
         ),
         $h("header", { "style": "position: sticky; top: 0; z-index: 50; padding: 22px 24px 0;" },
           ($v.bfOn) ? [
-            $h("a", { "href": "#bf-prix", "class": "bfb", "onClick": $v.bfGo, "aria-label": `Black Friday : jusqu’à −50 % sur l’abonnement annuel, fin dans ${$t($v.bfTime)}`, "style": "display: flex; align-items: center; justify-content: center; gap: 12px; margin: -22px -24px 14px; height: 42px; padding: 0 16px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden;" },
+            $h("a", { "href": "#bf-prix", "class": "bfb", "onClick": $v.bfGo, "aria-label": $T("Black Friday : jusqu’à −50 % sur l’abonnement annuel, fin dans {0}", "Black Friday: up to 50% off the yearly plan, ends in {0}", [$t($v.bfTime)]), "style": "display: flex; align-items: center; justify-content: center; gap: 12px; margin: -22px -24px 14px; height: 42px; padding: 0 16px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden;" },
               $h("svg", { "width": "16", "height": "18", "viewBox": "0 0 20 23", "aria-hidden": "true", "style": "flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(255,122,61,0.55));" },
                 $h("defs", null,
                   $h("linearGradient", { "id": "bfFlame", "x1": "0", "y1": "0", "x2": "0", "y2": "1" },
@@ -148,25 +151,25 @@ export default class Tarifs extends DCLogic {
                 $h("path", { "d": "M10.3 22.2c-2 0-3.5-1.5-3.5-3.6 0-2 1.3-3.2 2.6-4.5.3 1.3 1.1 2 2.1 2.3-.1-1.1.3-2.4.9-3.2 1.4 1.4 2.4 3 2.4 5 0 2.4-1.8 4-4.5 4z", "fill": "#FFE7B3", "opacity": "0.9" })
               ),
               $h("span", { "style": "color: #FFFFFF; font-weight: 700;" },
-                "Black Friday"
+                $T("Black Friday", "Black Friday")
               ),
               $h("span", { "aria-hidden": "true", "style": "color: #3A4150;" },
                 "•"
               ),
               $h("span", { "style": "color: #C9CED8;" },
-                "Jusqu’à ",
+                $T("Jusqu’à", "Up to"), " ",
                 ($v.bfOn) ? [
                   $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
                     "−50 %"
                   )
                 ] : null,
-                " sur l’abonnement annuel"
+                " ", $T("sur l’abonnement annuel", "off the yearly plan")
               ),
               $h("span", { "aria-hidden": "true", "style": "color: #3A4150;" },
                 "•"
               ),
               $h("span", { "style": "color: #8A93A3;" },
-                "Fin dans ",
+                $T("Fin dans", "Ends in"), " ",
                 $h("span", { "style": "color: #E6E9EF; font-variant-numeric: tabular-nums;" },
                   $t($v.bfTime)
                 )
@@ -175,12 +178,12 @@ export default class Tarifs extends DCLogic {
                 "•"
               ),
               $h("span", { "class": "bfc", "style": "color: #FFFFFF; font-weight: 700; transition: color 0.2s ease;" },
-                "J’en profite →"
+                $T("J’en profite →", "Grab it →")
               )
             )
           ] : null,
           $h("div", { "style": "position: relative; max-width: 1240px; margin: 0 auto; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;" },
-            $h("a", { "href": "/", "style": "display: flex; align-items: center; gap: 9px; text-decoration: none; height: 52px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.58); border: 1px solid rgba(255,255,255,0.85); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 8px 24px rgba(16,24,40,0.08), inset 0 1px 0 #FFFFFF;" },
+            $h("a", { "href": $p("/"), "style": "display: flex; align-items: center; gap: 9px; text-decoration: none; height: 52px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.58); border: 1px solid rgba(255,255,255,0.85); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 8px 24px rgba(16,24,40,0.08), inset 0 1px 0 #FFFFFF;" },
               $h("svg", { "width": "26", "height": "26", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#0B6FE0" }),
                 $h("circle", { "cx": "11", "cy": "5", "r": "2.3", "fill": "#0B6FE0" }),
@@ -191,32 +194,32 @@ export default class Tarifs extends DCLogic {
                 $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#0E0F12" })
               ),
               $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 21px; letter-spacing: -0.03em; color: #0E0F12;" },
-                "kopycat"
+                $T("kopycat", "kopycat")
               )
             ),
-            $h("nav", { "aria-label": "Principal", "style": "display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.58); border: 1px solid rgba(255,255,255,0.85); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 8px 24px rgba(16,24,40,0.08), inset 0 1px 0 #FFFFFF;" },
+            $h("nav", { "aria-label": $T("Principal", "Main"), "style": "display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.58); border: 1px solid rgba(255,255,255,0.85); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 8px 24px rgba(16,24,40,0.08), inset 0 1px 0 #FFFFFF;" },
               $h("button", { "type": "button", "class": "nh", "onClick": $v.toggleMenu, "aria-expanded": $v.menuOpen, "style": `display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 16px; border: 0; border-radius: 999px; background: ${$t($v.prodBg)}; color: #0E0F12; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;` },
-                "Produit",
+                $T("Produit", "Product"),
                 $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 12 12", "aria-hidden": "true", "style": `transform: ${$t($v.chev)}; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);` },
                   $h("path", { "d": "M3 4.5l3 3 3-3", "fill": "none", "stroke": "#0E0F12", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
-              $h("a", { "href": "/#exemple", "class": "nh", "style": "display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: #4A4F57; text-decoration: none; font-size: 15px; font-weight: 500;" },
-                "Exemple"
+              $h("a", { "href": $p("/#exemple"), "class": "nh", "style": "display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: #4A4F57; text-decoration: none; font-size: 15px; font-weight: 500;" },
+                $T("Exemple", "Example")
               ),
-              $h("a", { "href": "/tarifs", "aria-current": "page", "style": "display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,0.95); box-shadow: 0 1px 2px rgba(16,24,40,0.08); color: #0E0F12; text-decoration: none; font-size: 15px; font-weight: 600;" },
-                "Tarifs"
+              $h("a", { "href": $p("/tarifs"), "aria-current": "page", "style": "display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,0.95); box-shadow: 0 1px 2px rgba(16,24,40,0.08); color: #0E0F12; text-decoration: none; font-size: 15px; font-weight: 600;" },
+                $T("Tarifs", "Pricing")
               ),
-              $h("a", { "href": "/#faq", "class": "nh", "style": "display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: #4A4F57; text-decoration: none; font-size: 15px; font-weight: 500;" },
-                "FAQ"
+              $h("a", { "href": $p("/#faq"), "class": "nh", "style": "display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: #4A4F57; text-decoration: none; font-size: 15px; font-weight: 500;" },
+                $T("FAQ", "FAQ")
               )
             ),
             $h("div", { "style": "display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.58); border: 1px solid rgba(255,255,255,0.85); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 8px 24px rgba(16,24,40,0.08), inset 0 1px 0 #FFFFFF;" },
-              $h("a", { "href": "/connexion", "class": "nh", "style": "display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; color: #0E0F12; text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap;" },
-                "Se connecter"
+              $h("a", { "href": $p("/connexion"), "class": "nh", "style": "display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; color: #0E0F12; text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap;" },
+                $T("Se connecter", "Log in")
               ),
-              $h("a", { "href": "/inscription", "class": "cta", "style": "display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 42px; box-sizing: border-box; padding: 0 4px 0 18px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                "Trouver mon app",
+              $h("a", { "href": $p("/inscription"), "class": "cta", "style": "display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 42px; box-sizing: border-box; padding: 0 4px 0 18px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                $T("Trouver mon app", "Find my app"),
                 $h("span", { "aria-hidden": "true", "style": "width: 32px; height: 32px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -228,7 +231,7 @@ export default class Tarifs extends DCLogic {
               $h("div", { "style": "position: absolute; top: calc(100% + 12px); left: 50%; width: 700px; max-width: calc(100vw - 48px); transform: translateX(-50%); box-sizing: border-box; border-radius: 24px; padding: 10px; background: rgba(255,255,255,0.72); border: 1px solid rgba(255,255,255,0.92); backdrop-filter: blur(26px) saturate(180%); -webkit-backdrop-filter: blur(26px) saturate(180%); box-shadow: 0 30px 70px rgba(16,24,40,0.20), inset 0 1px 0 #FFFFFF; display: flex; flex-wrap: wrap; gap: 10px; animation: tf-menuIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
                 $h("div", { "style": "flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px;" },
                   ($l($v.menu)).map((m) => [
-                    $h("a", { "href": "/", "class": "mi", "onClick": $v.closeMenu, "style": "display: flex; align-items: flex-start; gap: 14px; padding: 14px; border-radius: 16px; text-decoration: none;" },
+                    $h("a", { "href": $p("/"), "class": "mi", "onClick": $v.closeMenu, "style": "display: flex; align-items: flex-start; gap: 14px; padding: 14px; border-radius: 16px; text-decoration: none;" },
                       $h("span", { "style": "width: 40px; height: 40px; border-radius: 12px; background: #EAF2FF; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;" },
                         $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": m?.d, "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -250,14 +253,14 @@ export default class Tarifs extends DCLogic {
                   $h("span", { "style": "position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.30), transparent 35%, transparent 50%, rgba(0,0,0,0.78));" }),
                   $h("span", { "style": "position: relative; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.92); color: #111216; border-radius: 999px; padding: 3px 10px 3px 3px; font-size: 11px; font-weight: 700;" },
                     $h("img", { "src": "/media/app-luv-or-pop.jpg", "alt": "", "style": "width: 18px; height: 18px; border-radius: 5px; display: block;" }),
-                    "Repérée à H+26"
+                    $T("Repérée à H+26", "Spotted 26h in")
                   ),
                   $h("span", { "style": "position: relative; display: flex; flex-direction: column;" },
                     $h("span", { "style": "font-size: 13px; color: #E4E7EC;" },
-                      "Luv or Pop"
+                      $T("Luv or Pop", "Luv or Pop")
                     ),
                     $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1;" },
-                      "7,5 M vues"
+                      $T("7,5 M vues", "7.5M views")
                     )
                   )
                 )
@@ -267,13 +270,13 @@ export default class Tarifs extends DCLogic {
         ),
         $h("section", { "style": "position: relative; padding: 88px 24px 64px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px;" },
           ($v.bfOn) ? [
-            $h("div", { "role": "timer", "aria-label": `Black Friday : −50 % sur l’abonnement annuel, fin dans ${$t($v.bfTime)}`, "style": "display: flex; flex-direction: column; align-items: center; animation: tf-blurIn 0.8s ease-out both;" },
+            $h("div", { "role": "timer", "aria-label": $T("Black Friday : −50 % sur l’abonnement annuel, fin dans {0}", "Black Friday: 50% off the yearly plan, ends in {0}", [$t($v.bfTime)]), "style": "display: flex; flex-direction: column; align-items: center; animation: tf-blurIn 0.8s ease-out both;" },
               $h("span", { "aria-hidden": "true", "style": "position: relative; z-index: 1; margin-bottom: -1px; padding: 8px 18px 7px; border-radius: 12px 12px 0 0; background: #0B0E14; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; letter-spacing: 0.1em; color: #FF8A4C;" },
-                "BLACK FRIDAY"
+                $T("BLACK FRIDAY", "BLACK FRIDAY")
               ),
               $h("div", { "aria-hidden": "true", "style": "padding: 18px 30px 16px; border-radius: 22px; background-color: #07090D; background-image: radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1.5px); background-size: 7px 7px; box-shadow: 0 0 0 6px #0B0E14, 0 24px 60px rgba(11,14,20,0.35), inset 0 0 30px rgba(0,0,0,0.7); display: flex; flex-direction: column; align-items: center; gap: 4px;" },
                 $h("span", { "style": "font-family: 'Doto', 'JetBrains Mono', monospace; font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: 0.02em; color: #FF9C57; text-shadow: 0 0 14px rgba(255,122,61,0.6);" },
-                  "-50% ANNUEL"
+                  $T("-50% ANNUEL", "-50% YEARLY")
                 ),
                 $h("span", { "style": "font-family: 'Doto', 'JetBrains Mono', monospace; font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: 0.02em; color: #E9ECF2; text-shadow: 0 0 12px rgba(255,255,255,0.28); font-variant-numeric: tabular-nums;" },
                   $t($v.bfTime)
@@ -286,28 +289,28 @@ export default class Tarifs extends DCLogic {
               $h("span", { "style": "color: #0B6FE0;" },
                 "["
               ),
-              " TARIFS ",
+              " ", $T("TARIFS", "PRICING"), " ",
               $h("span", { "style": "color: #0B6FE0;" },
                 "]"
               )
             )
           ] : null,
           $h("h1", { "style": "margin: 0; max-width: 1100px; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: clamp(44px, 5.6vw, 84px); line-height: 1.02; letter-spacing: -0.05em; animation: tf-blurIn 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: 0.12s;" },
-            "Un seul plan. ",
+            $T("Un seul plan.", "One plan."), " ",
             $h("span", { "style": "color: #0B6FE0;" },
-              "Tout Kopycat."
+              $T("Tout Kopycat.", "All of Kopycat.")
             )
           ),
           $h("p", { "style": "margin: 0; max-width: 620px; font-size: 19px; line-height: 1.55; color: #3A3F47; animation: tf-blurIn 0.9s ease-out both; animation-delay: 0.3s;" },
-            "Les apps et les formats qui explosent en ce moment sur TikTok et Instagram, sur n’importe quel marché, et les créateurs derrière. Pour un seul prix."
+            $T("Les apps et les formats qui explosent en ce moment sur TikTok et Instagram, sur n’importe quel marché, et les créateurs derrière. Pour un seul prix.", "The apps and formats blowing up right now on TikTok and Instagram, in any market, and the creators behind them. For one price.")
           ),
-          $h("div", { "role": "group", "aria-label": "Facturation", "style": "position: relative; margin-top: 10px; display: inline-flex; padding: 5px; border-radius: 999px; background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 8px 24px rgba(16,24,40,0.08); animation: tf-blurIn 0.9s ease-out both; animation-delay: 0.45s;" },
+          $h("div", { "role": "group", "aria-label": $T("Facturation", "Billing"), "style": "position: relative; margin-top: 10px; display: inline-flex; padding: 5px; border-radius: 999px; background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 8px 24px rgba(16,24,40,0.08); animation: tf-blurIn 0.9s ease-out both; animation-delay: 0.45s;" },
             $h("span", { "aria-hidden": "true", "style": `position: absolute; top: 5px; bottom: 5px; left: ${$t($v.thumbL)}; width: 180px; border-radius: 999px; background: #0E0F12; box-shadow: 0 6px 16px rgba(14,15,18,0.25); transition: left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);` }),
             $h("button", { "type": "button", "aria-pressed": $v.isM, "onClick": $v.toM, "style": `position: relative; width: 180px; height: 46px; border: 0; background: transparent; color: ${$t($v.inkM)}; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: color 0.3s ease;` },
-              "Mensuel"
+              $T("Mensuel", "Monthly")
             ),
             $h("button", { "type": "button", "aria-pressed": $v.isY, "onClick": $v.toY, "style": `position: relative; width: 180px; height: 46px; border: 0; background: transparent; color: ${$t($v.inkY)}; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: color 0.3s ease;` },
-              "Annuel",
+              $T("Annuel", "Yearly"),
               ($v.bfOn) ? [
                 $h("span", { "style": `font-size: 12px; font-weight: 700; color: #FFFFFF; background: ${$t($v.bfBadge)}; border-radius: 999px; padding: 2px 8px;` },
                   "−50 %"
@@ -316,7 +319,7 @@ export default class Tarifs extends DCLogic {
             )
           )
         ),
-        $h("section", { "id": "bf-prix", "aria-label": "Kopycat Pro", "style": "position: relative; padding: 0 24px;" },
+        $h("section", { "id": "bf-prix", "aria-label": $T("Kopycat Pro", "Kopycat Pro"), "style": "position: relative; padding: 0 24px;" },
           $h("div", { "style": "position: relative; max-width: 1120px; margin: 0 auto; border-radius: 32px; padding: 1.5px; overflow: hidden; box-shadow: 0 2px 4px rgba(16,24,40,0.06), 0 50px 110px rgba(11,40,90,0.22); animation: tf-riseIn 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: 0.55s;" },
             $h("span", { "aria-hidden": "true", "style": "position: absolute; left: 50%; top: 50%; width: 140%; aspect-ratio: 1 / 1; background: conic-gradient(from 0deg, rgba(11,111,224,0.18) 0deg, rgba(11,111,224,0.18) 230deg, #4C9AFF 300deg, #FFFFFF 335deg, rgba(11,111,224,0.18) 360deg); animation: tf-spinC 6s linear infinite;" }),
             $h("div", { "style": "position: relative; border-radius: 30.5px; overflow: hidden; background: #FFFFFF; display: flex; flex-wrap: wrap;" },
@@ -335,45 +338,45 @@ export default class Tarifs extends DCLogic {
                       $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#FFFFFF" })
                     ),
                     $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.03em;" },
-                      "Kopycat Pro"
+                      $T("Kopycat Pro", "Kopycat Pro")
                     )
                   ),
                   $h("span", { "style": "font-size: 12px; font-weight: 700; color: #FFFFFF; background: linear-gradient(180deg, #4C9AFF, #0B6FE0); border-radius: 999px; padding: 5px 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);" },
-                    "Tout inclus"
+                    $T("Tout inclus", "Everything included")
                   )
                 ),
                 $h("div", { "style": "position: relative; height: 122px;" },
                   $h("div", { "style": `position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; opacity: ${$t($v.oM)}; transform: ${$t($v.trM)}; transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);` },
                     $h("span", { "style": "display: flex; align-items: baseline; gap: 10px;" },
                       $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: 80px; font-weight: 700; letter-spacing: -0.06em; line-height: 0.95;" },
-                        "29,99 €"
+                        $T("29,99 €", "$29.99")
                       ),
                       $h("span", { "style": "font-size: 17px; color: #9AA3B2;" },
-                        "/ mois"
+                        $T("/ mois", "/ month")
                       )
                     ),
                     $h("span", { "style": "font-size: 15px; color: #9AA3B2;" },
-                      "Facturé chaque mois."
+                      $T("Facturé chaque mois.", "Billed monthly.")
                     )
                   ),
                   $h("div", { "style": `position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; opacity: ${$t($v.oY)}; transform: ${$t($v.trY)}; transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);` },
                     $h("span", { "style": "display: flex; align-items: baseline; gap: 10px;" },
                       ($v.bfOn) ? [
                         $h("span", { "style": "font-size: 24px; font-weight: 600; color: #6B7385; text-decoration: line-through; text-decoration-color: rgba(255,138,76,0.9); text-decoration-thickness: 2px;" },
-                          "29,99 €"
+                          $T("29,99 €", "$29.99")
                         )
                       ] : null,
                       $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: 80px; font-weight: 700; letter-spacing: -0.06em; line-height: 0.95;" },
                         $t($v.annualPrice)
                       ),
                       $h("span", { "style": "font-size: 17px; color: #9AA3B2;" },
-                        "/ mois"
+                        $T("/ mois", "/ month")
                       )
                     ),
                     $h("span", { "style": "display: flex; align-items: center; gap: 10px; flex-wrap: wrap;" },
                       ($v.bfOn) ? [
                         $h("span", { "style": "font-size: 13px; font-weight: 700; color: #FF9C57; background: rgba(255,122,61,0.14); box-shadow: inset 0 0 0 1px rgba(255,122,61,0.32); border-radius: 8px; padding: 4px 9px;" },
-                          "Économise 50 %"
+                          $T("Économise 50 %", "Save 50%")
                         )
                       ] : null,
                       $h("span", { "style": "font-size: 15px; color: #9AA3B2;" },
@@ -382,8 +385,8 @@ export default class Tarifs extends DCLogic {
                     )
                   )
                 ),
-                $h("a", { "href": $u($v.payHref), "class": "cta", "style": "position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 5px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Passer Pro",
+                $h("a", { "href": $p($u($v.payHref)), "class": "cta", "style": "position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 5px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                  $T("Passer Pro", "Go Pro"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -395,25 +398,25 @@ export default class Tarifs extends DCLogic {
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Annulable en un clic"
+                    $T("Annulable en un clic", "Cancel in one click")
                   ),
                   $h("span", { "style": "display: inline-flex; align-items: center; gap: 8px;" },
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Sans engagement"
+                    $T("Sans engagement", "No commitment")
                   ),
                   $h("span", { "style": "display: inline-flex; align-items: center; gap: 8px;" },
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Paiement sécurisé"
+                    $T("Paiement sécurisé", "Secure checkout")
                   )
                 )
               ),
               $h("div", { "style": "flex: 1.25 1 480px; box-sizing: border-box; padding: 44px 48px 36px; background: #FFFFFF; display: flex; flex-direction: column;" },
                 $h("span", { "style": "font-size: 15px; font-weight: 600; color: #111216; padding-bottom: 6px;" },
-                  "Tout ce que tu débloques"
+                  $T("Tout ce que tu débloques", "Everything you unlock")
                 ),
                 ($l($v.groups)).map((g) => [
                   $h("div", { "style": `padding: 20px 0; border-top: ${$t(g?.line)}; display: flex; flex-direction: column; gap: 14px;` },
@@ -457,7 +460,7 @@ export default class Tarifs extends DCLogic {
               $h("span", { "style": "color: #0B6FE0;" },
                 "["
               ),
-              " LE RADAR ",
+              " ", $T("LE RADAR", "THE RADAR"), " ",
               $h("span", { "style": "color: #0B6FE0;" },
                 "]"
               )
@@ -483,13 +486,13 @@ export default class Tarifs extends DCLogic {
                 $h("span", { "style": "color: #0B6FE0;" },
                   "["
                 ),
-                " QUESTIONS ",
+                " ", $T("QUESTIONS", "QUESTIONS"), " ",
                 $h("span", { "style": "color: #0B6FE0;" },
                   "]"
                 )
               ),
               $h("h2", { "id": "qt", "style": "margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: clamp(36px, 3.6vw, 52px); letter-spacing: -0.04em; line-height: 1.05;" },
-                "Avant de passer Pro."
+                $T("Avant de passer Pro.", "Before you go Pro.")
               )
             ),
             $h("div", { "style": "flex: 1.6 1 560px; border-top: 1px dashed #D3D7DE;" },
@@ -528,21 +531,21 @@ export default class Tarifs extends DCLogic {
                     $h("span", { "style": "color: #4C9AFF;" },
                       "["
                     ),
-                    " DERNIER APPEL ",
+                    " ", $T("DERNIER APPEL", "LAST CALL"), " ",
                     $h("span", { "style": "color: #4C9AFF;" },
                       "]"
                     )
                   ),
                   $h("h2", { "style": "margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: clamp(40px, 4.6vw, 64px); line-height: 1.03; letter-spacing: -0.05em;" },
-                    "Ta prochaine app explose déjà sur les réseaux."
+                    $T("Ta prochaine app explose déjà sur les réseaux.", "Your next app is already blowing up on social.")
                   ),
                   $h("p", { "style": "margin: 0; font-size: 19px; color: #9AA3B2;" },
-                    "Trouve-la avant les autres."
+                    $T("Trouve-la avant les autres.", "Find it before everyone else.")
                   )
                 ),
                 $h("div", { "style": "position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;" },
-                  $h("a", { "href": $u($v.payHref), "class": "cta", "style": "display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                    "Passer Pro",
+                  $h("a", { "href": $p($u($v.payHref)), "class": "cta", "style": "display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                    $T("Passer Pro", "Go Pro"),
                     $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                       $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -557,7 +560,7 @@ export default class Tarifs extends DCLogic {
             ),
             $h("div", { "style": "padding: 72px 72px 48px; display: flex; flex-wrap: wrap; gap: 48px 64px; justify-content: space-between;" },
               $h("div", { "style": "flex: 1 1 300px; max-width: 360px; display: flex; flex-direction: column; gap: 18px;" },
-                $h("a", { "href": "/", "style": "display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF;" },
+                $h("a", { "href": $p("/"), "style": "display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF;" },
                   $h("svg", { "width": "28", "height": "28", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#4C9AFF" }),
                     $h("circle", { "cx": "11", "cy": "5", "r": "2.3", "fill": "#4C9AFF" }),
@@ -568,21 +571,21 @@ export default class Tarifs extends DCLogic {
                     $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#FFFFFF" })
                   ),
                   $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.03em; color: #FFFFFF;" },
-                    "kopycat"
+                    $T("kopycat", "kopycat")
                   )
                 ),
                 $h("p", { "style": "margin: 0; font-size: 16px; line-height: 1.6; color: #9AA3B2;" },
-                  "Les apps et les formats qui explosent sur TikTok et Instagram, et les créateurs derrière."
+                  $T("Les apps et les formats qui explosent sur TikTok et Instagram, et les créateurs derrière.", "The apps and formats blowing up on TikTok and Instagram, and the creators behind them.")
                 )
               ),
-              $h("nav", { "aria-label": "Pied de page", "style": "flex: 1 1 600px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 40px;" },
+              $h("nav", { "aria-label": $T("Pied de page", "Footer"), "style": "flex: 1 1 600px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 40px;" },
                 ($l($v.cols)).map((c) => [
                   $h("div", { "style": "display: flex; flex-direction: column; gap: 14px;" },
                     $h("span", { "style": "font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #8A93A3;" },
                       $t(c?.title)
                     ),
                     ($l(c?.links)).map((l) => [
-                      $h("a", { "href": $u(l?.href), "style": "font-size: 15px; text-decoration: none; min-height: 28px; display: inline-flex; align-items: center;" },
+                      $h("a", { "href": $p($u(l?.href)), "style": "font-size: 15px; text-decoration: none; min-height: 28px; display: inline-flex; align-items: center;" },
                         $t(l?.t)
                       )
                     ])
@@ -592,10 +595,10 @@ export default class Tarifs extends DCLogic {
             ),
             $h("div", { "style": "margin: 0 72px; border-top: 1px solid rgba(255,255,255,0.08); padding: 22px 0 30px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; color: #8A93A3;" },
               $h("span", null,
-                "© 2026 Kopycat"
+                $T("© 2026 Kopycat", "© 2026 Kopycat")
               ),
               $h("span", { "style": "font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.04em; color: #8A93A3;" },
-                "Spot it. Copy it. Launch it."
+                $T("Spot it. Copy it. Launch it.", "Spot it. Copy it. Launch it.")
               )
             )
           )

@@ -361,6 +361,9 @@ a{color:#111216}a:hover{color:#0B6FE0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"blue":{"editor":"color","default":"#0B6FE0","options":["#0B6FE0","#0E0F12","#6D28D9","#D9480F"]},"$preview":{"width":1440,"height":7500}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  loc = 'fr-FR'; // la locale des nombres : en-US sur le site anglais
   componentDidMount() {
     this.t0 = Date.now();
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 90);
@@ -395,7 +398,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const st = this.state || {};
     // Black Friday (19/11) : jusqu’au 30 novembre minuit, heure de Paris (même fin que TrendTrack). Bandeau et
@@ -410,7 +413,7 @@ class Component extends DCLogic {
     const focused = !!st.focus;
     const search = {
       q,
-      ph: focused ? 'Je veux lancer une app de…' : '',
+      ph: focused ? this.tr('Je veux lancer une app de…') : '',
       animO: !focused && !q ? 1 : 0,
       onQ: (e) => this.setState({ q: e.target.value }),
       onFocus: () => this.setState({ focus: true }),
@@ -421,7 +424,7 @@ class Component extends DCLogic {
         window.location.href = 'Inscription.dc.html' + (v ? '?q=' + encodeURIComponent(v) : '');
       }
     };
-    const words = ['une app de couple', 'une app pour les études', 'une app de séduction IA', 'une app de foi', 'une app de sport'];
+    const words = [this.tr('une app de couple'), this.tr('une app pour les études'), this.tr('une app de séduction IA'), this.tr('une app de foi'), this.tr('une app de sport')];
     const spans = words.map((w) => w.length * 70 + 1400 + w.length * 35 + 300);
     const total = spans.reduce((a, b) => a + b, 0);
     let tt = el % total;
@@ -454,7 +457,7 @@ class Component extends DCLogic {
       'linear-gradient(150deg, #4A3F6E 0%, #120E1F 55%, #2E2747 100%)',
       'linear-gradient(150deg, #6A4A2B 0%, #170F08 55%, #43301C 100%)'
     ];
-    const thumbViews = ['5,6 M', '2,6 M', '2,6 M', '2,4 M', '2,3 M', '2,0 M', '1,2 M', '809 k'];
+    const thumbViews = [this.tr('5,6 M'), this.tr('2,6 M'), this.tr('2,6 M'), this.tr('2,4 M'), this.tr('2,3 M'), this.tr('2,0 M'), this.tr('1,2 M'), this.tr('809 k')];
 
     const ICON = {
       'Astra AI': '/_blob/add904ff2bd4592e78a5681f316c76ce',
@@ -472,20 +475,20 @@ class Component extends DCLogic {
       'Creed': '/_blob/8cb386b18d2e3ac223ed42545ae58108'
     };
     const arcData = [
-      ['Luv or Pop', '', '7,5 M', '@luvorpop', 'Repérée à', 'H+26', '/_blob/db692e5adddf7fac7d096b4e8dd6e89d'],
-      ['Praktika', '', '6,0 M', '@englishbarengfajar', 'Fois ses abonnés', '222×', '/_blob/1ab1edfd64040131055e4fcb9a519c61'],
-      ['Astra AI', '', '2,0 M', '@belajarbersamaespi', 'Fois sa normale', '2 333×', '/_blob/2cabcf6bf8f981046372c1d57e25d3b1'],
-      ['Knowunity', '', '5,7 M', '@estudio2bach', 'Un compte de', '592 abonnés', '/_blob/eb8d98dcd895f587965fa79b7469ddee'],
-      ['The Cringe', '', '2,5 M', '@foodandlu', 'Enregistrée', '80 k fois', '/_blob/a3ff682f28f0c20008d0ff151203a871'],
-      ['DJ Kartier', '', '5,5 M', '@djkartierapp', 'Repérée à', 'H+43', '/_blob/fad807aeb45960c8c1a0e49f0b15d384'],
-      ['Snitchy', '', '2,4 M', '@_miasecrets', 'Fois sa normale', '432×', '/_blob/7b9d579829645588586c71bea2cba628'],
-      ['Love8', '', '1,8 M', '@hg_love8', 'Fois sa normale', '2 140×', '/_blob/a47b321a3a8c1ecf3ec7131df61b9860'],
-      ['Astra AI', '', '2,4 M', '@isskos_ia', 'Enregistrée', '47 k fois', '/_blob/9bfbb82fb0f1aa8a7c772dde25be2ee7'],
-      ['Creed', '', '2,1 M', '@victoria.blessed70', 'Fois ses abonnés', '235×', '/_blob/f7957cfd456ad81ee6a66f572d54f9b5'],
-      ['Retain Cards', '', '106 k', '@studywithdenise', 'Fois ses abonnés', '408×', '/_blob/4332885e0831d0fae75b528cc878d5a6'],
-      ['Astra AI', '', '2,6 M', '@ira.belajaryuk', 'Fois sa normale', '4 682×', '/_blob/ed8c0950124c416962816c63f04a3717'],
-      ['Knowunity', '', '1,5 M', '@mahekstudies', 'Fois sa normale', '147×', '/_blob/188227373d33c6f15f605a9d4528da01'],
-      ['Astra AI', '', '2,7 M', '@ivylearns8', 'Fois sa normale', '133×', '/_blob/77d5b7def80fe819b9383af5e060238b']
+      ['Luv or Pop', '', this.tr('7,5 M'), '@luvorpop', this.tr('Repérée à'), this.tr('H+26'), '/_blob/db692e5adddf7fac7d096b4e8dd6e89d'],
+      ['Praktika', '', this.tr('6,0 M'), '@englishbarengfajar', this.tr('Fois ses abonnés'), '222×', '/_blob/1ab1edfd64040131055e4fcb9a519c61'],
+      ['Astra AI', '', this.tr('2,0 M'), '@belajarbersamaespi', this.tr('Fois sa normale'), this.tr('2 333×'), '/_blob/2cabcf6bf8f981046372c1d57e25d3b1'],
+      ['Knowunity', '', this.tr('5,7 M'), '@estudio2bach', this.tr('Un compte de'), this.tr('592 abonnés'), '/_blob/eb8d98dcd895f587965fa79b7469ddee'],
+      ['The Cringe', '', this.tr('2,5 M'), '@foodandlu', this.tr('Enregistrée'), this.tr('80 k fois'), '/_blob/a3ff682f28f0c20008d0ff151203a871'],
+      ['DJ Kartier', '', this.tr('5,5 M'), '@djkartierapp', this.tr('Repérée à'), this.tr('H+43'), '/_blob/fad807aeb45960c8c1a0e49f0b15d384'],
+      ['Snitchy', '', this.tr('2,4 M'), '@_miasecrets', this.tr('Fois sa normale'), '432×', '/_blob/7b9d579829645588586c71bea2cba628'],
+      ['Love8', '', this.tr('1,8 M'), '@hg_love8', this.tr('Fois sa normale'), this.tr('2 140×'), '/_blob/a47b321a3a8c1ecf3ec7131df61b9860'],
+      ['Astra AI', '', this.tr('2,4 M'), '@isskos_ia', this.tr('Enregistrée'), this.tr('47 k fois'), '/_blob/9bfbb82fb0f1aa8a7c772dde25be2ee7'],
+      ['Creed', '', this.tr('2,1 M'), '@victoria.blessed70', this.tr('Fois ses abonnés'), '235×', '/_blob/f7957cfd456ad81ee6a66f572d54f9b5'],
+      ['Retain Cards', '', this.tr('106 k'), '@studywithdenise', this.tr('Fois ses abonnés'), '408×', '/_blob/4332885e0831d0fae75b528cc878d5a6'],
+      ['Astra AI', '', this.tr('2,6 M'), '@ira.belajaryuk', this.tr('Fois sa normale'), this.tr('4 682×'), '/_blob/ed8c0950124c416962816c63f04a3717'],
+      ['Knowunity', '', this.tr('1,5 M'), '@mahekstudies', this.tr('Fois sa normale'), '147×', '/_blob/188227373d33c6f15f605a9d4528da01'],
+      ['Astra AI', '', this.tr('2,7 M'), '@ivylearns8', this.tr('Fois sa normale'), '133×', '/_blob/77d5b7def80fe819b9383af5e060238b']
     ];
     const N = arcData.length;
     const D = 106;
@@ -507,15 +510,15 @@ class Component extends DCLogic {
 
 // Avis de membres (donnés par le fondateur le 19/11), mot pour mot ; prénom seul. Une colonne = 3 avis de longueurs différentes.
     const briefs = [
-      ['« Je cherchais une idée depuis des mois et je tournais en rond. J’ai choisi les États-Unis, la niche beauté, et je suis tombé sur une app qui faisait beaucoup de vues par vidéo. Personne ne la faisait encore en français, donc j’ai foncé. »', 'Mattheo', ''],
-      ['« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »', 'Luis', ''],
-      ['« C’est juste génial, merci, on voit tout. »', 'David', ''],
-      ['« Ce qui m’a surpris, c’est le nombre de comptes derrière une seule app. Astra AI tourne avec 200 comptes actifs alors que j’en imaginais vingt. Ça m’a fait revoir tout mon plan de recrutement. »', 'Lucien', ''],
-      ['« Si t’hésites, prends un mois et regarde juste les apps qui explosent dans ton pays. Tu vas voir qu’il y a de la place partout. »', 'Elio', ''],
-      ['« Le gain de temps et d’argent est massif, le produit est top. »', 'Dimitri', ''],
-      ['« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »', 'Julien', ''],
-      ['« J’ai repris un format qui tournait sur l’app d’un concurrent. Ma première vidéo a fait 54k vues et j’ai eu une centaine de téléchargements dans la semaine. »', 'Lucas', ''],
-      ['« Ma routine, c’est de filtrer par marché, de regarder les vidéos repérées dans leurs premières heures, puis les hooks. Comme ça, je vois un format avant qu’il soit saturé. »', 'Eric', '']
+      [this.tr('« Je cherchais une idée depuis des mois et je tournais en rond. J’ai choisi les États-Unis, la niche beauté, et je suis tombé sur une app qui faisait beaucoup de vues par vidéo. Personne ne la faisait encore en français, donc j’ai foncé. »'), 'Mattheo', ''],
+      [this.tr('« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »'), 'Luis', ''],
+      [this.tr('« C’est juste génial, merci, on voit tout. »'), 'David', ''],
+      [this.tr('« Ce qui m’a surpris, c’est le nombre de comptes derrière une seule app. Astra AI tourne avec 200 comptes actifs alors que j’en imaginais vingt. Ça m’a fait revoir tout mon plan de recrutement. »'), 'Lucien', ''],
+      [this.tr('« Si t’hésites, prends un mois et regarde juste les apps qui explosent dans ton pays. Tu vas voir qu’il y a de la place partout. »'), 'Elio', ''],
+      [this.tr('« Le gain de temps et d’argent est massif, le produit est top. »'), 'Dimitri', ''],
+      [this.tr('« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »'), 'Julien', ''],
+      [this.tr('« J’ai repris un format qui tournait sur l’app d’un concurrent. Ma première vidéo a fait 54k vues et j’ai eu une centaine de téléchargements dans la semaine. »'), 'Lucas', ''],
+      [this.tr('« Ma routine, c’est de filtrer par marché, de regarder les vidéos repérées dans leurs premières heures, puis les hooks. Comme ça, je vois un format avant qu’il soit saturé. »'), 'Eric', '']
     ];
     const avis = [0, 1, 2].map((ci) => {
       const cards = [];
@@ -533,12 +536,12 @@ class Component extends DCLogic {
 
     const open = st.open === undefined ? 0 : st.open;
     const faqData = [
-      ['Ça marche sur quels marchés ?', 'Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.'],
-      ['Je débute, est-ce que c’est pour moi ?', 'Oui. Tu choisis un marché et une niche, Kopycat te montre les apps et les formats qui y explosent en ce moment, et les créateurs qui les portent. Pas besoin de savoir coder.'],
-      ['C’est légal de copier une app ?', 'Copier une niche, un modèle, une stratégie de contenu : oui, tout le marché le fait. Copier une marque ou du code : non, et on ne t’y aide pas.'],
-      ['Les données sont à jour ?', 'Les comptes sont relus en continu, et une vidéo qui explose est repérée dès ses premières heures.'],
-      ['Y a-t-il une limite d’utilisation ?', 'Non. Avec Pro, tu as toutes les apps, tous les marchés, toutes les fiches et toutes les vidéos, sans limite.'],
-      ['Je peux annuler à tout moment ?', 'Oui, en un clic depuis ton compte. Aucun engagement sur l’offre mensuelle.']
+      [this.tr('Ça marche sur quels marchés ?'), this.tr('Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.')],
+      [this.tr('Je débute, est-ce que c’est pour moi ?'), this.tr('Oui. Tu choisis un marché et une niche, Kopycat te montre les apps et les formats qui y explosent en ce moment, et les créateurs qui les portent. Pas besoin de savoir coder.')],
+      [this.tr('C’est légal de copier une app ?'), this.tr('Copier une niche, un modèle, une stratégie de contenu : oui, tout le marché le fait. Copier une marque ou du code : non, et on ne t’y aide pas.')],
+      [this.tr('Les données sont à jour ?'), this.tr('Les comptes sont relus en continu, et une vidéo qui explose est repérée dès ses premières heures.')],
+      [this.tr('Y a-t-il une limite d’utilisation ?'), this.tr('Non. Avec Pro, tu as toutes les apps, tous les marchés, toutes les fiches et toutes les vidéos, sans limite.')],
+      [this.tr('Je peux annuler à tout moment ?'), this.tr('Oui, en un clic depuis ton compte. Aucun engagement sur l’offre mensuelle.')]
     ];
     const faqs = faqData.map((d, i) => {
       const on = open === i;
@@ -555,10 +558,10 @@ class Component extends DCLogic {
     });
 
     const ticks = [
-      { app: 'Luv or Pop', text: 'repérée à H+26' },
-      { app: 'Love8', text: '+69 comptes' },
-      { app: 'Astra AI', text: 'une vidéo à 2 333× sa normale' },
-      { app: 'DJ Kartier', text: 'repérée à H+43' }
+      { app: 'Luv or Pop', text: this.tr('repérée à H+26') },
+      { app: 'Love8', text: this.tr('+69 comptes') },
+      { app: 'Astra AI', text: this.tr('une vidéo à 2 333× sa normale') },
+      { app: 'DJ Kartier', text: this.tr('repérée à H+43') }
     ];
     const mkCol = (title, links) => ({ title, links: links.map((l) => ({ t: l[0], href: l[1] })) });
 
@@ -572,9 +575,9 @@ class Component extends DCLogic {
       alertes: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0'
     };
     const menu = [
-      { t: 'Apps qui explosent', sub: 'En ce moment, sur n’importe quel marché', href: '#produit', d: ic.apps },
-      { t: 'Formats qui explosent', sub: 'Les hooks, les sons et les formats qui font les vues', href: '#exemple', d: ic.videos },
-      { t: 'Créateurs', sub: 'Les comptes qui font exploser chaque app', href: '#produit', d: ic.createurs }
+      { t: this.tr('Apps qui explosent'), sub: this.tr('En ce moment, sur n’importe quel marché'), href: '#produit', d: ic.apps },
+      { t: this.tr('Formats qui explosent'), sub: this.tr('Les hooks, les sons et les formats qui font les vues'), href: '#exemple', d: ic.videos },
+      { t: this.tr('Créateurs'), sub: this.tr('Les comptes qui font exploser chaque app'), href: '#produit', d: ic.createurs }
     ];
 
 
@@ -583,7 +586,7 @@ class Component extends DCLogic {
       filmOn: true,
       filmMuted: !st.sound,
       soundOn: st.sound ? 'true' : 'false',
-      soundLabel: st.sound ? 'Couper le son' : 'Activer le son',
+      soundLabel: st.sound ? this.tr('Couper le son') : this.tr('Activer le son'),
       muteIco: st.sound ? 0 : 1,
       soundIco: st.sound ? 1 : 0,
       toggleSound: (e) => {
@@ -602,21 +605,21 @@ class Component extends DCLogic {
       closeMenu: () => this.setState({ menu: false }),
       typed: w.slice(0, Math.max(0, n)),
       q: search.q, ph: search.ph, animO: search.animO, onQ: search.onQ, onFocus: search.onFocus, onBlur: search.onBlur, submitSearch: search.submitSearch,
-      niches: [{ t: 'Couple' }, { t: 'Études' }, { t: 'Séduction IA' }, { t: 'Foi' }, { t: 'Sport' }, { t: 'IA & productivité' }],
+      niches: [{ t: this.tr('Couple') }, { t: this.tr('Études') }, { t: this.tr('Séduction IA') }, { t: this.tr('Foi') }, { t: this.tr('Sport') }, { t: this.tr('IA & productivité') }],
       o1: mkO([['Astra AI', 300], ['Luv or Pop', 60]]),
       o2: mkO([['Love8', 320], ['Praktika', 20], ['Plug AI', 75]]),
       o3: mkO([['Knowunity', 295], ['Flo', 335], ['DJ Kartier', 15], ['Creed', 55]]),
       thumbs: [
-        { v: '2,7 M', img: '/_blob/77d5b7def80fe819b9383af5e060238b' },
-        { v: '2,6 M', img: '/_blob/ed8c0950124c416962816c63f04a3717' },
-        { v: '2,4 M', img: '/_blob/9bfbb82fb0f1aa8a7c772dde25be2ee7' },
-        { v: '2,3 M', img: '/_blob/5623ae9c57a220d85ebd6f5ac3e68835' },
-        { v: '2,0 M', img: '/_blob/2cabcf6bf8f981046372c1d57e25d3b1' },
-        { v: '1,9 M', img: '/_blob/df9ca6e135e27f08e3a06bc64875363a' },
-        { v: '1,9 M', img: '/_blob/8eca8b48436166a51651c86901b5a769' },
-        { v: '1,2 M', img: '/_blob/be3e2aff9c57dc50f991400577ff3a76' }
+        { v: this.tr('2,7 M'), img: '/_blob/77d5b7def80fe819b9383af5e060238b' },
+        { v: this.tr('2,6 M'), img: '/_blob/ed8c0950124c416962816c63f04a3717' },
+        { v: this.tr('2,4 M'), img: '/_blob/9bfbb82fb0f1aa8a7c772dde25be2ee7' },
+        { v: this.tr('2,3 M'), img: '/_blob/5623ae9c57a220d85ebd6f5ac3e68835' },
+        { v: this.tr('2,0 M'), img: '/_blob/2cabcf6bf8f981046372c1d57e25d3b1' },
+        { v: this.tr('1,9 M'), img: '/_blob/df9ca6e135e27f08e3a06bc64875363a' },
+        { v: this.tr('1,9 M'), img: '/_blob/8eca8b48436166a51651c86901b5a769' },
+        { v: this.tr('1,2 M'), img: '/_blob/be3e2aff9c57dc50f991400577ff3a76' }
       ],
-      pills: [{ t: '+' + rs.apps + ' apps, +' + rs.accounts + ' comptes' }, { t: 'Tous les marchés' }, { t: 'En ce moment, en continu' }, { t: 'Les créateurs derrière chaque app' }],
+      pills: [{ t: this.tr('+{apps} apps, +{accounts} comptes', rs) }, { t: this.tr('Tous les marchés') }, { t: this.tr('En ce moment, en continu') }, { t: this.tr('Les créateurs derrière chaque app') }],
       arc,
       cur: { app: c[0], label: c[4], value: c[5] },
       avis,
@@ -624,9 +627,9 @@ class Component extends DCLogic {
       tick: ticks[Math.floor(el / 3200) % ticks.length],
       tickO: (el % 3200) < 2900 ? 1 : 0,
       cols: [
-        mkCol('Produit', [['Comment ça marche', '#produit'], ['Exemple', '#exemple'], ['Tarifs', 'Tarifs.dc.html'], ['FAQ', '#faq']]),
-        mkCol('Fonctionnalités', [['Apps qui explosent', '#produit'], ['Formats qui explosent', '#exemple'], ['Hooks qui gagnent', '#exemple'], ['Créateurs derrière chaque app', '#produit'], ['Tous les marchés', '#produit']]),
-        mkCol('Légal', [['CGV', '/cgv'], ['Confidentialité', '/confidentialite'], ['Mentions légales', '/mentions-legales'], ['Contact', '/mentions-legales#contact']])
+        mkCol(this.tr('Produit'), [[this.tr('Comment ça marche'), '#produit'], [this.tr('Exemple'), '#exemple'], [this.tr('Tarifs'), 'Tarifs.dc.html'], ['FAQ', '#faq']]),
+        mkCol(this.tr('Fonctionnalités'), [[this.tr('Apps qui explosent'), '#produit'], [this.tr('Formats qui explosent'), '#exemple'], [this.tr('Hooks qui gagnent'), '#exemple'], [this.tr('Créateurs derrière chaque app'), '#produit'], [this.tr('Tous les marchés'), '#produit']]),
+        mkCol(this.tr('Légal'), [[this.tr('CGV'), '/cgv'], [this.tr('Confidentialité'), '/confidentialite'], [this.tr('Mentions légales'), '/mentions-legales'], [this.tr('Contact'), '/mentions-legales#contact']])
       ]
     };
   }

@@ -172,6 +172,9 @@ a{color:#111216}a:hover{color:#0B6FE0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2750}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  loc = 'fr-FR'; // la locale des nombres : en-US sur le site anglais
   componentDidMount() {
     this.t0 = Date.now();
     this.timer = setInterval(() => {
@@ -185,7 +188,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const st = this.state || {};
     // Black Friday (19/11) : jusqu’au 30 novembre minuit, heure de Paris (même fin que TrendTrack). Bandeau et
@@ -211,9 +214,9 @@ class Component extends DCLogic {
       faq: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01'
     };
     const spec = [
-      ['01', 'Spot it', 'repérer ce qui explose', [['apps', 'Les apps qui explosent'], ['radar', 'Nouvelles apps repérées'], ['alertes', 'Alertes « vidéo qui explose »']]],
-      ['02', 'Copy it', 'copier ce qui marche', [['videos', 'Les formats qui explosent'], ['fiche', 'Fiches d’app décortiquées']]],
-      ['03', 'Launch it', 'lancer la tienne', [['createurs', 'Les créateurs derrière chaque app'], ['marches', 'Tous les marchés']]]
+      ['01', this.tr('Spot it'), this.tr('repérer ce qui explose'), [['apps', this.tr('Les apps qui explosent')], ['radar', this.tr('Nouvelles apps repérées')], ['alertes', this.tr('Alertes « vidéo qui explose »')]]],
+      ['02', this.tr('Copy it'), this.tr('copier ce qui marche'), [['videos', this.tr('Les formats qui explosent')], ['fiche', this.tr('Fiches d’app décortiquées')]]],
+      ['03', this.tr('Launch it'), this.tr('lancer la tienne'), [['createurs', this.tr('Les créateurs derrière chaque app')], ['marches', this.tr('Tous les marchés')]]]
     ];
     const groups = spec.map((g, gi) => ({
       n: g[0], title: g[1], sub: g[2],
@@ -222,11 +225,11 @@ class Component extends DCLogic {
     }));
     const p = Math.min(1, el / 1600);
     const k = 1 - Math.pow(1 - p, 3);
-    const fmt = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const fmt = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, this.loc === 'en-US' ? ',' : ' ');
     const faq = [
-      ['Pourquoi un seul plan ?', 'Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.'],
-      ['Je peux annuler quand je veux ?', 'Oui, en un clic depuis ton compte. Tu gardes l’accès jusqu’à la fin de la période déjà payée.'],
-      ['Ça marche sur quels marchés ?', 'Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.']
+      [this.tr('Pourquoi un seul plan ?'), this.tr('Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.')],
+      [this.tr('Je peux annuler quand je veux ?'), this.tr('Oui, en un clic depuis ton compte. Tu gardes l’accès jusqu’à la fin de la période déjà payée.')],
+      [this.tr('Ça marche sur quels marchés ?'), this.tr('Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.')]
     ];
     const mk = (title, links) => ({ title, links: links.map((l) => ({ t: l[0], href: l[1] })) });
     return {
@@ -234,7 +237,7 @@ class Component extends DCLogic {
       payHref: annual ? '/app/payer/annuel' : '/app/payer/mensuel',
       bfOn: bfLeft > 0, bfOff: bfLeft === 0, bfTime,
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
-      annualPrice: bfLeft > 0 ? '14,99 €' : '29,99 €', annualBilled: bfLeft > 0 ? 'Facturé 179,88 € par an' : 'Facturé 359,88 € par an',
+      annualPrice: bfLeft > 0 ? this.tr('14,99 €') : this.tr('29,99 €'), annualBilled: bfLeft > 0 ? this.tr('Facturé 179,88 € par an') : this.tr('Facturé 359,88 € par an'),
       bfGo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ bill: 'y' }); const el = typeof document !== 'undefined' && document.getElementById('bf-prix'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
       bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
       thumbL: annual ? '50%' : '5px',
@@ -247,9 +250,9 @@ class Component extends DCLogic {
       oY: annual ? 1 : 0, trY: annual ? 'translateY(0)' : 'translateY(12px)',
       groups,
       nums: [
-        { v: '+' + fmt(1000 * k), l: 'apps suivies', line: '0', pl: '0px' },
-        { v: '+' + fmt(100000 * k), l: 'comptes suivis', line: '1px solid #E2E4E9', pl: '14px' },
-        { v: 'Tous', l: 'les marchés', line: '1px solid #E2E4E9', pl: '14px' }
+        { v: this.tr('+{n}', { n: fmt(1000 * k) }), l: this.tr('apps suivies'), line: '0', pl: '0px' },
+        { v: this.tr('+{n}', { n: fmt(100000 * k) }), l: this.tr('comptes suivis'), line: '1px solid #E2E4E9', pl: '14px' },
+        { v: this.tr('Tous'), l: this.tr('les marchés'), line: '1px solid #E2E4E9', pl: '14px' }
       ],
       qs: faq.map((f, i) => {
         const o = openQ === i;
@@ -266,15 +269,15 @@ class Component extends DCLogic {
       openMenu: () => this.setState({ menu: true }),
       closeMenu: () => this.setState({ menu: false }),
       mnav: [
-        { t: 'Apps qui explosent', sub: 'En ce moment, sur n’importe quel marché', href: 'LPMobile.dc.html', d: ic.apps },
-        { t: 'Formats qui explosent', sub: 'Les hooks, les sons et les formats', href: 'LPMobile.dc.html', d: ic.videos },
-        { t: 'Créateurs', sub: 'Les comptes derrière chaque app', href: 'LPMobile.dc.html', d: ic.createurs },
-        { t: 'Tarifs', sub: 'Un seul plan, tout inclus', href: 'TarifsMobile.dc.html', d: ic.tarifs },
-        { t: 'FAQ', sub: 'Les questions fréquentes', href: 'LPMobile.dc.html', d: ic.faq }
+        { t: this.tr('Apps qui explosent'), sub: this.tr('En ce moment, sur n’importe quel marché'), href: 'LPMobile.dc.html', d: ic.apps },
+        { t: this.tr('Formats qui explosent'), sub: this.tr('Les hooks, les sons et les formats'), href: 'LPMobile.dc.html', d: ic.videos },
+        { t: this.tr('Créateurs'), sub: this.tr('Les comptes derrière chaque app'), href: 'LPMobile.dc.html', d: ic.createurs },
+        { t: this.tr('Tarifs'), sub: this.tr('Un seul plan, tout inclus'), href: 'TarifsMobile.dc.html', d: ic.tarifs },
+        { t: 'FAQ', sub: this.tr('Les questions fréquentes'), href: 'LPMobile.dc.html', d: ic.faq }
       ],
       cols: [
-        mk('Produit', [['Comment ça marche', 'LPMobile.dc.html'], ['Exemple', 'LPMobile.dc.html'], ['Tarifs', 'TarifsMobile.dc.html'], ['FAQ', 'LPMobile.dc.html']]),
-        mk('Fonctionnalités', [['Apps qui explosent', 'LPMobile.dc.html'], ['Formats qui explosent', 'LPMobile.dc.html'], ['Créateurs', 'LPMobile.dc.html'], ['Tous les marchés', 'LPMobile.dc.html']])
+        mk(this.tr('Produit'), [[this.tr('Comment ça marche'), 'LPMobile.dc.html'], [this.tr('Exemple'), 'LPMobile.dc.html'], [this.tr('Tarifs'), 'TarifsMobile.dc.html'], ['FAQ', 'LPMobile.dc.html']]),
+        mk(this.tr('Fonctionnalités'), [[this.tr('Apps qui explosent'), 'LPMobile.dc.html'], [this.tr('Formats qui explosent'), 'LPMobile.dc.html'], [this.tr('Créateurs'), 'LPMobile.dc.html'], [this.tr('Tous les marchés'), 'LPMobile.dc.html']])
       ]
     };
   }

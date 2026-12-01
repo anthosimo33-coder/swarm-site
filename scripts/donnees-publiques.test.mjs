@@ -87,6 +87,7 @@ function inline(src) {
 const old = fs.mkdtempSync(path.join(os.tmpdir(), 'kopycat-ex-'));
 fs.mkdirSync(path.join(old, 'src/app/pages'), { recursive: true });
 fs.copyFileSync(path.join(root, 'src/runtime.js'), path.join(old, 'src/runtime.js'));
+fs.copyFileSync(path.join(root, 'src/i18n.js'), path.join(old, 'src/i18n.js')); // importé par runtime.js (la langue)
 for (const f of fs.readdirSync(pagesDir)) fs.writeFileSync(path.join(old, 'src/app/pages', f), inline(fs.readFileSync(path.join(pagesDir, f), 'utf8')));
 fs.symlinkSync(path.join(root, 'node_modules'), path.join(old, 'node_modules'));
 const freeze = () => { const t = Date.parse('2026-11-25T12:00:00+01:00'); Date.now = () => t; let r = 0.42; Math.random = () => (r = (r * 9301 + 49297) % 233280 / 233280); };

@@ -1,5 +1,6 @@
 import { mountAuthPage } from './auth.js';
 import { armFor, signedIn } from './ab.js';
+import { $p } from './runtime.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
 import './styles/ins.css';
@@ -8,7 +9,7 @@ import './styles/ins.css';
 // sur l'onboarding /plan (bras B), qui demande le compte au milieu. Une personne déjà connectée reste ici (la page
 // l'emmène dans l'app). Le bras tiré reste le même aux visites suivantes.
 if (!signedIn() && armFor() === 'B') {
-  window.location.replace('/plan' + window.location.search);
+  window.location.replace($p('/plan') + window.location.search);
 } else {
   import('./pages/Inscription.js').then((m) => mountAuthPage(m.default));
 }

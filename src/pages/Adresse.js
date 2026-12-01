@@ -1,11 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/Adresse.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l } from '../runtime.js';
+import { DCLogic, $t, $l, $T, $p, $tr, $loc } from '../runtime.js';
 
 export default class Adresse extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = $tr;
+  loc = $loc(); // la locale des nombres de la page (src/i18n.js)
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const ic = {
       apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -16,12 +19,12 @@ export default class Adresse extends DCLogic {
       alertes: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0'
     };
     const tiles = [
-      ['apps', '+' + rs.apps, 'apps suivies'],
-      ['createurs', '+' + rs.accounts, 'comptes passés au crible'],
-      ['tendance', '7,5 M vues', 'Luv or Pop, repérée à H+26'],
-      ['radar', '2 333×', 'une vidéo d’Astra AI face à sa normale'],
-      ['marche', 'Tous', 'les marchés, toutes les langues'],
-      ['alertes', '+69 comptes', 'dans le réseau de Love8']
+      ['apps', $T('+{n}', "{n}+", { n: rs.apps }), $T('apps suivies', "apps tracked")],
+      ['createurs', $T('+{n}', "{n}+", { n: rs.accounts }), $T('comptes passés au crible', "accounts screened")],
+      ['tendance', $T('7,5 M vues', "7.5M views"), $T('Luv or Pop, repérée à H+26', "Luv or Pop, spotted 26h in")],
+      ['radar', $T('2 333×', "2,333×"), $T('une vidéo d’Astra AI face à sa normale', "an Astra AI video vs. its usual views")],
+      ['marche', $T('Tous', "All"), $T('les marchés, toutes les langues', "markets, all languages")],
+      ['alertes', $T('+69 comptes', "+69 accounts"), $T('dans le réseau de Love8', "in Love8’s network")]
     ].map((t, i) => ({ d: ic[t[0]], v: t[1], l: t[2], cls: i >= 4 ? 'auth-x1' : '', delay: (0.15 + i * 0.08).toFixed(2) + 's' }));
     const st = this.state || {};
     const props = this.props || {};
@@ -37,10 +40,10 @@ export default class Adresse extends DCLogic {
       from: st.from || (api ? '' : sample.from),
       to: st.to || (api ? '' : sample.to),
       error: st.error || '', hasError: !!st.error,
-      expiredTitle: taken ? 'Cette adresse est déjà prise' : 'Ce lien ne marche plus',
+      expiredTitle: taken ? $T('Cette adresse est déjà prise', "This email is already taken") : $T('Ce lien ne marche plus', "This link no longer works"),
       expiredText: taken
-        ? 'Un autre compte Kopycat l’utilise depuis ta demande. Ton adresse n’a pas changé : choisis-en une autre depuis Réglages › Profil.'
-        : 'Il a déjà servi, ou il a plus de 24 heures. Si ton adresse n’a pas changé, refais la demande depuis Réglages › Profil.',
+        ? $T('Un autre compte Kopycat l’utilise depuis ta demande. Ton adresse n’a pas changé : choisis-en une autre depuis Réglages › Profil.', "Another Kopycat account started using it after your request. Your email hasn’t changed: pick another one in Settings › Profile.")
+        : $T('Il a déjà servi, ou il a plus de 24 heures. Si ton adresse n’a pas changé, refais la demande depuis Réglages › Profil.', "It’s already been used, or it’s more than 24 hours old. If your email hasn’t changed, request a new link in Settings › Profile."),
       confirm: async (e) => {
         e.preventDefault();
         if (st.busy) return;
@@ -51,7 +54,7 @@ export default class Adresse extends DCLogic {
           if (r && r.ok) this.setState({ busy: false, step: 'done', to: r.email });
           else this.setState({ busy: false, step: 'expired', reason: (r && r.reason) || 'expire' });
         } catch (err) {
-          this.setState({ busy: false, error: 'Ça n’a pas marché. Réessaie dans un instant.' });
+          this.setState({ busy: false, error: $T('Ça n’a pas marché. Réessaie dans un instant.', "That didn’t work. Try again in a moment.") });
         }
       }
     };
@@ -80,7 +83,7 @@ export default class Adresse extends DCLogic {
           $h("div", { "style": "position: absolute; right: -170px; top: -190px; width: 540px; height: 540px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.40), transparent); animation: sw-drift 16s ease-in-out infinite;" }),
           $h("div", { "style": "position: absolute; left: -220px; bottom: -240px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.18), transparent);" })
         ),
-        $h("a", { "class": "sw-logo", "href": "/", "aria-label": "Kopycat, page d'accueil", "style": "flex-shrink: 0;" },
+        $h("a", { "class": "sw-logo", "href": $p("/"), "aria-label": $T("Kopycat, page d'accueil", "Kopycat home"), "style": "flex-shrink: 0;" },
           $h("svg", { "class": "sw-logo-mark on-dark", "width": "28", "height": "28", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "width: 28px; height: 28px;" },
             $h("circle", { "class": "d-a", "cx": "5", "cy": "8", "r": "2.3" }),
             $h("circle", { "class": "d-a", "cx": "11", "cy": "5", "r": "2.3" }),
@@ -91,14 +94,14 @@ export default class Adresse extends DCLogic {
             $h("circle", { "class": "d-b", "cx": "11", "cy": "20", "r": "2.3" })
           ),
           $h("span", { "class": "sw-wordmark", "style": "font-size: 24px;" },
-            "kopycat"
+            $T("kopycat", "kopycat")
           )
         ),
         $h("div", { "class": "auth-card", "style": "flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; box-sizing: border-box; padding: 16px; border-radius: 32px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;" },
           $h("section", { "class": "auth-form", "style": "min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4vh, 48px) 40px;" },
             ($v.isLoading) ? [
               $h("p", { "class": "pw-lead", "role": "status", "style": "margin: auto 0; text-align: center;" },
-                "Un instant…"
+                $T("Un instant…", "One moment…")
               )
             ] : null,
             ($v.isConfirm) ? [
@@ -110,10 +113,10 @@ export default class Adresse extends DCLogic {
                   )
                 ),
                 $h("h1", { "id": "t-adr1", "style": "margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;" },
-                  "Confirme ta nouvelle adresse"
+                  $T("Confirme ta nouvelle adresse", "Confirm your new email")
                 ),
                 $h("p", { "class": "pw-lead" },
-                  "Ton compte Kopycat passera de ", $t($v.from), " à ",
+                  $T("Ton compte Kopycat passera de {0} à", "Your Kopycat account will switch from {0} to", [$t($v.from)]), " ",
                   $h("b", null,
                     $t($v.to)
                   ),
@@ -125,7 +128,7 @@ export default class Adresse extends DCLogic {
                   )
                 ] : null,
                 $h("button", { "type": "submit", "class": "cta", "disabled": $v.busy, "aria-busy": $v.busy, "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Confirmer cette adresse",
+                  $T("Confirmer cette adresse", "Confirm this email"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -133,7 +136,7 @@ export default class Adresse extends DCLogic {
                   )
                 ),
                 $h("p", { "class": "pw-foot" },
-                  "Tu te connecteras ensuite avec la nouvelle adresse."
+                  $T("Tu te connecteras ensuite avec la nouvelle adresse.", "From then on, you’ll log in with the new email.")
                 )
               )
             ] : null,
@@ -145,17 +148,17 @@ export default class Adresse extends DCLogic {
                   )
                 ),
                 $h("h1", { "id": "t-adr2", "style": "margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;" },
-                  "Adresse confirmée"
+                  $T("Adresse confirmée", "Email confirmed")
                 ),
                 $h("p", { "class": "pw-lead" },
-                  "Tu te connectes maintenant avec ",
+                  $T("Tu te connectes maintenant avec", "You now log in with"), " ",
                   $h("b", null,
                     $t($v.to)
                   ),
-                  ". Un e-mail prévient ton ancienne adresse."
+                  $T(". Un e-mail prévient ton ancienne adresse.", ". We’ll let your old address know by email.")
                 ),
-                $h("a", { "class": "cta", "href": "/app", "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Ouvrir Kopycat",
+                $h("a", { "class": "cta", "href": $p("/app"), "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                  $T("Ouvrir Kopycat", "Open Kopycat"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -178,8 +181,8 @@ export default class Adresse extends DCLogic {
                 $h("p", { "class": "pw-lead" },
                   $t($v.expiredText)
                 ),
-                $h("a", { "class": "cta", "href": "/app/compte", "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Ouvrir Réglages",
+                $h("a", { "class": "cta", "href": $p("/app/compte"), "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                  $T("Ouvrir Réglages", "Open Settings"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -189,13 +192,13 @@ export default class Adresse extends DCLogic {
               )
             ] : null
           ),
-          $h("section", { "class": "auth-side", "aria-label": "Ce que suit Kopycat", "style": "position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);" },
+          $h("section", { "class": "auth-side", "aria-label": $T("Ce que suit Kopycat", "What Kopycat tracks"), "style": "position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);" },
             $h("div", { "aria-hidden": "true", "class": "sw-dots-bg", "style": "position: absolute; inset: 0; -webkit-mask-image: radial-gradient(80% 70% at 70% 20%, #000, transparent); mask-image: radial-gradient(80% 70% at 70% 20%, #000, transparent);" }),
             $h("div", { "aria-hidden": "true", "style": "position: absolute; right: -180px; top: -200px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.30), transparent); animation: sw-drift 16s ease-in-out infinite;" }),
             $h("h2", { "class": "sw-enter", "style": "position: relative; margin: 0; max-width: 560px; font-family: var(--font-display); font-size: clamp(34px, 5.4vh, 54px); line-height: 1.04; font-weight: 700; letter-spacing: -0.05em; color: var(--ink);" },
-              "Bon retour. ",
+              $T("Bon retour.", "Welcome back."), " ",
               $h("span", { "style": "color: var(--accent);" },
-                "Tout est comme tu l'as laissé."
+                $T("Tout est comme tu l'as laissé.", "Everything’s just how you left it.")
               )
             ),
             $h("div", { "style": "position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;" },
@@ -216,7 +219,7 @@ export default class Adresse extends DCLogic {
               ])
             ),
             $h("span", { "class": "sw-calc auth-x2", "style": "position: relative;" },
-              "Exemples relevés par le Radar."
+              $T("Exemples relevés par le Radar.", "Examples picked up by the Radar.")
             )
           )
         )

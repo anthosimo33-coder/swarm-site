@@ -11,6 +11,7 @@ import { ConvexError } from 'convex/values';
 import { AUTH_ERRORS } from '../convex/authErrors.ts';
 import { api } from '../convex/_generated/api.js';
 import { currentArm, isForced, visitorId } from './ab.js';
+import { $P, $T } from './runtime.js';
 
 // Audit F27 (19/11) : au chargement, le client renvoyait tout de suite un jeton neuf après le jeton gardé, et le serveur
 // ré-exécutait une seconde fois toutes les requêtes de l'onglet (une relecture complète de chaque page ouverte). Le
@@ -22,27 +23,34 @@ export const client = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL, { i
 // Où arrive une personne connectée : l'app.
 export const APP_HOME = '/app';
 
-const MESSAGES = {
-  [AUTH_ERRORS.EMAIL_INVALIDE]: 'Cette adresse e-mail n’est pas valide.',
-  [AUTH_ERRORS.MOT_DE_PASSE_TROP_COURT]: 'Ton mot de passe doit faire au moins 8 caractères.',
-  [AUTH_ERRORS.MOT_DE_PASSE_TROP_LONG]: 'Ton mot de passe doit faire 128 caractères au plus.',
-  [AUTH_ERRORS.MOT_DE_PASSE_TROP_COURANT]: 'Ce mot de passe est trop courant : choisis-en un moins facile à deviner.',
-  [AUTH_ERRORS.IDENTIFIANTS_INCORRECTS]: 'E-mail ou mot de passe incorrect.',
-  [AUTH_ERRORS.COMPTE_EXISTANT]: 'Un compte existe déjà avec cet e-mail.',
-  [AUTH_ERRORS.TROP_DE_TENTATIVES]: 'Trop de tentatives. Réessaie dans quelques minutes.',
-  [AUTH_ERRORS.CODE_EXPIRE]: 'Ce code a expiré. Demande-en un nouveau.',
-  [AUTH_ERRORS.CODE_EPUISE]: 'Trop d’essais avec ce code. Demande-en un nouveau.',
-};
+// Les messages, dans la langue de la page (src/i18n.js) : lus au moment de l'erreur, jamais au chargement du module.
+const messages = () => ({
+  [AUTH_ERRORS.EMAIL_INVALIDE]: $T('Cette adresse e-mail n’est pas valide.', 'This email address isn’t valid.'),
+  [AUTH_ERRORS.MOT_DE_PASSE_TROP_COURT]: $T('Ton mot de passe doit faire au moins 8 caractères.', 'Your password needs at least 8 characters.'),
+  [AUTH_ERRORS.MOT_DE_PASSE_TROP_LONG]: $T('Ton mot de passe doit faire 128 caractères au plus.', 'Your password can’t be longer than 128 characters.'),
+  [AUTH_ERRORS.MOT_DE_PASSE_TROP_COURANT]: $T('Ce mot de passe est trop courant : choisis-en un moins facile à deviner.', 'That password is too common. Pick one that’s harder to guess.'),
+  [AUTH_ERRORS.IDENTIFIANTS_INCORRECTS]: $T('E-mail ou mot de passe incorrect.', 'Wrong email or password.'),
+  [AUTH_ERRORS.COMPTE_EXISTANT]: $T('Un compte existe déjà avec cet e-mail.', 'There’s already an account with this email.'),
+  [AUTH_ERRORS.TROP_DE_TENTATIVES]: $T('Trop de tentatives. Réessaie dans quelques minutes.', 'Too many attempts. Try again in a few minutes.'),
+  [AUTH_ERRORS.CODE_EXPIRE]: $T('Ce code a expiré. Demande-en un nouveau.', 'This code has expired. Request a new one.'),
+  [AUTH_ERRORS.CODE_EPUISE]: $T('Trop d’essais avec ce code. Demande-en un nouveau.', 'Too many tries with this code. Request a new one.'),
+});
 // Mot de passe oublié : le plafond est de 3 codes par heure et par adresse (convex/passwordReset.ts).
-const RESET_LIMIT = 'Trop de codes demandés pour cette adresse. Réessaie dans une heure.';
-const wrongCode = (left) => `Ce code n’est pas le bon. Encore ${left} essai${left > 1 ? 's' : ''}, puis il faudra en demander un autre.`;
-const UNKNOWN = 'Ça n’a pas marché. Réessaie dans un instant.';
-const GOOGLE_FAILED = 'La connexion avec Google n’a pas marché. Réessaie, ou passe par ton e-mail.';
+const resetLimit = () => $T('Trop de codes demandés pour cette adresse. Réessaie dans une heure.', 'Too many codes requested for this email. Try again in an hour.');
+const wrongCode = (left) => $P(
+  'Ce code n’est pas le bon. Encore {n} essai, puis il faudra en demander un autre.',
+  'Ce code n’est pas le bon. Encore {n} essais, puis il faudra en demander un autre.',
+  'That’s not the right code. {n} try left, then you’ll need a new one.',
+  'That’s not the right code. {n} tries left, then you’ll need a new one.',
+  left,
+);
+const unknown = () => $T('Ça n’a pas marché. Réessaie dans un instant.', 'That didn’t work. Try again in a moment.');
+const googleFailed = () => $T('La connexion avec Google n’a pas marché. Réessaie, ou passe par ton e-mail.', 'Logging in with Google didn’t work. Try again, or use your email.');
 
-function failure(error, fallback = UNKNOWN) {
+function failure(error, fallback = unknown()) {
   const code = error instanceof ConvexError ? error.data?.code ?? null : null;
   if (code === AUTH_ERRORS.CODE_INVALIDE) return { code, message: wrongCode(Number(error.data?.left) || 1) };
-  return { code, message: MESSAGES[code] ?? fallback };
+  return { code, message: messages()[code] ?? fallback };
 }
 
 export const mount = (child) => render(h(ConvexAuthProvider, { client }, child), document.getElementById('app'));
@@ -104,7 +112,7 @@ export function useAuthBridge() {
         return null;
       } catch (error) {
         const f = failure(error);
-        return f.code === AUTH_ERRORS.TROP_DE_TENTATIVES ? { ...f, message: RESET_LIMIT } : f;
+        return f.code === AUTH_ERRORS.TROP_DE_TENTATIVES ? { ...f, message: resetLimit() } : f;
       }
     },
     async resetCheck(email, code) {
@@ -129,7 +137,7 @@ export function useAuthBridge() {
         await signIn('google', { redirectTo: window.location.pathname });
         return null;
       } catch (error) {
-        return failure(error, GOOGLE_FAILED);
+        return failure(error, googleFailed());
       }
     },
   }), [signIn]);
