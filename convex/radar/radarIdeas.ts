@@ -92,8 +92,8 @@ const stateOf = (i: Doc<"radarIdeas">): IdeaState => ({
 });
 
 /** Le format de l'idée, créé dès deux comptes, tenu à jour ensuite (sa date de naissance ne bouge plus). */
-async function syncIdeaFormat(ctx: MutationCtx, idea: Doc<"radarIdeas">, now: number) {
-  const fields = ideaFormat({ ...stateOf(idea), id: idea._id, label: idea.label }, sharedSince(idea.members, now));
+export async function syncIdeaFormat(ctx: MutationCtx, idea: Doc<"radarIdeas">, now: number) {
+  const fields = ideaFormat({ ...stateOf(idea), id: idea._id, label: idea.label, labelEn: idea.labelEn }, sharedSince(idea.members, now));
   if (!fields) return;
   const members = fields.members as Member[];
   const existing = idea.formatId ? await ctx.db.get(idea.formatId) : null;
@@ -256,7 +256,7 @@ export const applyIdeas = internalMutation({
     now: v.number(),
     appId: v.id("radarApps"),
     groups: v.array(v.object({ known: v.optional(v.id("radarIdeas")), ref: v.optional(v.string()), members: v.array(memberValidator) })),
-    newIdeas: v.array(v.object({ ref: v.string(), label: v.string() })),
+    newIdeas: v.array(v.object({ ref: v.string(), label: v.string(), labelEn: v.optional(v.string()) })),
     place: v.array(v.id("radarIdeaQueue")),
     retry: v.array(v.object({ id: v.id("radarIdeaQueue"), tries: v.number() })),
     drop: v.array(v.id("radarIdeaQueue")),
@@ -269,7 +269,7 @@ export const applyIdeas = internalMutation({
       if (!groups.some((g) => g.ref === f.ref)) continue;
       created.set(
         f.ref,
-        await ctx.db.insert("radarIdeas", { appId, label: f.label, examples: [], members: [], videoIds: [], accountIds: [], accountCount: 0, lastPostAt: 0, createdAt: now, lastSeenAt: now }),
+        await ctx.db.insert("radarIdeas", { appId, label: f.label, ...(f.labelEn ? { labelEn: f.labelEn } : {}), examples: [], members: [], videoIds: [], accountIds: [], accountCount: 0, lastPostAt: 0, createdAt: now, lastSeenAt: now }),
       );
     }
     // Les vidéos d'une même idée ensemble (plusieurs accroches de l'appel peuvent la rejoindre).

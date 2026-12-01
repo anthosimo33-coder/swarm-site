@@ -45,6 +45,7 @@ import { track } from '../ab.js';
 import { MOBILE_QUERY, $T, $lang, $p } from '../runtime.js';
 import { ROUTES } from './routes.js';
 import { createWatcher } from './watcher.js';
+import { enLabels } from './enlabels.js';
 import { createBoards, untilText } from './passes.js';
 import { APERCU, HOME, LOAD_TIMEOUT_MS, SIGN_OUT, isOpen, layoutOnly, loadingView, mayLoadBeforeUser, previewView, routeCodeNeeded, routeMatcher, routesToWarm, safeDecode as dec, screenQuery } from './plan.js';
 import { scrollMemory } from './scroll.js';
@@ -119,6 +120,7 @@ const SAVED = ['follows', 'folders', 'alertRules', 'seen', 'views', 'recent'];
 
 /** L'adresse -> sa route, ses paramètres (décodés sans lever, audit Q31) et la clé de ses données (src/app/plan.js). */
 // En anglais, une route peut ouvrir un autre document (dataEn : la liste des créateurs sur les États-Unis, src/app/routes.js).
+const EN = $lang() === 'en';
 const LOCAL_ROUTES = ROUTES.map((r) => (r.dataEn && $lang() === 'en' ? { ...r, data: r.dataEn } : r));
 const matchRoute = routeMatcher(LOCAL_ROUTES);
 
@@ -539,7 +541,8 @@ function App() {
   }, [screen]);
   const saved = (key) => follow(`saved:${key}`, savedEntry(key));
   // `get('saved:recent')` : une préférence lue comme un document (la recherche, ouverte depuis chaque écran, ne reçoit que get).
-  const get = (key) => (key.startsWith('saved:') ? saved(key.slice(6)) : follow(`board:${key}`, board(key)));
+  // En anglais, les libellés d'idées produits par l'IA en anglais (src/app/enlabels.js) ; ce que la personne garde, tel quel.
+  const get = (key) => (key.startsWith('saved:') ? saved(key.slice(6)) : EN ? enLabels(follow(`board:${key}`, board(key))) : follow(`board:${key}`, board(key)));
 
   // Aperçu : une fiche hors du top 3 (document verrouillé par le serveur) renvoie à Apps, fenêtre ouverte. Seulement
   // sur une adresse ouverte : un écran fermé (Accueil chargé avant que le profil arrive) relève de l'effet précédent.

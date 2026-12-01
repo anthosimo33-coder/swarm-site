@@ -41,6 +41,7 @@ import type * as radar_radarCreatorsMath from "../radar/radarCreatorsMath.js";
 import type * as radar_radarCursorMath from "../radar/radarCursorMath.js";
 import type * as radar_radarDiscoveryQueries from "../radar/radarDiscoveryQueries.js";
 import type * as radar_radarDisplay from "../radar/radarDisplay.js";
+import type * as radar_radarEnglish from "../radar/radarEnglish.js";
 import type * as radar_radarFamilies from "../radar/radarFamilies.js";
 import type * as radar_radarFamiliesMath from "../radar/radarFamiliesMath.js";
 import type * as radar_radarFiche from "../radar/radarFiche.js";
@@ -133,6 +134,7 @@ declare const fullApi: ApiFromModules<{
   "radar/radarCursorMath": typeof radar_radarCursorMath;
   "radar/radarDiscoveryQueries": typeof radar_radarDiscoveryQueries;
   "radar/radarDisplay": typeof radar_radarDisplay;
+  "radar/radarEnglish": typeof radar_radarEnglish;
   "radar/radarFamilies": typeof radar_radarFamilies;
   "radar/radarFamiliesMath": typeof radar_radarFamiliesMath;
   "radar/radarFiche": typeof radar_radarFiche;

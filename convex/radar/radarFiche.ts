@@ -145,7 +145,7 @@ export const ficheWork = internalQuery({
   handler: (ctx, { now, limit }): Promise<NicheToJudge[]> => ficheWorkCore(ctx, now, limit),
 });
 
-const answerValidator = v.object({ id: v.string(), niche: v.union(...NICHES.map((n) => v.literal(n))), pitch: v.string() });
+const answerValidator = v.object({ id: v.string(), niche: v.union(...NICHES.map((n) => v.literal(n))), pitch: v.string(), pitchEn: v.optional(v.string()) });
 
 /** Écrit la niche et la phrase de chaque app ; la niche posée à la main fait foi. */
 async function applyNichesCore(ctx: MutationCtx, answers: readonly NicheAnswer[], now: number): Promise<number> {
@@ -156,7 +156,7 @@ async function applyNichesCore(ctx: MutationCtx, answers: readonly NicheAnswer[]
     if (!app) continue;
     const w = nicheToWrite(app.name, a);
     // Redemandée sans réponse utile : la phrase déjà écrite reste.
-    await ctx.db.patch(app._id, { niche: w.niche, nicheBy: w.nicheBy, nicheAt: now, ...(w.pitch ? { pitch: w.pitch } : {}) });
+    await ctx.db.patch(app._id, { niche: w.niche, nicheBy: w.nicheBy, nicheAt: now, ...(w.pitch ? { pitch: w.pitch } : {}), ...(w.pitchEn ? { pitchEn: w.pitchEn } : {}) });
     written++;
   }
   return written;

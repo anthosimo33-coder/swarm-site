@@ -45,7 +45,7 @@ export type RVideo = {
 };
 export type RFormatMember = { accountId: string; handle: string; appId: string; videoId: string; publishedAt: number; views: number; multiplier?: number; hook?: string; platform?: string };
 export type RFormat = {
-  id: string; kind: "hook" | "sound"; key: string; label: string; members: RFormatMember[]; accountCount: number;
+  id: string; kind: "hook" | "sound"; key: string; label: string; labelEn?: string; members: RFormatMember[]; accountCount: number;
   appIds: string[]; maxViews: number; lastPostAt: number; firstSeenAt: number; lang: string | null;
   /** Format d'une IDÉE d'accroche (clé « idee:… », convex/radar/radarIdeas) : toutes les vidéos qu'elle range. */
   videos?: string[];
@@ -371,6 +371,13 @@ export function prepareFormats(formats: readonly RFormat[], now: number): RForma
 }
 
 /**
+ * Le libellé anglais d'un format d'idée (radarIdeasMath.ideaFormat), seulement s'il diffère du français : l'app anglaise
+ * l'affiche à la place de `label` (src/app/main.js, enLabels). Absent partout ailleurs, pour ne rien alourdir.
+ */
+export const enLabel = (f: { label: string; labelEn?: string }): { labelEn?: string } =>
+  f.labelEn && f.labelEn !== f.label ? { labelEn: f.labelEn } : {};
+
+/**
  * Une ligne de format de l'export, RECONSTRUITE champs toujours dans le même ordre (un `delete` passe l'objet en mode
  * dictionnaire, cf radarSync.slimRow) : identifiants de compte et d'app et pseudos partagés par `intern` (un compte
  * reprend beaucoup de formats), et sans le texte des reprises d'une idée (aucune page ne le montre : l'idée a son nom ;
@@ -381,7 +388,7 @@ export function slimFormat(row: Record<string, unknown>, intern: (s: string) => 
   const ms = Array.isArray(row.members) ? (row.members as Record<string, unknown>[]) : [];
   const idea = typeof row.key === "string" && row.key.startsWith(IDEA_FORMAT_KEY);
   return {
-    id: row.id, kind: row.kind, key: row.key, label: row.label,
+    id: row.id, kind: row.kind, key: row.key, label: row.label, labelEn: typeof row.labelEn === "string" ? row.labelEn : undefined,
     members: ms.map((m) => ({
       accountId: id(m.accountId), handle: id(m.handle), appId: id(m.appId), videoId: m.videoId,
       publishedAt: m.publishedAt, views: m.views, multiplier: m.multiplier, hook: idea ? undefined : m.hook, platform: m.platform,
@@ -905,7 +912,7 @@ export function buildBoards(
       let title: string | null = null;
       if (f.kind === "sound") for (const m of sorted) if ((title = formatTitle(screenText(null, m.hook ?? signalByVideo.get(m.videoId)?.hook, m.videoId)))) break;
       return {
-        id: f.id, kind: f.kind, label: f.label, title, accounts: f.accountCount, apps: appsOf,
+        id: f.id, kind: f.kind, label: f.label, ...enLabel(f), title, accounts: f.accountCount, apps: appsOf,
         niche: firstApp ? nicheOf(firstApp) : "Autres", market: majority(f.members.map((m) => mkOf(m.accountId))),
         maxViews: f.maxViews, medX: roundOrNull(median(xs), 1), wins: xs.filter((x) => x > 1).length, n: f.members.length,
         lastPostAt: f.lastPostAt, firstSeenAt: f.firstSeenAt, _imaged: imaged,
@@ -1023,7 +1030,7 @@ export function buildBoards(
       return {
         updatedAt: now, ...plainOf.get(c.handle)!,
         videos: vids.map(card),
-        formats: fmts.slice(0, 10).map((f) => ({ id: f.id, kind: f.kind, label: f.label, accounts: f.accountCount, ...pageFlag(f.id) })),
+        formats: fmts.slice(0, 10).map((f) => ({ id: f.id, kind: f.kind, label: f.label, ...enLabel(f), accounts: f.accountCount, ...pageFlag(f.id) })),
       };
     });
   }
@@ -1046,7 +1053,7 @@ export function buildBoards(
       .filter((x) => x.own >= FICHE_FORMAT_ACCOUNTS)
       .sort((p, q) => q.own - p.own || q.f.accounts - p.f.accounts || (q.f.medX ?? 0) - (p.f.medX ?? 0))
       .slice(0, FICHE_FORMATS)
-      .map(({ f, own }) => ({ id: f.id, kind: f.kind, label: f.label, accounts: f.accounts, own, medX: f.medX, maxViews: f.maxViews, ...pageFlag(f.id) }));
+      .map(({ f, own }) => ({ id: f.id, kind: f.kind, label: f.label, ...enLabel(f), accounts: f.accounts, own, medX: f.medX, maxViews: f.maxViews, ...pageFlag(f.id) }));
     const { _top12, _accs, ...row } = r;
     boards.set(`app:${a.slug}`, { updatedAt: now, ...row, videos: _top12.map(card), formats: appFormats, creators: appCreators });
   }
@@ -1107,7 +1114,7 @@ export function buildBoards(
       updatedAt: now,
       apps: appsBoard.map((a) => ({ slug: a.slug, name: a.name, icon: a.icon, niche: a.niche, views30: a.views30 })),
       creators: index.slice(0, SEARCH_CREATORS), creatorPages: parts,
-      formats: formatRows.slice(0, FORMAT_PAGES).map((f) => ({ id: f.id, kind: f.kind, label: f.label, accounts: f.accounts })),
+      formats: formatRows.slice(0, FORMAT_PAGES).map((f) => ({ id: f.id, kind: f.kind, label: f.label, ...enLabel(f), accounts: f.accounts })),
     });
     for (let i = 2; i <= parts; i++) boards.set(`search:creators:${i}`, { updatedAt: now, creators: index.slice((i - 1) * SEARCH_CREATORS, i * SEARCH_CREATORS) });
   }

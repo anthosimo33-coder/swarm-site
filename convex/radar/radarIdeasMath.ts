@@ -118,7 +118,7 @@ export const IDEA_SYSTEM = [
   "Hooks are DIFFERENT ideas when they only share a topic or theme (making money, studying, cars, a relationship, a weekend), the app, an emotion, the opening words, or a type of video (a list, a review, a product or car name, a show or episode title, an announcement).",
   "Example of TWO ideas for a creator-jobs app: «I earned $500 this week making videos for brands» / «my family still thinks UGC isn't a real job».",
   "When in doubt, open a new idea. A hook that matches no other hook and no known idea opens its own new idea.",
-  "Labels are written in French: the idea in 8 words or fewer, neutral, without quotation marks.",
+  "Each new idea has two labels saying the same thing: label, in French, and labelEn, in natural US English (not a word-for-word translation). Each is the idea in 8 words or fewer, neutral, without quotation marks.",
 ].join(" ");
 
 /** La demande : idées connues de l'app (I1…), nouvelles accroches (H1…). Les ids réels ne quittent pas le serveur. */
@@ -132,7 +132,7 @@ export function ideaPrompt(appName: string, candidates: readonly IdeaCandidate[]
     "",
     "For EVERY new hook, give the idea it belongs to: a known idea (I…), or a new idea (N1, N2… — new hooks with the same idea share the same N).",
     "In placements, \"hook\" is the hook's number only (H1, H2…), never its text.",
-    "List each new idea once with its French label.",
+    "List each new idea once with its French label and its US English labelEn.",
   );
   return lines.join("\n");
 }
@@ -152,13 +152,14 @@ export const IDEA_SCHEMA = {
     },
     newIdeas: {
       type: "array",
-      items: { type: "object", additionalProperties: false, required: ["id", "label"], properties: { id: { type: "string" }, label: { type: "string" } } },
+      items: { type: "object", additionalProperties: false, required: ["id", "label", "labelEn"], properties: { id: { type: "string" }, label: { type: "string" }, labelEn: { type: "string" } } },
     },
   },
 } as const;
 
 export type IdeaPlacement = { candidate: number; idea: { known: string } | { ref: string } };
-export type IdeasPlaced = { placements: IdeaPlacement[]; newIdeas: { ref: string; label: string }[] };
+/** labelEn : le libellé en anglais américain (site anglais, 01/12/2026) ; celui d'une accroche qui ouvre son idée est son texte. */
+export type IdeasPlaced = { placements: IdeaPlacement[]; newIdeas: { ref: string; label: string; labelEn: string }[] };
 
 /**
  * La réponse du modèle ramenée à une forme sûre (comme radarFamiliesMath.placeAnswer). Une accroche absente, une idée
@@ -167,11 +168,13 @@ export type IdeasPlaced = { placements: IdeaPlacement[]; newIdeas: { ref: string
  */
 export function placeIdeas(answer: unknown, candidates: readonly IdeaCandidate[], known: readonly KnownIdea[]): IdeasPlaced {
   const a = (answer ?? {}) as { placements?: unknown; newIdeas?: unknown };
-  const labels = new Map<string, string>();
+  const labels = new Map<string, { label: string; labelEn: string }>();
   for (const f of Array.isArray(a.newIdeas) ? a.newIdeas : []) {
     const id = typeof f?.id === "string" ? f.id.trim().toUpperCase() : "";
     const label = typeof f?.label === "string" ? clip(f.label, LABEL_MAX) : "";
-    if (/^N\d+$/.test(id) && label && !labels.has(id)) labels.set(id, label);
+    // Sans anglais lisible, le libellé français sert aussi au site anglais (rien n'est perdu, rien n'est inventé).
+    const labelEn = typeof f?.labelEn === "string" && f.labelEn.trim() ? clip(f.labelEn, LABEL_MAX) : label;
+    if (/^N\d+$/.test(id) && label && !labels.has(id)) labels.set(id, { label, labelEn });
   }
   // Le modèle recopie parfois l'accroche elle-même au lieu de son numéro (24/11/2026, rejeu sur la prod : un appel sur
   // quatre, et ses 100 accroches ouvraient chacune leur idée) : on la retrouve par son texte, tel que la demande le montrait.
@@ -188,7 +191,7 @@ export function placeIdeas(answer: unknown, candidates: readonly IdeaCandidate[]
     if (n && !byHook.has(n)) byHook.set(n, idea);
   }
   const placements: IdeaPlacement[] = [];
-  const used = new Map<string, string>();
+  const used = new Map<string, { label: string; labelEn: string }>();
   candidates.forEach((c, i) => {
     const idea = byHook.get(i + 1) ?? "";
     const e = /^I(\d+)$/.exec(idea);
@@ -202,10 +205,10 @@ export function placeIdeas(answer: unknown, candidates: readonly IdeaCandidate[]
       return;
     }
     const own = `self:${i}`;
-    used.set(own, clip(c.text, LABEL_MAX));
+    used.set(own, { label: clip(c.text, LABEL_MAX), labelEn: clip(c.text, LABEL_MAX) }); // l'accroche elle-même, dans sa langue
     placements.push({ candidate: i, idea: { ref: own } });
   });
-  return { placements, newIdeas: [...used].map(([ref, label]) => ({ ref, label })) };
+  return { placements, newIdeas: [...used].map(([ref, l]) => ({ ref, ...l })) };
 }
 
 /** Les idées connues montrées au modèle : les plus reprises (comptes), puis les plus récentes. */
@@ -300,13 +303,17 @@ export function ideaName(members: readonly IdeaMember[]): string | null {
  * deux d'entre eux n'en partagent pas une tournure (IDEA_ANCHOR_ACCOUNTS). Son nom : `ideaName` ; `videos` : les
  * vidéos qu'elle couvre (radarModels écarte les formats de gabarit qu'une idée montrée couvre déjà).
  */
-export function ideaFormat(idea: IdeaState & { id: string; label: string }, firstSeenAt: number) {
+export function ideaFormat(idea: IdeaState & { id: string; label: string; labelEn?: string }, firstSeenAt: number) {
   if (idea.accountCount < IDEA_FORMAT_ACCOUNTS || idea.members.length === 0 || ideaAnchor(idea.members) < IDEA_ANCHOR_ACCOUNTS) return null;
-  const label = ideaName(idea.members) ?? idea.label;
+  const named = ideaName(idea.members);
+  const label = named ?? idea.label;
+  // Le site anglais : le libellé anglais de l'idée ; un nom tiré des reprises (leur accroche commune) reste tel quel.
+  const labelEn = named ?? idea.labelEn ?? idea.label;
   return {
     kind: "hook" as const,
     key: ideaFormatKey(idea.id),
     label,
+    labelEn,
     members: idea.members,
     accountCount: new Set(idea.members.map((m) => m.accountId)).size,
     appIds: [...new Set(idea.members.map((m) => m.appId))],

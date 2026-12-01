@@ -109,6 +109,8 @@ function projectFormat(f: Doc<"radarFormats">, members: Doc<"radarFormats">["mem
     kind: f.kind,
     key: f.key,
     label: f.label,
+    // Format d'idée : son libellé en anglais américain (site anglais) ; absent ailleurs.
+    ...(f.labelEn ? { labelEn: f.labelEn } : {}),
     members,
     // Recalculés sur les reprises des comptes suivis : un format ne se montre plus sous une app dont il n'a plus
     // aucune reprise (Swarm range les formats d'une fiche d'app par ces apps).

@@ -116,7 +116,7 @@ describe("Radar — fiche d'une app : ce qu'on garde de la réponse de l'IA", ()
     const got = nicheAnswer(
       {
         products: [
-          { id: "a", niche: "Études", pitch: '  « Site qui transforme un cours\nen fiches de révision. »  ' },
+          { id: "a", niche: "Études", pitch: '  « Site qui transforme un cours\nen fiches de révision. »  ', pitchEn: ' "Site that turns a lesson\ninto study cards." ' },
           { id: "b", niche: "Trading", pitch: "App de suivi de trajets en voiture" },
           { id: "c", niche: "Autres", pitch: "" },
           { id: "a", niche: "Foi", pitch: "Répétée : ignorée, la première réponse reste" },
@@ -128,19 +128,22 @@ describe("Radar — fiche d'une app : ce qu'on garde de la réponse de l'IA", ()
       batch,
     );
     expect(got).toEqual([
-      { id: "a", niche: "Études", pitch: "Site qui transforme un cours en fiches de révision" },
-      // Une niche hors liste devient « Autres » ; la phrase reste.
-      { id: "b", niche: "Autres", pitch: "App de suivi de trajets en voiture" },
-      { id: "c", niche: "Autres", pitch: "" },
+      // La phrase anglaise (site anglais, 01/12/2026) nettoyée comme la française.
+      { id: "a", niche: "Études", pitch: "Site qui transforme un cours en fiches de révision", pitchEn: "Site that turns a lesson into study cards" },
+      // Une niche hors liste devient « Autres » ; la phrase reste. Sans anglais : vide (le français n'est pas recopié).
+      { id: "b", niche: "Autres", pitch: "App de suivi de trajets en voiture", pitchEn: "" },
+      { id: "c", niche: "Autres", pitch: "", pitchEn: "" },
     ]);
     // « d » n'a pas de réponse : elle sera redemandée.
     expect(got.map((g) => g.id)).not.toContain("d");
   });
 
   it("une phrase qui ne dit rien est vidée, une phrase trop longue coupée ; une réponse illisible ne rend rien", () => {
-    expect(nicheAnswer({ products: [{ id: "a", niche: "Foi", pitch: "App" }] }, batch)).toEqual([{ id: "a", niche: "Foi", pitch: "" }]);
+    expect(nicheAnswer({ products: [{ id: "a", niche: "Foi", pitch: "App" }] }, batch)).toEqual([{ id: "a", niche: "Foi", pitch: "", pitchEn: "" }]);
+    // Une phrase française vide emporte l'anglaise : jamais d'anglais sans français.
+    expect(nicheAnswer({ products: [{ id: "a", niche: "Foi", pitch: "", pitchEn: "Faith app with daily verses" }] }, batch)[0].pitchEn).toBe("");
     expect(nicheAnswer({ products: [{ id: "a", niche: "Foi", pitch: "y".repeat(400) }] }, batch)[0].pitch).toHaveLength(PITCH_MAX);
-    expect(nicheAnswer({ products: [{ id: "a", niche: 3, pitch: 4 }] }, batch)).toEqual([{ id: "a", niche: "Autres", pitch: "" }]);
+    expect(nicheAnswer({ products: [{ id: "a", niche: 3, pitch: 4 }] }, batch)).toEqual([{ id: "a", niche: "Autres", pitch: "", pitchEn: "" }]);
     for (const raw of [null, "texte", {}, { products: "non" }]) expect(nicheAnswer(raw, batch)).toEqual([]);
   });
 
@@ -149,6 +152,8 @@ describe("Radar — fiche d'une app : ce qu'on garde de la réponse de l'IA", ()
     expect(nicheToWrite("Koro AI", { niche: "Études", pitch: "Site qui transforme un cours en fiches" })).toEqual({ niche: "Études", nicheBy: "ai", pitch: "Site qui transforme un cours en fiches" });
     // Sans phrase : la niche est écrite, la phrase laissée telle qu'elle était.
     expect(nicheToWrite("Koro AI", { niche: "Autres", pitch: "" })).toEqual({ niche: "Autres", nicheBy: "ai" });
+    expect(nicheToWrite("Koro AI", { niche: "Études", pitch: "Site qui transforme un cours en fiches", pitchEn: "Site that turns a lesson into study cards" }))
+      .toEqual({ niche: "Études", nicheBy: "ai", pitch: "Site qui transforme un cours en fiches", pitchEn: "Site that turns a lesson into study cards" });
   });
 });
 

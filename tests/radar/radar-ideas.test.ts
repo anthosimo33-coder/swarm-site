@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyAccountRead } from "../../convex/radar/radarNetworks";
 import { exportPage } from "../../convex/radar/swarmExportPage";
 import { applyIdeas, groupsOf, ideaBackfillPage, ideaWork, queueIdea, IDEA_BACKFILL_PAGE } from "../../convex/radar/radarIdeas";
+import { applyEnglish, englishAnswer, englishPrompt, englishWork } from "../../convex/radar/radarEnglish";
 import {
   addToIdea,
   emptyIdea,
@@ -98,7 +99,7 @@ describe("idées d'accroches : règles pures (radarIdeasMath)", () => {
 
   it("range chaque accroche : idée connue, nouvelle idée partagée par deux tournures", () => {
     const r = placeIdeas(
-      { placements: [{ hook: "H1", idea: "I1" }, { hook: "h2", idea: "n1" }, { hook: "H3", idea: "N1" }], newIdeas: [{ id: "N1", label: "  Les autres révisent longtemps, moi non  " }] },
+      { placements: [{ hook: "H1", idea: "I1" }, { hook: "h2", idea: "n1" }, { hook: "H3", idea: "N1" }], newIdeas: [{ id: "N1", label: "  Les autres révisent longtemps, moi non  ", labelEn: " Everyone studies for hours, not me " }] },
       candidates,
       known,
     );
@@ -107,7 +108,10 @@ describe("idées d'accroches : règles pures (radarIdeasMath)", () => {
       { candidate: 1, idea: { ref: "N1" } },
       { candidate: 2, idea: { ref: "N1" } },
     ]);
-    expect(r.newIdeas).toEqual([{ ref: "N1", label: "Les autres révisent longtemps, moi non" }]);
+    expect(r.newIdeas).toEqual([{ ref: "N1", label: "Les autres révisent longtemps, moi non", labelEn: "Everyone studies for hours, not me" }]);
+    // Sans anglais lisible : le libellé français sert aussi au site anglais.
+    expect(placeIdeas({ placements: [{ hook: "H2", idea: "N1" }], newIdeas: [{ id: "N1", label: "Idée", labelEn: "  " }] }, candidates, known).newIdeas.find((f) => f.ref === "N1"))
+      .toEqual({ ref: "N1", label: "Idée", labelEn: "Idée" });
   });
 
   it("une accroche recopiée au lieu de son numéro est retrouvée par son texte, même coupé comme dans la demande", () => {
@@ -362,15 +366,18 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
     const work = (await handler(ideaWork)(ctx, { now: NOW, skip: [] })) as Work;
     // v1 et v2 ont le même texte : une accroche ; le modèle ouvre une idée.
     expect(work.candidates).toHaveLength(1);
-    const answer = { placements: [{ hook: "H1", idea: "N1" }], newIdeas: [{ id: "N1", label: "Finir de réviser en avance" }] };
+    const answer = { placements: [{ hook: "H1", idea: "N1" }], newIdeas: [{ id: "N1", label: "Finir de réviser en avance", labelEn: "Done studying ahead of time" }] };
     const args = { now: NOW, appId: work.appId, ...groupsOf(work, answer), place: work.place, retry: work.retry, drop: work.drop };
     expect(await handler(applyIdeas)(ctx, args)).toEqual({ placed: 2, ideas: 1 });
     const [idea] = await rows(mem, "radarIdeas");
-    expect(idea).toMatchObject({ label: "Finir de réviser en avance", accountCount: 2, videoIds: ["v1", "v2"], lastPostAt: NOW - 2 * DAY });
+    // Le libellé anglais (site anglais, 01/12/2026) rangé avec le français, et porté par le format.
+    expect(idea).toMatchObject({ label: "Finir de réviser en avance", labelEn: "Done studying ahead of time", accountCount: 2, videoIds: ["v1", "v2"], lastPostAt: NOW - 2 * DAY });
     const videos = await rows(mem, "radarTrackedVideos");
     expect(videos.filter((v) => v.ideaId === idea._id).map((v) => v.videoId)).toEqual(["v1", "v2"]);
     const [format] = await rows(mem, "radarFormats");
     expect(format).toMatchObject({ kind: "hook", key: `idee:${idea._id}`, accountCount: 2, maxViews: 90_000, videos: ["v1", "v2"], firstSeenAt: NOW - 2 * DAY });
+    // Un format nommé par l'accroche commune de ses reprises garde ce nom en anglais ; sinon, le libellé anglais de l'idée.
+    expect(format.labelEn).toBe(format.label === idea.label ? "Done studying ahead of time" : format.label);
     expect(idea.formatId).toBe(format._id);
     expect(await rows(mem, "radarIdeaQueue")).toEqual([]);
     // Le même appel rejoué (deux passages en même temps) : les vidéos déjà rangées ne le sont pas deux fois.
@@ -440,5 +447,54 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
     // Un format de gabarit : sa dernière reprise reste celle de ses reprises, rien d'autre ne part.
     expect(gabarit.lastPostAt).toBe(NOW - 8 * DAY);
     expect("videos" in gabarit).toBe(false);
+  });
+});
+
+// ─── Le rattrapage anglais (convex/radar/radarEnglish, 01/12/2026) ─────────────
+
+describe("rattrapage anglais : libellés d'idées et phrases des apps écrits avant l'anglais", () => {
+  it("la réponse : un texte par numéro demandé, propre, coupé ; inconnu, répété ou vide écarté", () => {
+    expect(englishPrompt(["  Finir de\nréviser  ", "Autre"])).toBe("T1: Finir de réviser\nT2: Autre");
+    const got = englishAnswer({ items: [{ id: "T1", en: " “Done studying early” " }, { id: "t2", en: "Another" }, { id: "T1", en: "répété" }, { id: "T9", en: "inventé" }, { id: "T3", en: "  " }, null] }, 3, "ideas");
+    expect([...got]).toEqual([[1, "Done studying early"], [2, "Another"]]);
+    expect(englishAnswer({ items: [{ id: "T1", en: "App that counts calories from a photo." }] }, 1, "pitches").get(1)).toBe("App that counts calories from a photo");
+    expect(englishAnswer({ items: [{ id: "T1", en: "x".repeat(300) }] }, 1, "ideas").get(1)).toHaveLength(80);
+    for (const raw of [null, "texte", {}, { items: "non" }]) expect(englishAnswer(raw, 2, "ideas").size).toBe(0);
+  });
+
+  it("une idée d'avant reçoit son anglais, son format aussi ; une idée déjà traduite n'est pas réécrite", async () => {
+    const w = monde();
+    const { mem, ctx } = ctxOf(w.tables);
+    await queueIdea(ctx as never, { videoId: "v1", appId: w.revisio._id as never, publishedAt: NOW - 40 * DAY, hook: "POV : une accroche en file" }, NOW - IDEA_GATHER_MS);
+    await queueIdea(ctx as never, { videoId: "v2", appId: w.revisio._id as never, publishedAt: NOW - 2 * DAY, hook: "POV : une accroche en file" }, NOW - IDEA_GATHER_MS);
+    const work = (await handler(ideaWork)(ctx, { now: NOW, skip: [] })) as Work;
+    // Une idée rangée comme avant le 01/12 : sans libellé anglais.
+    const before = { placements: [{ hook: "H1", idea: "N1" }], newIdeas: [{ id: "N1", label: "Finir de réviser en avance" }] };
+    const groups = groupsOf(work, before);
+    await handler(applyIdeas)(ctx, { now: NOW, appId: work.appId, groups: groups.groups, newIdeas: groups.newIdeas.map(({ ref, label }) => ({ ref, label })), place: work.place, retry: work.retry, drop: work.drop });
+    const [idea] = await rows(mem, "radarIdeas");
+    expect(idea.labelEn).toBeUndefined();
+    const todo = (await handler(englishWork)(ctx, { kind: "ideas", cursor: null })) as { items: { id: string; text: string }[] };
+    expect(todo.items).toEqual([{ id: idea._id, text: "Finir de réviser en avance" }]);
+    expect(await handler(applyEnglish)(ctx, { kind: "ideas", items: [{ id: idea._id, en: "Done studying ahead of time" }], now: NOW })).toBe(1);
+    const [after] = await rows(mem, "radarIdeas");
+    expect(after.labelEn).toBe("Done studying ahead of time");
+    const [format] = await rows(mem, "radarFormats");
+    expect(format.labelEn).toBe(format.label === after.label ? "Done studying ahead of time" : format.label);
+    // Rejoué : rien n'est réécrit, et il ne reste rien à traduire.
+    expect(await handler(applyEnglish)(ctx, { kind: "ideas", items: [{ id: idea._id, en: "Autre chose" }], now: NOW })).toBe(0);
+    expect(((await handler(englishWork)(ctx, { kind: "ideas", cursor: null })) as { items: unknown[] }).items).toEqual([]);
+  });
+
+  it("une app qui a une phrase reçoit sa phrase anglaise ; une app sans phrase n'en reçoit pas", async () => {
+    const w = monde();
+    w.tables.radarApps[0].pitch = "Site qui transforme un cours en fiches";
+    const { mem, ctx } = ctxOf(w.tables);
+    const todo = (await handler(englishWork)(ctx, { kind: "pitches", cursor: null })) as { items: { id: string; text: string }[] };
+    expect(todo.items).toEqual([{ id: w.revisio._id, text: "Site qui transforme un cours en fiches" }]);
+    expect(await handler(applyEnglish)(ctx, { kind: "pitches", items: [{ id: w.revisio._id, en: "Site that turns a lesson into study cards" }, { id: w.tables.radarApps[1]._id, en: "Rien" }], now: NOW })).toBe(1);
+    const apps = await rows(mem, "radarApps");
+    expect(apps.find((a) => a._id === w.revisio._id)?.pitchEn).toBe("Site that turns a lesson into study cards");
+    expect(apps.find((a) => a._id !== w.revisio._id)?.pitchEn).toBeUndefined();
   });
 });

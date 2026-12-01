@@ -142,7 +142,8 @@ export const NICHE_SYSTEM = [
   '("Clavier IA qui souffle des réponses pour draguer par message", "App qui compte les calories à partir d\'une photo du repas").',
   "No brand name, no marketing words, no emoji, no quotation marks.",
   "Use only the evidence given: name, search terms, App Store genre, campaign text, what its creators write on screen, in captions and in their bios.",
-  'When the evidence does not tell what the product does, answer niche "Autres" and an empty pitch — never guess from the name alone.',
+  "pitchEn: the same sentence in natural US English, at most 140 characters (\"AI keyboard that suggests flirty replies to texts\", \"App that counts calories from a photo of your meal\").",
+  'When the evidence does not tell what the product does, answer niche "Autres" and an empty pitch and pitchEn — never guess from the name alone.',
   "Answer for every product, using its id.",
 ].join("\n");
 
@@ -157,8 +158,9 @@ export const NICHE_SCHEMA = {
           id: { type: "string" },
           niche: { type: "string", enum: [...NICHES] },
           pitch: { type: "string" },
+          pitchEn: { type: "string" },
         },
-        required: ["id", "niche", "pitch"],
+        required: ["id", "niche", "pitch", "pitchEn"],
         additionalProperties: false,
       },
     },
@@ -186,7 +188,8 @@ export function nichePrompt(batch: readonly NicheToJudge[]): string {
 }
 
 export const PITCH_MAX = 160;
-export type NicheAnswer = { id: string; niche: Niche; pitch: string };
+/** pitchEn : la même phrase en anglais américain (site anglais, 01/12/2026) ; vide si l'IA n'en a pas donné. */
+export type NicheAnswer = { id: string; niche: Niche; pitch: string; pitchEn?: string };
 
 /**
  * La réponse de l'IA ramenée à ce qu'on peut écrire : une ligne par app DEMANDÉE (une app inventée ou répétée est
@@ -207,15 +210,19 @@ export function nicheAnswer(raw: unknown, batch: readonly { id: string }[]): Nic
     const pitch = tidy(typeof x.pitch === "string" ? x.pitch : "", PITCH_MAX)
       .replace(/^["«»\s]+|["«»\s]+$/g, "")
       .replace(/\.$/, "");
-    out.push({ id, niche, pitch: pitch.length >= 12 ? pitch : "" });
+    const pitchEn = tidy(typeof x.pitchEn === "string" ? x.pitchEn : "", PITCH_MAX)
+      .replace(/^["“”\s]+|["“”\s]+$/g, "")
+      .replace(/\.$/, "");
+    const ok = pitch.length >= 12;
+    out.push({ id, niche, pitch: ok ? pitch : "", pitchEn: ok && pitchEn.length >= 12 ? pitchEn : "" });
   }
   return out;
 }
 
 /** Ce qu'on écrit sur l'app : la niche posée à la main fait foi, la phrase vient toujours de l'IA. */
-export function nicheToWrite(name: string, answer: Pick<NicheAnswer, "niche" | "pitch">): { niche: Niche; nicheBy: "hand" | "ai"; pitch?: string } {
+export function nicheToWrite(name: string, answer: Pick<NicheAnswer, "niche" | "pitch"> & { pitchEn?: string }): { niche: Niche; nicheBy: "hand" | "ai"; pitch?: string; pitchEn?: string } {
   const hand = handNiche(name);
-  return { niche: hand ?? answer.niche, nicheBy: hand ? "hand" : "ai", ...(answer.pitch ? { pitch: answer.pitch } : {}) };
+  return { niche: hand ?? answer.niche, nicheBy: hand ? "hand" : "ai", ...(answer.pitch ? { pitch: answer.pitch } : {}), ...(answer.pitch && answer.pitchEn ? { pitchEn: answer.pitchEn } : {}) };
 }
 
 // ─── La fiche recopiée de l'app repérée ──────────────────────────────────────

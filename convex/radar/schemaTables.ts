@@ -265,6 +265,7 @@ export const radarTables = {
     // Sa niche et ce qu'elle fait en une phrase : posées à la main (radarNicheMath.NICHE_BY_HAND) ou par l'IA.
     niche: v.optional(v.string()),
     pitch: v.optional(v.string()),
+    pitchEn: v.optional(v.string()), // la même phrase en anglais américain (site anglais, 01/12/2026)
     nicheBy: v.optional(v.union(v.literal("hand"), v.literal("ai"))),
     nicheAt: v.optional(v.number()),
     // Ce qu'est le produit, jugé par l'IA (convex/radarJudge, phase A du lot 4 : rangé, RIEN ne le lit pour décider).
@@ -438,6 +439,7 @@ export const radarTables = {
     kind: v.union(v.literal("hook"), v.literal("sound")),
     key: v.string(), // hookKey, ou id du son
     label: v.string(), // le hook tel qu'écrit, ou le titre du son
+    labelEn: v.optional(v.string()), // format d'idée : le libellé anglais de l'idée (radarIdeasMath.ideaFormat)
     members: v.array(formatMember),
     accountCount: v.number(), // comptes distincts
     appIds: v.array(v.id("radarApps")),
@@ -462,6 +464,7 @@ export const radarTables = {
   radarIdeas: defineTable({
     appId: v.id("radarApps"),
     label: v.string(), // l'idée, en français, 8 mots au plus
+    labelEn: v.optional(v.string()), // la même en anglais américain (site anglais, 01/12/2026) ; absente : idée d'avant
     examples: v.array(v.string()), // ses variantes les plus vues, montrées au modèle
     members: v.array(formatMember), // ses reprises montrées (40 au plus, la meilleure de chaque compte d'abord)
     videoIds: v.array(v.string()), // toutes ses vidéos (400 au plus)
