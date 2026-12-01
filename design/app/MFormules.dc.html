@@ -88,7 +88,7 @@ class Component extends DCLogic {
       bfOn: bfLeft > 0, tiles,
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
       annualPrice: bfLeft > 0 ? this.tr('14,99 €') : this.tr('29,99 €'), annualBilled: bfLeft > 0 ? this.tr('Facturé 179,88 € par an') : this.tr('Facturé 359,88 € par an'),
-      bfAria: this.tr('{d} jours, {h} heures, {m} minutes', { d: dd, h: hh, m: mm }),
+      bfAria: [this.trp('{n} jour', '{n} jours', dd), this.trp('{n} heure', '{n} heures', hh), this.trp('{n} minute', '{n} minutes', mm)].join(', '),
       titleId: bfLeft > 0 ? 'mfor-titre' : 'mfor-sous-titre',
       annualCta: bfLeft > 0 ? this.tr('J’en profite') : this.tr('Choisir l’annuel'),
       annual: checkout.annuel || '/tarifs', monthly: checkout.mensuel || '/tarifs',

@@ -119,7 +119,7 @@ export default class Dossiers extends DCLogic {
       this.change((fs) => [{ id: now.toString(36) + Math.random().toString(36).slice(2, 6), name: $T('Mes idées', "My ideas"), createdAt: now,
         items: [{ kind: 'app', id: top.slug, label: top.name, cover: top.icon || null, at: now }] }].concat(fs));
     };
-    const vd = { app: !!top, noApp: !top && A !== undefined, folder: $T('Mes idées', "My ideas"), slot: $T('se crée d’un clic sur Garder', "Created with one click on Save"),
+    const vd = { app: !!top, noApp: !top && A !== undefined, folder: $T('Mes idées', "My ideas"), slot: $T('se crée d’un clic sur Garder', "Created when you click Save"),
       name: top ? top.name : '', sub: top ? $T('{v} vues sur 30 jours', "{v} views over 30 days", { v: nf(top.views30 || 0) }) : '', href: top ? '/app/apps/' + top.slug : '',
       logo: (top && top.icon) || false, nologo: !(top && top.icon), blank: top && top.icon ? '' : 'sw-app-blank',
       cta: top ? $T('Garder {app}', "Save {app}", { app: top.name }) : '', label: top ? $T('Garder {app} dans « Mes idées »', "Save {app} to “My ideas”", { app: top.name }) : '', keep: keepTop };

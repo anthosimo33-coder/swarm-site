@@ -17,7 +17,7 @@ export default class SimulateurMobile extends DCLogic {
     const AMOUNTS = [500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
     const QUICK = [1000, 3000, 5000, 10000];
     const TIMES = [{ v: 30, label: $T("30 min", "30 min"), vids: 1 }, { v: 60, label: $T("1 h", "1 hr"), vids: 3 }, { v: 120, label: $T("2 h", "2 hrs"), vids: 6 }, { v: 180, label: $T("3 h +", "3+ hrs"), vids: 9 }];
-    const BUDGETS = [{ v: "0", label: $T("0 €", "$0"), coins: 1 }, { v: "lt100", label: $T("Moins de 100 €", "Under $100"), coins: 2 }, { v: "100-500", label: $T("100 à 500 €", "$100–500"), coins: 3 }, { v: "gt500", label: $T("Plus de 500 €", "Over $500"), coins: 4 }];
+    const BUDGETS = [{ v: "0", label: $T("0 €", "$0"), coins: 1 }, { v: "lt100", label: $T("Moins de 100 €", "Under $100"), coins: 2 }, { v: "100-500", label: $T("100 à 500 €", "$100–$500"), coins: 3 }, { v: "gt500", label: $T("Plus de 500 €", "Over $500"), coins: 4 }];
     const CODES = ["non", "outils", "oui"];
     const MARKETS = ["FR", "US", "GB", "ES", "BR", "ALL"];
     const RADAR_BIG = [{ l: 66.5, t: 26.3, d: 0.5 }, { l: 66.3, t: 78.3, d: 1.2 }, { l: 25.8, t: 56.5, d: 1.9 }];
@@ -279,7 +279,7 @@ export default class SimulateurMobile extends DCLogic {
     else if (s.budget === "gt500" || (s.budget === "100-500" && cout <= 500)) kind = "B";
     else kind = "C";
     const creaTxt = crea === 1 ? $T("une créatrice", "one creator") : $T("{n} créatrices", "{n} creators", { n: crea });
-    const verdict = kind === "A" ? $T("Faisable avec ton temps", "Doable with your time") : kind === "B" ? $T("Faisable avec {c}", "Doable with {c}", { c: creaTxt }) : $T("Trop juste avec {d}", "Too tight with {d}", { d: fmtDur(s.time) });
+    const verdict = kind === "A" ? $T("Faisable avec ton temps", "Doable with the time you have") : kind === "B" ? $T("Faisable avec {c}", "Doable with {c}", { c: creaTxt }) : $T("Trop juste avec {d}", "Too tight with {d}", { d: fmtDur(s.time) });
     // 2e pastille : jamais plus de 10 h affichées.
     const pillTime = kind === "A" || (kind === "C" && tmin <= 600);
     return { A, vpv, vMin, vMax, mn, mx, comptes, tmin, cap, manque, crea, cout, kind, verdict, ok: kind !== "C", pillTime, perAcc: Math.max(1, Math.ceil(mx / comptes)) };
@@ -477,7 +477,7 @@ export default class SimulateurMobile extends DCLogic {
     v.calcCls = "kpm-acc" + (s.showCalc ? " is-open" : "");
     v.calcAria = s.showCalc ? "true" : "false";
     v.toggleCalc = this.toggleCalc;
-    v.calc1 = $T("{n} € ÷ 2,50 à 3,50 € pour 1 000 vues", "${n} ÷ $2.50–3.50 per 1,000 views", { n: grp(P.A) });
+    v.calc1 = $T("{n} € ÷ 2,50 à 3,50 € pour 1 000 vues", "${n} ÷ $2.50–$3.50 per 1,000 views", { n: grp(P.A) });
     v.calc2 = $T("= {v} par mois", "= {v} a month", { v: this.viewsTxt(P.vMin, P.vMax) });
     v.calc3 = $T("÷ {n} vues par vidéo ÷ 30 jours", "÷ {n} views per video ÷ 30 days", { n: grp(P.vpv) });
     v.calc4 = "= " + v.resSr + " " + v.resUnit;
@@ -594,9 +594,9 @@ export default class SimulateurMobile extends DCLogic {
       appComptes: grp(a.comptes),
       weeks: [
         { n: "1", k: $T("Construire", "Build"), t: $T("Ta version de l’app, {c}", "Your version of the app, {c}", { c: codeTxt }) },
-        { n: "2", k: $T("Chauffer", "Warm up"), t: $T("{c} : regarde et like la niche", "{c}: watch and like the niche", { c: plural(P.comptes, $T("compte", "account"), $T("comptes", "accounts")) }) },
+        { n: "2", k: $T("Chauffer", "Warm up"), t: $T("{c} : regarde et like la niche", "{c}: watch and like videos in the niche", { c: plural(P.comptes, $T("compte", "account"), $T("comptes", "accounts")) }) },
         { n: "3", k: $T("Publier", "Post"), t: plural(pub, $T("vidéo par jour et par compte", "video a day per account"), $T("vidéos par jour et par compte", "videos a day per account")) },
-        { n: "4", k: $T("Doubler", "Double down"), t: $T("Ce qui marche, à {v}", "What works, at {v}", { v: plural(P.perAcc, $T("vidéo par jour", "video a day"), $T("vidéos par jour", "videos a day")) }) },
+        { n: "4", k: $T("Doubler", "Double down"), t: $T("Ce qui marche, à {v}", "More of what works: {v}", { v: plural(P.perAcc, $T("vidéo par jour", "video a day"), $T("vidéos par jour", "videos a day")) }) },
       ].map((w, j) => Object.assign(w, { st: "--j: " + j + ";" })),
       hasPrice: !!a.prix,
       priceSr: a.prix ? (en ? $T("${a} à ${b}", "${a} to ${b}", { a: pMinS, b: pMaxS }) : pMinS + " à " + pMaxS + " €") : "",
@@ -2386,7 +2386,7 @@ export default class SimulateurMobile extends DCLogic {
                         )
                       ),
                       $h("h2", { "id": "pro-titre", "style": "margin: 20px 0 0; font-family: var(--font-display); font-size: 28px; line-height: 1.12; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                        $T("La stratégie de", "The strategy for"),
+                        $T("La stratégie de", "The strategy behind"),
                         $h("br", null),
                         $t($v.s9?.lockN)
                       ),

@@ -36,6 +36,9 @@ export default class MDossiers extends DCLogic {
     const edited = (ms) => { if (!ms) return ''; const d = new Date(ms), z = new Date();
       const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
       return n <= 0 ? $T('modifié aujourd’hui', "updated today") : n === 1 ? $T('modifié hier', "updated yesterday") : $T('modifié le {d}', "updated on {d}", { d: d.toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }) }); };
+    const made = (ms) => { if (!ms) return ''; const d = new Date(ms), z = new Date();
+      const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
+      return n <= 0 ? $T('créé aujourd’hui', "created today") : n === 1 ? $T('créé hier', "created yesterday") : $T('créé le {d}', "created on {d}", { d: d.toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }) }); };
     // Le genre d'un élément : la clé (française) choisit l'icône (data-i), le libellé suit la langue.
     const KL = { app: 'App', format: 'Format', creator: 'Créateur', video: 'Vidéo' };
     const KT = { App: $T('App', "App"), Format: $T('Format', "Format"), 'Créateur': $T('Créateur', "Creator"), 'Vidéo': $T('Vidéo', "Video") };
@@ -56,7 +59,7 @@ export default class MDossiers extends DCLogic {
           .map((k) => k[1](cnt[k[0]])).join(' · ');
         return { ck: 'd:' + f.id, name: f.name, href: '/app/dossiers/' + f.id, full: its.length > 0, empty: its.length === 0, mos: its.slice(0, 4).map((x) => ({ src: x.cover || '' })),
           logos: its.filter((x) => x.kind === 'app' && x.cover).slice(0, 3).map((x) => ({ logo: x.cover, nologo: false, blank: '' })),
-          mix: mix || $T('Aucun élément', "No items"), count: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", its.length), when: edited(last(f)), at: last(f) }; });
+          mix: mix || $T('Aucun élément', "No items"), count: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", its.length), when: (its.length ? edited : made)(last(f)), at: last(f) }; });
       folders = st.sort === 'az' ? folders.sort((x, y) => x.name.localeCompare(y.name, 'fr')) : folders.sort((x, y) => y.at - x.at);
       recent = [].concat(...all.map((f) => (f.items || []).map((x) => ({ x, folder: f.name })))).sort((p, q) => (q.x.at || 0) - (p.x.at || 0)).slice(0, 8)
         .map((o) => ({ ki: KL[o.x.kind] || '', kind: KT[KL[o.x.kind]] || '', t: o.x.label || o.x.id, src: o.x.cover || '', href: hrefOf(o.x), folder: o.folder }));
@@ -87,7 +90,7 @@ export default class MDossiers extends DCLogic {
       P.save('folders', [{ id: now.toString(36) + Math.random().toString(36).slice(2, 6), name: $T('Mes idées', "My ideas"), createdAt: now,
         items: [{ kind: 'app', id: top.slug, label: top.name, cover: top.icon || null, at: now }] }].concat(Array.isArray(cur) ? cur : []));
     };
-    const vd = { app: !!top, wait: none && A === undefined, noApp: none && !top && A !== undefined, slotOn: !!top, slot: $T('se crée d’un clic sur Garder', "Created with one click on Save"),
+    const vd = { app: !!top, wait: none && A === undefined, noApp: none && !top && A !== undefined, slotOn: !!top, slot: $T('se crée d’un clic sur Garder', "Created when you click Save"),
       name: top ? top.name : '', sub: top ? $T('{v} vues sur 30 jours', "{v} views over 30 days", { v: nf(top.views30 || 0) }) : '', href: top ? '/app/apps/' + top.slug : '',
       logo: (top && top.icon) || '', nologo: !(top && top.icon), blank: top && top.icon ? '' : 'sw-app-blank',
       cta: top ? $T('Garder {app}', "Save {app}", { app: top.name }) : '', label: top ? $T('Garder {app} dans « Mes idées »', "Save {app} to “My ideas”", { app: top.name }) : '', keep: keepTop };

@@ -283,7 +283,7 @@ class Component extends DCLogic {
     (D.formats || []).filter((f) => f && f.id).forEach((f) => {
       const m = (f.members || [])[0];
       const w = f.wins || 0, n = f.n || 0;
-      const better = w === 0 ? this.trp('aucune de ses {n} reprise au-dessus de sa normale', 'aucune de ses {n} reprises au-dessus de sa normale', n, { n: nb(n) })
+      const better = w === 0 ? (n === 0 ? '' : n === 1 ? this.tr('sa reprise n’est pas au-dessus de sa normale') : this.tr('aucune de ses {n} reprises au-dessus de sa normale', { n: nb(n) }))
         : this.trp('{w} reprise sur {t} au-dessus de sa normale', '{w} reprises sur {t} au-dessus de leur normale', w, { w: nb(w), t: nb(n) });
       events.push({ kind: 'formats', key: 'f:' + f.id, t: f.lastPostAt, order: 1, href: 'MFormatFiche.dc.html?f=' + f.id,
         kicker: kick(this.tr('Un format se répand'), f.lastPostAt), tint: '#6FB0FF', title: this.trp('{n} compte reprend « {t} »', '{n} comptes reprennent « {t} »', f.accounts || 0, { n: nb(f.accounts || 0), t: f.label }),

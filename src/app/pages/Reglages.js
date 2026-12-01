@@ -550,7 +550,7 @@ export default class Reglages extends DCLogic {
                         $h("b", { "style": "color: #FFFFFF; font-weight: 600;" },
                           $t($v.emPendingTo)
                         ),
-                        $T(". Ton adresse change quand tu cliques dessus. Il marche 24 heures.", ". Your email changes when you click it. The link works for 24 hours.")
+                        $T(". Ton adresse change quand tu cliques dessus. Il marche 24 heures.", ". Click the link to switch to this email. It expires in 24 hours.")
                       ),
                       ($v.emPendErr) ? [
                         $h("span", { "class": "reg-err", "role": "alert" },

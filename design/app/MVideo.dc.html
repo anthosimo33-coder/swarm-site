@@ -163,7 +163,7 @@ class Component extends DCLogic {
         car: D.carousel ? this.tr('Carrousel · {n} photos', { n: D.carousel }) : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid,
         paidNote: D.app ? this.tr('Ce compte a été payé pour cette vidéo : elle compte dans les vues de {app}, mais il n’est pas compté parmi ses créateurs.', { app: D.app.name }) : this.tr('Ce compte a été payé pour cette vidéo : elle compte dans les vues de l’app, mais il n’est pas compté parmi ses créateurs.'),
         mk: D.market || '', when: D.publishedAt ? this.tr('Le {d}', { d: day(D.publishedAt) }) : '', where: [D.market && DEPUIS(ML[D.market]) ? this.tr('Publiée {d}', { d: DEPUIS(ML[D.market]) }) : '', LANGN(D.otherLang)].filter(Boolean).join(' · '), views: nf(D.views || 0),
-        who: '@' + D.handle + (D.fans ? ' · ' + this.tr('{f} abonnés', { f: nf(D.fans) }) : ''), hasDur: dur > 0, dur: Math.floor(dur / 60) + ':' + String(dur % 60).padStart(2, '0'),
+        who: '@' + D.handle + (D.fans ? ' · ' + this.trp('{f} abonné', '{f} abonnés', D.fans, { f: nf(D.fans) }) : ''), hasDur: dur > 0, dur: Math.floor(dur / 60) + ':' + String(dur % 60).padStart(2, '0'),
         url: D.url || 'https://www.tiktok.com/@' + D.handle, hasX: !!D.x, x: D.x ? xf(D.x) : '',
         story: (D.normal ? this.tr('{v} vues {t}, alors que le compte fait d’habitude {n} vues.', { v: nf(D.views || 0), t: hours >= 48 ? this.tr('en {n} jours', { n: Math.round(hours / 24) }) : this.trp('en {n} heure', 'en {n} heures', hours), n: nf(D.normal) })
           : this.tr('{v} vues {t}.', { v: nf(D.views || 0), t: hours >= 48 ? this.tr('en {n} jours', { n: Math.round(hours / 24) }) : this.trp('en {n} heure', 'en {n} heures', hours) })) + growth,
@@ -173,7 +173,7 @@ class Component extends DCLogic {
       const rr = (n) => (n === null || n === undefined ? '' : nf(n));
       const said = D.transcript && D.transcript.length > 280 ? D.transcript.slice(0, 280).replace(/\s+\S*$/, '') + ' …' : D.transcript;
       facts = [['Texte à l’écran', D.hook], ['Ce qui est dit', said], ['Son', D.music], ['Légende', D.caption],
-        ['Réactions', [rr(D.likes) && this.tr('{n} j’aime', { n: rr(D.likes) }), rr(D.saves) && this.trp('{n} enregistrement', '{n} enregistrements', D.saves, { n: rr(D.saves) }), rr(D.shares) && this.trp('{n} partage', '{n} partages', D.shares, { n: rr(D.shares) }), rr(D.comments) && this.trp('{n} commentaire', '{n} commentaires', D.comments, { n: rr(D.comments) })].filter(Boolean).join(' · ')]]
+        ['Réactions', [rr(D.likes) && (D.likes === 1 ? this.tr('1 j’aime') : this.tr('{n} j’aime', { n: rr(D.likes) })), rr(D.saves) && this.trp('{n} enregistrement', '{n} enregistrements', D.saves, { n: rr(D.saves) }), rr(D.shares) && this.trp('{n} partage', '{n} partages', D.shares, { n: rr(D.shares) }), rr(D.comments) && this.trp('{n} commentaire', '{n} commentaires', D.comments, { n: rr(D.comments) })].filter(Boolean).join(' · ')]]
         .filter((f) => f[1]).map((f) => ({ k: f[0], v: f[1] }));
       const ap = D.app && D.app.page !== false && this.props.get ? this.props.get('app:' + D.app.slug) : null; // app en pause : pas de fiche à lire
       const cards = ap && ap.videos ? ap.videos : [];

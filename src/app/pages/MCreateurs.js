@@ -197,7 +197,7 @@ export default class MCreateurs extends DCLogic {
     const okA = (c) => apps.length === 0 || apps.indexOf(c.appName) >= 0;
     const KL = [['ambassadeur', $T('Ambassadeur', "Ambassador")], ['carrousel', $T('Carrousel', "Carousel")], ['extrait_repris', $T('Extrait repris', "Reused clip")], ['histoire_messages', $T('Histoire en messages', "Texting story")],
       ['demo_ecran', $T('Démo d’écran', "Screen demo")], ['motion', $T('Motion', "Motion graphics")], ['ambiance_texte', $T('Ambiance + texte', "B-roll + text")]];
-    const GL = [['ALL', $T('Tous', "All"), ''], ['femme', $T('Femmes', "Women"), $T('Femmes', "Women")], ['homme', $T('Hommes', "Men"), $T('Hommes', "Men")], ['sans_visage', $T('Sans visage', "No face"), $T('Sans visage', "No face")]];
+    const GL = [['ALL', $T('Tous', "All"), ''], ['femme', $T('Femmes', "Women"), $T('Femmes', "Women")], ['homme', $T('Hommes', "Men"), $T('Hommes', "Men")], ['sans_visage', $T('Sans visage', "Faceless"), $T('Sans visage', "Faceless")]];
     const kinds = kinds0.filter((k) => KL.some((x) => x[0] === k));
     const gender = GL.some((x) => x[0] === gender0) ? gender0 : 'ALL';
     const kl = (k) => (KL.filter((x) => x[0] === k)[0] || [k, k])[1];
@@ -243,7 +243,7 @@ export default class MCreateurs extends DCLogic {
     const kb = Math.max(0, st.kb || 0);
     const base = { on: true, multi: 'false', hasSearch: true, hasList: true, range: false, tray: false, note: false, cta: true, hasQ: !!fq, q: mq, see, hint: '', h: 'auto', picked: [], items: [], empty: false };
     const tall = 'min(620px, calc(78dvh - ' + kb + 'px))';
-    const multi = (title, search, ic, xs, key, items, note) => Object.assign({}, base, { multi: 'true', title, search, tray: xs.length > 0, hint: $T('Plusieurs choix', "Pick several"), h: tall, note,
+    const multi = (title, search, ic, xs, key, items, note) => Object.assign({}, base, { multi: 'true', title, search, tray: xs.length > 0, hint: $T('Plusieurs choix', "Pick one or more"), h: tall, note,
       picked: xs.map((x) => ({ key: x, label: key === 'kinds' ? kl(x) : key === 'niches' ? this.trd(x) : x, ic, clear: () => set({ [key]: xs.filter((y) => y !== x), lim: null, qlim: null }) })), empty: items.length === 0, items });
     let menu = { on: false, items: [], picked: [], title: '', search: '', h: 'auto' };
     let rg = { bars: [], presets: [] };
@@ -269,7 +269,7 @@ export default class MCreateurs extends DCLogic {
       menu = Object.assign(multi($T('Type de contenu', "Content type"), $T('Chercher un type', "Search types"), BIC.kind, kinds, 'kinds', items, $T('Lu sur ses vidéos ; le carrousel vient de TikTok.', "Read from their videos; carousels are flagged by TikTok.")), { h: 'auto' });
     } else if (open === 'gender') {
       const items = GL.map((x) => opt(x[0], x[1], all.filter((c) => okN(c) && okA(c) && okF(c) && okK(c) && okG(c, x[0])).length, gender === x[0], () => set({ gender: x[0], lim: null, qlim: null }), 'radio'));
-      menu = Object.assign({}, base, { title: $T('Genre', "Gender"), hasSearch: false, note: $T('Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', "Apparent gender of the person on camera. “No face” means nobody’s on camera."), items });
+      menu = Object.assign({}, base, { title: $T('Genre', "Gender"), hasSearch: false, note: $T('Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', "Apparent gender of the person on camera. “Faceless” means nobody’s on camera."), items });
     } else if (open === 'sort') {
       const items = SORTS.map((x) => opt(x[0], x[1], 0, sortK === x[0], () => set({ sort: x[0], open: '', lim: null, qlim: null }), 'radio', { o: 1, n: '' }));
       menu = Object.assign({}, base, { title: $T('Trier par', "Sort by"), hasSearch: false, cta: false, items });
@@ -292,7 +292,7 @@ export default class MCreateurs extends DCLogic {
         else this.setFans(lo, S[Math.min(4, Math.max(iLo + 1, iHi + dir))]);
       };
       rg = { setTrack: this.setTrack, down: this.onRangeDown,
-        bars: B.map((x, i) => ({ label: x[0], l: x[1], n: this.num(grp(ns[i])), s: Math.max(0.05, ns[i] / mx).toFixed(3), on: FR.on && inR(x) ? 'true' : 'false',
+        bars: B.map((x, i) => ({ label: x[0], l: x[1], n: this.num(grp(ns[i])), aria: $P('{l} : {n} compte', '{l} : {n} comptes', "{l}: {n} account", "{l}: {n} accounts", ns[i], { l: x[0], n: this.num(grp(ns[i])) }), s: Math.max(0.05, ns[i] / mx).toFixed(3), on: FR.on && inR(x) ? 'true' : 'false',
           bg: inR(x) ? '#3A86F0' : 'rgba(255,255,255,0.12)', nInk: inR(x) ? 'var(--ink)' : 'var(--ink-faint)', pick: () => this.setFans(x[2], x[3]) })),
         fx: (pLo * 100).toFixed(2) + '%', fw: Math.max(0, pHi - pLo).toFixed(4), loP: (pLo * 100).toFixed(2) + '%', hiP: (pHi * 100).toFixed(2) + '%',
         loI: String(Math.round(pLo * 4)), hiI: String(Math.round(pHi * 4)), loTxt: lo > 0 ? $T('{n} abonnés', "{n} followers", { n: this.num(grp(lo)) }) : $T('aucun minimum', "no minimum"), hiTxt: hi < Infinity ? $T('{n} abonnés', "{n} followers", { n: this.num(grp(hi)) }) : $T('sans limite', "no limit"),
@@ -439,7 +439,7 @@ export default class MCreateurs extends DCLogic {
     // D'autres comptes sur la même app, parmi ceux du marché : les plus vus d'abord.
     const peers = appName ? (all || []).filter((c) => c.appName === appName && c.h !== at).sort((p, q) => (q.nMed || 0) - (p.nMed || 0)).slice(0, 2)
       .map((c) => { const k = String(c.h || '').replace(/^@/, ''); return { h: c.h, av: c.av || '', ini: k.charAt(0).toUpperCase(), med: c.med || '—',
-        sub: [c.fansK && c.fansK !== '—' ? $T('{n} abonnés', "{n} followers", { n: c.fansK }) : '', c.rythme || ''].filter(Boolean).join(' · '), open: () => this.setState({ pv: k, aj: false }) }; }) : [];
+        sub: [c.fansK && c.fansK !== '—' ? $P('{n} abonné', '{n} abonnés', "{n} follower", "{n} followers", c.nFans, { n: c.fansK }) : '', c.rythme || ''].filter(Boolean).join(' · '), open: () => this.setState({ pv: k, aj: false }) }; }) : [];
     const n7 = p7 !== null ? p7 : d7 ? d7.reduce((s, n) => s + n, 0) : null; // le nombre du Radar, comme la ligne
     return { on: true, h: '@' + h, bio: D.bio || row.bio || '', av: D.avatar || row.av || '', ini: h.charAt(0).toUpperCase(), mk: D.market || row.market || '',
       href: '/app/createurs/' + h,
@@ -450,7 +450,7 @@ export default class MCreateurs extends DCLogic {
       hasTops: (tops.length || rowTops.length) > 0, tops: tops.length ? tops : rowTops,
       hasApp: !!appName, appName, appIcon: app ? app.icon || '' : (row.app && row.app.logo) || '', appBlank: (app ? app.icon : row.app && row.app.logo) ? '' : 'sw-app-blank', appNoIcon: !(app ? app.icon : row.app && row.app.logo),
       appHref: app && app.slug ? (app.page === false ? '' : '/app/apps/' + app.slug) : (row.appHref || ''), niche: this.trd(app ? app.niche || '' : row.niche || ''),
-      hasPeers: peers.length > 0, peersTitle: $T('D’autres comptes sur {app}', "Other accounts on {app}", { app: appName }), peers,
+      hasPeers: peers.length > 0, peersTitle: $T('D’autres comptes sur {app}', "Other accounts promoting {app}", { app: appName }), peers,
       follow, followOn: followed ? 'true' : 'false', followYes: followed, followNo: !followed, followLabel: followed ? $T('Suivi', "Following") : $T('Suivre', "Follow") };
   }
 
@@ -1117,7 +1117,7 @@ export default class MCreateurs extends DCLogic {
               $h("div", { "data-sheet-nodrag": "", "style": "flex-shrink: 0; padding-top: 6px;" },
                 $h("div", { "class": "mc-rg-bars" },
                   ($l($v.rg?.bars)).map((h) => [
-                    $h("button", { "type": "button", "onClick": h?.pick, "aria-pressed": h?.on, "aria-label": $T("{0} : {1} comptes", "{0}: {1} accounts", [$t(h?.label), $t(h?.n)]) },
+                    $h("button", { "type": "button", "onClick": h?.pick, "aria-pressed": h?.on, "aria-label": h?.aria },
                       $h("span", { "style": `color: ${$t(h?.nInk)};` },
                         $h("span", { "data-roll": "" },
                           $t(h?.n)

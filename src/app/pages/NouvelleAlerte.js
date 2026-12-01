@@ -21,7 +21,7 @@ export default class NouvelleAlerte extends DCLogic {
     const QUOI = [[$T('un compte', "an account"), 'compte'], [$T('une vidéo d’app', "an app video"), 'video'], [$T('un format', "a format"), 'format']];
     const SE = { compte: [['10×', 10], ['100×', 100], [this.num('1 000×'), 1000]], video: [[this.num('500 k'), 5e5], [this.num('1 M'), 1e6], [this.num('5 M'), 5e6]], format: [['3', 3], ['5', 5], ['10', 10]] };
     const DEF = { compte: 100, video: 1e6, format: 3 };
-    const PREP = (n) => { n = String(n || ''); if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return ['aux', 'les ']; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return ['en', 'l’']; return /e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? ['en', 'la '] : ['au', 'le ']; }; // « en France », « au Mexique », « aux États-Unis »
+    const PREP = (n) => { n = String(n || ''); if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return ['aux', 'les ']; if (/^(Singapour|Madagascar|Malte|Chypre|Cuba|Haïti|Taïwan|Porto Rico|Bahreïn|Maurice|Monaco|Hong Kong|Macao|La Réunion|Saint-Marin)$/.test(n)) return ['à', '']; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return ['en', 'l’']; return /e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? ['en', 'la '] : ['au', 'le ']; }; // « en France », « au Mexique », « aux États-Unis »
     const ADM = this.props && typeof this.props.get === 'function' ? this.props.get('apps') : null;
     // Le nom d'un marché : celui du document « apps » en français ; en anglais, celui de son code (« in the United States »).
     const MKN = (c) => ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") })[c] || (typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c : c);
@@ -52,13 +52,13 @@ export default class NouvelleAlerte extends DCLogic {
     // La phrase : une phrase entière par cas, découpée entre les quatre menus (toujours dans l'ordre quoi, niche, seuil,
     // marché : une traduction garde cet ordre). Pas d'espace avant le menu du marché : le rendu d'avant n'en avait pas.
     const PH = niche ? {
-      compte: $T('Montre-moi quand {quoi} de la niche {niche} fait {seuil} sa normale,{marche}.', "Show me when {quoi} in the {niche} niche hits {seuil} its usual, {marche}."),
-      video: $T('Montre-moi quand {quoi} de la niche {niche} passe {seuil} de vues,{marche}.', "Show me when {quoi} in the {niche} niche hits {seuil} views, {marche}."),
-      format: $T('Montre-moi quand {quoi} de la niche {niche} est repris par {seuil} comptes ou plus,{marche}.', "Show me when {quoi} in the {niche} niche is used by {seuil} or more accounts, {marche}.")
+      compte: $T('Montre-moi quand {quoi} de la niche {niche} fait {seuil} sa normale, {marche}.', "Show me when {quoi} in the {niche} niche hits {seuil} its usual, {marche}."),
+      video: $T('Montre-moi quand {quoi} de la niche {niche} passe {seuil} de vues, {marche}.', "Show me when {quoi} in the {niche} niche hits {seuil} views, {marche}."),
+      format: $T('Montre-moi quand {quoi} de la niche {niche} est repris par {seuil} comptes ou plus, {marche}.', "Show me when {quoi} in the {niche} niche is used by {seuil} or more accounts, {marche}.")
     } : {
-      compte: $T('Montre-moi quand {quoi} de {niche} fait {seuil} sa normale,{marche}.', "Show me when {quoi} in {niche} hits {seuil} its usual, {marche}."),
-      video: $T('Montre-moi quand {quoi} de {niche} passe {seuil} de vues,{marche}.', "Show me when {quoi} in {niche} hits {seuil} views, {marche}."),
-      format: $T('Montre-moi quand {quoi} de {niche} est repris par {seuil} comptes ou plus,{marche}.', "Show me when {quoi} in {niche} is used by {seuil} or more accounts, {marche}.")
+      compte: $T('Montre-moi quand {quoi} de {niche} fait {seuil} sa normale, {marche}.', "Show me when {quoi} in {niche} hits {seuil} its usual, {marche}."),
+      video: $T('Montre-moi quand {quoi} de {niche} passe {seuil} de vues, {marche}.', "Show me when {quoi} in {niche} hits {seuil} views, {marche}."),
+      format: $T('Montre-moi quand {quoi} de {niche} est repris par {seuil} comptes ou plus, {marche}.', "Show me when {quoi} in {niche} is used by {seuil} or more accounts, {marche}.")
     };
     const w = PH[quoi].split(/\{(?:quoi|niche|seuil|marche)\}/);
     return {

@@ -62,7 +62,7 @@ ${body}
 <tr><td style="padding:24px 8px 0;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED};">
 ${esc(ty(reason))}<br>
 Kopycat · <a href="${SITE}" style="color:${MUTED};">www.kopycat.io</a><br>
-${lang === "en" ? `Kopycat is published by ${esc(EDITEUR)}, France.` : `Kopycat est édité par ${esc(EDITEUR)}.`}
+${lang === "en" ? `Kopycat is operated by ${esc(EDITEUR)}, France.` : `Kopycat est édité par ${esc(EDITEUR)}.`}
 </td></tr>
 </table>
 </td></tr>
@@ -99,19 +99,19 @@ export function parisDate(ms: number): string {
 }
 
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-/** « December 1, 2026 at 10:32 AM UTC » : un lecteur américain n'est pas à l'heure de Paris. */
+/** « December 1, 2026, at 10:32 AM UTC » : un lecteur américain n'est pas à l'heure de Paris. */
 export function utcDate(ms: number, withTime = true): string {
   const d = new Date(ms);
   const day = `${MONTHS_EN[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
   if (!withTime) return day;
   const h = d.getUTCHours();
-  return `${day} at ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"} UTC`;
+  return `${day}, at ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"} UTC`;
 }
 
 const reasonFor = (email: string, lang: Lang = "fr") =>
   lang === "en" ? `You’re getting this email because a Kopycat account uses ${email}.` : `Tu reçois cet e-mail parce qu’un compte Kopycat utilise ${email}.`;
 const footText = (reason: string, lang: Lang = "fr") => lang === "en"
-  ? ["—", reason, "Kopycat · www.kopycat.io", `Kopycat is published by ${EDITEUR}, France.`]
+  ? ["—", reason, "Kopycat · www.kopycat.io", `Kopycat is operated by ${EDITEUR}, France.`]
   : ["—", fr(reason), "Kopycat · www.kopycat.io", `Kopycat est édité par ${EDITEUR}.`];
 
 /** Le code de « mot de passe oublié » (parcours B) : le code dans l'objet, pour le lire dès la notification. */
@@ -122,9 +122,9 @@ export function resetCodeMail(code: string, email: string, lang: Lang = "fr"): M
   const ty = typo(lang);
   const en = lang === "en";
   const lines = en ? {
-    title: "Your code to reset your password",
-    use: "Enter it on the Kopycat page you left open. It works for 15 minutes.",
-    notMe: "Not you? Ignore this email. Your password won’t change.",
+    title: "Your password reset code",
+    use: "Enter it on the Kopycat page you left open. It expires in 15 minutes.",
+    notMe: "Didn’t request this? You can ignore this email. Your password won’t change.",
   } : {
     title: "Ton code pour changer de mot de passe",
     use: "Entre-le sur la page de Kopycat restée ouverte. Il marche 15 minutes.",
@@ -136,7 +136,7 @@ export function resetCodeMail(code: string, email: string, lang: Lang = "fr"): M
     + p(lines.notMe, 14, MUTED, true, ty);
   return {
     subject: en ? `${shown} is your Kopycat code` : `${shown} est ton code Kopycat`,
-    html: layout({ title: lines.title, preview: en ? "It works for 15 minutes." : "Il marche 15 minutes.", body, reason, lang }),
+    html: layout({ title: lines.title, preview: en ? "It expires in 15 minutes." : "Il marche 15 minutes.", body, reason, lang }),
     text: [`${ty(lines.title)}${en ? ":" : " :"} ${shown}`, "", ty(lines.use), "", ty(lines.notMe), "", ...footText(reason, lang)].join("\n"),
   };
 }
@@ -150,7 +150,7 @@ export function passwordChangedMail(email: string, at: number, lang: Lang = "fr"
   const lines = en ? {
     title: "Your password was changed",
     done: "The password for your Kopycat account was changed. Your other devices were logged out.",
-    notMe: "Not you? Change it right away. The other person will be logged out.",
+    notMe: "Didn’t make this change? Change your password right away. The other person will be logged out.",
   } : {
     title: "Ton mot de passe a changé",
     done: "Le mot de passe de ton compte Kopycat a été changé. Tes autres appareils ont été déconnectés.",
@@ -175,7 +175,7 @@ export function welcomeMail(email: string, lang: Lang = "fr"): Mail {
   const ty = typo(lang);
   const lines = en ? {
     title: "Welcome to Kopycat",
-    start: "Start with Apps: the apps creator networks are promoting right now on TikTok, Instagram and YouTube Shorts.",
+    start: "Start with Apps: the apps that creator networks are promoting right now on TikTok, Instagram and YouTube Shorts.",
   } : {
     title: "Bienvenue sur Kopycat",
     start: "Commence par Apps : les apps que les réseaux de créateurs poussent en ce moment sur TikTok, Instagram et YouTube Shorts.",
@@ -186,7 +186,7 @@ export function welcomeMail(email: string, lang: Lang = "fr"): Mail {
   const body = h1(lines.title, ty) + created + p(lines.start, 16, SOFT, false, ty) + button(en ? "See the apps" : "Voir les apps", href, ty).replace("margin:0 0 24px;", "margin:0;");
   return {
     subject: en ? "Your Kopycat account is ready" : "Ton compte Kopycat est prêt",
-    html: layout({ title: lines.title, preview: en ? "The apps creator networks are promoting right now." : "Les apps que les réseaux de créateurs poussent en ce moment.", body, reason, lang }),
+    html: layout({ title: lines.title, preview: en ? "The apps that creator networks are promoting right now." : "Les apps que les réseaux de créateurs poussent en ce moment.", body, reason, lang }),
     text: [ty(lines.title), "", en ? `Your account is set up with ${email}.` : `Ton compte est créé avec ${email}.`, "", ty(lines.start), href, "", ...footText(reason, lang)].join("\n"),
   };
 }
@@ -232,7 +232,7 @@ export function confirmNewEmailMail(to: string, from: string, token: string, lan
   const ty = typo(lang);
   const lines = en ? {
     title: "Confirm your new email",
-    small: "The link works for 24 hours. Not you? Ignore this email. Nothing will change.",
+    small: "The link expires in 24 hours. Didn’t request this? Ignore this email and nothing will change.",
   } : {
     title: "Confirme ta nouvelle adresse",
     small: "Le lien marche 24 heures. Pas toi ? Ignore cet e-mail : rien ne change.",
@@ -260,14 +260,14 @@ export function emailChangedMail(to: string, next: string, at: number, lang: Lan
     title: "L’adresse de ton compte a changé",
     moved: "Ton compte Kopycat utilise maintenant une autre adresse. Les prochains e-mails partiront là-bas.",
   };
-  const notMe = `<p style="margin:0;font-size:16px;line-height:1.6;color:${SOFT};">${esc(en ? "Not you? Email us right away at" : fr("Pas toi ? Écris-nous tout de suite à"))} <a href="mailto:${SUPPORT}" style="color:#0B6FE0;font-weight:600;">${SUPPORT}</a>.</p>`;
+  const notMe = `<p style="margin:0;font-size:16px;line-height:1.6;color:${SOFT};">${esc(en ? "Didn’t make this change? Email us right away at" : fr("Pas toi ? Écris-nous tout de suite à"))} <a href="mailto:${SUPPORT}" style="color:#0B6FE0;font-weight:600;">${SUPPORT}</a>.</p>`;
   const [kBefore, kNow, kWhen] = en ? ["Before", "Now", "When"] : ["Avant", "Maintenant", "Quand"];
   const body = h1(lines.title, ty) + p(lines.moved, 16, SOFT, false, ty) + facts([[kBefore, to], [kNow, next], [kWhen, when]], ty) + notMe;
   return {
     subject: en ? "Your account email changed" : "L’adresse de ton compte a changé",
     html: layout({ title: lines.title, preview: en ? `Your Kopycat account now uses ${next}.` : `Ton compte Kopycat utilise maintenant ${next}.`, body, reason, lang }),
     text: en
-      ? [lines.title, "", lines.moved, "", `Before: ${to}`, `Now: ${next}`, `When: ${when}`, "", `Not you? Email us right away at ${SUPPORT}.`, "", ...footText(reason, lang)].join("\n")
+      ? [lines.title, "", lines.moved, "", `Before: ${to}`, `Now: ${next}`, `When: ${when}`, "", `Didn’t make this change? Email us right away at ${SUPPORT}.`, "", ...footText(reason, lang)].join("\n")
       : [fr(lines.title), "", fr(lines.moved), "", `Avant : ${to}`, `Maintenant : ${next}`, fr(`Quand : ${when}`), "", fr(`Pas toi ? Écris-nous tout de suite à ${SUPPORT}.`), "", ...footText(reason)].join("\n"),
   };
 }

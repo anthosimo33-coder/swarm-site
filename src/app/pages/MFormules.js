@@ -41,7 +41,7 @@ export default class MFormules extends DCLogic {
       bfOn: bfLeft > 0, tiles,
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
       annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"), annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
-      bfAria: $T('{d} jours, {h} heures, {m} minutes', "{d} days, {h} hours, {m} minutes", { d: dd, h: hh, m: mm }),
+      bfAria: [$P('{n} jour', '{n} jours', "{n} day", "{n} days", dd), $P('{n} heure', '{n} heures', "{n} hour", "{n} hours", hh), $P('{n} minute', '{n} minutes', "{n} minute", "{n} minutes", mm)].join(', '),
       titleId: bfLeft > 0 ? 'mfor-titre' : 'mfor-sous-titre',
       annualCta: bfLeft > 0 ? $T('J’en profite', "Grab it") : $T('Choisir l’annuel', "Choose yearly"),
       annual: checkout.annuel || '/tarifs', monthly: checkout.mensuel || '/tarifs',

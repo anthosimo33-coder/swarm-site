@@ -169,7 +169,7 @@ class Component extends DCLogic {
     const crs = items.filter((x) => x.kind === 'creator').map((it) => {
       const c = one('creator:' + it.id), ex = EX['creator:' + it.id] || {};
       return Object.assign(base(it, 'CreateurFicheA.dc.html?h='), { h: c ? '@' + c.handle : it.label, av: ex.av || '', noav: !ex.av,
-        s: c ? [typeof c.fans === 'number' ? this.tr('{n} abonnés', { n: nf(c.fans) }) : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
+        s: c ? [typeof c.fans === 'number' ? this.trp('{n} abonné', '{n} abonnés', c.fans, { n: nf(c.fans) }) : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
         big: c && c.median ? nf(c.median) : (ex.big || ''), bigLabel: this.tr('vues d’habitude') });
     });
     const vids = items.filter((x) => x.kind === 'video').map((it) => {

@@ -257,7 +257,7 @@ class Component extends DCLogic {
           : /^\d+$/.test(String(D.id)) ? 'https://www.tiktok.com/player/v1/' + D.id + '?autoplay=1&rel=0&description=0&music_info=0&native_context_menu=0' : '',
         url: D.url, appName: D.app ? D.app.name : '', appHref: D.app ? (D.app.page === false ? null : 'FicheA.dc.html?app=' + D.app.slug) : 'AppsA.dc.html',
         market: D.market && DEPUIS(M[D.market]) ? [this.tr('Publiée {d}', { d: DEPUIS(M[D.market]) }), LANGN(D.otherLang)].filter(Boolean).join(' · ') : '', mk: D.market || '', date: D.publishedAt ? new Date(D.publishedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '—',
-        handle: '@' + D.handle, whoMeta: (D.fans ? ' · ' + this.tr('{f} abonnés', { f: nf(D.fans) }) : '') + (D.normal ? ' · ' + this.tr("fait d'habitude {n} vues", { n: nf(D.normal) }) : ''),
+        handle: '@' + D.handle, whoMeta: (D.fans ? ' · ' + this.trp('{f} abonné', '{f} abonnés', D.fans, { f: nf(D.fans) }) : '') + (D.normal ? ' · ' + this.tr("fait d'habitude {n} vues", { n: nf(D.normal) }) : ''),
         // Placement payé : le compte a été payé pour cette vidéo, ce n'est pas un créateur de l'app.
         car: D.carousel ? this.tr('Carrousel · {n} photos', { n: D.carousel }) : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid,
         paidNote: D.app ? this.tr('Ce compte a été payé pour cette vidéo : elle compte dans les vues de {app}, mais il n’est pas compté parmi ses créateurs.', { app: D.app.name }) : this.tr('Ce compte a été payé pour cette vidéo : elle compte dans les vues de l’app, mais il n’est pas compté parmi ses créateurs.'),
@@ -284,7 +284,7 @@ class Component extends DCLogic {
       const r = (n) => (n === null || n === undefined ? null : nf(n));
       facts = [
         ['Texte à l’écran', D.hook], ['Ce qui est dit', D.transcript], ['Son', D.music], ['Légende', D.caption],
-        ['Réactions', [r(D.likes) && this.tr('{n} j’aime', { n: r(D.likes) }), r(D.saves) && this.trp('{n} enregistrement', '{n} enregistrements', D.saves, { n: r(D.saves) }), r(D.shares) && this.trp('{n} partage', '{n} partages', D.shares, { n: r(D.shares) }), r(D.comments) && this.trp('{n} commentaire', '{n} commentaires', D.comments, { n: r(D.comments) })].filter(Boolean).join(' · ')]
+        ['Réactions', [r(D.likes) && (D.likes === 1 ? this.tr('1 j’aime') : this.tr('{n} j’aime', { n: r(D.likes) })), r(D.saves) && this.trp('{n} enregistrement', '{n} enregistrements', D.saves, { n: r(D.saves) }), r(D.shares) && this.trp('{n} partage', '{n} partages', D.shares, { n: r(D.shares) }), r(D.comments) && this.trp('{n} commentaire', '{n} commentaires', D.comments, { n: r(D.comments) })].filter(Boolean).join(' · ')]
       ].filter((f) => f[1]).map((f) => ({ k: f[0], v: f[1] }));
       const ap = D.app && D.app.page !== false && this.props.get ? this.props.get('app:' + D.app.slug) : null; // app en pause : pas de fiche à lire
       const cards = ap && ap.videos ? ap.videos : [];

@@ -109,7 +109,7 @@ class Component extends DCLogic {
       P.save('follows', next);
     };
     const RP = b.reps || [];
-    return Object.assign({ repsShown: st.allReps ? RP : RP.slice(0, 12), moreReps: !st.allReps && RP.length > 12, moreRepsLabel: this.tr('Voir les {n} autres reprises', { n: RP.length - 12 }), showReps: () => this.setState({ allReps: true }), followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'format', id: fid, label: (b.f && b.f.raw) || '', cover: ((b.reps || []).filter((x) => x.src)[0] || {}).src || null } : null }, { followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f, followAria: f ? this.tr('Ne plus suivre ce format') : this.tr('Suivre ce format'), followText: f ? this.tr('Suivi') : this.tr('Suivre'),
+    return Object.assign({ repsShown: st.allReps ? RP : RP.slice(0, 12), moreReps: !st.allReps && RP.length > 12, moreRepsLabel: this.trp('Voir l’autre reprise', 'Voir les {n} autres reprises', RP.length - 12), showReps: () => this.setState({ allReps: true }), followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'format', id: fid, label: (b.f && b.f.raw) || '', cover: ((b.reps || []).filter((x) => x.src)[0] || {}).src || null } : null }, { followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f, followAria: f ? this.tr('Ne plus suivre ce format') : this.tr('Suivre ce format'), followText: f ? this.tr('Suivi') : this.tr('Suivre'),
       // La capsule retour (6C) : l'écran d'où l'on vient (history.state.from, posé par tabbar.js), sinon la liste des formats.
       backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || this.tr('Formats'), copyLabel: st.copied ? (b.f.isSon ? this.tr('Nom du son copié') : this.tr('Accroche copiée')) : (b.f.isSon ? this.tr('Copier le nom du son') : this.tr('Copier l’accroche')), copy: () => { try { navigator.clipboard.writeText(b.f.raw); } catch (e) {} this.setState({ copied: true }); clearTimeout(this.tm); this.tm = setTimeout(() => this.setState({ copied: false }), 2400); } });
   }
@@ -158,7 +158,7 @@ class Component extends DCLogic {
           : { d: SON, t: this.tr('Le même son'), s: this.tr('Posé sur les {n} reprises, par {a} comptes.', { n: D.n, a: D.accounts }) },
         (D.apps || []).length === 1 ? { d: APPS, t: this.tr('Une seule app derrière'), s: this.tr('Les {a} comptes poussent {app}.', { a: D.accounts, app: D.apps[0].name }) }
           : (D.apps || []).length > 1 ? { d: APPS, t: this.tr('{n} apps derrière', { n: D.apps.length }), s: this.tr('Chaque compte pousse la sienne : {l}.', { l: names(D.apps) }) } : null,
-        D.n ? { d: 'M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6', t: this.tr('{w} reprises sur {n} au-dessus de leur normale', { w: D.wins, n: D.n }), s: D.medX ? this.tr('En médiane, {x} la normale du compte.', { x: xf(D.medX) }) : this.tr('Comparé aux vues habituelles de chaque compte.') } : null
+        D.n ? { d: 'M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6', t: this.trp('{w} reprise sur {n} au-dessus de sa normale', '{w} reprises sur {n} au-dessus de leur normale', D.wins, { w: D.wins, n: D.n }), s: D.medX ? this.tr('En médiane, {x} la normale du compte.', { x: xf(D.medX) }) : this.tr('Comparé aux vues habituelles de chaque compte.') } : null
       ].filter(Boolean);
     }
     // La niche affichée dans la langue de la page ; f.niche (nom français) reste la clé de son icône (data-i).

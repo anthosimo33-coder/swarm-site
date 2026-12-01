@@ -323,7 +323,7 @@ export default class Simulateur extends DCLogic {
     const adviseOk = advise <= 600;
     let cas, verdict, pill2;
     if (manque === 0) {
-      cas = "A"; verdict = $T("Faisable avec ton temps", "Doable with your time"); pill2 = $T("{d} par jour", "{d} a day", { d: fmtDur(advise) });
+      cas = "A"; verdict = $T("Faisable avec ton temps", "Doable with the time you have"); pill2 = $T("{d} par jour", "{d} a day", { d: fmtDur(advise) });
     } else if (s.budget === "gt500" || (s.budget === "100-500" && cout <= 500)) {
       cas = "B"; verdict = creas === 1 ? $T("Faisable avec une créatrice", "Doable with one creator") : $T("Faisable avec {c}", "Doable with {c}", { c: creasTxt }); pill2 = $T("{n}\u202F€ par mois", "${n} a month", { n: fmtInt(cout) });
     } else {
@@ -448,7 +448,7 @@ export default class Simulateur extends DCLogic {
     const comptesTxt = P.comptes + " " + plural(P.comptes, $T("compte", "account"), $T("comptes", "accounts"));
     const V = fmtVues(P.lo, P.hi);
     const lines = [
-      { t: $T("{m} ÷ 2,50 à 3,50\u00a0€ pour 1\u00a0000 vues", "{m} ÷ $2.50–3.50 per 1,000 views", { m: money(s.amount) }), c: "" },
+      { t: $T("{m} ÷ 2,50 à 3,50\u00a0€ pour 1\u00a0000 vues", "{m} ÷ $2.50–$3.50 per 1,000 views", { m: money(s.amount) }), c: "" },
       { t: $T("= {v} par mois", "= {v} a month", { v: V.txt + V.de }), c: "" },
       { t: $T("÷ {n} vues par vidéo ÷ 30 jours", "÷ {n} views per video ÷ 30 days", { n: fmtInt(info.vpv) }), c: "" },
       { t: "= " + rangeTxt + " " + unitTxt, c: "is-key" },
@@ -457,7 +457,7 @@ export default class Simulateur extends DCLogic {
     if (P.adviseOk) lines.push({ t: $T("({a} + {b}) ÷ 2 × 20\u00a0min ≈ {d} par jour", "({a} + {b}) ÷ 2 × 20 min ≈ {d} a day", { a: P.vmin, b: P.vmax, d: fmtDur(P.advise) }), c: "" });
     lines.push({ t: plural(P.cap, $T("Ton temps : {d} ÷ 20\u00a0min = {n} vidéo par jour", "Your time: {d} ÷ 20 min = {n} video a day", { d: fmtDur(s.time), n: P.cap }), $T("Ton temps : {d} ÷ 20\u00a0min = {n} vidéos par jour", "Your time: {d} ÷ 20 min = {n} videos a day", { d: fmtDur(s.time), n: P.cap })), c: "" });
     if (P.cas !== "A") lines.push({ t: $T("Créatrices : {n} × 5\u00a0€ × 30 = {m} par mois", "Creators: {n} × $5 × 30 = {m} a month", { n: P.manque, m: money(P.cout) }), c: "" });
-    lines.push({ t: $T("hypothèse : 2,50 à 3,50\u00a0€ pour 1\u00a0000 vues, pas une promesse de gain", "assumes $2.50–3.50 per 1,000 views, not a promise of earnings"), c: "is-note" });
+    lines.push({ t: $T("hypothèse : 2,50 à 3,50\u00a0€ pour 1\u00a0000 vues, pas une promesse de gain", "Assumes $2.50–$3.50 per 1,000 views, not a promise of earnings"), c: "is-note" });
     const calcLines = lines.map((l, i) => ({ t: l.t, c: l.c, st: "transition-delay: " + (s.showCalc ? 120 + i * 55 : 0) + "ms" }));
 
     const appView = (a) => {
@@ -544,9 +544,9 @@ export default class Simulateur extends DCLogic {
     const p3 = Math.min(2, P.perAcc);
     const wk = [
       { k: $T("Construire", "Build"), t: $T("Ta version de l’app, {c}", "Your version of the app, {c}", { c: codeTxt }) },
-      { k: $T("Chauffer", "Warm up"), t: $T("{c} : regarde et like la niche", "{c}: watch and like the niche", { c: comptesTxt }) },
+      { k: $T("Chauffer", "Warm up"), t: $T("{c} : regarde et like la niche", "{c}: watch and like videos in the niche", { c: comptesTxt }) },
       { k: $T("Publier", "Post"), t: plural(p3, $T("{n} vidéo par jour et par compte", "{n} video a day per account", { n: p3 }), $T("{n} vidéos par jour et par compte", "{n} videos a day per account", { n: p3 })) },
-      { k: $T("Doubler", "Double down"), t: plural(P.perAcc, $T("Ce qui marche, à {n} vidéo par jour", "What works, at {n} video a day", { n: P.perAcc }), $T("Ce qui marche, à {n} vidéos par jour", "What works, at {n} videos a day", { n: P.perAcc })) }
+      { k: $T("Doubler", "Double down"), t: plural(P.perAcc, $T("Ce qui marche, à {n} vidéo par jour", "More of what works: {n} video a day", { n: P.perAcc }), $T("Ce qui marche, à {n} vidéos par jour", "More of what works: {n} videos a day", { n: P.perAcc })) }
     ];
     const weeks = wk.map((w, i) => ({
       n: String(i + 1), k: w.k, t: w.t,
@@ -640,7 +640,7 @@ export default class Simulateur extends DCLogic {
       openPaywall: () => this.openPaywall(),
       bandD: "animation-delay: " + (260 + nApps * 90) + "ms",
       moreTxt: "+ " + fmtInt(restApps) + " " + plural(restApps, $T("autre app", "other app"), $T("autres apps", "other apps")),
-      moreIn: info.label ? $T("dans {n}", "in {n}", { n: trd(info.label) }) : $T("dans le Radar", "in the Radar"),
+      moreIn: info.label ? $T("dans {n}", "in {n}", { n: trd(info.label) }) : $T("dans le Radar", "on the Radar"),
 
       s9Key: "s9-" + ai,
       app: {
@@ -667,7 +667,7 @@ export default class Simulateur extends DCLogic {
       rollPmax: this.rollStr(prixOn ? A.prix.max : "", !seen.prix),
       rvPrix: seen.prix ? "is-in" : "",
       rvEnd: seen.end ? "is-in" : "",
-      lockTxt: $T("La stratégie de {n} autres apps", "The strategy for {n} other apps", { n: fmtInt(Math.max(0, info.total - 1)) }),
+      lockTxt: $T("La stratégie de {n} autres apps", "The strategy behind {n} other apps", { n: fmtInt(Math.max(0, info.total - 1)) }),
       preview: preview,
       nextBg: bg(nextA.logo),
       nextApp: () => this.go(9, { app: (ai + 1) % nApps }),
@@ -1115,7 +1115,7 @@ export default class Simulateur extends DCLogic {
                         )
                       ),
                       $h("span", { "style": "font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; color: #0E0F12; white-space: nowrap;" },
-                        $T("100 à 500 €", "$100–500")
+                        $T("100 à 500 €", "$100–$500")
                       ),
                       $h("span", { "aria-hidden": "true", "class": "kp-tick", "style": "top: 20px; right: 20px; width: 24px; height: 24px;" },
                         $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -2077,7 +2077,7 @@ export default class Simulateur extends DCLogic {
                         $h("strong", { "style": "font-weight: 700; color: var(--ink);" },
                           $t($v.moreTxt)
                         ),
-                        "\u00a0\u00a0", $T("·  29,99 € par mois, sans engagement", "·  $29.99 a month, no commitment")
+                        "\u00a0\u00a0", $T("·  29,99 € par mois, sans engagement", "· $29.99 a month, no commitment")
                       )
                     ),
                     $h("span", { "class": "kp-ctaw", "style": "flex-shrink: 0;" },

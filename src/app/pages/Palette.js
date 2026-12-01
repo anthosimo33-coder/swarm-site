@@ -153,7 +153,7 @@ export default class Palette extends DCLogic {
       const w = full && full.weeks;
       const d = w && w.length >= 2 && w[w.length - 2] > 0 ? (w[w.length - 1] - w[w.length - 2]) / w[w.length - 2] : null;
       const fr = (n) => n.toLocaleString($loc());
-      const net = full ? [typeof full.accounts === 'number' ? $T('{n} comptes', "{n} accounts", { n: fr(full.accounts) }) : '', typeof full.videosPerWeek === 'number' ? $T('{n} vidéos / sem.', "{n} videos / wk", { n: fr(full.videosPerWeek) }) : ''] : [big.acc ? $T('{n} comptes', "{n} accounts", { n: big.acc }) : ''];
+      const net = full ? [typeof full.accounts === 'number' ? $T('{n} comptes', "{n} accounts", { n: fr(full.accounts) }) : '', typeof full.videosPerWeek === 'number' ? $P('{n} vidéo / sem.', '{n} vidéos / sem.', "{n} video / wk", "{n} videos / wk", full.videosPerWeek, { n: fr(full.videosPerWeek) }) : ''] : [big.acc ? $T('{n} comptes', "{n} accounts", { n: big.acc }) : ''];
       B = Object.assign(row(big), { sub: [this.trd(big.niche)].concat(net).filter(Boolean).join(' · '), v30: big.v30,
         delta: d === null ? '' : this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%'), dInk: d !== null && d >= 0 ? '#5CD394' : '#FF9A9A', hasCov: covs.length > 0, covs });
     }

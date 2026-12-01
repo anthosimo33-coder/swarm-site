@@ -299,7 +299,7 @@ class Component extends DCLogic {
     // Filtres sans résultat (maquette V3 du 20/11) : un filtre de moins, compté sur la liste du document (les mêmes règles).
     let vz = this.voidVals('', [], []);
     if (!list.length) {
-      const PREP = (n) => (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n) ? 'aux' : /^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n) ? 'en' : /e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? 'en' : 'au');
+      const PREP = (n) => (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n) ? 'aux' : /^(Singapour|Madagascar|Malte|Chypre|Cuba|Haïti|Taïwan|Porto Rico|Bahreïn|Maurice|Monaco|Hong Kong|Macao|La Réunion|Saint-Marin)$/.test(n) ? 'à' : /^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n) ? 'en' : /e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'en' : 'au');
       // Anglais : « in Mexico », « in the United States » (au lieu de au / aux / en).
       const THE = /^(United |Dominican Republic|Central African Republic|Czech Republic)|^(Netherlands|Philippines|Bahamas|Maldives|Seychelles|Comoros|Gambia)$|Islands$/;
       const IN = (n) => (this.lang === 'en' ? 'in ' + (THE.test(n) ? 'the ' : '') + n : PREP(n) + ' ' + n);
@@ -374,7 +374,7 @@ class Component extends DCLogic {
         line: hook ? this.tr('Accroche') : f.title ? sound(f.label) : this.tr('Son'), lineIc: ICO[f.kind] || ICO.hook,
         mk: f.market && f.market !== 'XX' ? f.market : false, mkName: ML[f.market] || f.market || '',
         nNum: String(f.accounts || 0), nTxt: this.trp('{n} compte', '{n} comptes', f.accounts || 0), nLab: this.tr('comptes le reprennent'), ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
-        okTitle: this.tr('{w} reprises sur {n} au-dessus de la normale de leur compte', { w: wins, n }),
+        okTitle: this.trp('{w} reprise sur {n} au-dessus de la normale de son compte', '{w} reprises sur {n} au-dessus de la normale de leur compte', wins, { w: wins, n }),
         med: typeof f.medX === 'number' ? xf(f.medX) : '—',
         best: top ? nf(top.views) : '', cover: top && top.cover ? top.cover : false,
         apps: (f.apps || []).slice(0, 3).map((a, j) => ({ logo: a.icon || false, nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', ml: j ? '-8px' : '0' })),

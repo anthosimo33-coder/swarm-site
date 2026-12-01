@@ -170,7 +170,7 @@ export default class MFormats extends DCLogic {
       shKeys: (e) => { if (e.key === 'Escape') { e.preventDefault(); this.setState({ sh: '' }); } },
       // Gardées dans les valeurs même feuille fermée (banc des filtres : un choix se fait par son libellé).
       mItems, nItems,
-      seeLabel: total === 0 ? $T('Aucun format, élargis les filtres', "No formats, widen your filters") : total === 1 ? $T('Voir le format', "View format") : $T('Voir les {n} formats', "View {n} formats", { n: this.num(grp(total)) }),
+      seeLabel: total === 0 ? $T('Aucun format, élargis les filtres', "No formats—widen your filters") : total === 1 ? $T('Voir le format', "Show the format") : $T('Voir les {n} formats', "Show {n} formats", { n: this.num(grp(total)) }),
       types: ['Tout', 'Accroches', 'Sons'].map((k) => ({ l: TYL[k], on: k === type ? 'true' : 'false', pick: () => set({ type: k }) })),
       totalTxt: count(total), eyebrow: $T('Le plus repris en ce moment', "Most used right now"),
       hasHero: !!hero, hero: hero || b.blank, cards, hasList: list.length > 0, noOther: list.length === 1,
@@ -231,7 +231,7 @@ export default class MFormats extends DCLogic {
         line: hook ? $T('Accroche', "Hook") : f.title ? sound(f.label) : $T('Son', "Sound"), lineIc: ICO[f.kind] || ICO.hook,
         mk: f.market && f.market !== 'XX' ? f.market : false, mkName: ML[f.market] || f.market || '',
         nNum: String(f.accounts || 0), nTxt: $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", f.accounts || 0), nLab: $T('comptes le reprennent', "accounts using it"), ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
-        okTitle: $T('{w} reprises sur {n} au-dessus de la normale de leur compte', "{w} of {n} remakes beat their account’s usual views", { w: wins, n }),
+        okTitle: $P('{w} reprise sur {n} au-dessus de la normale de son compte', '{w} reprises sur {n} au-dessus de la normale de leur compte', "{w} of {n} remakes beats its account’s usual views", "{w} of {n} remakes beat their account’s usual views", wins, { w: wins, n }),
         med: typeof f.medX === 'number' ? xf(f.medX) : '—',
         best: top ? nf(top.views) : '', cover: top && top.cover ? top.cover : false,
         apps: (f.apps || []).slice(0, 3).map((a, j) => ({ logo: a.icon || false, nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', ml: j ? '-7px' : '0' })),
@@ -445,7 +445,7 @@ export default class MFormats extends DCLogic {
                 )
               ),
               $h("a", { "class": "sw-btn sw-btn-primary", "href": $p($u($v.hero?.href)), "style": "margin-top: 16px; height: 48px; justify-content: space-between; padding: 0 6px 0 18px; font-size: 15px; text-decoration: none;" },
-                $T("Voir le format", "View format"),
+                $T("Voir le format", "Show the format"),
                 $h("span", { "class": "sw-btn-tile" },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })

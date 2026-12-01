@@ -87,6 +87,9 @@ class Component extends DCLogic {
     const edited = (ms) => { if (!ms) return ''; const d = new Date(ms), z = new Date();
       const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
       return n <= 0 ? this.tr('modifié aujourd’hui') : n === 1 ? this.tr('modifié hier') : this.tr('modifié le {d}', { d: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) }); };
+    const made = (ms) => { if (!ms) return ''; const d = new Date(ms), z = new Date();
+      const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
+      return n <= 0 ? this.tr('créé aujourd’hui') : n === 1 ? this.tr('créé hier') : this.tr('créé le {d}', { d: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) }); };
     // Le genre d'un élément : la clé (française) choisit l'icône (data-i), le libellé suit la langue.
     const KL = { app: 'App', format: 'Format', creator: 'Créateur', video: 'Vidéo' };
     const KT = { App: this.tr('App'), Format: this.tr('Format'), 'Créateur': this.tr('Créateur'), 'Vidéo': this.tr('Vidéo') };
@@ -107,7 +110,7 @@ class Component extends DCLogic {
           .map((k) => k[1](cnt[k[0]])).join(' · ');
         return { ck: 'd:' + f.id, name: f.name, href: 'MDossier.dc.html?d=' + f.id, full: its.length > 0, empty: its.length === 0, mos: its.slice(0, 4).map((x) => ({ src: x.cover || '' })),
           logos: its.filter((x) => x.kind === 'app' && x.cover).slice(0, 3).map((x) => ({ logo: x.cover, nologo: false, blank: '' })),
-          mix: mix || this.tr('Aucun élément'), count: this.trp('{n} élément', '{n} éléments', its.length), when: edited(last(f)), at: last(f) }; });
+          mix: mix || this.tr('Aucun élément'), count: this.trp('{n} élément', '{n} éléments', its.length), when: (its.length ? edited : made)(last(f)), at: last(f) }; });
       folders = st.sort === 'az' ? folders.sort((x, y) => x.name.localeCompare(y.name, 'fr')) : folders.sort((x, y) => y.at - x.at);
       recent = [].concat(...all.map((f) => (f.items || []).map((x) => ({ x, folder: f.name })))).sort((p, q) => (q.x.at || 0) - (p.x.at || 0)).slice(0, 8)
         .map((o) => ({ ki: KL[o.x.kind] || '', kind: KT[KL[o.x.kind]] || '', t: o.x.label || o.x.id, src: o.x.cover || '', href: hrefOf(o.x), folder: o.folder }));

@@ -116,7 +116,7 @@ class Component extends DCLogic {
           id: f.id, href: 'MFormatFiche.dc.html?f=' + f.id, key: f.label }; });
       // Les créateurs de l'index, par documents de 4 000 : « search », puis « search:creators:2 », « :3 »… (16/11).
       const SC = SC0;
-      CR = (S.creators || []).concat(...SC.map((d) => (d && d.creators) || [])).map((c) => ({ av: c.avatar || '', noav: true, handle: c.handle, k: 'cr', h: '@' + c.handle, s: [c.app, this.tr('{n} abonnés', { n: nf(c.fans || 0) }), c.median ? this.tr('{n} vues médianes', { n: nf(c.median) }) : ''].filter(Boolean).join(' · '),
+      CR = (S.creators || []).concat(...SC.map((d) => (d && d.creators) || [])).map((c) => ({ av: c.avatar || '', noav: true, handle: c.handle, k: 'cr', h: '@' + c.handle, s: [c.app, this.trp('{n} abonné', '{n} abonnés', c.fans || 0, { n: nf(c.fans || 0) }), c.median ? this.tr('{n} vues médianes', { n: nf(c.median) }) : ''].filter(Boolean).join(' · '),
         id: c.handle, href: 'MCreateurFiche.dc.html?h=' + c.handle, key: '@' + c.handle + ' ' + (c.app || '') }));
       [AP, FM, CR].forEach((L) => L.forEach((x) => { x._n = String(x.key || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }));
       this.constructor._ix = { docs, AP, FM, CR };

@@ -148,7 +148,7 @@ return {};
     const RN = (c, l) => { if (!DN || !c || c === 'ALL') return l; if (c === 'XX') return $T('Pays inconnu', "Unknown country"); try { return DN.of(c) || l; } catch (e) { return l; } };
     // « aux États-Unis », « en France » ; en anglais « in the United States », « in France ».
     const inM = (l) => (this.lang === 'en' ? 'in ' + (/^(United States|United Kingdom|Netherlands|Philippines|United Arab Emirates|Dominican Republic|Czechia|Bahamas|Maldives|Seychelles|Comoros|Gambia|Central African Republic)$/.test(l) ? 'the ' : '') + l : PREP(l)[0] + ' ' + l);
-    const PREP = (n) => { n = String(n || ''); if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return ['aux', 'les ']; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return ['en', 'l’']; return /e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? ['en', 'la '] : ['au', 'le ']; };
+    const PREP = (n) => { n = String(n || ''); if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return ['aux', 'les ']; if (/^(Singapour|Madagascar|Malte|Chypre|Cuba|Haïti|Taïwan|Porto Rico|Bahreïn|Maurice|Monaco|Hong Kong|Macao|La Réunion|Saint-Marin)$/.test(n)) return ['à', '']; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return ['en', 'l’']; return /e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? ['en', 'la '] : ['au', 'le ']; };
     const T = ['t-plum', 't-navy', 't-pine', 't-violet', 't-umber', 't-amber'];
     // Sur le site : les vraies données du Radar (document « apps », convex/radarModels.ts).
     // Sur le canevas : l'exemple ci-dessus. A[i] = [nom, niche, marchés, comptes, vidéos/sem.,
@@ -280,10 +280,10 @@ return {};
       return {
         rank: String(i + 1).padStart(2, '0'), n: a[0], niche: this.trd(a[1]), nicheIc: NIC[a[1]] || NIC0, mkText: mkText(a),
         mks: market !== 'ALL' ? [{ c: market, p: (a[25] === null || a[25] === undefined ? '' : $T('{p}\u202f% de ses vues', "{p}% of its views", { p: a[25] < 1 ? $T('<\u202f1', "<1") : a[25] })), t: (MKS.filter((m) => m[0] === market)[0] || [0, market])[1] }] : mkList(a),
-        net: $T('{a} comptes · {v} vidéos / sem.', "{a} accounts · {v} videos / wk", { a: Number(a[3]).toLocaleString($loc()), v: Number(a[4]).toLocaleString($loc()) }),
+        net: $P('{a} comptes · {v} vidéo / sem.', '{a} comptes · {v} vidéos / sem.', "{a} accounts · {v} video / wk", "{a} accounts · {v} videos / wk", Number(a[4]), { a: Number(a[3]).toLocaleString($loc()), v: Number(a[4]).toLocaleString($loc()) }),
         // Placements payés : sur leur propre ligne, en pastille dorée comme partout (18/11 : collés au sous-titre, ils débordaient sur la colonne des pays).
         plc: a[27] > 0 ? $P('{n} placement payé', '{n} placements payés', "{n} paid placement", "{n} paid placements", a[27]) : '',
-        count: typeof a[20] === 'number' && a[20] > 0 ? a[20].toLocaleString($loc()) : '', v30: vm(views(a)),
+        count: typeof a[20] === 'number' && a[20] > 0 ? a[20].toLocaleString($loc()) : '', countWord: $P('vidéo en 30 jours', 'vidéos en 30 jours', "video in 30 days", "videos in 30 days", a[20]), v30: vm(views(a)),
         delta: $T('{d}\u202f% cette semaine', "{d}% this week", { d: (up ? '+' : '−') + Math.round(Math.abs(d) * 100) }), dInk: up ? 'var(--accent)' : 'var(--ink-faint)',
         line, area: line + ' L127 40 L3 40 Z', ex: pts[5][0].toFixed(1), ey: pts[5][1].toFixed(1), gid: 'apl' + i,
         stroke: up ? '#4C9AFF' : '#8A93A3',
@@ -328,14 +328,14 @@ return {};
     if (open === 'marche') {
       // F3 (maquette du 20/11) : la liste à gauche, l'aperçu du pays survolé à droite ; un clic choisit et ferme.
       const items = MKS.filter((m) => keep(m[1])).map((m) => { const n = m[0] === 'ALL' ? (D && D.apps ? D.apps.length : A.length) : (MAPPS && MAPPS[m[0]] !== undefined ? MAPPS[m[0]] : A.filter((r) => a2has(r, m[0])).length); const on = market === m[0];
-        return Object.assign({ key: m[0], shape: 'radio', flag: m[2] || false, globe: m[0] === 'ALL', ic: false, n: n + (this.lang === 'en' && n === 1 ? ' app' : ' apps'), sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: hov(m[0]), pick: () => set({ market: m[0], open: '', mh: null }) }, hit(m[1])); });
-      menu = { on: true, kind: 'marche', multi: 'false', w: '760px', left: menuLeft('0px'), title: $T('Marché', "Market"), search: $T('Chercher un pays', "Search countries"), head: fq ? false : $T('Les plus suivis', "Most tracked"), foot: false, preview: true,
+        return Object.assign({ key: m[0], shape: 'radio', flag: m[2] || false, globe: m[0] === 'ALL', ic: false, n: $P('{n} app', '{n} apps', "{n} app", "{n} apps", n), sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: hov(m[0]), pick: () => set({ market: m[0], open: '', mh: null }) }, hit(m[1])); });
+      menu = { on: true, kind: 'marche', multi: 'false', w: '760px', left: menuLeft('0px'), title: $T('Marché', "Market"), search: $T('Chercher un pays', "Search countries"), head: fq ? false : $T('Les plus suivis', "Most apps first"), foot: false, preview: true,
         hasQ: !!fq, q: mq.trim(), empty: items.length === 0, items };
       mp = this.marketPreview(D, st.mh || market, MKS, MAPPS);
     } else if (open === 'niche') {
       // F2 : plusieurs choix, gardés en pastilles en haut ; la recherche surligne ce qu'elle trouve.
       const items = NIS.filter((nm) => keep(this.trd(nm))).map((nm) => { const n = A.filter((r) => okM(r, market) && r[1] === nm).length; const on = niches.indexOf(nm) >= 0;
-        return Object.assign({ key: nm, shape: 'check', flag: false, globe: false, ic: NIC[nm] || NIC0, n: n + (this.lang === 'en' && n === 1 ? ' app' : ' apps'), sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: null,
+        return Object.assign({ key: nm, shape: 'check', flag: false, globe: false, ic: NIC[nm] || NIC0, n: $P('{n} app', '{n} apps', "{n} app", "{n} apps", n), sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: null,
           pick: () => set({ niches: on ? niches.filter((x) => x !== nm) : niches.concat([nm]) }) }, hit(this.trd(nm))); });
       menu = { on: true, kind: 'niche', multi: 'true', w: '400px', left: menuLeft('190px'), title: $T('Niche', "Niche"), search: $T('Chercher une niche', "Search niches"), head: false, foot: true, preview: false,
         tray: true, noPick: niches.length === 0, picked: niches.map((nm) => ({ label: this.trd(nm), ic: NIC[nm] || NIC0, clear: () => set({ niches: niches.filter((x) => x !== nm) }) })),
@@ -399,7 +399,7 @@ return {};
         delta: d === null ? '' : this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%'),
         dBg: d !== null && d >= 0 ? 'var(--accent-soft)' : 'rgba(255,255,255,0.09)', dInk: d !== null && d >= 0 ? 'var(--accent)' : 'var(--ink-soft)',
         line, area: line + ' L430 72 L6 72 Z', labels,
-        rank: at1 >= 0 ? $T('N°{n}', "#{n}", { n: at1 + 1 }) : '—', rankOf: inNiche ? $T('sur {n} apps de {niche}', "of {n} {niche} apps", { n: pool.length, niche: this.trd(pa[1]) }) : $T('sur {n} apps du Radar', "of {n} Radar apps", { n: pool.length }), bars,
+        rank: at1 >= 0 ? $T('N°{n}', "#{n}", { n: at1 + 1 }) : '—', rankOf: inNiche ? (/^[AEÉÈÊIÎOUYH]/.test(pa[1]) ? $P('sur {n} app d’{niche}', 'sur {n} apps d’{niche}', "of {n} {niche} app", "of {n} {niche} apps", pool.length, { niche: this.trd(pa[1]) }) : $P('sur {n} app de {niche}', 'sur {n} apps de {niche}', "of {n} {niche} app", "of {n} {niche} apps", pool.length, { niche: this.trd(pa[1]) })) : $P('sur {n} app du Radar', 'sur {n} apps du Radar', "of {n} Radar app", "of {n} Radar apps", pool.length), bars,
         acc: Number(pa[3]).toLocaleString($loc()), accLabel: $P('compte', 'comptes', "account", "accounts", pa[3]),
         hasTop10: t10 !== null, top10: this.num(Math.round((t10 || 0) * 100) + '\u202f%'),
         waffle: Array.from({ length: 20 }, (_, c) => ({ bg: c < Math.round((t10 || 0) * 20) ? '#4C9AFF' : 'rgba(255,255,255,0.08)' })),
@@ -503,9 +503,9 @@ return {};
       vz = this.voidVals(sort === 'nouvelles' ? $T('Aucune nouvelle app', "No new apps") : $T('Aucune app', "No apps"), posed, ['app', 'apps']);
     }
     return {
-      lede: market === 'ALL' ? $T('Les apps que les réseaux de créateurs poussent, classées par vues.', "The apps creator networks are promoting, ranked by views.") : $T('Les apps qui font le plus de vues {m} : vues, courbes et vidéos de ce pays seulement.', "The apps getting the most views {m}: views, charts and videos from this country only.", { m: inM(mLabel) }),
+      lede: market === 'ALL' ? $T('Les apps que les réseaux de créateurs poussent, classées par vues.', "The apps that creator networks are promoting, ranked by views.") : $T('Les apps qui font le plus de vues {m} : vues, courbes et vidéos de ce pays seulement.', "The apps getting the most views {m}: views, charts and videos from this country only.", { m: inM(mLabel) }),
       releve: (() => { const S = this.props && typeof this.props.get === 'function' ? this.props.get('stats') : null; if (!S || !S.at) return ''; const d = new Date(S.at), t = d.toLocaleTimeString($loc(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); return $T('Relevé le {d} à {t}.', "Updated {d} at {t}.", { d: d.toLocaleDateString($loc(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }), t: this.lang === 'en' ? t : t.replace(':', ' h ') }); })(), sortMenu, sortBtn, hd, cal, cust, perEdge,
-      rows, more: list.length > limit, setMore: this.setMore, empty: list.length === 0, vz, total: list.length, bar, chips, menu, sorts, periods, pv, ajItem,
+      rows, more: list.length > limit, setMore: this.setMore, empty: list.length === 0, vz, total: list.length, shownLab: $P('Affichée', 'Affichées', "Showing", "Showing", list.length), totalLab: $P('{n} app', '{n} apps', "{n} app", "{n} apps", list.length), bar, chips, menu, sorts, periods, pv, ajItem,
       vlab: period === 'custom' ? $T('Vues · {r}', "Views · {r}", { r: rangeLabel }) : (period === '7' ? $T('Vues 7 j', "Views 7d") : $T('Vues 30 j', "Views 30d")), sortLabel: SLAB[sortBy],
       closeMenu: () => set({ open: '' }), onMq: (e) => this.setState({ mq: e.target.value }),
       clearMq: () => { if (this.menuInput) { this.menuInput.value = ''; this.menuInput.focus(); } this.setState({ mq: '' }); },
@@ -980,10 +980,10 @@ return {};
               $h("div", { "style": "display: flex; align-items: center; gap: 18px;" },
                 $h("span", { "style": "display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25;" },
                   $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                    $T("Affichées", "Showing")
+                    $t($v.shownLab)
                   ),
                   $h("span", { "style": "font-size: 14px; font-weight: 600;" },
-                    $T("{0} apps", "{0} apps", [$t($v.total)])
+                    $t($v.totalLab)
                   )
                 ),
                 $h("span", { "aria-hidden": "true", "style": "width: 1px; height: 28px; background: var(--line);" }),
@@ -1201,7 +1201,7 @@ return {};
                             $h("span", { "style": "color: var(--ink-soft); font-weight: 600;" },
                               $t(r?.count)
                             ),
-                            " ", $T("vidéos en 30 jours", "videos in 30 days")
+                            " ", $t(r?.countWord)
                           )
                         ] : null
                       )

@@ -63,7 +63,7 @@ export default class FicheCreateur extends DCLogic {
         const id = v.id || 'v' + i;
         const z = b.z;
         const app = z.app || {};
-        const up = typeof v.xr === 'number' && v.xr >= 1;
+        const up = typeof v.xr === 'number' && v.xr >= 1.05, at = typeof v.xr === 'number' && !up && v.xr >= 0.95; // « 1× » affiché : dans sa normale
         const aj = st.ajV === id;
         const copied = st.copied === id;
         return { href: v.href || '/app/videos', src: v.src, v: v.v, x: v.x, xBg: typeof v.xr === 'number' && v.xr >= 2 ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : 'rgba(5,7,12,0.6)',
@@ -73,8 +73,8 @@ export default class FicheCreateur extends DCLogic {
           segs: Array.from({ length: Math.min(v.car || 0, 12) }, (_, j) => ({ bg: j === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.34)' })), bTop: v.car ? '20px' : '10px',
           url: v.url || z.tt, urlLabel: v.ig ? 'Instagram' : 'TikTok',
           av: z.av || '', noav: !z.av, ini: String(z.h || '').replace(/^@/, '').charAt(0).toUpperCase(), h: z.h, flag: z.flag || '', mk: z.mk || '', noSrc: v.src ? 'false' : 'true',
-          appName: app.name || '', appIcon: app.logo || '', appBlank: app.logo ? '' : 'sw-app-blank', appLine: app.name ? app.name + (app.niche ? ' · ' + app.niche : '') : '',
-          ago: v.ago || v.date || '', st: typeof v.xr === 'number' ? (up ? $T('AU-DESSUS DE SA NORMALE', "ABOVE ITS USUAL") : $T('SOUS SA NORMALE', "BELOW ITS USUAL")) : '', stInk: up ? '#4C9AFF' : '#8A93A3',
+          appName: app.name || '', appIcon: app.logo || '', appBlank: app.logo ? '' : 'sw-app-blank', appLine: app.name ? app.name + (app.niche ? ' · ' + this.trd(app.niche) : '') : '',
+          ago: v.ago || v.date || '', st: typeof v.xr === 'number' ? (up ? $T('AU-DESSUS DE SA NORMALE', "ABOVE ITS USUAL") : at ? $T('DANS SA NORMALE', "AROUND ITS USUAL") : $T('SOUS SA NORMALE', "BELOW ITS USUAL")) : '', stInk: up ? '#4C9AFF' : '#8A93A3',
           t: v.t || '', tShown: v.t || $T('Pas d’accroche lue sur cette vidéo.', "No hook detected on this video."), tInk: v.t ? 'var(--ink-soft)' : 'var(--ink-faint)',
           copyLabel: copied ? $T('Accroche copiée', "Hook copied") : $T('Copier l’accroche', "Copy hook"), copyInk: copied ? 'var(--accent)' : 'var(--ink)', copyIc: copied ? 'M5 12.5l4.5 4.5L19 7.5' : 'M9 9h10v11H9zM5 15V4h10',
           copy: () => { const done = () => { this.setState({ copied: id }); clearTimeout(this.copyT); this.copyT = setTimeout(() => { if ((this.state || {}).copied === id) this.setState({ copied: null }); }, 1800); };
@@ -121,7 +121,7 @@ export default class FicheCreateur extends DCLogic {
       const big = (n) => (n >= 1e6 ? nf(n) : Math.round(n).toLocaleString($loc()));
       // jj/mm, avec l'année quand ce n'est pas celle d'aujourd'hui.
       const day = (ms) => new Date(ms).toLocaleDateString($loc(), new Date(ms).getFullYear() === new Date().getFullYear() ? { day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / DAY)); return d === 0 ? $T("aujourd'hui", "today") : $T('il y a {n}\u202fj', "{n}d ago", { n: d }); };
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / DAY)); return d === 0 ? $T('aujourd’hui', "today") : $T('il y a {n}\u202fj', "{n}d ago", { n: d }); };
       const V = (D.videos || []).slice().sort((p, q) => q.publishedAt - p.publishedAt);
       const ref = D.updatedAt || Date.now();
       const ink = 'var(--ink)';

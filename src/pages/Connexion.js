@@ -223,9 +223,9 @@ export default class Connexion extends DCLogic {
                 )
               ] : null,
               $h("p", { "style": "margin: 0; text-align: center; font-size: 14px; color: var(--ink-muted);" },
-                $T("Pas encore de compte ?", "No account yet?"), " ",
+                $T("Pas encore de compte ?", "Don’t have an account?"), " ",
                 $h("a", { "class": "sw-link", "href": $p("/inscription") },
-                  $T("En créer un", "Create one")
+                  $T("En créer un", "Sign up")
                 )
               )
             )
