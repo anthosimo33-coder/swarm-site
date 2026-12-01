@@ -396,6 +396,33 @@ export const stepRetry = internalMutation({
   },
 });
 
+/**
+ * UNE fois (01/12/2026) : l'étape globale du passage de 11 h 46 UTC a été tuée à 13 h 21 UTC, au-delà des 512 Mo d'une
+ * action Node : à ~33 000 comptes, elle a 320 Mo de données avant d'écrire. Ses 17 groupes sont écrits et rangés ; avec
+ * `node.defaultMemoryMb` à 2048 (convex.json), elle reprend sur eux, sans refaire les groupes. Seulement le dernier
+ * passage, commencé après GLOBAL_RESUME_AFTER, pas fini, tous ses groupes rangés, sans signe de vie depuis 12 min (étape
+ * morte, pas en cours) ; GLOBAL_RESUMES reprises au plus, notées dans ses reprises. À retirer après le 02/12/2026.
+ */
+export const GLOBAL_RESUME_AFTER = Date.parse("2026-12-01T11:30:00Z");
+const GLOBAL_RESUMES = 2;
+export const globalOnce = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<{ skipped: number } | { resumed: number }> => {
+    if (process.env.SWARM_SYNC_OFF === "1") return { skipped: 1 };
+    const r = await ctx.db.query("syncRuns").withIndex("by_started").order("desc").first();
+    const now = Date.now();
+    if (!r || r.startedAt < GLOBAL_RESUME_AFTER || r.finishedAt || !r.stage) return { skipped: 2 };
+    const st = r.stage as { groups?: unknown[]; outs?: unknown[]; retries?: Record<string, number> };
+    if (!Array.isArray(st.outs) || !st.outs.length || st.outs.some((o) => !o) || st.groups?.length !== st.outs.length) return { skipped: 3 };
+    if (runAlive(r, now)) return { skipped: 4 };
+    const n = (st.retries?.["global (reprise)"] ?? 0) + 1;
+    if (n > GLOBAL_RESUMES) return { skipped: 5 };
+    await ctx.db.patch(r._id, { stage: { ...st, retries: { ...(st.retries ?? {}), "global (reprise)": n } }, beatAt: now });
+    await ctx.scheduler.runAfter(0, internal.radarSync.runGlobal, { id: r._id });
+    return { resumed: n };
+  },
+});
+
 /** Fichiers d'étape des passages finis (ou abandonnés) pas encore effacés. */
 export const staleStages = internalQuery({
   args: { keep: v.id("syncRuns") },
