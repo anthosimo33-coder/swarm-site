@@ -558,13 +558,13 @@ export const jsonSchemaOutputFormat = (x) => x;`;
     if (local) process.env.RADAR_LOCAL = "1"; else delete process.env.RADAR_LOCAL;
     exportCalls = 0;
     const pages = [];
-    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, page: (a) => { pages.push(a.table); return { rows: [], cursor: "", done: true }; } });
+    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, page: (a) => { pages.push(a.table + (a.apps ? `[${a.apps.join("|")}]` : "")); return { rows: a.table === "apps" ? [{ id: "a1", slug: "une", name: "Une", status: "active" }] : [], cursor: "", done: true }; } });
     try { await quiet(() => sync.run.handler(t.ctx, {})); } catch { /* étapes suivantes hors banc */ }
     return { exportCalls, pages };
   };
   const local = await read(true), remote = await read(false);
-  ok(local.exportCalls === 0 && local.pages.join() === "apps,tracked,formats,signals",
-    `Radar local : la préparation lit les 4 tables sur place, aucun appel à l'export de Jarvia (${local.pages.join() || "rien"} ; ${local.exportCalls} appels HTTP)`);
+  ok(local.exportCalls === 0 && local.pages[0] === "apps" && [...local.pages].sort().join() === "apps,formats,signals,tracked[a1]",
+    `Radar local : la préparation lit les 4 tables sur place, les apps d'abord, les comptes par apps, aucun appel à l'export de Jarvia (${local.pages.join() || "rien"} ; ${local.exportCalls} appels HTTP)`);
   ok(remote.exportCalls === 4 && remote.pages.length === 0, `Sans RADAR_LOCAL : l'export de Jarvia, comme avant (${remote.exportCalls} appels HTTP)`);
   delete process.env.RADAR_LOCAL;
   globalThis.fetch = realFetch;
@@ -584,6 +584,40 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   const r = await quiet(() => sync.fillAppStores.handler(fill.ctx, {}));
   ok(fill.calls.includes("saveAppStore") && r.looked === 1 && !relaunched(fill.scheduled), `la recherche des fiches à part : l'app neuve cherchée et notée, sans relancer la synchro (${JSON.stringify(r)})`);
   delete process.env.RADAR_LOCAL;
+}
+
+// ─── 01/12 : la préparation plus rapide (comptes lus par apps en parallèle, fichiers d'étape écrits en parallèle) ────
+{
+  const tick = () => new Promise((r) => setTimeout(r, 2));
+  // 250 apps : 3 paquets ; les comptes de l'app n créés à la date 1000 − n (l'ordre de la table est l'inverse des apps).
+  const apps = Array.from({ length: 250 }, (_, i) => `app${i}`);
+  let inFlight = 0, maxInFlight = 0;
+  const asked = [];
+  const src = async (table, _cursor, only) => {
+    asked.push([table, only?.length ?? 0]);
+    inFlight++; maxInFlight = Math.max(maxInFlight, inFlight); await tick(); inFlight--;
+    return { rows: (only ?? []).map((id) => ({ id: `t-${id}`, handle: `h-${id}`, appId: id, status: "active", at: 1000 - Number(id.slice(3)) })), cursor: "", done: true };
+  };
+  const got = await sync.fetchTrackedByApps(src, { intern: (x) => x, now: 0 }, apps);
+  ok(asked.length === 3 && asked.every(([t, n]) => t === "tracked" && n <= 100) && maxInFlight > 1,
+    `comptes lus par paquets de 100 apps au plus, plusieurs à la fois (${asked.length} lectures, ${maxInFlight} en même temps)`);
+  ok(got.map((r) => r.appId).join() === [...apps].reverse().join() && got.every((r) => !("at" in r)),
+    "comptes remis dans l'ordre de la table (date de création), la date retirée");
+  let refused = "";
+  try { await sync.fetchTrackedByApps(async () => ({ rows: [{ id: "t", handle: "h", appId: "app0" }], cursor: "", done: true }), { intern: (x) => x, now: 0 }, ["app0"]); } catch (e) { refused = String(e); }
+  ok(refused.includes("date de création absente"), "un export sans date de création est refusé (l'ordre ne se devinerait pas)");
+
+  // Fichiers d'étape : écrits à plusieurs, finis dans le désordre, rendus dans l'ordre des lignes ; une note à la fois.
+  let notesInFlight = 0, notesMax = 0, writing = 0, writingMax = 0;
+  const noted = [];
+  const ctx = { storage: { store: async (blob) => { writing++; writingMax = Math.max(writingMax, writing); const first = JSON.parse(await blob.text())[0]; await new Promise((r) => setTimeout(r, 10 - (first % 10))); writing--; return `f${first}`; } } };
+  const rows = Array.from({ length: 95 }, (_, i) => i);
+  const ids = await sync.stageWrite(ctx, rows, 10, async (id) => { notesInFlight++; notesMax = Math.max(notesMax, notesInFlight); await tick(); noted.push(id); notesInFlight--; });
+  ok(ids.join() === Array.from({ length: 10 }, (_, i) => `f${i * 10}`).join() && writingMax > 1,
+    `fichiers d'étape écrits à plusieurs (${writingMax} à la fois), rendus dans l'ordre des lignes`);
+  ok(noted.length === 10 && new Set(noted).size === 10 && notesMax === 1, `chaque fichier noté une fois, une note à la fois (${noted.length} notes, ${notesMax} en même temps)`);
+  const empty = await sync.stageWrite(ctx, [], 10);
+  ok(empty.length === 1, "une liste vide fait quand même un fichier");
 }
 
 // ─── 21/11 : une nuit sur deux (convex/syncCadence.ts) ────────────────────────────────────────────────────────────

@@ -161,6 +161,33 @@ async function fetchTable(src: ExportSource, table: (typeof TABLES)[number], k: 
   throw new Error(`export ${table} : trop de pages`);
 }
 
+/** Comptes lus par paquets d'apps (01/12/2026), TRACKED_WORKERS paquets à la fois. */
+const TRACKED_APPS_PER_CALL = 100;
+const TRACKED_WORKERS = 8;
+
+/**
+ * Les comptes du Radar lus par apps, en parallèle (01/12/2026). Lue d'un bloc, la table prenait l'essentiel des 7
+ * minutes de la préparation : 190 pages de 200 comptes, une à la fois, chacun relisant ses 30 dernières vidéos (38 000
+ * comptes ; préparations du 30/11 et du 01/12 en échec). Chaque ligne porte sa date de création (`at`) : les comptes
+ * sont remis dans l'ordre de la lecture de toute la table — un pseudo suivi pour deux apps garde la même ligne —, puis
+ * la date est retirée. Toutes les apps de l'export (fondues comprises) : tous les comptes rattachés à une app.
+ */
+export async function fetchTrackedByApps(src: ExportSource, k: Slim, appIds: readonly string[]): Promise<unknown[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < appIds.length; i += TRACKED_APPS_PER_CALL) chunks.push(appIds.slice(i, i + TRACKED_APPS_PER_CALL));
+  const parts: unknown[][] = new Array(chunks.length);
+  let next = 0;
+  const worker = async () => {
+    for (let i = next++; i < chunks.length; i = next++) parts[i] = await fetchTable(src, "tracked", k, { apps: chunks[i], keep: () => true });
+  };
+  await Promise.all(Array.from({ length: Math.min(TRACKED_WORKERS, chunks.length) }, worker));
+  const rows = parts.flat() as (Record<string, unknown> & { at?: unknown })[];
+  for (const r of rows) if (typeof r.at !== "number") throw new Error("export tracked par apps : date de création absente (export d'avant le 01/12/2026 ?)");
+  rows.sort((a, b) => (a.at as number) - (b.at as number));
+  for (const r of rows) delete r.at;
+  return rows;
+}
+
 /**
  * Les vidéos d'un groupe d'apps : par le filtre `apps` de l'export (Jarvia #532, 100 apps par demande, une page ne lit
  * qu'une app) ; un export qui ne connaît pas encore ce filtre rend toute la table, une seule fois, triée ici.
@@ -346,6 +373,8 @@ type Stage = {
   retries?: Record<string, number>;
   heapPrep?: number;
   rssPrep?: number;
+  /** Durée de chaque phase de la préparation, en millisecondes (01/12/2026 : deux préparations sorties du temps). */
+  timings?: Record<string, number>;
   /** Fichiers rangés et notés aussitôt (audit Q55) : préparation en cours, fichiers d'un groupe pas encore rendus. */
   extra?: Id<"_storage">[];
   sizes: Record<string, number>;
@@ -359,13 +388,24 @@ type GroupTail = { used: string[]; need: [string, string][]; keys: string[] };
  * Des lignes rangées en fichiers JSON de `per` lignes (lus un à un : jamais tout le texte à la fois). `noted` reçoit
  * chaque fichier dès qu'il est rangé (audit Q55 : un fichier rangé avant une erreur ou une coupure n'était plus effacé).
  */
-async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, noted?: (id: Id<"_storage">) => Promise<void>): Promise<Id<"_storage">[]> {
-  const ids: Id<"_storage">[] = [];
-  for (let i = 0; i === 0 || i < rows.length; i += per) {
-    const id = await ctx.storage.store(new Blob([JSON.stringify(rows.slice(i, i + per))], { type: "application/json" }));
-    ids.push(id);
-    if (noted) await noted(id);
-  }
+/** Fichiers d'étape écrits en même temps (01/12/2026) : l'écriture une à une pesait dans le temps de la préparation. */
+const STAGE_WRITE_PARALLEL = 4;
+export async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, noted?: (id: Id<"_storage">) => Promise<void>): Promise<Id<"_storage">[]> {
+  // Au moins un fichier (une liste vide en est un), dans l'ordre des lignes, quel que soit l'ordre de fin des écritures.
+  const n = Math.max(1, Math.ceil(rows.length / per));
+  const ids: Id<"_storage">[] = new Array(n);
+  // Chaque fichier est noté dès qu'il est rangé (audit Q55), une note à la fois : elles écrivent toutes le même passage.
+  let notes: Promise<void> = Promise.resolve();
+  let next = 0;
+  const worker = async () => {
+    for (let i = next++; i < n; i = next++) {
+      const id = await ctx.storage.store(new Blob([JSON.stringify(rows.slice(i * per, i * per + per))], { type: "application/json" }));
+      ids[i] = id;
+      if (noted) notes = notes.then(() => noted(id));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(STAGE_WRITE_PARALLEL, n) }, worker));
+  await notes;
   return ids;
 }
 async function stageRead<T>(ctx: ActionCtx, ids: Id<"_storage">[], keep?: (r: T) => boolean): Promise<T[]> {
@@ -680,8 +720,12 @@ export const run = internalAction({
     const runStart = Date.now();
     let st: Stage | null = null;
     const written: Id<"_storage">[] = []; // fichiers rangés par cette préparation (audit Q55)
+    // La durée de chaque phase (01/12/2026) : rangée avec l'étape, et dite dans l'erreur si le temps manque.
+    const timings: Record<string, number> = {};
+    const lap = (key: string, from: number) => { timings[key] = Date.now() - from; return Date.now(); };
+    const spent = () => Object.entries(timings).map(([k, ms]) => `${k} ${Math.round(ms / 1000)} s`).join(", ");
     // La préparation n'a pas de reprise : au-delà de STEP_DEADLINE_MS, elle échoue proprement au lieu d'être coupée (Q68).
-    const deadline = (where: string) => { if (Date.now() - runStart > STEP_DEADLINE_MS) throw new Error(`préparation : temps écoulé (${where})`); };
+    const deadline = (where: string) => { if (Date.now() - runStart > STEP_DEADLINE_MS) throw new Error(`préparation : temps écoulé (${where}) — ${spent()}`); };
     try {
       const src = exportSource(ctx);
       // Les fichiers des passages d'avant (finis, ratés, coupés) : effacés.
@@ -695,7 +739,20 @@ export const run = internalAction({
       const pool = new Map<string, string>();
       const slim: Slim = { intern: (x) => { const y = pool.get(x); if (y) return y; pool.set(x, x); return x; }, now };
       const raw = {} as Omit<Raw, "trackedVideos">;
-      for (const t of ["apps", "tracked", "formats", "signals"] as const) { (raw as Record<string, unknown>)[t] = await fetchTable(src, t, slim); gc(); MEMLOG('export ' + t); deadline("export " + t); }
+      // Les apps d'abord (leurs ids découpent la lecture des comptes) ; puis comptes, formats et signaux en même temps
+      // (01/12/2026). Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant.
+      let t0 = lap("ménage", runStart);
+      raw.apps = (await fetchTable(src, "apps", slim)) as Raw["apps"];
+      t0 = lap("export apps", t0);
+      const local = process.env.RADAR_LOCAL === "1";
+      const [tracked, formats, signals] = await Promise.all([
+        local ? fetchTrackedByApps(src, slim, raw.apps.map((a) => a.id)) : fetchTable(src, "tracked", slim),
+        fetchTable(src, "formats", slim),
+        fetchTable(src, "signals", slim),
+      ]);
+      Object.assign(raw, { tracked, formats, signals });
+      t0 = lap("export comptes, formats, signaux", t0);
+      gc(); MEMLOG('export'); deadline("export");
       pool.clear();
       // Les formats tels que toutes les étapes les liront (radarModels.prepareFormats) : sans les accroches qu'une idée
       // montrée couvre déjà, sans la liste des vidéos des idées.
@@ -709,6 +766,7 @@ export const run = internalAction({
       // neuves prenait ses 3 minutes chaque nuit et la préparation dépassait STEP_DEADLINE_MS).
       const stores: Stores = {};
       await readPages<[string, string | null, number, string | null]>(ctx, internal.radarStore.appStorePage, ([slug, url, v, art]) => { stores[slug] = { url, v, art }; });
+      t0 = lap("fiches App Store lues", t0);
 
       // Les groupes : apps canoniques, les plus fournies d'abord, GROUP_ACCOUNTS comptes au plus par groupe (une app
       // plus grosse fait son groupe à elle seule). Une app sans compte exporté n'a pas de vidéo : rien à lui demander.
@@ -727,8 +785,9 @@ export const run = internalAction({
       }
       if (cur.length) groups.push(cur);
       const fetchIds = groups.map((g) => { const set = new Set(g); return raw.apps.filter((a) => set.has(canon(a.id)) && (weight.get(canon(a.id)) ?? 0) > 0).map((a) => a.id); });
+      t0 = lap("groupes", t0);
 
-      deadline("fiches App Store");
+      deadline("groupes");
       const sizes = { apps: raw.apps.length, tracked: raw.tracked.length, formats: raw.formats.length, signals: raw.signals.length, groups: groups.length };
       // Audit Q55 (19/11) : les fichiers d'étape étaient rangés DANS l'objet `st`, enregistré seulement à la fin ; une erreur
       // ou une coupure entre les deux les laissait pour toujours (~45 Mo par préparation). L'étape est enregistrée d'abord,
@@ -745,11 +804,13 @@ export const run = internalAction({
         cursor = page.cursor;
         done = page.done;
       }
+      t0 = lap("clés des images", t0);
       const globals = {
         apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
         signals: await stageWrite(ctx, raw.signals, 2000, note), stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
       };
-      st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals };
+      lap("fichiers d'étape", t0);
+      st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings };
       MEMLOG(`préparation : ${groups.length} groupes`);
       st.heapPrep = heapPeak;
       st.rssPrep = rssPeak;

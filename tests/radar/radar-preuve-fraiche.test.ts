@@ -183,6 +183,19 @@ async function statuts(now: number) {
   return Object.fromEntries((r.rows as { handle: string; status: string }[]).map((x) => [x.handle, x.status]));
 }
 
+describe("Export vers Kopycat : la date de création des comptes, pour la lecture par apps seulement (01/12/2026)", () => {
+  it("lus par apps, chaque compte porte sa date de création (la synchro remet l'ordre de la table) ; lus d'un bloc, non", async () => {
+    const w = monde();
+    const byApps = await exportPage({ db: memoryDb(w.tables, { limit: null }).db } as never, "tracked", null, [w.solaia._id as Id<"radarApps">], NOW);
+    const rows = byApps.rows as { id: string; at?: number }[];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.at).toBe(w.tables.radarTracked.find((t) => t._id === r.id)?._creationTime);
+    const whole = await exportPage({ db: memoryDb(w.tables, { limit: null }).db } as never, "tracked", null, undefined, NOW);
+    expect((whole.rows as Record<string, unknown>[]).length).toBe(rows.length);
+    for (const r of whole.rows as Record<string, unknown>[]) expect("at" in r).toBe(false);
+  });
+});
+
 describe("Export vers Kopycat : un compte dont la preuve par vidéos est périmée ne pousse plus l'app", () => {
   it("le 24/11, le compte de la campagne finie part en pause, même relu « pousse » ; la bio et le « pousse » sans vidéo restent", async () => {
     expect(await statuts(NOW)).toEqual({ compte_fini: "paused", compte_bio: "active", compte_oral: "active" });
