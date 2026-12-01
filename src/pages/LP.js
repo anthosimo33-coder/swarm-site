@@ -1,8 +1,31 @@
 // Généré par scripts/dc2preact.py depuis design/LP.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u, $T, $p, $tr, $loc } from '../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $p, $tr, $loc, $lang, $langOn, $goLang } from '../runtime.js';
 
 export default class LP extends DCLogic {
+  // Le sélecteur de langue (maquettes « Langue · A », validées le 01/12/2026). Sur le canevas : montré et inerte ; sur le
+  // site, langOn (montré ou non) et goLang (choisir) viennent de src/i18n.js (scripts/dc2preact.py).
+  langOn = $langOn(); // le sélecteur de langue se montre-t-il (src/i18n.js)
+  goLang = $goLang; // choisir une langue : gardée, puis la page dans cette langue
+  lang = $lang(); // la langue de la page (src/i18n.js)
+  langVals() {
+    const open = !!(this.state || {}).lgOpen;
+    const en = this.lang === 'en';
+    const close = (focus) => { this.setState({ lgOpen: false }); if (focus && this.lgBtn) this.lgBtn.focus(); };
+    const pick = (l) => { close(true); if (l !== (en ? 'en' : 'fr')) this.goLang(l); };
+    const item = (on) => (on ? 'font-weight: 600; color: #FFFFFF; background: rgba(255,255,255,0.07);' : 'font-weight: 500; color: #C9CED8; background: transparent;');
+    return {
+      on: this.langOn, off: !this.langOn, open, expanded: open ? 'true' : 'false', label: en ? 'English' : 'Français', rot: open ? 180 : 0,
+      btnStyle: open ? 'box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #FFFFFF;'
+        : 'box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #C9CED8;',
+      toggle: () => this.setState({ lgOpen: !open }), close: () => close(false),
+      key: (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true); } },
+      setBtn: (el) => { this.lgBtn = el; },
+      frOn: en ? 'false' : 'true', enOn: en ? 'true' : 'false', isFr: !en, isEn: en, frStyle: item(!en), enStyle: item(en),
+      pickFr: () => pick('fr'), pickEn: () => pick('en'),
+    };
+  }
+  renderVals() { return Object.assign(this.pageVals(), { lg: this.langVals() }); }
   // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
   tr = $tr;
   loc = $loc(); // la locale des nombres de la page (src/i18n.js)
@@ -38,7 +61,7 @@ export default class LP extends DCLogic {
     if (this.filmObs) this.filmObs.disconnect();
     if (this.goFilm) ['touchstart', 'pointerdown', 'scroll'].forEach((ev) => window.removeEventListener(ev, this.goFilm));
   }
-  renderVals() {
+  pageVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
     const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
@@ -1033,9 +1056,61 @@ export default class LP extends DCLogic {
               )
             ),
             $h("div", { "style": "margin: 0 72px; border-top: 1px solid rgba(255,255,255,0.08); padding: 22px 0 30px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; color: #8A93A3;" },
-              $h("span", null,
-                $T("© 2026 Kopycat", "© 2026 Kopycat")
-              ),
+              ($v.lg?.on) ? [
+                $h("span", { "style": "display: inline-flex; align-items: center; gap: 24px;" },
+                  $h("span", null,
+                    $T("© 2026 Kopycat", "© 2026 Kopycat")
+                  ),
+                  $h("span", { "style": "position: relative; display: inline-flex;", "onKeyDown": $v.lg?.key },
+                    ($v.lg?.open) ? [
+                      $h("span", { "aria-hidden": "true", "onClick": $v.lg?.close, "style": "position: fixed; inset: 0; z-index: 4;" })
+                    ] : null,
+                    $h("button", { "type": "button", "ref": $v.lg?.setBtn, "aria-haspopup": "menu", "aria-expanded": $v.lg?.expanded, "aria-label": $T("Langue : {0}", "Language: {0}", [$t($v.lg?.label)]), "onClick": $v.lg?.toggle, "style": `position: relative; z-index: 5; appearance: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 999px; border: 0; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; ${$t($v.lg?.btnStyle)}` },
+                      $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                        $h("circle", { "cx": "12", "cy": "12", "r": "9", "fill": "none", "stroke": "currentColor", "stroke-width": "1.7" }),
+                        $h("path", { "d": "M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round" })
+                      ),
+                      $h("span", null,
+                        $t($v.lg?.label)
+                      ),
+                      $h("span", { "style": `display: flex; transition: transform 0.2s ease; transform: rotate(${$t($v.lg?.rot)}deg);` },
+                        $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                          $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                        )
+                      )
+                    ),
+                    ($v.lg?.open) ? [
+                      $h("div", { "role": "menu", "aria-label": $T("Langue", "Language"), "style": "position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 6; width: 208px; box-sizing: border-box; padding: 6px; border-radius: 14px; background: #121722; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 2px;" },
+                        $h("button", { "type": "button", "role": "menuitemradio", "aria-checked": $v.lg?.frOn, "lang": "fr", "onClick": $v.lg?.pickFr, "style": `appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; ${$t($v.lg?.frStyle)}` },
+                          $T("Français", "Français"),
+                          ($v.lg?.isFr) ? [
+                            $h("span", { "style": "display: flex; color: #4C9AFF;" },
+                              $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                                $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                              )
+                            )
+                          ] : null
+                        ),
+                        $h("button", { "type": "button", "role": "menuitemradio", "aria-checked": $v.lg?.enOn, "lang": "en", "onClick": $v.lg?.pickEn, "style": `appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; ${$t($v.lg?.enStyle)}` },
+                          $T("English", "English"),
+                          ($v.lg?.isEn) ? [
+                            $h("span", { "style": "display: flex; color: #4C9AFF;" },
+                              $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                                $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                              )
+                            )
+                          ] : null
+                        )
+                      )
+                    ] : null
+                  )
+                )
+              ] : null,
+              ($v.lg?.off) ? [
+                $h("span", null,
+                  $T("© 2026 Kopycat", "© 2026 Kopycat")
+                )
+              ] : null,
               $h("span", { "style": "font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.04em; color: #8A93A3;" },
                 $T("Spot it. Copy it. Launch it.", "Spot it. Copy it. Launch it.")
               )

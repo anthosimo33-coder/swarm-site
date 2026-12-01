@@ -1,6 +1,6 @@
 // Généré par scripts/dc2preact.py depuis design/app/ReglagesA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num, $langOn, $goLang } from '../../runtime.js';
 
 export default class Reglages extends DCLogic {
   // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
@@ -9,6 +9,28 @@ export default class Reglages extends DCLogic {
   trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
   num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
   lang = $lang(); // la langue de la page (src/i18n.js)
+  // Le sélecteur de langue (maquettes « Langue · A9 à A12 », validées le 01/12/2026) : la ligne « Langue » du Profil. Sur
+  // le site, langOn vient de src/i18n.js ; le choix passe par props.onLang (src/app/main.js : la langue du compte, celle de
+  // ses e-mails, puis la page rechargée), ou goLang sur le canevas (inerte).
+  langOn = $langOn(); // le sélecteur de langue se montre-t-il (src/i18n.js)
+  goLang = $goLang; // choisir une langue : gardée, puis la page dans cette langue
+  langVals(mob) {
+    const p = this.props || {};
+    const open = !!(this.state || {}).lgOpen;
+    const en = this.lang === 'en';
+    const close = (focus) => { this.setState({ lgOpen: false }); if (focus && this.lgBtn) this.lgBtn.focus(); };
+    const pick = (l) => { close(true); if (l === (en ? 'en' : 'fr')) return; if (p.onLang) p.onLang(l); else this.goLang(l); };
+    const item = (on) => (on ? 'font-weight: 600; color: #FFFFFF; background: rgba(255,255,255,0.07);' : 'font-weight: 500; color: #C9CED8; background: transparent;');
+    return {
+      on: this.langOn, open, expanded: open ? 'true' : 'false', label: en ? 'English' : 'Français', rot: open ? 180 : 0, row: mob ? 48 : 44,
+      btnStyle: open ? 'box-shadow: inset 0 0 0 1px rgba(255,255,255,0.24); background: rgba(255,255,255,0.09);' : '',
+      toggle: () => this.setState({ lgOpen: !open }), close: () => close(false),
+      key: (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true); } },
+      setBtn: (el) => { this.lgBtn = el; },
+      frOn: en ? 'false' : 'true', enOn: en ? 'true' : 'false', isFr: !en, isEn: en, frStyle: item(!en), enStyle: item(en),
+      pickFr: () => pick('fr'), pickEn: () => pick('en'),
+    };
+  }
   componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
     this.onKey = (e) => {
@@ -71,7 +93,8 @@ export default class Reglages extends DCLogic {
       ['appareil', 'securite', $T('Cet appareil', "This device"), $T('Sécurité', "Security"), $T('session connexion sécurité', "session login sign in security")],
       ['autres', 'securite', $T('Déconnecter les autres appareils', "Log out other devices"), $T('Sécurité', "Security"), $T('sessions appareils déconnexion sécurité téléphone ordinateur', "sessions devices log out sign out security phone computer")],
       ['formule', 'abo', pro ? $T('Ma formule', "My plan") : $T('Passer Pro', "Go Pro"), $T('Formule et facturation', "Plan & billing"), $T('abonnement pro prix mensuel annuel payer black friday offre formule', "subscription pro price monthly yearly annual pay black friday deal plan billing")],
-      ['recus', 'abo', $T('Reçus', "Receipts"), $T('Formule et facturation', "Plan & billing"), $T('factures facturation paiements reçus', "invoices billing payments receipts")]
+      ['recus', 'abo', $T('Reçus', "Receipts"), $T('Formule et facturation', "Plan & billing"), $T('factures facturation paiements reçus', "invoices billing payments receipts")],
+      ...(this.langOn ? [['langue', 'profil', $T('Langue', "Language"), $T('Profil', "Profile"), $T('langue anglais français english language', "language english french")]] : [])
     ];
     const q = st.q || '';
     const fq = fold(q.trim());
@@ -154,6 +177,7 @@ export default class Reglages extends DCLogic {
       });
     };
     return {
+      lg: this.langVals(mob), // la ligne « Langue » (plus haut)
       me: { initiale: (Array.from(String(u.initiale || u.nom || u.email || '?'))[0] || '?').toUpperCase(), nom: u.nom || String(u.email || '').split('@')[0], email: u.email || '', verified: !!u.emailVerified, pro, free: !pro },
       q, onQ: (e) => this.setState({ q: e.target.value }), searching: !!fq, browsing: !fq,
       searchRing: fq ? 'box-shadow: inset 0 0 0 2px var(--accent);' : 'box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);',
@@ -575,6 +599,57 @@ export default class Reglages extends DCLogic {
                       $h("button", { "class": "reg-btn reg-blue-btn", "type": "button", "disabled": $v.emOff, "onClick": $v.emGo },
                         $t($v.emLabel)
                       )
+                    )
+                  )
+                ] : null,
+                ($v.lg?.on) ? [
+                  $h("div", { "id": "reg-langue", "class": "reg-row", "style": `border-top: 1px solid var(--line); ${$t($v.glow?.langue)}` },
+                    $h("span", { "class": "reg-lab" },
+                      $h("span", { "class": "reg-t" },
+                        $T("Langue", "Language")
+                      ),
+                      $h("span", { "class": "reg-h" },
+                        $T("Celle de l’app et de tes e-mails.", "For the app and your emails.")
+                      )
+                    ),
+                    $h("span", { "style": "position: relative; display: inline-flex;", "onKeyDown": $v.lg?.key },
+                      ($v.lg?.open) ? [
+                        $h("span", { "aria-hidden": "true", "onClick": $v.lg?.close, "style": "position: fixed; inset: 0; z-index: 4;" })
+                      ] : null,
+                      $h("button", { "class": "reg-btn", "type": "button", "ref": $v.lg?.setBtn, "aria-haspopup": "menu", "aria-expanded": $v.lg?.expanded, "aria-label": $T("Langue : {0}", "Language: {0}", [$t($v.lg?.label)]), "onClick": $v.lg?.toggle, "style": `position: relative; z-index: 5; gap: 8px; padding: 0 12px 0 14px; ${$t($v.lg?.btnStyle)}` },
+                        $h("span", null,
+                          $t($v.lg?.label)
+                        ),
+                        $h("span", { "style": `display: flex; transition: transform 0.2s ease; transform: rotate(${$t($v.lg?.rot)}deg);` },
+                          $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                            $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                          )
+                        )
+                      ),
+                      ($v.lg?.open) ? [
+                        $h("div", { "role": "menu", "aria-label": $T("Langue", "Language"), "style": "position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: 208px; box-sizing: border-box; padding: 6px; border-radius: 14px; background: #121722; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 2px;" },
+                          $h("button", { "type": "button", "role": "menuitemradio", "aria-checked": $v.lg?.frOn, "lang": "fr", "onClick": $v.lg?.pickFr, "style": `appearance: none; border: 0; margin: 0; width: 100%; height: ${$t($v.lg?.row)}px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; ${$t($v.lg?.frStyle)}` },
+                            $T("Français", "Français"),
+                            ($v.lg?.isFr) ? [
+                              $h("span", { "style": "display: flex; color: #4C9AFF;" },
+                                $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                                  $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                                )
+                              )
+                            ] : null
+                          ),
+                          $h("button", { "type": "button", "role": "menuitemradio", "aria-checked": $v.lg?.enOn, "lang": "en", "onClick": $v.lg?.pickEn, "style": `appearance: none; border: 0; margin: 0; width: 100%; height: ${$t($v.lg?.row)}px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; ${$t($v.lg?.enStyle)}` },
+                            $T("English", "English"),
+                            ($v.lg?.isEn) ? [
+                              $h("span", { "style": "display: flex; color: #4C9AFF;" },
+                                $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                                  $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                                )
+                              )
+                            ] : null
+                          )
+                        )
+                      ] : null
                     )
                   )
                 ] : null

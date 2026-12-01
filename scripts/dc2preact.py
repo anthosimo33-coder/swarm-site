@@ -536,6 +536,10 @@ NUM_FIELD = re.compile(r"^(\s*)num = \(s\) => s;[ \t]*(?://.*)?$", re.M)
 TRD_FIELD = re.compile(r"^(\s*)(const )?trd = \(s\) => s;[ \t]*(?://.*)?$", re.M)  # une valeur des données (nom de niche)
 LANG_CONST = re.compile(r"^(\s*)const LANG = \(\) => 'fr';[ \t]*(?://.*)?$", re.M)
 NUM_CONST = re.compile(r"^(\s*)const NUM = \(s\) => s;[ \t]*(?://.*)?$", re.M)
+# Le sélecteur de langue (maquettes « Langue · A ») : langOn = true; (montré sur le canevas) et goLang = (l) => {};
+# (rien sur le canevas) deviennent, sur le site, ceux de src/i18n.js (langOn, goLang).
+LANGON_FIELD = re.compile(r"^(\s*)langOn = true;[ \t]*(?://.*)?$", re.M)
+GOLANG_FIELD = re.compile(r"^(\s*)goLang = \(l\) => \{\};[ \t]*(?://.*)?$", re.M)
 
 
 def translate_script(body):
@@ -579,6 +583,8 @@ def translate_script(body):
         body = re.sub(r"""(['"])fr-FR\1""", '$loc()', body)
         body = re.sub(r"""Intl\.DisplayNames\(\[(['"])fr\1\]""", 'Intl.DisplayNames([$lang()]', body)
     body = LANG_CONST.sub(lambda m: m.group(1) + 'const LANG = $lang; // la langue de la page, lue à chaque appel (src/i18n.js)', body)
+    body = LANGON_FIELD.sub(lambda m: m.group(1) + 'langOn = $langOn(); // le sélecteur de langue se montre-t-il (src/i18n.js)', body)
+    body = GOLANG_FIELD.sub(lambda m: m.group(1) + 'goLang = $goLang; // choisir une langue : gardée, puis la page dans cette langue', body)
     body = NUM_CONST.sub(lambda m: m.group(1) + 'const NUM = $num; // un nombre écrit à la française, à l\'anglaise sur le site anglais', body)
     return body
 
@@ -994,7 +1000,7 @@ def convert(src, name, prefix, group='site'):
     css_import += ''.join(f"import {c} from './{c}.js';\n" for c in sorted(CURRENT['imports']))
     IMPORTS[name] = sorted(CURRENT['imports'])
     used = lambda f: re.search(r'(?<![\w$])' + re.escape(f) + r'(?![\w$])', cls_body + body) is not None
-    langs = [f for f in ('$T', '$P', '$p', '$tr', '$loc', '$lang', '$num') if used(f)]
+    langs = [f for f in ('$T', '$P', '$p', '$tr', '$loc', '$lang', '$num', '$langOn', '$goLang') if used(f)]
     runtime = 'DCLogic, $t, $l' + (', $u' if CURRENT['url'] else '') + (', $fonts' if fonts else '') + ''.join(', ' + f for f in langs)
     fonts_call = f"$fonts([{json.dumps(fonts)}]); // polices du canevas absentes de la page HTML (audit Q12)\n" if fonts else ''
     js = f"""// Généré par scripts/dc2preact.py depuis design/{rel} — ne pas modifier à la main.
