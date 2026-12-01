@@ -577,8 +577,17 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   process.env.RADAR_LOCAL = "1";
   const app = { id: "a1", slug: "appneuve", name: "App Neuve", status: "active", source: "manual", rivalOf: [] };
   const answers = { startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, page: (a) => ({ rows: a.table === "apps" ? [app] : [], cursor: "", done: true }) };
-  const prep = actionCtx(answers);
+  const stages = [];
+  const prep = actionCtx({ ...answers, mediaPage: { items: [["k1", "u1"]], cursor: "", done: true }, setStage: (a) => { stages.push(a.stage); return null; } });
   try { await quiet(() => sync.run.handler(prep.ctx, {})); } catch { /* étapes suivantes hors banc */ }
+  // Ce que la préparation range dans syncRuns : des noms de champ Convex (ASCII seulement ; le 01/12, « clés des
+  // images » dans les temps de la préparation a fait tomber la synchro en prod, la base de test ne le voyait pas).
+  const badKeys = [];
+  const walk = (x, at) => { if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) { if (!Array.isArray(x) && !/^[\x21-\x7E]+$/.test(k)) badKeys.push(`${at}.${k}`); walk(v, `${at}.${k}`); } };
+  for (const st of stages) walk(st, "stage");
+  const last = stages[stages.length - 1] ?? {};
+  ok(stages.length >= 2 && last.timings && Object.keys(last.timings).length >= 6 && badKeys.length === 0,
+    `étape rangée avec la durée de chaque phase, noms de champ ASCII (${stages.length} enregistrements, ${Object.keys(last.timings ?? {}).join(", ") || "aucune durée"}${badKeys.length ? ` ; refusés par Convex : ${badKeys.join(", ")}` : ""})`);
   ok(prep.calls.includes("page") && !prep.calls.includes("saveAppStore"), `la préparation lit les fiches rangées et n'en cherche plus aucune (${prep.calls.filter((c) => c === "saveAppStore").length} enregistrement)`);
   const fill = actionCtx(answers);
   const r = await quiet(() => sync.fillAppStores.handler(fill.ctx, {}));
