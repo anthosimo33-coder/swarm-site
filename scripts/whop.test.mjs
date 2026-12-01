@@ -381,4 +381,42 @@ async function paidWorld(mem, pay) {
   ok(!r.url && !whop.calls.some((c) => c.path === '/checkout_configurations'), `S27 : compte effacé, aucun lien de paiement (${r.code ?? r.url})`);
 }
 
+// ─── Les tarifs en dollars (site anglais, 01/12/2026) : créés masqués, relus, jamais deux fois ───
+{
+  resetWhop();
+  const w = await world();
+  const make = (apply) => mods.whop.creerTarifsDollar.handler(w.ctx, apply ? { apply: true } : {});
+  whop.variants.plan_ilOWoZwgoZGwK.tax_type = 'inclusive';
+  const dry = await make(false);
+  // Le prix initial suit le tarif en euros recopié : 0 (pas de frais d'entrée) reste 0, égal au prix devient le prix en dollars.
+  ok(!whop.calls.some((c) => c.method === 'POST') && dry.mensuel?.envoi?.currency === 'usd' && dry.mensuel.envoi.renewal_price === 29.99 && dry.mensuel.envoi.visibility === 'hidden'
+    && dry.mensuel.envoi.tax_type === 'inclusive' && dry.annuel?.envoi?.renewal_price === 359.88 && dry.annuel.envoi.billing_period === 365
+    && dry.mensuel.envoi.initial_price === 0 && dry.mensuel.copieDe?.initial_price === 0,
+    `sans apply : rien n'est créé, l'envoi est montré (29,99 $ / 30 j, 359,88 $ / 365 j, masqués, taxe recopiée)`);
+  const made = await make(true);
+  const posts = whop.calls.filter((c) => c.method === 'POST' && c.path === '/variants');
+  ok(posts.length === 2 && made.mensuel?.ok === true && made.annuel?.ok === true && made.mensuel.relu?.devise === 'usd', `apply : deux tarifs créés puis relus (${JSON.stringify(made)})`);
+  resetWhop();
+  whop.variants.plan_ilOWoZwgoZGwK.initial_price = 29.99;
+  ok((await mods.whop.creerTarifsDollar.handler((await world()).ctx, {})).mensuel?.envoi?.initial_price === 29.99, 'tarif en euros au prix initial égal à son prix : le dollar aussi');
+  resetWhop();
+  whop.variants.plan_ilOWoZwgoZGwK.tax_type = 'inclusive';
+  for (const x of Object.values(made)) if (x.cree) whop.variants[x.cree] = { id: x.cree, product: { id: PRODUCT }, billing_type: 'renewal', billing_period: x.relu.jours, renewal_price: x.relu.prix, initial_price: x.relu.initial, currency: 'usd', visibility: 'hidden' };
+  const again = await make(true);
+  ok(!whop.calls.some((c) => c.method === 'POST' && c.path === '/variants') && again.mensuel?.deja === made.mensuel.cree && again.annuel?.deja === made.annuel.cree,
+    'relancé : rien n’est recréé, les tarifs existants sont rendus');
+  // Un champ ignoré par Whop (la devise) : la relecture le dit, l'id n'est pas à ranger.
+  resetWhop();
+  const w2 = await world();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    const r = await realFetch(url, init);
+    if ((init.method ?? 'GET') === 'POST' && String(url).includes('/variants')) for (const v of Object.values(whop.variants)) if (v.currency === 'usd') v.currency = 'eur';
+    return r;
+  };
+  const ignored = await mods.whop.creerTarifsDollar.handler(w2.ctx, { apply: true });
+  globalThis.fetch = realFetch;
+  ok(ignored.mensuel?.ok === false && ignored.mensuel.relu?.devise === 'eur', 'devise ignorée par Whop : la relecture refuse (ok: false)');
+}
+
 end();
