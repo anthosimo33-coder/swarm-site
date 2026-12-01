@@ -709,122 +709,142 @@ export const fillAppStores = internalAction({
 
 export const run = internalAction({
   args: { manual: v.optional(v.boolean()) },
-  handler: async (ctx, { manual }): Promise<Record<string, number>> => {
-    // Le dev (SWARM_SYNC_OFF=1) ne fait pas tourner la synchro planifiée : seulement celle lancée à la main.
-    if (backgroundOff() && !manual) return { skipped: 1 };
-    // Une nuit sur deux (21/11, convex/syncCadence.ts) : la nuit sautée ne lit ni n'écrit rien.
-    if (!manual && !nuitDeSynchro(Date.now(), await ctx.runQuery(internal.radarStore.lastOkStart, {}))) return { skipped: 2 };
-    const runId = await ctx.runMutation(internal.radarStore.startRun, {});
-    if (runId === null) return { skipped: 1 }; // un passage tourne déjà
-    resetPeaks();
-    const runStart = Date.now();
-    let st: Stage | null = null;
-    const written: Id<"_storage">[] = []; // fichiers rangés par cette préparation (audit Q55)
-    // La durée de chaque phase (01/12/2026) : rangée avec l'étape, et dite dans l'erreur si le temps manque.
-    const timings: Record<string, number> = {};
-    const lap = (key: string, from: number) => { timings[key] = Date.now() - from; return Date.now(); };
-    const spent = () => Object.entries(timings).map(([k, ms]) => `${k} ${Math.round(ms / 1000)} s`).join(", ");
-    // La préparation n'a pas de reprise : au-delà de STEP_DEADLINE_MS, elle échoue proprement au lieu d'être coupée (Q68).
-    const deadline = (where: string) => { if (Date.now() - runStart > STEP_DEADLINE_MS) throw new Error(`préparation : temps écoulé (${where}) — ${spent()}`); };
-    try {
-      const src = exportSource(ctx);
-      // Les fichiers des passages d'avant (finis, ratés, coupés) : effacés.
-      for (const r of await ctx.runQuery(internal.radarStore.staleStages, { keep: runId })) {
-        await stageDrop(ctx, r.ids as Id<"_storage">[]);
-        await ctx.runMutation(internal.radarStore.stageCleaned, { id: r.id });
-      }
-      gc(); // un processus réutilisé garde les restes du passage d'avant (15/11 : 509 Mo au départ du passage de 17h15)
-      MEMLOG('départ');
-      const now = Date.now();
-      const pool = new Map<string, string>();
-      const slim: Slim = { intern: (x) => { const y = pool.get(x); if (y) return y; pool.set(x, x); return x; }, now };
-      const raw = {} as Omit<Raw, "trackedVideos">;
-      // Les apps d'abord (leurs ids découpent la lecture des comptes) ; puis comptes, formats et signaux en même temps
-      // (01/12/2026). Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant.
-      let t0 = lap("ménage", runStart);
-      raw.apps = (await fetchTable(src, "apps", slim)) as Raw["apps"];
-      t0 = lap("export apps", t0);
-      const local = process.env.RADAR_LOCAL === "1";
-      const [tracked, formats, signals] = await Promise.all([
-        local ? fetchTrackedByApps(src, slim, raw.apps.map((a) => a.id)) : fetchTable(src, "tracked", slim),
-        fetchTable(src, "formats", slim),
-        fetchTable(src, "signals", slim),
-      ]);
-      Object.assign(raw, { tracked, formats, signals });
-      t0 = lap("export comptes, formats, signaux", t0);
-      gc(); MEMLOG('export'); deadline("export");
-      pool.clear();
-      // Les formats tels que toutes les étapes les liront (radarModels.prepareFormats) : sans les accroches qu'une idée
-      // montrée couvre déjà, sans la liste des vidéos des idées.
-      raw.formats = prepareFormats(raw.formats, now);
-      // Essai sur le dev seulement : des comptes marqués « placement payé » à la main (variable SWARM_TEST_PLACEMENT,
-      // pseudos séparés par des virgules), tant que l'export du Radar n'envoie pas encore `placement`.
-      const testPaid = (process.env.SWARM_TEST_PLACEMENT ?? "").split(",").map((h) => h.trim().replace(/^@/, "")).filter(Boolean);
-      if (testPaid.length) for (const t of raw.tracked) if (testPaid.includes(t.handle)) t.placement = true;
+  handler: (ctx, { manual }): Promise<Record<string, number>> => runSync(ctx, manual),
+});
 
-      // Les fiches App Store rangées (cherchées à part, par fillAppStores : 01/12/2026, la recherche de ~1 000 fiches
-      // neuves prenait ses 3 minutes chaque nuit et la préparation dépassait STEP_DEADLINE_MS).
-      const stores: Stores = {};
-      await readPages<[string, string | null, number, string | null]>(ctx, internal.radarStore.appStorePage, ([slug, url, v, art]) => { stores[slug] = { url, v, art }; });
-      t0 = lap("fiches App Store lues", t0);
-
-      // Les groupes : apps canoniques, les plus fournies d'abord, GROUP_ACCOUNTS comptes au plus par groupe (une app
-      // plus grosse fait son groupe à elle seule). Une app sans compte exporté n'a pas de vidéo : rien à lui demander.
-      const canon = canonicalOf(raw.apps);
-      const weight = new Map<string, number>();
-      for (const t of raw.tracked) { const c = canon(t.appId); weight.set(c, (weight.get(c) ?? 0) + 1); }
-      const groups: string[][] = [];
-      let cur: string[] = [], n = 0;
-      // Une app sans compte exporté et pas active (en pause, à l'essai : 1 083 le 16/11) n'a ni vidéo ni fiche : hors groupes.
-      const active = new Set(raw.apps.filter((a) => !a.mergedInto && a.status === "active").map((a) => a.id));
-      for (const c of [...new Set(raw.apps.map((a) => canon(a.id)))].filter((c) => active.has(c) || (weight.get(c) ?? 0) > 0).sort((p, q) => (weight.get(q) ?? 0) - (weight.get(p) ?? 0) || (p < q ? -1 : 1))) {
-        const w = weight.get(c) ?? 0;
-        if (cur.length && n + w > GROUP_ACCOUNTS) { groups.push(cur); cur = []; n = 0; }
-        cur.push(c);
-        n += w;
-      }
-      if (cur.length) groups.push(cur);
-      const fetchIds = groups.map((g) => { const set = new Set(g); return raw.apps.filter((a) => set.has(canon(a.id)) && (weight.get(canon(a.id)) ?? 0) > 0).map((a) => a.id); });
-      t0 = lap("groupes", t0);
-
-      deadline("groupes");
-      const sizes = { apps: raw.apps.length, tracked: raw.tracked.length, formats: raw.formats.length, signals: raw.signals.length, groups: groups.length };
-      // Audit Q55 (19/11) : les fichiers d'étape étaient rangés DANS l'objet `st`, enregistré seulement à la fin ; une erreur
-      // ou une coupure entre les deux les laissait pour toujours (~45 Mo par préparation). L'étape est enregistrée d'abord,
-      // vide, et chaque fichier y est noté dès qu'il est rangé : une erreur les efface, une coupure les laisse au ménage des
-      // passages suivants (staleStages).
-      await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: { now, groups: [], fetch: [], outs: [], sizes, extra: [], globals: { apps: [], tracked: [], formats: [], signals: [], stores: [] } } });
-      const note = async (id: Id<"_storage">) => { written.push(id); await ctx.runMutation(internal.radarStore.stageAdd, { id: runId, files: [id] }); };
-      // Les clés des images rangées (21/11), une fois pour tous les groupes (cf loadStore) : un fichier par page lue, sans
-      // garder toute la liste en mémoire. Après l'effacement des icônes changées, juste au-dessus.
-      const mediaKeys: Id<"_storage">[] = [];
-      for (let cursor: string | null = null, done = false; !done; ) {
-        const page: { items: [string, string][]; cursor: string; done: boolean } = await ctx.runQuery(internal.radarStore.mediaPage, { cursor });
-        mediaKeys.push(...(await stageWrite(ctx, page.items.map(([k]) => k), 4000, note)));
-        cursor = page.cursor;
-        done = page.done;
-      }
-      t0 = lap("clés des images", t0);
-      const globals = {
-        apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
-        signals: await stageWrite(ctx, raw.signals, 2000, note), stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
-      };
-      lap("fichiers d'étape", t0);
-      st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings };
-      MEMLOG(`préparation : ${groups.length} groupes`);
-      st.heapPrep = heapPeak;
-      st.rssPrep = rssPeak;
-      deadline("fichiers d'étape");
-      await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: st });
-      await ctx.scheduler.runAfter(0, internal.radarSync.runGroup, { id: runId, i: 0 });
-      return sizes;
-    } catch (e) {
-      await failRun(ctx, runId, e, st);
-      if (!st) await stageDrop(ctx, written); // rangés avant que l'étape soit complète (audit Q55)
-      throw e;
-    }
+/**
+ * UNE fois (01/12/2026) : la synchro réparée (#56, #58) passe sans attendre la nuit — Kopycat était figé au 28/11. Le
+ * garde du poste refuse `convex run --prod` : comme les rattrapages du 20/11, elle part d'elle-même après le
+ * déploiement, si aucun passage n'a commencé depuis SYNC_ONCE_AFTER ; ensuite, plus rien (une ligne de syncRuns lue
+ * toutes les 5 minutes). Elle fait elle-même le passage, comme une synchro lancée à la main : rien d'autre que le cron
+ * de nuit ne planifie `run` (test:sync). À retirer après le 02/12/2026.
+ */
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T09:30:00Z");
+export const syncOnce = internalAction({
+  args: {},
+  handler: async (ctx): Promise<Record<string, number>> => {
+    if (backgroundOff()) return { skipped: 1 };
+    const last: number | null = await ctx.runQuery(internal.radarStore.lastStart, {});
+    if (last !== null && last >= SYNC_ONCE_AFTER) return { skipped: 3 };
+    return runSync(ctx, true);
   },
 });
+
+async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Record<string, number>> {
+  // Le dev (SWARM_SYNC_OFF=1) ne fait pas tourner la synchro planifiée : seulement celle lancée à la main.
+  if (backgroundOff() && !manual) return { skipped: 1 };
+  // Une nuit sur deux (21/11, convex/syncCadence.ts) : la nuit sautée ne lit ni n'écrit rien.
+  if (!manual && !nuitDeSynchro(Date.now(), await ctx.runQuery(internal.radarStore.lastOkStart, {}))) return { skipped: 2 };
+  const runId = await ctx.runMutation(internal.radarStore.startRun, {});
+  if (runId === null) return { skipped: 1 }; // un passage tourne déjà
+  resetPeaks();
+  const runStart = Date.now();
+  let st: Stage | null = null;
+  const written: Id<"_storage">[] = []; // fichiers rangés par cette préparation (audit Q55)
+  // La durée de chaque phase (01/12/2026) : rangée avec l'étape, et dite dans l'erreur si le temps manque.
+  const timings: Record<string, number> = {};
+  const lap = (key: string, from: number) => { timings[key] = Date.now() - from; return Date.now(); };
+  const spent = () => Object.entries(timings).map(([k, ms]) => `${k} ${Math.round(ms / 1000)} s`).join(", ");
+  // La préparation n'a pas de reprise : au-delà de STEP_DEADLINE_MS, elle échoue proprement au lieu d'être coupée (Q68).
+  const deadline = (where: string) => { if (Date.now() - runStart > STEP_DEADLINE_MS) throw new Error(`préparation : temps écoulé (${where}) — ${spent()}`); };
+  try {
+    const src = exportSource(ctx);
+    // Les fichiers des passages d'avant (finis, ratés, coupés) : effacés.
+    for (const r of await ctx.runQuery(internal.radarStore.staleStages, { keep: runId })) {
+      await stageDrop(ctx, r.ids as Id<"_storage">[]);
+      await ctx.runMutation(internal.radarStore.stageCleaned, { id: r.id });
+    }
+    gc(); // un processus réutilisé garde les restes du passage d'avant (15/11 : 509 Mo au départ du passage de 17h15)
+    MEMLOG('départ');
+    const now = Date.now();
+    const pool = new Map<string, string>();
+    const slim: Slim = { intern: (x) => { const y = pool.get(x); if (y) return y; pool.set(x, x); return x; }, now };
+    const raw = {} as Omit<Raw, "trackedVideos">;
+    // Les apps d'abord (leurs ids découpent la lecture des comptes) ; puis comptes, formats et signaux en même temps
+    // (01/12/2026). Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant.
+    let t0 = lap("ménage", runStart);
+    raw.apps = (await fetchTable(src, "apps", slim)) as Raw["apps"];
+    t0 = lap("export apps", t0);
+    const local = process.env.RADAR_LOCAL === "1";
+    const [tracked, formats, signals] = await Promise.all([
+      local ? fetchTrackedByApps(src, slim, raw.apps.map((a) => a.id)) : fetchTable(src, "tracked", slim),
+      fetchTable(src, "formats", slim),
+      fetchTable(src, "signals", slim),
+    ]);
+    Object.assign(raw, { tracked, formats, signals });
+    t0 = lap("export comptes, formats, signaux", t0);
+    gc(); MEMLOG('export'); deadline("export");
+    pool.clear();
+    // Les formats tels que toutes les étapes les liront (radarModels.prepareFormats) : sans les accroches qu'une idée
+    // montrée couvre déjà, sans la liste des vidéos des idées.
+    raw.formats = prepareFormats(raw.formats, now);
+    // Essai sur le dev seulement : des comptes marqués « placement payé » à la main (variable SWARM_TEST_PLACEMENT,
+    // pseudos séparés par des virgules), tant que l'export du Radar n'envoie pas encore `placement`.
+    const testPaid = (process.env.SWARM_TEST_PLACEMENT ?? "").split(",").map((h) => h.trim().replace(/^@/, "")).filter(Boolean);
+    if (testPaid.length) for (const t of raw.tracked) if (testPaid.includes(t.handle)) t.placement = true;
+
+    // Les fiches App Store rangées (cherchées à part, par fillAppStores : 01/12/2026, la recherche de ~1 000 fiches
+    // neuves prenait ses 3 minutes chaque nuit et la préparation dépassait STEP_DEADLINE_MS).
+    const stores: Stores = {};
+    await readPages<[string, string | null, number, string | null]>(ctx, internal.radarStore.appStorePage, ([slug, url, v, art]) => { stores[slug] = { url, v, art }; });
+    t0 = lap("fiches App Store lues", t0);
+
+    // Les groupes : apps canoniques, les plus fournies d'abord, GROUP_ACCOUNTS comptes au plus par groupe (une app
+    // plus grosse fait son groupe à elle seule). Une app sans compte exporté n'a pas de vidéo : rien à lui demander.
+    const canon = canonicalOf(raw.apps);
+    const weight = new Map<string, number>();
+    for (const t of raw.tracked) { const c = canon(t.appId); weight.set(c, (weight.get(c) ?? 0) + 1); }
+    const groups: string[][] = [];
+    let cur: string[] = [], n = 0;
+    // Une app sans compte exporté et pas active (en pause, à l'essai : 1 083 le 16/11) n'a ni vidéo ni fiche : hors groupes.
+    const active = new Set(raw.apps.filter((a) => !a.mergedInto && a.status === "active").map((a) => a.id));
+    for (const c of [...new Set(raw.apps.map((a) => canon(a.id)))].filter((c) => active.has(c) || (weight.get(c) ?? 0) > 0).sort((p, q) => (weight.get(q) ?? 0) - (weight.get(p) ?? 0) || (p < q ? -1 : 1))) {
+      const w = weight.get(c) ?? 0;
+      if (cur.length && n + w > GROUP_ACCOUNTS) { groups.push(cur); cur = []; n = 0; }
+      cur.push(c);
+      n += w;
+    }
+    if (cur.length) groups.push(cur);
+    const fetchIds = groups.map((g) => { const set = new Set(g); return raw.apps.filter((a) => set.has(canon(a.id)) && (weight.get(canon(a.id)) ?? 0) > 0).map((a) => a.id); });
+    t0 = lap("groupes", t0);
+
+    deadline("groupes");
+    const sizes = { apps: raw.apps.length, tracked: raw.tracked.length, formats: raw.formats.length, signals: raw.signals.length, groups: groups.length };
+    // Audit Q55 (19/11) : les fichiers d'étape étaient rangés DANS l'objet `st`, enregistré seulement à la fin ; une erreur
+    // ou une coupure entre les deux les laissait pour toujours (~45 Mo par préparation). L'étape est enregistrée d'abord,
+    // vide, et chaque fichier y est noté dès qu'il est rangé : une erreur les efface, une coupure les laisse au ménage des
+    // passages suivants (staleStages).
+    await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: { now, groups: [], fetch: [], outs: [], sizes, extra: [], globals: { apps: [], tracked: [], formats: [], signals: [], stores: [] } } });
+    const note = async (id: Id<"_storage">) => { written.push(id); await ctx.runMutation(internal.radarStore.stageAdd, { id: runId, files: [id] }); };
+    // Les clés des images rangées (21/11), une fois pour tous les groupes (cf loadStore) : un fichier par page lue, sans
+    // garder toute la liste en mémoire. Après l'effacement des icônes changées, juste au-dessus.
+    const mediaKeys: Id<"_storage">[] = [];
+    for (let cursor: string | null = null, done = false; !done; ) {
+      const page: { items: [string, string][]; cursor: string; done: boolean } = await ctx.runQuery(internal.radarStore.mediaPage, { cursor });
+      mediaKeys.push(...(await stageWrite(ctx, page.items.map(([k]) => k), 4000, note)));
+      cursor = page.cursor;
+      done = page.done;
+    }
+    t0 = lap("clés des images", t0);
+    const globals = {
+      apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
+      signals: await stageWrite(ctx, raw.signals, 2000, note), stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
+    };
+    lap("fichiers d'étape", t0);
+    st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings };
+    MEMLOG(`préparation : ${groups.length} groupes`);
+    st.heapPrep = heapPeak;
+    st.rssPrep = rssPeak;
+    deadline("fichiers d'étape");
+    await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: st });
+    await ctx.scheduler.runAfter(0, internal.radarSync.runGroup, { id: runId, i: 0 });
+    return sizes;
+  } catch (e) {
+    await failRun(ctx, runId, e, st);
+    if (!st) await stageDrop(ctx, written); // rangés avant que l'étape soit complète (audit Q55)
+    throw e;
+  }
+}
 
 /** Ce dont une étape a besoin des données rangées par la préparation. */
 async function loadGlobals(ctx: ActionCtx, st: Stage, keepSignal?: (s: RSignal) => boolean, read?: { apps: RApp[]; formats: RFormat[] }) {

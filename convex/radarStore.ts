@@ -326,6 +326,12 @@ export const startRun = internalMutation({
 });
 
 /** Début du dernier passage réussi (null : aucun) : la cadence d'une nuit sur deux en dépend (convex/syncCadence.ts). */
+/** Début du dernier passage de la synchro, réussi ou non (radarSync.syncOnce). `null` : aucun. */
+export const lastStart = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<number | null> => (await ctx.db.query("syncRuns").withIndex("by_started").order("desc").first())?.startedAt ?? null,
+});
+
 export const lastOkStart = internalQuery({
   args: {},
   handler: async (ctx): Promise<number | null> => {
