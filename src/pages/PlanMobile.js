@@ -286,6 +286,8 @@ export default class PlanMobile extends DCLogic {
       videos: K.grp(A.videos), prix, hasPrix: !!prix
     };
     const others = chosen.others.map((a, i) => ({ logo: a.logo, w1: (42 - i * 6) + "%", w2: (70 - i * 8) + "%" }));
+    // Le nombre des autres apps de la niche (01/12/2026 : Productivité et Side hustle n'en ont plus que 2 en tout).
+    const autres = others.length === 0 ? "" : others.length === 1 ? $T("ET 1 AUTRE APP POUR TOI", "AND 1 MORE APP FOR YOU") : $T("ET {n} AUTRES APPS POUR TOI", "AND {n} MORE APPS FOR YOU", { n: others.length });
     const counts = { apps: N.liste.length, formats: N.liste.reduce((t, a) => t + a.formats, 0), comptes: N.liste.reduce((t, a) => t + a.reseau, 0) };
     const strip = byViews.slice(0, 3).map((a) => a.cover);
     const planA = { sel: st.plan === "annuel", cls: "pm-plan" + (st.plan === "annuel" ? " is-sel" : "") };
@@ -307,7 +309,7 @@ export default class PlanMobile extends DCLogic {
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
         holdLbl: st.signed ? $T("Signé. On prépare ton plan.", "Signed. Getting your plan ready.") : $T("Maintiens appuyé pour signer", "Press and hold to sign"),
-        app, others, counts, strip, planA, planM, annuel,
+        app, others, autres, counts, strip, planA, planM, annuel,
         payTitle: prenom ? $T("Débloque ton plan, {p}.", "Unlock your plan, {p}.", { p: prenom }) : $T("Débloque ton plan.", "Unlock your plan."),
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
@@ -1268,7 +1270,7 @@ export default class PlanMobile extends DCLogic {
               ),
               $h("div", { "class": "pm-in", "style": "--i: 3; display: flex; flex-direction: column; gap: 8px" },
                 $h("div", { "class": "pm-lbl" },
-                  $T("ET 2 AUTRES APPS POUR TOI", "AND 2 MORE APPS FOR YOU")
+                  $t($v.v?.autres)
                 ),
                 ($l($v.v?.others)).map((o) => [
                   $h("div", { "class": "pm-locked" },

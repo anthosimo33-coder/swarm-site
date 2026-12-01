@@ -642,7 +642,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
           </div>
         </div>
         <div class="pm-in" style="--i: 3; display: flex; flex-direction: column; gap: 8px">
-          <div class="pm-lbl">ET 2 AUTRES APPS POUR TOI</div>
+          <div class="pm-lbl">{{v.autres}}</div>
           <sc-for list="{{v.others}}" as="o" hint-placeholder-count="2"><div class="pm-locked"><img src="{{o.logo}}" alt=""><div class="pm-blur"><i style="width: {{o.w1}}"></i><i style="width: {{o.w2}}"></i></div><span class="pm-lock"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div></sc-for>
         </div>
       </div>
@@ -981,6 +981,8 @@ class Component extends DCLogic {
       videos: K.grp(A.videos), prix, hasPrix: !!prix
     };
     const others = chosen.others.map((a, i) => ({ logo: a.logo, w1: (42 - i * 6) + "%", w2: (70 - i * 8) + "%" }));
+    // Le nombre des autres apps de la niche (01/12/2026 : Productivité et Side hustle n'en ont plus que 2 en tout).
+    const autres = others.length === 0 ? "" : others.length === 1 ? tr("ET 1 AUTRE APP POUR TOI") : tr("ET {n} AUTRES APPS POUR TOI", { n: others.length });
     const counts = { apps: N.liste.length, formats: N.liste.reduce((t, a) => t + a.formats, 0), comptes: N.liste.reduce((t, a) => t + a.reseau, 0) };
     const strip = byViews.slice(0, 3).map((a) => a.cover);
     const planA = { sel: st.plan === "annuel", cls: "pm-plan" + (st.plan === "annuel" ? " is-sel" : "") };
@@ -1002,7 +1004,7 @@ class Component extends DCLogic {
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
         holdLbl: st.signed ? tr("Signé. On prépare ton plan.") : tr("Maintiens appuyé pour signer"),
-        app, others, counts, strip, planA, planM, annuel,
+        app, others, autres, counts, strip, planA, planM, annuel,
         payTitle: prenom ? tr("Débloque ton plan, {p}.", { p: prenom }) : tr("Débloque ton plan."),
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
