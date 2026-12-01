@@ -620,6 +620,23 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(empty.length === 1, "une liste vide fait quand même un fichier");
 }
 
+// ─── 01/12 : la synchro réparée passe une fois, sans attendre la nuit ─────────────────────────────────────────────
+{
+  const before = sync.SYNC_ONCE_AFTER - 60_000, after = sync.SYNC_ONCE_AFTER + 60_000;
+  const once = async (last, off = false) => {
+    if (off) process.env.SWARM_SYNC_OFF = "1";
+    const t = actionCtx({ lastStart: last, startRun: null });
+    const r = await quiet(() => sync.syncOnce.handler(t.ctx, {}));
+    delete process.env.SWARM_SYNC_OFF;
+    return { r, started: t.calls.includes("startRun"), relaunched: relaunched(t.scheduled) };
+  };
+  const a = await once(before), b = await once(after), c = await once(null), d = await once(before, true);
+  ok(a.started && !a.relaunched, "dernier passage avant la réparation : la synchro passe, faite sur place (rien de planifié)");
+  ok(!b.started && b.r.skipped === 3, "un passage a déjà commencé depuis : plus rien");
+  ok(c.started, "aucun passage jamais : la synchro passe");
+  ok(!d.started && d.r.skipped === 1, "SWARM_SYNC_OFF=1 (le dev) : rien");
+}
+
 // ─── 21/11 : une nuit sur deux (convex/syncCadence.ts) ────────────────────────────────────────────────────────────
 {
   const H = 3_600_000;
