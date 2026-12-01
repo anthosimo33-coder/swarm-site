@@ -35,10 +35,36 @@
     }
   ],
   "redirects": [
-    {
-      "source": "/compte",
-      "destination": "/app/compte",
-      "permanent": false
-    }
+    { "source": "/compte", "destination": "/app/compte", "permanent": false },
+    { "source": "/", "destination": "/en", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/", "destination": "/en", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en", "destination": "/", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/tarifs", "destination": "/en/pricing", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/tarifs", "destination": "/en/pricing", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/pricing", "destination": "/tarifs", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/simulateur", "destination": "/en/calculator", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/simulateur", "destination": "/en/calculator", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/calculator", "destination": "/simulateur", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/plan", "destination": "/en/plan", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/plan", "destination": "/en/plan", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/plan", "destination": "/plan", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/inscription", "destination": "/en/signup", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/inscription", "destination": "/en/signup", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/signup", "destination": "/inscription", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/connexion", "destination": "/en/login", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/connexion", "destination": "/en/login", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/login", "destination": "/connexion", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/mot-de-passe-oublie", "destination": "/en/forgot-password", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/mot-de-passe-oublie", "destination": "/en/forgot-password", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/forgot-password", "destination": "/mot-de-passe-oublie", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/cgv", "destination": "/en/terms", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/cgv", "destination": "/en/terms", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/terms", "destination": "/cgv", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/confidentialite", "destination": "/en/privacy", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/confidentialite", "destination": "/en/privacy", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/privacy", "destination": "/confidentialite", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] },
+    { "source": "/mentions-legales", "destination": "/en/legal", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
+    { "source": "/mentions-legales", "destination": "/en/legal", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
+    { "source": "/en/legal", "destination": "/mentions-legales", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "fr" }] }
   ]
 }

@@ -138,8 +138,8 @@ export const $p = (href) => localPath(href, lang);
 /** L'adresse de cette page dans l'autre langue (le sélecteur de langue). */
 export const otherPath = (pathname, search = '', hash = '') => localPath(pathname, lang === 'en' ? 'fr' : 'en') + search + hash;
 
-/** L'anglais ouvert au public (VITE_EN_PUBLIC=1 au build, la PR de mise en ligne). */
-const OPEN = import.meta.env?.VITE_EN_PUBLIC === '1';
+/** L'anglais ouvert au public (scripts/en-public.mjs : VITE_EN_PUBLIC au build ; dans Node, pour le pré-rendu, process.env). */
+const OPEN = (import.meta.env?.VITE_EN_PUBLIC ?? globalThis.process?.env?.VITE_EN_PUBLIC) === '1';
 
 /**
  * Le sélecteur de langue se montre (maquettes « Langue · A », validées le 01/12/2026) : une fois l'anglais ouvert au

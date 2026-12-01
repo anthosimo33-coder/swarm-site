@@ -25,7 +25,12 @@ export default class LPMobile extends DCLogic {
       pickFr: () => pick('fr'), pickEn: () => pick('en'),
     };
   }
-  renderVals() { return Object.assign(this.pageVals(), { lg: this.langVals() }); }
+  // Le film de la landing dans la langue de la page (film anglais : textes à l'écran en anglais, mêmes images, même son).
+  filmVals() {
+    const f = this.lang === 'en' ? '/media/film/swarm-film-en' : '/media/film/swarm-film';
+    return { filmSrc: f + '.mp4', filmSrc720: f + '-720.mp4', filmPoster: f + '-affiche.jpg' };
+  }
+  renderVals() { return Object.assign(this.pageVals(), { lg: this.langVals() }, this.filmVals()); }
   // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
   tr = $tr;
   loc = $loc(); // la locale des nombres de la page (src/i18n.js)
@@ -387,7 +392,7 @@ export default class LPMobile extends DCLogic {
           $h("section", { "aria-label": $T("Vidéo de présentation", "Intro video"), "style": "position: relative; padding: 32px 16px 0;" },
             $h("div", { "style": "position: relative; padding: 6px; border-radius: 28px; background: linear-gradient(180deg, #1C2230 0%, #0B0E15 100%); box-shadow: 0 2px 4px rgba(16,24,40,0.10), 0 30px 70px rgba(16,24,40,0.26), inset 0 1px 0 rgba(255,255,255,0.12); animation: lpm-blurIn 1s ease-out both; animation-delay: 0.55s;" },
               $h("div", { "data-film": "", "style": "position: relative; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; background: #05070C;" },
-                $h("video", { "src": "/media/film/swarm-film-720.mp4", "poster": "/media/film/swarm-film-affiche.jpg", "muted": $v.filmMuted, "loop": $v.filmOn, "playsinline": "", "preload": "none", "aria-label": $T("Film de présentation de Kopycat, 1 minute", "Kopycat intro film, 1 minute"), "style": "display: block; width: 100%; height: 100%; object-fit: cover;" }),
+                $h("video", { "src": $u($v.filmSrc720), "poster": $u($v.filmPoster), "muted": $v.filmMuted, "loop": $v.filmOn, "playsinline": "", "preload": "none", "aria-label": $T("Film de présentation de Kopycat, 1 minute", "Kopycat intro film, 1 minute"), "style": "display: block; width: 100%; height: 100%; object-fit: cover;" }),
                 $h("button", { "type": "button", "onClick": $v.toggleSound, "aria-pressed": $v.soundOn, "style": "position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(14,15,18,0.45); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);" },
                   $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M4 9h4l5-4v14l-5-4H4z", "fill": "#FFFFFF" }),

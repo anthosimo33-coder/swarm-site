@@ -74,7 +74,8 @@ const appPages = pages('src/app/pages');
       `F11 : ${name}, lecture seulement quand la moitié du film est à l'écran (mesurée à chaque appel), plus de lecture sans condition au montage`);
   }
   const lp = fs.readFileSync(path.join(root, 'src/pages/LP.js'), 'utf8');
-  ok(/swarm-film-720\.mp4/.test(lp) && /devicePixelRatio/.test(lp) && /saveData/.test(lp), 'F11 : sur ordinateur, le 720p sur un petit écran ou en mode économie de données');
+  // Le fichier du film suit la langue de la page (swarm-film / swarm-film-en, filmVals) : le 720p s'écrit « -720.mp4 ».
+  ok(/-720\.mp4/.test(lp) && /film\.src = this\.filmVals\(\)\.filmSrc720/.test(lp) && /devicePixelRatio/.test(lp) && /saveData/.test(lp), 'F11 : sur ordinateur, le 720p sur un petit écran ou en mode économie de données');
 }
 
 // ─── F9 : la landing et les tarifs sont rendus au build ; le premier affichage n'attend plus le JS ───

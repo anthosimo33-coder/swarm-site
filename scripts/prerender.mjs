@@ -23,6 +23,9 @@ const PAGES = [['index.html', 'LP', 'LPMobile'], ['tarifs.html', 'Tarifs', 'Tari
   ['plan.html', 'Plan', 'PlanMobile', { props: { calme: true } }],
   ['en.html', 'LP', 'LPMobile', { lang: 'en' }], ['en/pricing.html', 'Tarifs', 'TarifsMobile', { lang: 'en' }],
   ['en/calculator.html', 'Simulateur', 'SimulateurMobile', { still: true, lang: 'en' }], ['en/plan.html', 'Plan', 'PlanMobile', { props: { calme: true }, lang: 'en' }]];
+// Le pré-rendu voit l'anglais ouvert comme le site construit (scripts/en-public.mjs) : le sélecteur de langue est dans le HTML.
+// Avant tout import de src/ : la langue et l’ouverture se lisent au chargement de src/i18n.js.
+process.env.VITE_EN_PUBLIC ??= (await import(path.join(root, 'scripts/en-public.mjs'))).EN_PUBLIC;
 const { MOBILE_QUERY } = await import(path.join(root, 'src/runtime.js'));
 const { setLang } = await import(path.join(root, 'src/i18n.js'));
 const SWITCH = `<style>#app>.prerender-m{display:none}@media ${MOBILE_QUERY}{#app>.prerender-d{display:none}#app>.prerender-m{display:block}}</style>`;
