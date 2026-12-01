@@ -75,7 +75,10 @@ const BATCH_BYTES = 1_500_000;
  * Mémoire au-delà de laquelle on cesse d'écrire (limite des actions : 512 Mo). 14/11 : la synchro de prod est morte à
  * l'écriture des pages ; désormais elle s'arrête proprement et se relance pour écrire le reste.
  */
-const MEM_STOP = (Number(process.env.SWARM_MEM_STOP_MB) || Infinity) * 1024 * 1024; // prod : 480 ; dev : sans (processus réutilisés, déjà gros au départ)
+// prod : 900 (01/12/2026, actions à 1 024 Mo, convex.json node.defaultMemoryMb ; 480 quand elles avaient 512) ; dev : sans
+// (processus réutilisés, déjà gros au départ). TOUJOURS sous la mémoire des actions : au-delà, Convex tue l'action (« ran out
+// of memory ») avant que l'écriture ne s'arrête proprement — l'étape globale du 01/12 à 14 h 21, seuil relevé à 540 sur 512.
+const MEM_STOP = (Number(process.env.SWARM_MEM_STOP_MB) || Infinity) * 1024 * 1024;
 const BATCH_ITEMS = 400;
 /** Au-delà (caractères), une page est rangée en morceaux. Abaissé sur le dev (SWARM_PART_MIN=100000) : le chemin des
  * morceaux y tourne à chaque passage, au lieu de n'être éprouvé que le jour où une page de prod grossit. */
