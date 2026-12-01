@@ -381,7 +381,8 @@ function App() {
     setPay(null);
     if (proRef.current) { setToPlan((n) => n + 1); return; }
     setPaying('open');
-    client.action(api.whop.checkout, { formule, origin: window.location.origin }).then(
+    // La devise suit la langue de la page (décision du 01/12/2026) : le dollar sur le site anglais, l'euro sinon.
+    client.action(api.whop.checkout, { formule, origin: window.location.origin, devise: $lang() === 'en' ? 'usd' : 'eur' }).then(
       (r) => { window.location.assign(r.url); },
       (e) => {
         if (e instanceof ConvexError && e.data && e.data.code === 'DEJA_ABONNE') { setPaying(null); setToPlan((n) => n + 1); return; }

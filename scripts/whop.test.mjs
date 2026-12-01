@@ -33,6 +33,9 @@ function resetWhop() {
       plan_e3kvvjsKXFANv: { id: 'plan_e3kvvjsKXFANv', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 359.88, initial_price: 0, currency: 'eur', visibility: 'hidden' },
       // Un tarif hebdomadaire visible, à un autre prix : jamais vendu.
       plan_hebdo: { id: 'plan_hebdo', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 7, renewal_price: 4.99, initial_price: 0, currency: 'eur', visibility: 'visible' },
+      // Les tarifs en dollars du site anglais (créés le 01/12/2026, masqués).
+      plan_dufL2sMMZiLe9: { id: 'plan_dufL2sMMZiLe9', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 0, currency: 'usd', visibility: 'hidden' },
+      plan_1PNPDY6FCTWuU: { id: 'plan_1PNPDY6FCTWuU', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 359.88, initial_price: 0, currency: 'usd', visibility: 'hidden' },
     },
     memberships: {}, payments: {},
   };
@@ -85,8 +88,8 @@ async function world({ pro, at } = {}) {
 const withNow = async (at, f) => { const real = Date.now; if (at) Date.now = () => at; try { return await f(); } finally { Date.now = real; } };
 const attempt = async (f) => { try { return await f(); } catch (e) { return { code: e?.data?.code ?? String(e?.message ?? e) }; } };
 const NOV25 = Date.parse('2026-11-25T12:00:00+01:00'), DEC02 = Date.parse('2026-12-02T12:00:00+01:00');
-const checkout = (w, formule, at, origin = 'https://swarm-site-one.vercel.app') =>
-  withNow(at, () => attempt(() => mods.whop.checkout.handler(w.ctx, { formule, origin })));
+const checkout = (w, formule, at, origin = 'https://swarm-site-one.vercel.app', devise) =>
+  withNow(at, () => attempt(() => mods.whop.checkout.handler(w.ctx, { formule, origin, ...(devise ? { devise } : {}) })));
 const planOf = (r) => r.url?.split('/').pop() ?? r.code;
 
 // ─── Q26 : tarifs fixés et vérifiés ; produit et tarif contrôlés à l'adhésion ───
@@ -105,6 +108,28 @@ const planOf = (r) => r.url?.split('/').pop() ?? r.code;
   whop.memberships.mem_x = { id: 'mem_x', status: 'active', product: { id: 'prod_AUTRE' }, plan: { id: 'plan_autre' }, metadata: { kopycat_user: w.userId }, cancel_at_period_end: false };
   await quiet(() => attempt(() => w.call({ __path: 'whop.saveMembership' }, { membershipId: 'mem_x', userKey: w.userId, variantId: 'plan_autre', productId: 'prod_AUTRE', status: 'active', periodDays: null, price: null, currency: null, periodEnd: null, cancelAtPeriodEnd: false, manageUrl: null })));
   ok(!(await w.m.db.get(w.userId)).pro, 'Q26 : une adhésion à un autre produit ne donne pas Pro');
+}
+
+// ─── Le site anglais (01/12/2026) : la devise suit la langue ; le tarif en dollars est relu comme les autres ───
+{
+  resetWhop();
+  let w = await world();
+  const SITE = 'https://swarm-site-one.vercel.app';
+  ok(planOf(await checkout(w, 'mensuel', DEC02, SITE, 'usd')) === 'plan_dufL2sMMZiLe9', 'dollar : le mensuel part au tarif en dollars');
+  w = await world();
+  ok(planOf(await checkout(w, 'annuel', NOV25, SITE, 'usd')) === 'plan_1PNPDY6FCTWuU', 'dollar : l’annuel part à 359,88 $, sans Black Friday, même avant le 1/12');
+  w = await world();
+  ok(planOf(await checkout(w, 'mensuel', DEC02, SITE, 'eur')) === 'plan_ilOWoZwgoZGwK' && planOf(await checkout(w = await world(), 'mensuel', DEC02)) === 'plan_ilOWoZwgoZGwK', 'euro, ou sans devise : le tarif en euros, comme avant');
+  // Un tarif en dollars passé en euros chez Whop (ou l'inverse) n'est plus vendu.
+  whop.variants.plan_dufL2sMMZiLe9.currency = 'eur';
+  const w2 = await world();
+  const r = await quiet(() => checkout(w2, 'mensuel', DEC02, SITE, 'usd'));
+  ok(r.code === 'TARIF_INDISPONIBLE', `dollar : un tarif dont la devise a changé chez Whop n'est plus vendu (${planOf(r)})`);
+  // Une adhésion au tarif en dollars donne Pro, en dollars.
+  resetWhop();
+  w = await world();
+  await quiet(() => w.call({ __path: 'whop.saveMembership' }, { membershipId: 'mem_usd', userKey: w.userId, variantId: 'plan_dufL2sMMZiLe9', productId: PRODUCT, status: 'active', periodDays: 30, price: '29.99', currency: 'usd', periodEnd: Date.now() + 864e5, cancelAtPeriodEnd: false, manageUrl: null }));
+  ok((await w.m.db.get(w.userId)).pro === true, 'dollar : une adhésion au tarif en dollars donne Pro');
 }
 
 // ─── Q29 : tarifs vendus seulement par l'app ; un achat sans compte est noté, puis rattaché à la main ───
@@ -383,7 +408,9 @@ async function paidWorld(mem, pay) {
 
 // ─── Les tarifs en dollars (site anglais, 01/12/2026) : créés masqués, relus, jamais deux fois ───
 {
-  resetWhop();
+  // Avant leur création : le faux Whop n'a pas encore les tarifs en dollars.
+  const noUsd = () => { for (const k of Object.keys(whop.variants)) if (whop.variants[k].currency === 'usd') delete whop.variants[k]; };
+  resetWhop(); noUsd();
   const w = await world();
   const make = (apply) => mods.whop.creerTarifsDollar.handler(w.ctx, apply ? { apply: true } : {});
   whop.variants.plan_ilOWoZwgoZGwK.tax_type = 'inclusive';
@@ -396,17 +423,17 @@ async function paidWorld(mem, pay) {
   const made = await make(true);
   const posts = whop.calls.filter((c) => c.method === 'POST' && c.path === '/variants');
   ok(posts.length === 2 && made.mensuel?.ok === true && made.annuel?.ok === true && made.mensuel.relu?.devise === 'usd', `apply : deux tarifs créés puis relus (${JSON.stringify(made)})`);
-  resetWhop();
+  resetWhop(); noUsd();
   whop.variants.plan_ilOWoZwgoZGwK.initial_price = 29.99;
   ok((await mods.whop.creerTarifsDollar.handler((await world()).ctx, {})).mensuel?.envoi?.initial_price === 29.99, 'tarif en euros au prix initial égal à son prix : le dollar aussi');
-  resetWhop();
+  resetWhop(); noUsd();
   whop.variants.plan_ilOWoZwgoZGwK.tax_type = 'inclusive';
   for (const x of Object.values(made)) if (x.cree) whop.variants[x.cree] = { id: x.cree, product: { id: PRODUCT }, billing_type: 'renewal', billing_period: x.relu.jours, renewal_price: x.relu.prix, initial_price: x.relu.initial, currency: 'usd', visibility: 'hidden' };
   const again = await make(true);
   ok(!whop.calls.some((c) => c.method === 'POST' && c.path === '/variants') && again.mensuel?.deja === made.mensuel.cree && again.annuel?.deja === made.annuel.cree,
     'relancé : rien n’est recréé, les tarifs existants sont rendus');
   // Un champ ignoré par Whop (la devise) : la relecture le dit, l'id n'est pas à ranger.
-  resetWhop();
+  resetWhop(); noUsd();
   const w2 = await world();
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
