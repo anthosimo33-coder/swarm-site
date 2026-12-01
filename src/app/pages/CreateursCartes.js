@@ -250,7 +250,7 @@ export default class CreateursCartes extends DCLogic {
       menu = Object.assign({}, base, { kind: 'marche', w: '400px', title: $T('Marché', "Market"), search: $T('Chercher un pays', "Search countries"), head: fq ? false : $T('Les plus suivis d’abord', "Most accounts first"), note: $T('Le pays de chaque compte.', "Each account’s country."), empty: items.length === 0, items });
     } else if (open === 'niche') {
       const items = tally('niche').filter((nm) => keepL(this.trd(nm))).map((nm) => opt(nm, this.trd(nm), all.filter((c) => c.niche === nm && okA(c) && okF(c) && okK(c) && okG(c, gender)).length, niches.indexOf(nm) >= 0, flip('niches', niches, nm), 'check', { ic: BIC.niche }));
-      menu = multi('niche', $T('Niche', "Niche"), $T('Chercher une niche', "Search niches"), $T('Aucune niche choisie : toutes comptent.', "No niche selected: they all count."), BIC.niche, niches, 'niches', items, foot);
+      menu = multi('niche', $T('Niche', "Niche"), $T('Chercher une niche', "Search niches"), $T('Aucune niche choisie : toutes comptent.', "No niche selected: all count."), BIC.niche, niches, 'niches', items, foot);
     } else if (open === 'app') {
       const items = tally('appName').filter(keepL).map((nm) => opt(nm, nm, all.filter((c) => c.appName === nm && okN(c) && okF(c) && okK(c) && okG(c, gender)).length, apps.indexOf(nm) >= 0, flip('apps', apps, nm), 'check', logoOf[nm] ? { logo: logoOf[nm] } : { ic: BIC.app }));
       menu = multi('app', $T('App', "App"), $T('Chercher une app', "Search apps"), $T('Aucune app choisie : toutes comptent.', "No app selected: all count."), BIC.app, apps, 'apps', items, foot);
@@ -259,7 +259,7 @@ export default class CreateursCartes extends DCLogic {
       menu = multi('contenu', $T('Type de contenu', "Content type"), $T('Chercher un type', "Search types"), $T('Aucun type choisi : tous comptent.', "No type selected: all count."), BIC.kind, kinds, 'kinds', items, $T('Lu sur ses vidéos ; le carrousel vient de TikTok.', "Read from their videos; carousels are flagged by TikTok."));
     } else if (open === 'gender') {
       const items = GL.filter((x) => keepL(x[1])).map((x) => opt(x[0], x[1], all.filter((c) => okN(c) && okA(c) && okF(c) && okK(c) && okG(c, x[0])).length, gender === x[0], () => set({ gender: x[0] }), 'radio', { ic: BIC.gender }));
-      menu = Object.assign({}, base, { kind: 'genre', w: '372px', title: $T('Genre', "Gender"), search: $T('Chercher', "Search"), note: $T('Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', "Apparent gender of the person on camera; “no face”: nobody is on camera."), empty: items.length === 0, items });
+      menu = Object.assign({}, base, { kind: 'genre', w: '372px', title: $T('Genre', "Gender"), search: $T('Chercher', "Search"), note: $T('Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', "Apparent gender of the person on camera. “No face” means nobody’s on camera."), empty: items.length === 0, items });
     } else if (open === 'fans') {
       // D2 : les comptes par tranche d'abonnés (les autres filtres comptent), un curseur à deux poignées, deux champs, trois raccourcis.
       const S = this.fansStops();

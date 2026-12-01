@@ -269,7 +269,7 @@ export default class MCreateurs extends DCLogic {
       menu = Object.assign(multi($T('Type de contenu', "Content type"), $T('Chercher un type', "Search types"), BIC.kind, kinds, 'kinds', items, $T('Lu sur ses vidéos ; le carrousel vient de TikTok.', "Read from their videos; carousels are flagged by TikTok.")), { h: 'auto' });
     } else if (open === 'gender') {
       const items = GL.map((x) => opt(x[0], x[1], all.filter((c) => okN(c) && okA(c) && okF(c) && okK(c) && okG(c, x[0])).length, gender === x[0], () => set({ gender: x[0], lim: null, qlim: null }), 'radio'));
-      menu = Object.assign({}, base, { title: $T('Genre', "Gender"), hasSearch: false, note: $T('Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', "Apparent gender of the person on camera; “no face”: nobody is on camera."), items });
+      menu = Object.assign({}, base, { title: $T('Genre', "Gender"), hasSearch: false, note: $T('Genre apparent de la personne qui se filme ; « sans visage » : personne ne se filme.', "Apparent gender of the person on camera. “No face” means nobody’s on camera."), items });
     } else if (open === 'sort') {
       const items = SORTS.map((x) => opt(x[0], x[1], 0, sortK === x[0], () => set({ sort: x[0], open: '', lim: null, qlim: null }), 'radio', { o: 1, n: '' }));
       menu = Object.assign({}, base, { title: $T('Trier par', "Sort by"), hasSearch: false, cta: false, items });

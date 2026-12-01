@@ -91,7 +91,7 @@ const DESK = {
       row({ gap: '16px', padding: '0 12px' }, col({ gap: '8px' }, b(96, 20, 6), b(112, 11, 5)), b(124, 34, 8)),
       col({ gap: '8px', padding: '0 20px 0 12px', alignItems: 'flex-end' }, b(64, 20, 6), b(58, 11, 5)));
     return [
-      head('Apps', 40, 560, searchBox(440, 48, $T('Chercher une app…', 'Search for an app…')), { padding: '32px 32px 0' }),
+      head('Apps', 40, 560, searchBox(440, 48, $T('Chercher une app…', 'Search apps…')), { padding: '32px 32px 0' }),
       card({ margin: '24px 32px 0' },
         row({ height: '60px', padding: '0 14px', justifyContent: 'space-between' }, row({ gap: '8px' }, ...pills([144, 150, 128])), b(206, 36, 10)),
         h('span', { class: 'sk-line' }),
@@ -113,7 +113,7 @@ const DESK = {
       col({ gap: '8px', padding: '0 12px' }, b(120, 14, 6), b(110, 11, 5)),
       row({ gap: '6px', padding: '0 20px 0 12px', justifyContent: 'flex-end' }, b(44, 58, 7), b(44, 58, 7), b(44, 58, 7)));
     return [
-      head($T('Créateurs', 'Creators'), 40, 560, searchBox(440, 48, $T('Chercher un compte…', 'Search for an account…')), { padding: '32px 32px 0' }),
+      head($T('Créateurs', 'Creators'), 40, 560, searchBox(440, 48, $T('Chercher un compte…', 'Search accounts…')), { padding: '32px 32px 0' }),
       card({ margin: '24px 32px 0' }, row({ height: '60px', padding: '0 14px', gap: '8px' }, ...pills([186, 155, 145, 162, 159, 145]))),
       row({ margin: '16px 32px 0', height: '42px', justifyContent: 'space-between' }, row({ gap: '10px' }, b(250, 20, 6), b(180, 12, 5)), row({ gap: '8px' }, b(202, 42, 12), b(210, 42, 14))),
       card({ margin: '12px 32px 0', overflow: 'hidden' },
@@ -127,7 +127,7 @@ const DESK = {
       row({ gap: '6px' }, ...times(3, () => b('auto', 165, 12, { flex: '1 1 0' }))),
       row({ justifyContent: 'space-between', marginTop: 'auto' }, b(190, 12, 5), col({ gap: '6px', alignItems: 'flex-end' }, b(56, 20, 6), b(70, 10, 5))));
     return [
-      head($T('Créateurs', 'Creators'), 40, 560, searchBox(440, 48, $T('Chercher un compte…', 'Search for an account…')), { padding: '32px 32px 0' }),
+      head($T('Créateurs', 'Creators'), 40, 560, searchBox(440, 48, $T('Chercher un compte…', 'Search accounts…')), { padding: '32px 32px 0' }),
       card({ margin: '24px 32px 0' }, row({ height: '60px', padding: '0 14px', gap: '8px' }, ...pills([186, 155, 145, 162, 159, 145]))),
       row({ margin: '24px 32px 0', height: '42px', justifyContent: 'space-between' }, row({ gap: '10px' }, b(300, 20, 6), b(180, 12, 5)), row({ gap: '8px' }, b(202, 42, 12), b(210, 42, 14))),
       h('div', { class: 'sk-grid', style: { padding: '16px 32px 48px', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' } }, ...times(6, c)),

@@ -77,7 +77,7 @@ export default class FicheApp extends DCLogic {
       pick: () => this.setState({ kf: k }) }));
     return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow }, mkVals, { followLabel: $T('Suivre {name}', "Follow {name}", { name: b.app.name }), followYes: f, followNo: !f, followAria: $T('Ne plus suivre {name}', "Unfollow {name}", { name: b.app.name }),
       // Ce que fait le suivi, et rien de plus (aucune alerte ni notification) : l'app entre dans « Apps suivies » à l'accueil.
-      followTitle: f ? $T('Tu suis {name} : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.', "You follow {name}: it’s under “Following” on your Home. Click to unfollow.", { name: b.app.name }) : $T('Suivre {name} : elle apparaîtra dans « Apps suivies » sur ton accueil.', "Follow {name}: it’ll show up under “Following” on your Home.", { name: b.app.name }),
+      followTitle: f ? $T('Tu suis {name} : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.', "You follow {name}: it’s under “Following” on Home. Click to unfollow.", { name: b.app.name }) : $T('Suivre {name} : elle apparaîtra dans « Apps suivies » sur ton accueil.', "Follow {name}: it’ll show up under “Following” on Home.", { name: b.app.name }),
       // Les dossiers qui la gardent : dans l'en-tête, et le signet plein.
       kept, keptFill: kept.length ? 'currentColor' : 'none',
       ajItem: { kind: 'app', id: slug, label: b.app.name, cover: b.app.icon || null },

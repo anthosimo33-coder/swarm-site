@@ -100,7 +100,7 @@ export default class FicheCreateur extends DCLogic {
     let ins = { b: $P('{n} vidéo sur {t} à plus de 10× sa normale,', '{n} vidéos sur {t} à plus de 10× sa normale,', "{n} video out of {t} hit over 10× its usual,", "{n} of {t} videos hit over 10× their usual,", 4, { t: 10 }),
       r: ' ' + $T('toutes publiées entre le {a} et le {b}.', "all posted between {a} and {b}.", this.lang === 'en' ? { a: '10/24', b: '10/31' } : { a: '24/10', b: '31/10' }) + ' ' + $T('Depuis, aucune n’a dépassé {x}.', "Since then, none has topped {x}.", { x: '2×' }) };
     let fmts = [];
-    let tiles = [{"l": "Abonnés", "v": this.num("16 200"), "s": " ", "ink": "var(--ink)"}, {"l": "Vues médianes", "v": this.num("7 792"), "s": $T("sa normale", "its usual"), "ink": "var(--ink)"}, {"l": "Rythme", "v": $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", 3), "s": $T('dernière {ago}', "last post {ago}", { ago: $T('il y a {n} j', "{n}d ago", { n: 2 }) }), "ink": "var(--ink)"}, {"l": "Meilleure vidéo", "v": this.num("2,85 M"), "s": $T('{x} sa normale', "{x} its usual", { x: '366×' }), "ink": "var(--accent)"}];
+    let tiles = [{"l": "Abonnés", "v": this.num("16 200"), "s": " ", "ink": "var(--ink)"}, {"l": "Vues médianes", "v": this.num("7 792"), "s": $T("sa normale", "its usual"), "ink": "var(--ink)"}, {"l": "Rythme", "v": $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", 3), "s": $T('dernière {ago}', "last video {ago}", { ago: $T('il y a {n} j', "{n}d ago", { n: 2 }) }), "ink": "var(--ink)"}, {"l": "Meilleure vidéo", "v": this.num("2,85 M"), "s": $T('{x} sa normale', "{x} its usual", { x: '366×' }), "ink": "var(--accent)"}];
     let vids = (globalThis.__dcSample?.["FicheCreateur"]?.["vids"] ?? []);
 
     // Sur le site : la fiche du créateur depuis le Radar (document « creator:<handle> », convex/radarModels.ts).
@@ -142,7 +142,7 @@ export default class FicheCreateur extends DCLogic {
       tiles = [
         typeof D.fans === 'number' ? { l: 'Abonnés', v: big(D.fans), s: ' ', ink } : null,
         D.median ? { l: 'Vues médianes', v: big(D.median), s: $T('sa normale', "its usual"), ink } : null,
-        typeof D.posts7d === 'number' || V.length ? { l: 'Rythme', v: cap ? $T('au moins {n} vidéos en 7 j', "{n}+ videos in 7d", { n: n7 }) : $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", n7), s: last ? $T('dernière {ago}', "last post {ago}", { ago: ago(last) }) : ' ', ink,
+        typeof D.posts7d === 'number' || V.length ? { l: 'Rythme', v: cap ? $T('au moins {n} vidéos en 7 j', "{n}+ videos in 7d", { n: n7 }) : $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", n7), s: last ? $T('dernière {ago}', "last video {ago}", { ago: ago(last) }) : ' ', ink,
           tip: cap ? $T('Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.', "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more.") : '' } : null,
         top ? { l: 'Meilleure vidéo', v: nf(top.views), s: typeof top.x === 'number' ? $T('{x} sa normale', "{x} its usual", { x: xf(top.x) }) : ' ', ink: 'var(--accent)' } : null
       ].filter(Boolean);

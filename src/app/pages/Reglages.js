@@ -118,8 +118,8 @@ export default class Reglages extends DCLogic {
       mot_de_passe_faux: $T('Mot de passe actuel incorrect.', "Current password is wrong."), trop_de_tentatives: $T('Trop d’essais : réessaie dans quelques minutes.', "Too many attempts. Try again in a few minutes."),
       mot_de_passe_trop_court: $T('8 caractères minimum.', "At least 8 characters."), mot_de_passe_identique: $T('Choisis un mot de passe différent de l’actuel.', "Choose a password different from your current one."),
       mot_de_passe_trop_long: $T('128 caractères au plus.', "128 characters max."), mot_de_passe_trop_courant: $T('Trop courant : choisis un mot de passe moins facile à deviner.', "Too common. Choose a password that’s harder to guess."),
-      email_invalide: $T('Cette adresse n’est pas valide.', "This email isn’t valid."), email_pris: $T('Un compte utilise déjà cette adresse.', "An account already uses this email."), email_identique: $T('C’est déjà ton adresse.', "That’s already your email."),
-      compte_sans_mot_de_passe: $T('Ton compte se connecte avec Google : rien à changer ici.', "Your account logs in with Google, so there’s nothing to change here."),
+      email_invalide: $T('Cette adresse n’est pas valide.', "This email isn’t valid."), email_pris: $T('Un compte utilise déjà cette adresse.', "This email is already in use."), email_identique: $T('C’est déjà ton adresse.', "That’s already your email."),
+      compte_sans_mot_de_passe: $T('Ton compte se connecte avec Google : rien à changer ici.', "You log in with Google, so there’s nothing to change here."),
       aucun_changement: $T('Ce lien a expiré : refais la demande.', "This link has expired. Request a new one.")
     };
     const errOf = (e) => ERR[(e && e.data && e.data.code) || ''] || $T('Pas fait : vérifie ta connexion et réessaie.', "That didn’t work. Check your connection and try again.");
@@ -218,9 +218,9 @@ export default class Reglages extends DCLogic {
         }, (e) => this.setState({ busy: null, emErr: errOf(e) }));
       },
       // 30 jours : la durée des sessions de Convex Auth (audit Q37 : le texte disait 90).
-      sinceTxt: s && s.since ? $T('Session ouverte le {d} · elle dure 30 jours.', "Signed in on {d} · sessions last 30 days.", { d: dd(s.since) }) : $T('Ta session reste ouverte 30 jours.', "Your session stays open for 30 days."),
+      sinceTxt: s && s.since ? $T('Session ouverte le {d} · elle dure 30 jours.', "Logged in on {d} · sessions last 30 days.", { d: dd(s.since) }) : $T('Ta session reste ouverte 30 jours.', "Your session stays open for 30 days."),
       // 3 appareils au plus (audit S23, convex/auth.ts) : une nouvelle connexion ferme la plus ancienne.
-      othersTxt: (others === null ? '…' : others === 0 ? $T('Aucun autre appareil n’est connecté.', "No other device is signed in.") : $P('{n} autre session ouverte sur ton compte.', '{n} autres sessions ouvertes sur ton compte.', "{n} other session open on your account.", "{n} other sessions open on your account.", others)) + ' ' + $T('3 appareils au plus : une nouvelle connexion déconnecte le plus ancien.', "Up to 3 devices: a new sign-in logs out the oldest one."),
+      othersTxt: (others === null ? '…' : others === 0 ? $T('Aucun autre appareil n’est connecté.', "No other device is logged in.") : $P('{n} autre session ouverte sur ton compte.', '{n} autres sessions ouvertes sur ton compte.', "{n} other session open on your account.", "{n} other sessions open on your account.", others)) + ' ' + $T('3 appareils au plus : une nouvelle connexion déconnecte le plus ancien.', "Up to 3 devices: a new login logs out the oldest one."),
       othersOff: !others || !!st.busy, othersLabel: st.busy === 'out' ? $T('Déconnexion…', "Logging out…") : $T('Déconnecter les autres', "Log out the others"),
       signOutOthers: () => {
         if (!p.onSignOutOthers || !others) return;
@@ -230,7 +230,7 @@ export default class Reglages extends DCLogic {
           clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 4000);
         }, () => this.setState({ busy: null, toast: { text: $T('Pas fait : vérifie ta connexion.', "That didn’t work. Check your connection.") } }));
       },
-      aboSub: pro ? $T('Ton abonnement et tes reçus.', "Your subscription and receipts.") : $T('Tu es en aperçu : tu vois le top 3 des apps.', "You’re in preview: you see the top 3 apps."),
+      aboSub: pro ? $T('Ton abonnement et tes reçus.', "Your subscription and receipts.") : $T('Tu es en aperçu : tu vois le top 3 des apps.', "You’re in preview: you can see the top 3 apps."),
       proSub: pro && !!sub, proNoSub: pro && p.abo !== undefined && !sub, aboLoading: pro && p.abo === undefined,
       subName: yearly ? $T('annuel', "yearly") : $T('mensuel', "monthly"),
       // Audit Q53 : l'état vient de sub.active (le serveur, convex/whop.ts) ; une adhésion terminée ne s'affiche plus « Actif ».
@@ -281,7 +281,7 @@ export default class Reglages extends DCLogic {
         const DEL_ERR = {
           resiliation: $T('Ton abonnement n’a pas pu être résilié chez Whop : rien n’est effacé. Réessaie dans un instant.', "We couldn’t cancel your subscription with Whop, so nothing was deleted. Try again in a moment."),
           email: $T('Cet e-mail n’est pas celui du compte.', "That’s not the email on this account."), motdepasse: $T('Mot de passe incorrect.', "Wrong password."), tentatives: $T('Trop d’essais : réessaie dans quelques minutes.', "Too many attempts. Try again in a few minutes."),
-          reconnexion: $T('Par sécurité, reconnecte-toi puis recommence : ta connexion date de plus de 10 minutes.', "For your security, log in again and retry: you signed in more than 10 minutes ago.")
+          reconnexion: $T('Par sécurité, reconnecte-toi puis recommence : ta connexion date de plus de 10 minutes.', "For your security, log in again and retry: you logged in more than 10 minutes ago.")
         };
         p.onDelete(st.delEmail, delNeedsPw ? st.delPw : undefined).then((r) => { if (!r || !r.ok) this.setState({ busy: null, delPw: '', delErr: DEL_ERR[(r && r.reason) || 'email'] || DEL_ERR.email }); },
           () => this.setState({ busy: null, delErr: $T('Pas fait : vérifie ta connexion et réessaie.', "That didn’t work. Check your connection and try again.") }));
@@ -561,7 +561,7 @@ export default class Reglages extends DCLogic {
                       )
                     ),
                     $h("span", { "class": "reg-note" },
-                      $T("Un lien part à cette adresse : elle remplace l’ancienne quand tu cliques dessus.", "We’ll send a link to this email. It replaces the old one when you click it.")
+                      $T("Un lien part à cette adresse : elle remplace l’ancienne quand tu cliques dessus.", "We’ll send a link to this email. It replaces your old one once you click the link.")
                     ),
                     ($v.emErr) ? [
                       $h("span", { "class": "reg-err", "role": "alert" },
@@ -631,7 +631,7 @@ export default class Reglages extends DCLogic {
                   $T("Sécurité", "Security")
                 ),
                 $h("span", null,
-                  $T("Comment tu te connectes, et où ta session est ouverte.", "How you sign in, and where you’re signed in.")
+                  $T("Comment tu te connectes, et où ta session est ouverte.", "How you log in, and where you’re logged in.")
                 )
               ),
               $h("div", { "class": "reg-card" },
@@ -932,7 +932,7 @@ export default class Reglages extends DCLogic {
                         $T("Résilier Kopycat Pro ?", "Cancel Kopycat Pro?")
                       ),
                       $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
-                        $T("Rien n’est coupé tout de suite.", "Nothing stops right away.")
+                        $T("Rien n’est coupé tout de suite.", "You won’t lose access right away.")
                       )
                     ),
                     $h("span", { "style": "display: flex; flex-direction: column;" },
@@ -943,7 +943,7 @@ export default class Reglages extends DCLogic {
                             $T("Jusqu’au {0}", "Until {0}", [$t($v.endTxt)])
                           ),
                           $h("i", null,
-                            $T("Tu gardes tout Kopycat, déjà payé.", "You keep all of Kopycat, already paid for.")
+                            $T("Tu gardes tout Kopycat, déjà payé.", "You keep all of Kopycat. It’s already paid for.")
                           )
                         )
                       ),

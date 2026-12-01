@@ -346,7 +346,7 @@ return {};
       const items = [['ALL', $T('Toutes', "All")], ['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube Shorts']].filter((p) => keep(p[1])).map((p) => { const on = platform === p[0]; const soon = p[0] === 'youtube';
         return Object.assign({ key: p[0], shape: 'radio', flag: false, globe: false, ic: false, all: p[0] === 'ALL', tiktok: p[0] === 'tiktok', insta: p[0] === 'instagram', yt: soon, soon, n: '', sel: on ? 'true' : 'false', dis: soon ? 'true' : 'false', o: soon ? 0.55 : 1, hover: null,
           pick: soon ? () => {} : () => set({ platform: p[0] }) }, hit(p[1])); });
-      menu = { on: true, kind: 'plateforme', multi: 'false', w: '372px', left: menuLeft('380px'), title: $T('Plateforme', "Platform"), search: $T('Chercher une plateforme', "Search for a platform"), head: false, foot: true, preview: false,
+      menu = { on: true, kind: 'plateforme', multi: 'false', w: '372px', left: menuLeft('380px'), title: $T('Plateforme', "Platform"), search: $T('Chercher une plateforme', "Search platforms"), head: false, foot: true, preview: false,
         note: $T('Les vues ne comptent que la plateforme choisie.', "Views only count the chosen platform."), hasQ: !!fq, q: mq.trim(), empty: items.length === 0, items };
     }
     const SIC = { vues: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', accel: 'M3 17l6-6 4 4 8-8M15 7h6v6', nouvelles: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z' };
@@ -415,7 +415,7 @@ return {};
           return out; })(),
         href: ficheOf(pa),
         followLabel: followed(pa) ? $T('Suivie', "Following") : $T('Suivre', "Follow"), followOn: followed(pa) ? 'true' : 'false', followYes: followed(pa), followNo: !followed(pa),
-        followTitle: followed(pa) ? $T('Tu suis {a} : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.', "You follow {a}: it’s under “Following” on your Home. Click to unfollow.", { a: pa[0] }) : $T('Suivre {a} : elle apparaîtra dans « Apps suivies » sur ton accueil.', "Follow {a}: it’ll show up under “Following” on your Home.", { a: pa[0] }),
+        followTitle: followed(pa) ? $T('Tu suis {a} : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.', "You follow {a}: it’s under “Following” on Home. Click to unfollow.", { a: pa[0] }) : $T('Suivre {a} : elle apparaîtra dans « Apps suivies » sur ton accueil.', "Follow {a}: it’ll show up under “Following” on Home.", { a: pa[0] }),
         follow: () => toggleFollow(pa) };
       ajItem = { kind: 'app', id: pa[11] || pa[0], label: pa[0], cover: pa[10] || null };
     }
@@ -577,7 +577,7 @@ return {};
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qa", "type": "search", "aria-label": $T("Chercher une app", "Search apps"), "placeholder": $T("Chercher une app…", "Search for an app…"), "style": "font-size: 15px;" })
+              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qa", "type": "search", "aria-label": $T("Chercher une app", "Search apps"), "placeholder": $T("Chercher une app…", "Search apps…"), "style": "font-size: 15px;" })
             )
           ),
           $h("section", { "aria-label": $T("Classement et filtres", "Ranking and filters"), "style": "margin: 24px 32px 0; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
@@ -780,7 +780,7 @@ return {};
                         $h("div", { "class": "fl-tray", "data-fl-in": "" },
                           ($v.menu?.noPick) ? [
                             $h("span", { "class": "fl-tray-ph" },
-                              $T("Aucune niche choisie : toutes comptent.", "No niche selected: they all count.")
+                              $T("Aucune niche choisie : toutes comptent.", "No niche selected: all count.")
                             )
                           ] : null,
                           ($l($v.menu?.picked)).map((c) => [

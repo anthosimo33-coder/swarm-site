@@ -82,7 +82,7 @@ export default class MNouvelleAlerte extends DCLogic {
       setSeuil: (e) => this.setState({ seuil: Number(e.target.value) }), setMarche: (e) => this.setState({ marche: e.target.value }),
       showHits: pv ? hits.length > 0 : demo, hits,
       hitsTitle: pv ? $T('Cette semaine, elle aurait trouvé {t}', "This week, it would have found {t}", { t: pv.text }) : $T('Ce qu’elle aurait trouvé cette semaine', "What it would have found this week"),
-      hitsSub: pv ? $T('Parmi les alertes repérées par le Radar.', "Among the alerts the Radar spotted.") : $T('Trois vidéos d’Astra AI, du 07 au 09/11', "Three Astra AI videos, 11/07 to 11/09"),
+      hitsSub: pv ? $T('Parmi les alertes repérées par le Radar.', "Among the alerts the Radar spotted.") : $T('Trois vidéos d’Astra AI, du 07 au 09/11', "Three Astra AI videos, Nov 7–9"),
       showNone: !!pv && hits.length === 0, noneText: pv ? $T('Cette semaine : {t}.', "This week: {t}.", { t: pv.text.charAt(0).toLowerCase() + pv.text.slice(1) }) : '',
       setFirst: (el) => { this.first = el; },
       keys: (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } },

@@ -70,7 +70,7 @@ export default class NouvelleAlerte extends DCLogic {
       setNiche: (e) => this.setState({ niche: val(NI, e.target.value) }),
       setSeuil: (e) => this.setState({ seuil: val(SE[quoi], e.target.value) }),
       setMarche: (e) => this.setState({ marche: val(MK, e.target.value) }),
-      showHits: pv ? true : sample, hits: pv ? pv.hits : HITS, hitsText: pv ? pv.text : $T('Trois vidéos d’Astra AI, entre le 07 et le 09/11', "Three Astra AI videos, between 11/07 and 11/09"),
+      showHits: pv ? true : sample, hits: pv ? pv.hits : HITS, hitsText: pv ? pv.text : $T('Trois vidéos d’Astra AI, entre le 07 et le 09/11', "Three Astra AI videos, between Nov 7 and Nov 9"),
       setFirst: (el) => { this.first = el; },
       keys: (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } },
       close,
