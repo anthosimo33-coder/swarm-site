@@ -42,7 +42,7 @@ import { ConvexError } from 'convex/values';
 import { api } from '../../convex/_generated/api.js';
 import { client, mount } from '../auth.js';
 import { track } from '../ab.js';
-import { MOBILE_QUERY } from '../runtime.js';
+import { MOBILE_QUERY, $T, $p } from '../runtime.js';
 import { ROUTES } from './routes.js';
 import { createWatcher } from './watcher.js';
 import { createBoards, untilText } from './passes.js';
@@ -440,7 +440,7 @@ function App() {
         setSettingsNext('profil');
         return undefined;
       }
-      setScreen({ path, n: nav.n, mobile, Page: null, route: { path: ACCOUNT, title: 'Réglages' }, params: {}, query: {}, key: null });
+      setScreen({ path, n: nav.n, mobile, Page: null, route: { path: ACCOUNT, title: $T('Réglages', 'Settings') }, params: {}, query: {}, key: null });
       return undefined;
     }
     const match = matchRoute(pathname);
@@ -575,7 +575,7 @@ function App() {
   // Le chargement d'un écran : une barre fine (après 150 ms), ou, au-delà du délai, « La connexion est perdue » (F26).
   const loadState = user ? loadingView({ loading, stalled, path, screenPath }) : null;
   if (loadState === 'stalled') return h(Stalled, null);
-  const progress = loadState === 'progress' ? h('div', { class: 'app-progress', role: 'progressbar', 'aria-label': 'Chargement de l’écran' }) : null;
+  const progress = loadState === 'progress' ? h('div', { class: 'app-progress', role: 'progressbar', 'aria-label': $T('Chargement de l’écran', 'Loading') }) : null;
   // Tant qu'on ne sait pas qui est là, ou que l'écran n'est pas arrivé : son squelette, jamais un écran qui clignote.
   if (booting) return h(Fragment, null, skeletonOf(bootPath));
   const fresh = screen.key ? get(screen.key) : undefined;
@@ -646,24 +646,24 @@ function App() {
   const panel = Panel ? h(Panel, { key: `reglages-${settings}`, ...settingsProps, section: settings, onClose: () => setSettings(null) }) : null;
   const payNote = paying
     ? h('div', { class: `app-paid is-${paying}`, role: paying === 'error' ? 'alert' : 'status' },
-        paying === 'error' ? 'Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.' : 'Ouverture du paiement sécurisé…')
+        paying === 'error' ? $T('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.', 'Checkout couldn’t open. Try again in a moment.') : $T('Ouverture du paiement sécurisé…', 'Opening secure checkout…'))
     : null;
   // Retour de Whop : l'accès arrive par le webhook (quelques secondes en général). Au-delà de 90 s, ou après un
   // rechargement, un recours (audit Q6) : relire le paiement chez Whop, ou écrire à l'aide.
   const link = { color: 'inherit', textDecoration: 'underline', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' };
   const slowNote = () => [
-    checkPay === 'none' ? 'Pas encore trouvé chez Whop. Réessaie dans quelques minutes. '
-      : checkPay === 'error' ? 'La vérification n’a pas marché. Réessaie dans un instant. '
-      : 'Ton paiement est en cours de validation chez Whop. ',
-    h('button', { type: 'button', style: link, disabled: checkPay === 'busy', onClick: verifyPay }, checkPay === 'busy' ? 'Vérification…' : 'Vérifier mon paiement'),
+    (checkPay === 'none' ? $T('Pas encore trouvé chez Whop. Réessaie dans quelques minutes.', 'Not found on Whop yet. Try again in a few minutes.')
+      : checkPay === 'error' ? $T('La vérification n’a pas marché. Réessaie dans un instant.', 'The check didn’t work. Try again in a moment.')
+      : $T('Ton paiement est en cours de validation chez Whop.', 'Whop is still confirming your payment.')) + ' ',
+    h('button', { type: 'button', style: link, disabled: checkPay === 'busy', onClick: verifyPay }, checkPay === 'busy' ? $T('Vérification…', 'Checking…') : $T('Vérifier mon paiement', 'Check my payment')),
     ' · ',
-    h('a', { href: '/#faq', target: '_blank', rel: 'noopener', style: link }, 'Aide et contact'),
+    h('a', { href: $p('/#faq'), target: '_blank', rel: 'noopener', style: link }, $T('Aide et contact', 'Help & contact')),
   ];
   const paidNote = paid
     ? h('div', { class: `app-paid is-${paid}`, role: 'status' },
-        paid === 'ok' ? 'Bienvenue dans Kopycat Pro : tout est ouvert.'
+        paid === 'ok' ? $T('Bienvenue dans Kopycat Pro : tout est ouvert.', 'Welcome to Kopycat Pro. Everything is unlocked.')
           : paid === 'slow' ? slowNote()
-          : 'Paiement reçu. On ouvre ton accès…')
+          : $T('Paiement reçu. On ouvre ton accès…', 'Payment received. Unlocking your access…'))
     : null;
   // Un écran dont le code arrive encore (l'aperçu, les Réglages sur téléphone) garde aussi son squelette.
   const skeleton = skeletonOf(page ? slow : screen.path);
@@ -690,9 +690,9 @@ function SkeletonLayer({ path, mobile, initiale, first }) {
 /** L'écran ne vient pas : hors ligne, ou réseau trop lent (audit F26). */
 function Stalled() {
   return h('main', { class: 'app-missing', role: 'alert' },
-    h('h1', null, 'La connexion est perdue'),
-    h('p', null, 'L’écran ne se charge pas. Vérifie ta connexion, puis réessaie.'),
-    h('a', { href: window.location.pathname + window.location.search, onClick: (e) => { e.preventDefault(); window.location.reload(); } }, 'Réessayer'),
+    h('h1', null, $T('La connexion est perdue', 'You’re offline')),
+    h('p', null, $T('L’écran ne se charge pas. Vérifie ta connexion, puis réessaie.', 'This screen won’t load. Check your connection, then try again.')),
+    h('a', { href: window.location.pathname + window.location.search, onClick: (e) => { e.preventDefault(); window.location.reload(); } }, $T('Réessayer', 'Try again')),
   );
 }
 
@@ -702,22 +702,23 @@ function Stalled() {
  */
 function Quota({ until }) {
   return h('main', { class: 'app-missing', role: 'status' },
-    h('h1', null, 'Beaucoup de pages ouvertes'),
-    h('p', null, `Tu as ouvert beaucoup de pages en peu de temps. Les nouvelles pages rouvrent ${untilText(until)} ; celles déjà ouvertes restent lisibles.`),
-    h('a', { href: HOME }, 'Retour à l’accueil'),
+    h('h1', null, $T('Beaucoup de pages ouvertes', 'Lots of pages opened')),
+    h('p', null, $T('Tu as ouvert beaucoup de pages en peu de temps. Les nouvelles pages rouvrent {t} ; celles déjà ouvertes restent lisibles.',
+      'You’ve opened a lot of pages in a short time. New pages open again {t}; the ones already open stay readable.', { t: untilText(until) })),
+    h('a', { href: HOME }, $T('Retour à l’accueil', 'Back to home')),
   );
 }
 
 /** Une fiche qui n'existe pas (ou plus) dans le Radar, ou une liste pas encore calculée. */
 function Missing({ fiche }) {
-  const title = fiche ? 'Cette fiche n’est plus dans le Radar' : 'Les données arrivent';
+  const title = fiche ? $T('Cette fiche n’est plus dans le Radar', 'This page is no longer in the Radar') : $T('Les données arrivent', 'The data is on its way');
   const text = fiche
-    ? 'Le compte, la vidéo ou le format ne fait plus partie de ce que le Radar suit.'
-    : 'Le Radar prépare cette page. Elle se remplira d’elle-même dans quelques minutes.';
+    ? $T('Le compte, la vidéo ou le format ne fait plus partie de ce que le Radar suit.', 'The Radar no longer tracks this account, video or format.')
+    : $T('Le Radar prépare cette page. Elle se remplira d’elle-même dans quelques minutes.', 'The Radar is preparing this page. It will fill in on its own in a few minutes.');
   return h('main', { class: 'app-missing' },
     h('h1', null, title),
     h('p', null, text),
-    h('a', { href: HOME }, 'Retour à l’accueil'),
+    h('a', { href: HOME }, $T('Retour à l’accueil', 'Back to home')),
   );
 }
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-en-open="%VITE_EN_PUBLIC%">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -54,6 +54,11 @@
       html[data-af="dossiers"] .af-title::after { content: "Dossiers"; }
       html[data-af-k="fiche"] .af-logo, html[data-af-k="folder"] .af-logo, html[data-af-k="video"] .af-logo { display: none; }
       html[data-af-k="fiche"] .af-title::after, html[data-af-k="folder"] .af-title::after, html[data-af-k="video"] .af-title::after { content: none; }
+      /* Le cadre en anglais (lang="en", posé par public/app-frame.js) : libellés et titres anglais. */
+      .af-en { display: none; } html[lang="en"] .af-en { display: inline; } html[lang="en"] .af-fr { display: none; }
+      html[lang="en"][data-af="createurs"] .af-title::after { content: "Creators"; } html[lang="en"][data-af="alertes"] .af-title::after { content: "Alerts"; }
+      html[lang="en"][data-af="dossiers"] .af-title::after { content: "Folders"; }
+      html[lang="en"][data-af-k="fiche"] .af-title::after, html[lang="en"][data-af-k="folder"] .af-title::after, html[lang="en"][data-af-k="video"] .af-title::after { content: none; }
       html[data-af-k="folder"] .af-back,
       html[data-af-k="fiche"] .af-bar, html[data-af-k="folder"] .af-bar, html[data-af-k="video"] .af-bar { display: flex; }
       html[data-af-k="folder"] .af-tool, html[data-af-k="video"] .af-tool, html[data-af-k="folder"] .af-tabs, html[data-af-k="video"] .af-tabs, html[data-af-k="fiche"] .af-tabs { display: none; }
@@ -71,13 +76,13 @@
     <div id="app-frame" aria-hidden="true">
       <div class="af-rail">
         <span class="af-tile"><svg viewBox="0 0 24 24"><circle cx="5" cy="8" r="2.3" fill="#FFFFFF"/><circle cx="11" cy="5" r="2.3" fill="#FFFFFF"/><circle cx="17" cy="8" r="2.3" fill="#FFFFFF"/><circle cx="8" cy="14" r="2.3" fill="#FFFFFF" fill-opacity="0.6"/><circle cx="14" cy="13" r="2.3" fill="#FFFFFF" fill-opacity="0.6"/><circle cx="19" cy="17" r="2.3" fill="#FFFFFF" fill-opacity="0.6"/><circle cx="11" cy="20" r="2.3" fill="#FFFFFF" fill-opacity="0.6"/></svg></span>
-        <span class="af-i"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Chercher</span>
-        <span class="af-i" data-r="accueil"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Accueil</span>
-        <span class="af-i" data-r="apps"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Apps</span>
-        <span class="af-i" data-r="formats"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 9l5 3-5 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Formats</span>
-        <span class="af-i" data-r="createurs"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Créateurs</span>
-        <span class="af-i" data-r="alertes"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Alertes</span>
-        <span class="af-i" data-r="dossiers"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Dossiers</span>
+        <span class="af-i"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="af-fr">Chercher</span><span class="af-en">Search</span></span>
+        <span class="af-i" data-r="accueil"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="af-fr">Accueil</span><span class="af-en">Home</span></span>
+        <span class="af-i" data-r="apps"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="af-fr">Apps</span><span class="af-en">Apps</span></span>
+        <span class="af-i" data-r="formats"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 9l5 3-5 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="af-fr">Formats</span><span class="af-en">Formats</span></span>
+        <span class="af-i" data-r="createurs"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="af-fr">Créateurs</span><span class="af-en">Creators</span></span>
+        <span class="af-i" data-r="alertes"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="af-fr">Alertes</span><span class="af-en">Alerts</span></span>
+        <span class="af-i" data-r="dossiers"><span class="af-ico"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="af-fr">Dossiers</span><span class="af-en">Folders</span></span>
         <span class="af-foot"><span class="af-av"></span></span>
       </div>
       <div class="af-m">
@@ -88,16 +93,16 @@
           <span class="af-mav af-tool"><span class="af-av"></span></span>
         </div>
         <div class="af-tabs">
-          <span class="af-t" data-r="accueil"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Accueil</span>
-          <span class="af-t" data-r="apps"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Apps</span>
-          <span class="af-t" data-r="formats"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 9l5 3-5 3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Formats</span>
-          <span class="af-t" data-r="createurs"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Créateurs</span>
-          <span class="af-t" data-r="dossiers"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Dossiers</span>
+          <span class="af-t" data-r="accueil"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="af-fr">Accueil</span><span class="af-en">Home</span></span>
+          <span class="af-t" data-r="apps"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="af-fr">Apps</span><span class="af-en">Apps</span></span>
+          <span class="af-t" data-r="formats"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 9l5 3-5 3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="af-fr">Formats</span><span class="af-en">Formats</span></span>
+          <span class="af-t" data-r="createurs"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="af-fr">Créateurs</span><span class="af-en">Creators</span></span>
+          <span class="af-t" data-r="dossiers"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="af-fr">Dossiers</span><span class="af-en">Folders</span></span>
         </div>
       </div>
     </div>
     <div id="app"></div>
-    <noscript>Active JavaScript pour afficher Kopycat.</noscript>
+    <noscript>Active JavaScript pour afficher Kopycat. · Turn on JavaScript to use Kopycat.</noscript>
     <script type="module" src="/src/app/main.js"></script>
   </body>
 </html>

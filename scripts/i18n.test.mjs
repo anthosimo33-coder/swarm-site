@@ -116,9 +116,9 @@ for (const [fr, en] of Object.entries(SHELLS)) {
 }
 
 // ─── Les phrases écrites à la main ($T('français', 'anglais') dans src/) ───
-for (const file of ['src/auth.js']) {
+for (const file of ['src/auth.js', 'src/app/main.js', 'src/app/drag.js', 'src/app/skeleton.js', 'src/app/tabbar.js']) {
   const src = fs.readFileSync(path.join(root, file), 'utf8');
   const pairs = [...src.matchAll(/\$T\(\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)'/g)];
-  ok(pairs.length > 5 && pairs.every((m) => !FR_MARKS.test(m[2])), `${file} : ${pairs.length} phrases, l’anglais sans français`);
+  ok(pairs.length > 4 && pairs.every((m) => !FR_MARKS.test(m[2])), `${file} : ${pairs.length} phrases, l’anglais sans français`);
 }
 end();

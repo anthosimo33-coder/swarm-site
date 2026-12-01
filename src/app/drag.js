@@ -17,6 +17,7 @@
 // Fluidité : la copie suit le pointeur en transform, une fois par image (requestAnimationFrame) ; le voile, le dock et
 // la notice entrent et sortent en transform/opacity ; rien ne change la mise en page pendant le geste.
 
+import { $P, $T } from '../i18n.js'; // textes dans la langue de la page
 const START = 6; // pixels de mouvement, bouton enfoncé, avant que le glisser ne parte
 const LIFT = 220; // la copie se soulève (ms)
 const BACK = 340; // elle revient à sa place
@@ -58,7 +59,7 @@ function icon(d, size, width) {
   return svg;
 }
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const count = (n) => n + (n > 1 ? ' éléments' : ' élément');
+const count = (n) => $P('{n} élément', '{n} éléments', '{n} item', '{n} items', n);
 const folders = () => { const v = store.read(); return v === undefined ? undefined : Array.isArray(v) ? v : []; };
 
 // ─── Le geste : appui, seuil, glisser ────────────────────────────────────────────────────────────────────────────
@@ -169,7 +170,7 @@ function begin(p, e) {
   say.setAttribute('role', 'status');
   const dock = node('div', 'dg-dock');
   dock.setAttribute('role', 'group');
-  dock.setAttribute('aria-label', 'Tes dossiers');
+  dock.setAttribute('aria-label', $T('Tes dossiers', 'Your folders'));
   bar.append(say, dock);
   drag = { el, r, item, name: el.getAttribute('data-dg-name') || item.label, ghost, veil, bar, say, dock, ox, oy, x0: p.x, y0: p.y, px: e.clientX, py: e.clientY,
     scale: Math.min(1, MAXW / r.width), t0: performance.now(), tiles: [], over: null, near: 0, raf: 0, phase: 'drag', loading: false, unlisten: null };
@@ -196,17 +197,17 @@ function fillDock() {
   d.dock.textContent = '';
   d.tiles = top.map((f) => {
     const inside = (f.items || []).some(same);
-    const t = tile(FOLDER, f.name, inside ? 'Déjà dedans' : count((f.items || []).length));
+    const t = tile(FOLDER, f.name, inside ? $T('Déjà dedans', 'Already in') : count((f.items || []).length));
     if (inside) t.lastChild.setAttribute('data-in', '');
     return { el: t, folder: f };
   });
-  const add = tile(PLUS, 'Nouveau', 'dossier');
-  add.setAttribute('aria-label', 'Nouveau dossier');
+  const add = tile(PLUS, $T('Nouveau', 'New'), $T('dossier', 'folder'));
+  add.setAttribute('aria-label', $T('Nouveau dossier', 'New folder'));
   if (d.loading) add.setAttribute('data-off', '');
   d.tiles.push({ el: add, add: true });
   d.tiles.forEach((t) => d.dock.append(t.el));
-  d.say.textContent = d.loading ? 'Chargement de tes dossiers…'
-    : top.length ? `Lâche sur un dossier pour y ranger ${d.name}` : `Lâche sur « Nouveau dossier » pour ranger ${d.name}`;
+  d.say.textContent = d.loading ? $T('Chargement de tes dossiers…', 'Loading your folders…')
+    : top.length ? $T('Lâche sur un dossier pour y ranger {x}', 'Drop on a folder to save {x}', { x: d.name }) : $T('Lâche sur « Nouveau dossier » pour ranger {x}', 'Drop on “New folder” to save {x}', { x: d.name });
   d.over = null;
 }
 
@@ -363,18 +364,18 @@ function naming(t) {
   d.bar.setAttribute('data-naming', '');
   d.veil.addEventListener('mousedown', (e) => { if (drag !== d) return; e.preventDefault(); cancel(); }); // à côté : rien n'est créé
   const form = node('form', 'dg-dock dg-form');
-  form.setAttribute('aria-label', 'Nouveau dossier');
+  form.setAttribute('aria-label', $T('Nouveau dossier', 'New folder'));
   const ic = node('span', 'dg-form-ic');
   ic.append(icon(FOLDER, 20));
   const input = node('input', 'dg-in');
-  Object.assign(input, { type: 'text', maxLength: 60, placeholder: 'Nom du dossier', autocomplete: 'off', spellcheck: false });
-  input.setAttribute('aria-label', 'Nom du nouveau dossier');
-  const no = node('button', 'dg-quiet', 'Annuler');
+  Object.assign(input, { type: 'text', maxLength: 60, placeholder: $T('Nom du dossier', 'Folder name'), autocomplete: 'off', spellcheck: false });
+  input.setAttribute('aria-label', $T('Nom du nouveau dossier', 'New folder name'));
+  const no = node('button', 'dg-quiet', $T('Annuler', 'Cancel'));
   no.type = 'button';
   no.addEventListener('click', () => cancel());
   const go = node('button', 'sw-btn sw-btn-primary sw-btn-sm');
   go.type = 'submit';
-  go.append('Créer et ranger');
+  go.append($T('Créer et ranger', 'Create and save'));
   const tl = node('span', 'sw-btn-tile');
   tl.append(icon(ARROW, 15, '2.4'));
   go.append(tl);
@@ -392,7 +393,7 @@ function naming(t) {
   });
   const swap = () => {
     if (drag !== d) return;
-    d.say.textContent = `Le nouveau dossier où ranger ${d.name}`;
+    d.say.textContent = $T('Le nouveau dossier où ranger {x}', 'The new folder for {x}', { x: d.name });
     d.dock.replaceWith(form);
     d.dock = form;
     form.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: ms(220), easing: EASE });
@@ -421,10 +422,10 @@ function notice(name, undo) {
   n.setAttribute('role', 'status');
   n.append(icon(CHECK, 16, '2.4'));
   const txt = node('span');
-  txt.append(undo ? 'Rangé dans « ' : 'Déjà dans « ', node('b', null, name), ' »');
+  txt.append(undo ? $T('Rangé dans « ', 'Saved to “') : $T('Déjà dans « ', 'Already in “'), node('b', null, name), $T(' »', '”'));
   n.append(txt);
   if (undo) {
-    const b = node('button', 'dg-undo', 'Annuler');
+    const b = node('button', 'dg-undo', $T('Annuler', 'Undo'));
     b.type = 'button';
     b.addEventListener('click', () => { undo(); hideNote(); });
     n.append(b);

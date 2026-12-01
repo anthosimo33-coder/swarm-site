@@ -135,3 +135,12 @@ export const $p = (href) => localPath(href, lang);
 
 /** L'adresse de cette page dans l'autre langue (le sélecteur de langue). */
 export const otherPath = (pathname, search = '', hash = '') => localPath(pathname, lang === 'en' ? 'fr' : 'en') + search + hash;
+
+// La langue de la page, fixée dès le chargement de ce module : avant tout module qui lit $T au chargement (les noms des
+// onglets de src/app/tabbar.js, src/app/skeleton.js), quel que soit l'ordre des imports. L'anglais n'est proposé
+// d'office (langue du navigateur) qu'une fois ouvert au public : VITE_EN_PUBLIC=1 au build. Hors navigateur (tests,
+// pré-rendu), la langue se fixe à la main (setLang).
+if (typeof document !== 'undefined') {
+  setLang(detectLang(document, typeof navigator !== 'undefined' ? navigator : undefined, import.meta.env?.VITE_EN_PUBLIC === '1'));
+  document.documentElement.lang = lang;
+}

@@ -143,7 +143,7 @@ export default class AjoutDossier extends DCLogic {
           )
         ] : null,
         $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm sw-btn-block", "type": "button", "onClick": $v.done },
-          $T("Terminé", "Terminé"),
+          $T("Terminé", "Done"),
           $h("span", { "class": "sw-btn-tile" },
             $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })

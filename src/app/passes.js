@@ -8,6 +8,7 @@
 //  - sans abonnement (l'aperçu), ou si le serveur ne connaît pas encore boards.passes (l'app déployée avant Convex),
 //    l'abonnement part sans laissez-passer, comme avant.
 
+import { getLang } from '../i18n.js';
 /** Code de l'erreur de boards.get sans laissez-passer valable (PASS_ERROR de convex/boardQuota.ts). */
 export const PASS_ERROR = 'LAISSEZ_PASSER';
 /** Clés par appel de boards.passes (PASS_BATCH de convex/boardQuota.ts). */
@@ -134,8 +135,15 @@ export function createBoards({ client, watcher, get, passes, isPro, now = () => 
   return { board };
 }
 
-/** L'heure de reprise, à l'heure de Paris : « à 15 h 37 », ou « demain à 09 h 12 ». */
+/**
+ * L'heure de reprise, à l'heure de Paris : « à 15 h 37 », ou « demain à 09 h 12 ». En anglais, à l'heure du navigateur
+ * (un abonné américain n'est pas à Paris) : « at 3:37 PM », « tomorrow at 9:12 AM ».
+ */
 export function untilText(until, now = Date.now()) {
+  if (getLang() === 'en') {
+    const day = (t) => new Date(t).toDateString();
+    return (day(until) === day(now) ? 'at ' : 'tomorrow at ') + new Date(until).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
   const day = (t) => new Date(t).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
   const time = new Date(until).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ');
   return (day(until) === day(now) ? 'à ' : 'demain à ') + time;

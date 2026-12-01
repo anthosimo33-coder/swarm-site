@@ -61,13 +61,13 @@ class Component extends DCLogic {
     const total = typeof p.total === 'number' && p.total > 0 ? p.total : 516;
     const close = () => { if (p.onClose) p.onClose(); };
     return {
-      me: { initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase(), nom: u.prenom || String(u.email || '').split('@')[0] || 'Mon compte', email: u.email || '' },
+      me: { initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase(), nom: u.prenom || String(u.email || '').split('@')[0] || this.tr('Mon compte'), email: u.email || '' },
       pro, free: !pro,
       badge: pro ? { label: 'Pro', bg: 'var(--accent-soft)', ink: 'var(--accent)', edge: 'var(--accent-edge)' }
-                 : { label: 'Aperçu', bg: 'rgba(255,255,255,0.06)', ink: 'var(--ink-muted)', edge: 'rgba(255,255,255,0.1)' },
-      totalTxt: String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' '),
+                 : { label: this.tr('Aperçu'), bg: 'rgba(255,255,255,0.06)', ink: 'var(--ink-muted)', edge: 'rgba(255,255,255,0.1)' },
+      totalTxt: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')),
       bar: Math.max(1, Math.round((3 / total) * 100)) + '%',
-      aideHref: '/#faq',
+      aideHref: this.lang === 'en' ? '/en#faq' : '/#faq', // la FAQ du site, dans la langue de la page
       toProfil: () => { if (p.onSettings) p.onSettings('profil'); },
       toAbo: () => { if (p.onSettings) p.onSettings('abo'); },
       plans: () => { if (p.onPlans) p.onPlans(); },

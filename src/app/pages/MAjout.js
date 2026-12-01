@@ -145,7 +145,7 @@ export default class MAjout extends DCLogic {
             ),
             $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.save, "style": "flex: 1 1 0; min-width: 0; height: 50px; justify-content: space-between; padding: 0 5px 0 20px; font-size: 15px; text-decoration: none;" },
               $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
-                $T("Terminé", "Terminé")
+                $T("Terminé", "Done")
               ),
               $h("span", { "class": "sw-btn-tile" },
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },

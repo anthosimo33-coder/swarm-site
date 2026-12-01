@@ -212,10 +212,10 @@ class Component extends DCLogic {
     p.onSaveName(value).then((clean) => {
       this.lastName = clean;
       if (quiet) return;
-      this.setState({ nameSaved: true, nameErr: '', toast: { text: 'Prénom enregistré', undo: before } });
+      this.setState({ nameSaved: true, nameErr: '', toast: { text: this.tr('Prénom enregistré'), undo: before } });
       clearTimeout(this.tToast);
       this.tToast = setTimeout(() => this.setState({ toast: null, nameSaved: false }), 5000);
-    }, () => { if (!quiet) this.setState({ nameErr: 'Pas enregistré : vérifie ta connexion et réessaie.' }); });
+    }, () => { if (!quiet) this.setState({ nameErr: this.tr('Pas enregistré : vérifie ta connexion et réessaie.') }); });
   }
   renderVals() {
     // Réglages (19/11, maquettes R1-R6) : Profil, Sécurité, Formule et facturation, et la recherche. Monté par
@@ -231,15 +231,15 @@ class Component extends DCLogic {
     const fold = (s) => Array.from(String(s)).map((c) => c.normalize('NFD').charAt(0).toLowerCase()).join('');
     // Ce qu’on peut chercher : le réglage, sa rubrique, et les mots qu’on taperait pour le trouver.
     const INDEX = [
-      ['prenom', 'profil', 'Prénom', 'Profil', 'nom affiché prénom identité'],
-      ['photo', 'profil', 'Photo', 'Profil', 'avatar image initiale'],
-      ['email', 'profil', 'E-mail', 'Profil', 'adresse mail email connexion identifiant changer'],
-      ['fermer', 'profil', 'Fermer mon compte', 'Profil', 'supprimer effacer données compte quitter rgpd'],
-      ['motdepasse', 'securite', 'Mot de passe', 'Sécurité', 'changer mot de passe password sécurité connexion'],
-      ['appareil', 'securite', 'Cet appareil', 'Sécurité', 'session connexion sécurité'],
-      ['autres', 'securite', 'Déconnecter les autres appareils', 'Sécurité', 'sessions appareils déconnexion sécurité téléphone ordinateur'],
-      ['formule', 'abo', pro ? 'Ma formule' : 'Passer Pro', 'Formule et facturation', 'abonnement pro prix mensuel annuel payer black friday offre formule'],
-      ['recus', 'abo', 'Reçus', 'Formule et facturation', 'factures facturation paiements reçus']
+      ['prenom', 'profil', this.tr('Prénom'), this.tr('Profil'), this.tr('nom affiché prénom identité')],
+      ['photo', 'profil', this.tr('Photo'), this.tr('Profil'), this.tr('avatar image initiale')],
+      ['email', 'profil', this.tr('E-mail'), this.tr('Profil'), this.tr('adresse mail email connexion identifiant changer')],
+      ['fermer', 'profil', this.tr('Fermer mon compte'), this.tr('Profil'), this.tr('supprimer effacer données compte quitter rgpd')],
+      ['motdepasse', 'securite', this.tr('Mot de passe'), this.tr('Sécurité'), this.tr('changer mot de passe password sécurité connexion')],
+      ['appareil', 'securite', this.tr('Cet appareil'), this.tr('Sécurité'), this.tr('session connexion sécurité')],
+      ['autres', 'securite', this.tr('Déconnecter les autres appareils'), this.tr('Sécurité'), this.tr('sessions appareils déconnexion sécurité téléphone ordinateur')],
+      ['formule', 'abo', pro ? this.tr('Ma formule') : this.tr('Passer Pro'), this.tr('Formule et facturation'), this.tr('abonnement pro prix mensuel annuel payer black friday offre formule')],
+      ['recus', 'abo', this.tr('Reçus'), this.tr('Formule et facturation'), this.tr('factures facturation paiements reçus')]
     ];
     const q = st.q || '';
     const fq = fold(q.trim());
@@ -266,13 +266,13 @@ class Component extends DCLogic {
     const nameVal = st.name !== undefined ? st.name : (u.nom || '');
     // Sécurité
     const s = p.sessions;
-    const dd = (ms) => { const d = new Date(ms); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
+    const dd = (ms) => { const d = new Date(ms); if (this.lang === 'en') return d.toLocaleDateString('fr-FR', { month: 'short', day: 'numeric', year: 'numeric' }); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
     const others = s ? s.others : null;
     // Formule
     const now = st.now || Date.now();
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - now);
     const bf2 = (n) => String(n).padStart(2, '0');
-    const bfTime = Math.floor(bfLeft / 864e5) + 'j ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
+    const bfTime = this.tr('{n}j', { n: Math.floor(bfLeft / 864e5) }) + ' ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
     const bill = st.bill || 'y';
     const checkout = p.checkout || {};
     const total = typeof p.total === 'number' && p.total > 0 ? p.total : 516;
@@ -283,14 +283,14 @@ class Component extends DCLogic {
     const toast = st.toast;
     // Mot de passe et e-mail : messages d’erreur du serveur (convex/users.ts, codes ConvexError).
     const ERR = {
-      mot_de_passe_faux: 'Mot de passe actuel incorrect.', trop_de_tentatives: 'Trop d’essais : réessaie dans quelques minutes.',
-      mot_de_passe_trop_court: '8 caractères minimum.', mot_de_passe_identique: 'Choisis un mot de passe différent de l’actuel.',
-      mot_de_passe_trop_long: '128 caractères au plus.', mot_de_passe_trop_courant: 'Trop courant : choisis un mot de passe moins facile à deviner.',
-      email_invalide: 'Cette adresse n’est pas valide.', email_pris: 'Un compte utilise déjà cette adresse.', email_identique: 'C’est déjà ton adresse.',
-      compte_sans_mot_de_passe: 'Ton compte se connecte avec Google : rien à changer ici.',
-      aucun_changement: 'Ce lien a expiré : refais la demande.'
+      mot_de_passe_faux: this.tr('Mot de passe actuel incorrect.'), trop_de_tentatives: this.tr('Trop d’essais : réessaie dans quelques minutes.'),
+      mot_de_passe_trop_court: this.tr('8 caractères minimum.'), mot_de_passe_identique: this.tr('Choisis un mot de passe différent de l’actuel.'),
+      mot_de_passe_trop_long: this.tr('128 caractères au plus.'), mot_de_passe_trop_courant: this.tr('Trop courant : choisis un mot de passe moins facile à deviner.'),
+      email_invalide: this.tr('Cette adresse n’est pas valide.'), email_pris: this.tr('Un compte utilise déjà cette adresse.'), email_identique: this.tr('C’est déjà ton adresse.'),
+      compte_sans_mot_de_passe: this.tr('Ton compte se connecte avec Google : rien à changer ici.'),
+      aucun_changement: this.tr('Ce lien a expiré : refais la demande.')
     };
-    const errOf = (e) => ERR[(e && e.data && e.data.code) || ''] || 'Pas fait : vérifie ta connexion et réessaie.';
+    const errOf = (e) => ERR[(e && e.data && e.data.code) || ''] || this.tr('Pas fait : vérifie ta connexion et réessaie.');
     const pwNew = st.pwNew || '';
     const score = !pwNew ? 0 : (pwNew.length >= 8 ? 1 : 0) + (pwNew.length >= 12 ? 1 : 0) + (/[a-z]/.test(pwNew) && /[A-Z]/.test(pwNew) ? 1 : 0) + (/[0-9]/.test(pwNew) && /[^A-Za-z0-9]/.test(pwNew) ? 1 : 0);
     const meterInk = ['var(--ink-faint)', '#FF8A8A', '#F5B941', '#4C9AFF', '#5CD394'][score];
@@ -298,7 +298,7 @@ class Component extends DCLogic {
     // Abonnement Whop (convex/whop.ts, mine) : formule, période en cours, reçus, résiliation.
     const abo = p.abo || null;
     const sub = abo && abo.sub;
-    const eur = (a, c) => (a == null ? '' : Number(a).toFixed(2).replace('.', ',') + (String(c || 'eur').toLowerCase() === 'eur' ? ' €' : ' ' + String(c).toUpperCase()));
+    const eur = (a, c) => (a == null ? '' : this.lang === 'en' ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: String(c || 'eur').toUpperCase() }).format(Number(a)) : Number(a).toFixed(2).replace('.', ',') + (String(c || 'eur').toLowerCase() === 'eur' ? ' €' : ' ' + String(c).toUpperCase()));
     const yearly = !!sub && sub.formule === 'annuel';
     const end = sub && sub.periodEnd;
     const days = yearly ? 365 : 30;
@@ -306,16 +306,17 @@ class Component extends DCLogic {
     const pct = end ? Math.max(3, Math.min(100, Math.round(((now - start) / (end - start)) * 100))) : 0;
     const pays = (abo && abo.payments ? abo.payments : []).map((y) => ({ date: dd(y.at), label: 'Kopycat Pro', amount: eur(y.total, y.currency),
       // Audit Q35 : un paiement en attente (ou tout autre statut) ne s'affiche plus « Payé ».
-      state: ({ refunded: 'Remboursé', disputed: 'Contesté', paid: 'Payé', pending: 'En attente', failed: 'Échoué' })[y.status] || '—', ink: y.status === 'paid' ? '#5CD394' : 'var(--ink-faint)' }));
-    const REASONS = ['Trop cher', 'Je n’en ai plus besoin', 'Il me manque quelque chose', 'Autre'];
+      state: ({ refunded: this.tr('Remboursé'), disputed: this.tr('Contesté'), paid: this.tr('Payé'), pending: this.tr('En attente'), failed: this.tr('Échoué') })[y.status] || '—', ink: y.status === 'paid' ? '#5CD394' : 'var(--ink-faint)' }));
+    const REASONS = ['Trop cher', 'Je n’en ai plus besoin', 'Il me manque quelque chose', 'Autre']; // la valeur part chez Whop (motif) : en français
+    const REASON_L = { 'Trop cher': this.tr('Trop cher'), 'Je n’en ai plus besoin': this.tr('Je n’en ai plus besoin'), 'Il me manque quelque chose': this.tr('Il me manque quelque chose'), 'Autre': this.tr('Autre') };
     const doCancel = (cancel) => {
       if (!p.onCancel || st.subBusy) return;
       this.setState({ subBusy: true, subErr: '' });
       p.onCancel(cancel, cancel ? (st.reason || undefined) : undefined).then(() => {
-        this.setState({ subBusy: false, confirm: false, reason: null, toast: { text: cancel ? 'Abonnement résilié · tu gardes tout jusqu’au ' + (end ? dd(end) : 'la fin de la période') : 'Abonnement repris' } });
+        this.setState({ subBusy: false, confirm: false, reason: null, toast: { text: cancel ? this.tr('Abonnement résilié · tu gardes tout jusqu’au {d}', { d: end ? dd(end) : this.tr('la fin de la période') }) : this.tr('Abonnement repris') } });
         clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 5000);
       }, () => {
-        const msg = 'Pas fait : réessaie dans un instant. Si ça continue, écris-nous.';
+        const msg = this.tr('Pas fait : réessaie dans un instant. Si ça continue, écris-nous.');
         this.setState({ subBusy: false, subErr: msg, toast: st.confirm || cancel ? null : { text: msg } });
         if (!cancel) { clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 5000); }
       });
@@ -324,7 +325,7 @@ class Component extends DCLogic {
       me: { initiale: (Array.from(String(u.initiale || u.nom || u.email || '?'))[0] || '?').toUpperCase(), nom: u.nom || String(u.email || '').split('@')[0], email: u.email || '', verified: !!u.emailVerified, pro, free: !pro },
       q, onQ: (e) => this.setState({ q: e.target.value }), searching: !!fq, browsing: !fq,
       searchRing: fq ? 'box-shadow: inset 0 0 0 2px var(--accent);' : 'box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);',
-      results, resTitle: results.length ? results.length + (results.length > 1 ? ' résultats' : ' résultat') : 'Aucun réglage ne correspond',
+      results, resTitle: results.length ? this.trp('{n} résultat', '{n} résultats', results.length) : this.tr('Aucun réglage ne correspond'),
       go, cur, sec: secOn, glow,
       nameVal, nameSaved: !!st.nameSaved, nameErr: st.nameErr || '',
       onName: (e) => {
@@ -341,103 +342,103 @@ class Component extends DCLogic {
         const back = toast.undo;
         this.setState({ name: back, toast: null, nameSaved: false });
         this.lastName = undefined;
-        if (p.onSaveName) p.onSaveName(back).then((clean) => { this.lastName = clean; this.setState({ toast: { text: 'Prénom remis' } }); clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 3000); });
+        if (p.onSaveName) p.onSaveName(back).then((clean) => { this.lastName = clean; this.setState({ toast: { text: this.tr('Prénom remis') } }); clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 3000); });
       },
       // Mot de passe
       pwShown: !!st.pw, pwClosed: !st.pw, pwCur: st.pwCur || '', pwNew,
       onPwCur: (e) => this.setState({ pwCur: e.target.value, pwErr: '' }), onPwNew: (e) => this.setState({ pwNew: e.target.value, pwErr: '' }),
       meter: [0, 1, 2, 3].map((i) => (i < score ? meterInk : 'rgba(255,255,255,0.1)')), meterInk,
-      meterLabel: !pwNew ? '' : pwNew.length < 8 ? 'Trop court' : ['', 'Faible', 'Moyen', 'Bon', 'Solide'][score],
-      pwErr: st.pwErr || '', pwOff: !st.pwCur || pwNew.length < 8 || st.busy === 'pw', pwLabel: st.busy === 'pw' ? 'Mise à jour…' : 'Mettre à jour',
+      meterLabel: !pwNew ? '' : pwNew.length < 8 ? this.tr('Trop court') : ['', this.tr('Faible'), this.tr('Moyen'), this.tr('Bon'), this.tr('Solide')][score],
+      pwErr: st.pwErr || '', pwOff: !st.pwCur || pwNew.length < 8 || st.busy === 'pw', pwLabel: st.busy === 'pw' ? this.tr('Mise à jour…') : this.tr('Mettre à jour'),
       pwOpen: () => this.setState({ pw: true, pwCur: '', pwNew: '', pwErr: '' }), pwCancel: () => this.setState({ pw: false, pwCur: '', pwNew: '', pwErr: '' }),
       pwGo: () => {
         if (!p.onChangePassword || st.busy) return;
         this.setState({ busy: 'pw', pwErr: '' });
         p.onChangePassword(st.pwCur, pwNew).then((n) => {
           this.setState({ busy: null, pw: false, pwCur: '', pwNew: '' });
-          say('Mot de passe changé' + (n > 0 ? ' · ' + n + (n > 1 ? ' autres appareils déconnectés' : ' autre appareil déconnecté') : ''));
+          say(this.tr('Mot de passe changé') + (n > 0 ? ' · ' + this.trp('{n} autre appareil déconnecté', '{n} autres appareils déconnectés', n) : ''));
         }, (e) => this.setState({ busy: null, pwErr: errOf(e) }));
       },
       // E-mail
       // Changement d'adresse en attente de son clic (convex/users.ts, pendingEmail) : le bloc « À confirmer » (maquette AdrA1).
       emPending: !!pending, emPendingTo: pending ? pending.email : '', emVerified: !!u.emailVerified && !pending,
-      emPendErr: st.emPendErr || '', emPendBusy: !!st.busy, emResendLabel: st.busy === 'emResend' ? 'Envoi…' : 'Renvoyer',
+      emPendErr: st.emPendErr || '', emPendBusy: !!st.busy, emResendLabel: st.busy === 'emResend' ? this.tr('Envoi…') : this.tr('Renvoyer'),
       emPendCancel: () => {
         if (!p.onCancelEmail || st.busy) return;
         this.setState({ busy: 'emCancel', emPendErr: '' });
-        p.onCancelEmail().then(() => { this.setState({ busy: null }); say('Changement d’adresse annulé'); }, (e) => this.setState({ busy: null, emPendErr: errOf(e) }));
+        p.onCancelEmail().then(() => { this.setState({ busy: null }); say(this.tr('Changement d’adresse annulé')); }, (e) => this.setState({ busy: null, emPendErr: errOf(e) }));
       },
       emResend: () => {
         if (!p.onResendEmail || st.busy) return;
         this.setState({ busy: 'emResend', emPendErr: '' });
-        p.onResendEmail().then((email) => { this.setState({ busy: null }); say('Lien renvoyé à ' + email); }, (e) => this.setState({ busy: null, emPendErr: errOf(e) }));
+        p.onResendEmail().then((email) => { this.setState({ busy: null }); say(this.tr('Lien renvoyé à {e}', { e: email })); }, (e) => this.setState({ busy: null, emPendErr: errOf(e) }));
       },
       emShown: !!st.em, emClosed: !st.em && !pending, emNew: st.emNew || '', emPw: st.emPw || '',
       onEmNew: (e) => this.setState({ emNew: e.target.value, emErr: '' }), onEmPw: (e) => this.setState({ emPw: e.target.value, emErr: '' }),
-      emErr: st.emErr || '', emOff: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((st.emNew || '').trim()) || !st.emPw || st.busy === 'em', emLabel: st.busy === 'em' ? 'Envoi…' : 'Envoyer le lien',
+      emErr: st.emErr || '', emOff: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((st.emNew || '').trim()) || !st.emPw || st.busy === 'em', emLabel: st.busy === 'em' ? this.tr('Envoi…') : this.tr('Envoyer le lien'),
       emOpen: () => this.setState({ em: true, emNew: '', emPw: '', emErr: '' }), emCancel: () => this.setState({ em: false, emNew: '', emPw: '', emErr: '' }),
       emGo: () => {
         if (!p.onChangeEmail || st.busy) return;
         this.setState({ busy: 'em', emErr: '' });
         p.onChangeEmail((st.emNew || '').trim(), st.emPw).then((r) => {
           this.setState({ busy: null, em: false, emNew: '', emPw: '' });
-          say('Lien envoyé à ' + ((r && r.email) || (st.emNew || '').trim()), 7000);
+          say(this.tr('Lien envoyé à {e}', { e: (r && r.email) || (st.emNew || '').trim() }), 7000);
         }, (e) => this.setState({ busy: null, emErr: errOf(e) }));
       },
       // 30 jours : la durée des sessions de Convex Auth (audit Q37 : le texte disait 90).
-      sinceTxt: s && s.since ? 'Session ouverte le ' + dd(s.since) + ' · elle dure 30 jours.' : 'Ta session reste ouverte 30 jours.',
+      sinceTxt: s && s.since ? this.tr('Session ouverte le {d} · elle dure 30 jours.', { d: dd(s.since) }) : this.tr('Ta session reste ouverte 30 jours.'),
       // 3 appareils au plus (audit S23, convex/auth.ts) : une nouvelle connexion ferme la plus ancienne.
-      othersTxt: (others === null ? '…' : others === 0 ? 'Aucun autre appareil n’est connecté.' : others + (others > 1 ? ' autres sessions ouvertes sur ton compte.' : ' autre session ouverte sur ton compte.')) + ' 3 appareils au plus : une nouvelle connexion déconnecte le plus ancien.',
-      othersOff: !others || !!st.busy, othersLabel: st.busy === 'out' ? 'Déconnexion…' : 'Déconnecter les autres',
+      othersTxt: (others === null ? '…' : others === 0 ? this.tr('Aucun autre appareil n’est connecté.') : this.trp('{n} autre session ouverte sur ton compte.', '{n} autres sessions ouvertes sur ton compte.', others)) + ' ' + this.tr('3 appareils au plus : une nouvelle connexion déconnecte le plus ancien.'),
+      othersOff: !others || !!st.busy, othersLabel: st.busy === 'out' ? this.tr('Déconnexion…') : this.tr('Déconnecter les autres'),
       signOutOthers: () => {
         if (!p.onSignOutOthers || !others) return;
         this.setState({ busy: 'out' });
         p.onSignOutOthers().then((n) => {
-          this.setState({ busy: null, toast: { text: n > 1 ? n + ' appareils déconnectés' : 'Appareil déconnecté' } });
+          this.setState({ busy: null, toast: { text: n > 1 ? this.tr('{n} appareils déconnectés', { n }) : this.tr('Appareil déconnecté') } });
           clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 4000);
-        }, () => this.setState({ busy: null, toast: { text: 'Pas fait : vérifie ta connexion.' } }));
+        }, () => this.setState({ busy: null, toast: { text: this.tr('Pas fait : vérifie ta connexion.') } }));
       },
-      aboSub: pro ? 'Ton abonnement et tes reçus.' : 'Tu es en aperçu : tu vois le top 3 des apps.',
+      aboSub: pro ? this.tr('Ton abonnement et tes reçus.') : this.tr('Tu es en aperçu : tu vois le top 3 des apps.'),
       proSub: pro && !!sub, proNoSub: pro && p.abo !== undefined && !sub, aboLoading: pro && p.abo === undefined,
-      subName: yearly ? 'annuel' : 'mensuel',
+      subName: yearly ? this.tr('annuel') : this.tr('mensuel'),
       // Audit Q53 : l'état vient de sub.active (le serveur, convex/whop.ts) ; une adhésion terminée ne s'affiche plus « Actif ».
-      subPill: !sub ? '' : !sub.active ? 'Terminé' : sub.cancelAtPeriodEnd ? 'Résilié' : sub.status === 'past_due' ? 'Paiement en retard' : sub.status === 'trialing' ? 'Essai' : 'Actif',
+      subPill: !sub ? '' : !sub.active ? this.tr('Terminé') : sub.cancelAtPeriodEnd ? this.tr('Résilié') : sub.status === 'past_due' ? this.tr('Paiement en retard') : sub.status === 'trialing' ? this.tr('Essai') : this.tr('Actif'),
       subPillCls: !sub ? '' : !sub.active || sub.cancelAtPeriodEnd ? 'reg-grey' : sub.status === 'past_due' ? 'reg-amber' : 'reg-green',
-      subPrice: sub && sub.price ? eur(sub.price, sub.currency) + (yearly ? ' par an' : ' par mois') : '',
+      subPrice: sub && sub.price ? (yearly ? this.tr('{p} par an', { p: eur(sub.price, sub.currency) }) : this.tr('{p} par mois', { p: eur(sub.price, sub.currency) })) : '',
       manageOn: !!(sub && sub.manageUrl), manageUrl: (sub && sub.manageUrl) || '#',
       periodOn: !!end, periodPct: pct + '%', periodInk: sub && sub.cancelAtPeriodEnd ? 'rgba(255,255,255,0.35)' : 'var(--accent)',
-      periodLeft: start ? 'Payé le ' + dd(start) : '',
-      periodRight: !end ? '' : !sub.active ? 'Terminé le ' + dd(end) : sub.cancelAtPeriodEnd ? 'Accès jusqu’au ' + dd(end) : 'Prochain paiement le ' + dd(end) + (sub.price ? ' · ' + eur(sub.price, sub.currency) : ''),
-      endTxt: end ? dd(end) : 'la fin de la période',
-      pays, recusCount: pays.length ? '' : 'Aucun pour l’instant', recusHelp: pays.length ? 'Émis par Whop. Les factures sont dans « Gérer mon paiement ».' : 'Tes reçus arriveront ici après chaque paiement.',
+      periodLeft: start ? this.tr('Payé le {d}', { d: dd(start) }) : '',
+      periodRight: !end ? '' : !sub.active ? this.tr('Terminé le {d}', { d: dd(end) }) : sub.cancelAtPeriodEnd ? this.tr('Accès jusqu’au {d}', { d: dd(end) }) : this.tr('Prochain paiement le {d}', { d: dd(end) }) + (sub.price ? ' · ' + eur(sub.price, sub.currency) : ''),
+      endTxt: end ? dd(end) : this.tr('la fin de la période'),
+      pays, recusCount: pays.length ? '' : this.tr('Aucun pour l’instant'), recusHelp: pays.length ? this.tr('Émis par Whop. Les factures sont dans « Gérer mon paiement ».') : this.tr('Tes reçus arriveront ici après chaque paiement.'),
       canCancel: pro && !!sub && sub.active && !sub.cancelAtPeriodEnd, canResume: pro && !!sub && sub.active && sub.cancelAtPeriodEnd,
       subBusy: !!st.subBusy, subErr: st.subErr || '',
-      cancelLabel: st.subBusy ? 'Résiliation…' : 'Résilier', resumeLabel: st.subBusy ? 'Reprise…' : 'Reprendre l’abonnement',
+      cancelLabel: st.subBusy ? this.tr('Résiliation…') : this.tr('Résilier'), resumeLabel: st.subBusy ? this.tr('Reprise…') : this.tr('Reprendre l’abonnement'),
       confirmOn: !!st.confirm,
       cancelOpen: () => this.setState({ confirm: true, subErr: '', reason: null }),
       confirmClose: () => this.setState({ confirm: false, subErr: '' }),
       confirmBg: (e) => { if (e && e.target === e.currentTarget && !st.subBusy) this.setState({ confirm: false }); },
       confirmCancel: () => doCancel(true), resume: () => doCancel(false),
-      reasons: REASONS.map((r) => ({ label: r, on: st.reason === r ? 'true' : 'false', pick: () => this.setState({ reason: st.reason === r ? null : r }) })),
+      reasons: REASONS.map((r) => ({ label: REASON_L[r], on: st.reason === r ? 'true' : 'false', pick: () => this.setState({ reason: st.reason === r ? null : r }) })),
       bfOn: bfLeft > 0, bfTime,
       billM: bill === 'm' ? 'true' : 'false', billY: bill === 'y' ? 'true' : 'false',
       pickM: () => this.setState({ bill: 'm' }), pickY: () => this.setState({ bill: 'y' }),
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans
       // réduction ni prix barré (le serveur choisit le tarif Whop par date, convex/whop.ts).
       strikeOn: bill === 'y' && bfLeft > 0,
-      price: bill === 'y' ? (bfLeft > 0 ? '14,99 €' : '29,99 €') : '29,99 €',
-      priceSub: bill === 'y' ? (bfLeft > 0 ? '179,88 €' : '359,88 €') + ' aujourd’hui, puis chaque année. Annulable en un clic.' : '29,99 € aujourd’hui, puis chaque mois. Sans engagement.',
-      ctaLabel: bill === 'y' ? 'Passer Pro · ' + (bfLeft > 0 ? '179,88 €' : '359,88 €') : 'Passer Pro · 29,99 €',
+      price: bill === 'y' ? (bfLeft > 0 ? this.tr('14,99 €') : this.tr('29,99 €')) : this.tr('29,99 €'),
+      priceSub: bill === 'y' ? this.tr('{p} aujourd’hui, puis chaque année. Annulable en un clic.', { p: bfLeft > 0 ? this.tr('179,88 €') : this.tr('359,88 €') }) : this.tr('29,99 € aujourd’hui, puis chaque mois. Sans engagement.'),
+      ctaLabel: this.tr('Passer Pro · {p}', { p: bill === 'y' ? (bfLeft > 0 ? this.tr('179,88 €') : this.tr('359,88 €')) : this.tr('29,99 €') }),
       ctaHref: (bill === 'y' ? checkout.annuel : checkout.mensuel) || '/tarifs',
       ctaStyle: orange ? 'background: linear-gradient(180deg, #FF9A4D, #FF641A); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 22px rgba(255,106,31,0.3);' : 'background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 8px 22px rgba(11,111,224,0.3);',
-      inc: ['Les ' + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' apps et leur classement', 'Les formats qui explosent', 'Les créateurs derrière chaque app', 'Tous les marchés', 'Les alertes « vidéo qui explose »', 'Tes dossiers, sans limite'],
+      inc: [this.tr('Les {n} apps et leur classement', { n: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) }), this.tr('Les formats qui explosent'), this.tr('Les créateurs derrière chaque app'), this.tr('Tous les marchés'), this.tr('Les alertes « vidéo qui explose »'), this.tr('Tes dossiers, sans limite')],
       // Fermer avec un abonnement en cours : il est résilié chez Whop d'abord, tout de suite (convex/users.ts, deleteAccount).
-      delHint: sub && sub.active ? 'Résilie ton abonnement Pro et supprime ton compte, tes dossiers, tes suivis et tes alertes.' : 'Supprime ton compte, tes dossiers, tes suivis et tes alertes.',
-      delWarn: sub && sub.active ? 'Ton abonnement Kopycat Pro est résilié tout de suite : l’accès Pro s’arrête et tu n’es plus prélevé. Puis tout est effacé, sans retour possible.' : 'Tout est effacé, sans retour possible.',
+      delHint: sub && sub.active ? this.tr('Résilie ton abonnement Pro et supprime ton compte, tes dossiers, tes suivis et tes alertes.') : this.tr('Supprime ton compte, tes dossiers, tes suivis et tes alertes.'),
+      delWarn: sub && sub.active ? this.tr('Ton abonnement Kopycat Pro est résilié tout de suite : l’accès Pro s’arrête et tu n’es plus prélevé. Puis tout est effacé, sans retour possible.') : this.tr('Tout est effacé, sans retour possible.'),
       // Audit S27 : le mot de passe est demandé pour un compte « mot de passe » (sur le canevas, le champ est montré).
       delShown: !!st.del, delClosed: !st.del, delEmail: st.delEmail || '', delErr: st.delErr || '',
-      delNeedsPw: delNeedsPw, delPw: st.delPw || '', delPwAsk: delNeedsPw ? ' et ton mot de passe.' : '',
-      delOff: !delMatch || (delNeedsPw && !st.delPw) || st.busy === 'del', delLabel: st.busy === 'del' ? 'Suppression…' : 'Supprimer définitivement',
+      delNeedsPw: delNeedsPw, delPw: st.delPw || '', delPwAsk: delNeedsPw ? ' ' + this.tr('et ton mot de passe.') : '',
+      delOff: !delMatch || (delNeedsPw && !st.delPw) || st.busy === 'del', delLabel: st.busy === 'del' ? this.tr('Suppression…') : this.tr('Supprimer définitivement'),
       delOpen: () => this.setState({ del: true, delEmail: '', delPw: '', delErr: '' }),
       delCancel: () => this.setState({ del: false, delEmail: '', delPw: '', delErr: '' }),
       onDelEmail: (e) => this.setState({ delEmail: e.target.value, delErr: '' }),
@@ -446,12 +447,12 @@ class Component extends DCLogic {
         if (!delMatch || (delNeedsPw && !st.delPw) || !p.onDelete) return;
         this.setState({ busy: 'del' });
         const DEL_ERR = {
-          resiliation: 'Ton abonnement n’a pas pu être résilié chez Whop : rien n’est effacé. Réessaie dans un instant.',
-          email: 'Cet e-mail n’est pas celui du compte.', motdepasse: 'Mot de passe incorrect.', tentatives: 'Trop d’essais : réessaie dans quelques minutes.',
-          reconnexion: 'Par sécurité, reconnecte-toi puis recommence : ta connexion date de plus de 10 minutes.'
+          resiliation: this.tr('Ton abonnement n’a pas pu être résilié chez Whop : rien n’est effacé. Réessaie dans un instant.'),
+          email: this.tr('Cet e-mail n’est pas celui du compte.'), motdepasse: this.tr('Mot de passe incorrect.'), tentatives: this.tr('Trop d’essais : réessaie dans quelques minutes.'),
+          reconnexion: this.tr('Par sécurité, reconnecte-toi puis recommence : ta connexion date de plus de 10 minutes.')
         };
         p.onDelete(st.delEmail, delNeedsPw ? st.delPw : undefined).then((r) => { if (!r || !r.ok) this.setState({ busy: null, delPw: '', delErr: DEL_ERR[(r && r.reason) || 'email'] || DEL_ERR.email }); },
-          () => this.setState({ busy: null, delErr: 'Pas fait : vérifie ta connexion et réessaie.' }));
+          () => this.setState({ busy: null, delErr: this.tr('Pas fait : vérifie ta connexion et réessaie.') }));
       },
       mobile: mob, mobCls: mob ? 'reg-mob ' + (view === 'list' ? 'reg-list' : 'reg-detail') : '',
       back: () => this.setState({ view: 'list', del: false }),
