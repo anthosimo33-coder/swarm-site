@@ -634,7 +634,8 @@ export default class Simulateur extends DCLogic {
       // Une seule app dans la niche (01/12/2026 : seuil des accroches à 50 000 vues) : au singulier.
       appsTitle: nApps === 1 ? $T("Ton app à copier", "Your app to copy") : $T("Tes {n} apps à copier", "Your {n} apps to copy", { n: nApps }),
       feat: feat,
-      featStyle: "grid-row: 1 / span " + Math.max(1, nApps - 1) + "; animation-delay: 80ms, 1.6s",
+      // Seule dans sa niche : la carte prend toute la largeur (pas de colonne d'apps floutées à côté).
+      featStyle: (nApps === 1 ? "grid-column: 1 / -1;" : "grid-row: 1 / span " + Math.max(1, nApps - 1) + ";") + " animation-delay: 80ms, 1.6s",
       rollBest: this.rollStr(feat.best, !seen.apps),
       openFeat: () => this.go(9, { app: 0 }),
       openVid: () => this.openVid(),
