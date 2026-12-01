@@ -940,7 +940,7 @@ export default class Createurs extends DCLogic {
                         $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                           $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         ),
-                        $T("Pousse", "Promotes")
+                        $T("Pousse", "Promoting")
                       )
                     ),
                     $h("th", { "class": "sw-num" },
