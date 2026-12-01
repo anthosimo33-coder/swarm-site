@@ -3,7 +3,7 @@
 //   1. Serveur (convex/whop.ts) : checkout prend le tarif Whop au prix de la date, jamais un autre ; création du tarif
 //      à 359,88 € (masqué jusqu'au 1/12) et bascule de minuit, API Whop simulée.
 //   2. Écrans de prix (Tarifs, TarifsMobile, Formules, MFormules, Réglages) rendus le 25/11 puis le 2/12.
-//   3. Une seule date partout ; la description de /tarifs et les CGV ne promettent plus 179,88 € après la fin.
+//   3. Une seule date partout ; la description de /tarifs et les CGV (FR et EN) ne promettent plus 179,88 € après la fin.
 // Usage : node scripts/black-friday.test.mjs   (ou <dossier convex>, pour la contre-épreuve du serveur)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -118,5 +118,7 @@ ok(dates.size === 1 && dates.has(DATE), `une seule fin du Black Friday, serveur 
 const meta = fs.readFileSync(path.join(root, 'tarifs.html'), 'utf8');
 ok(!/179,88|−50/.test(meta), 'tarifs.html : la description ne promet plus 179,88 € (−50 %) pour toujours');
 const cgv = fs.readFileSync(path.join(root, 'public/cgv.html'), 'utf8');
-ok(/annuel : 359,88 € TTC par an/.test(cgv) && /30 novembre 2026/.test(cgv), 'CGV art. 3 : annuel à 359,88 €, offre Black Friday bornée au 30/11');
+ok(/annuel : 359,88 € TTC par an/.test(cgv) && !/Black Friday|179,88/.test(cgv), 'CGV art. 3 : annuel à 359,88 €, plus d’offre Black Friday (terminée le 30/11)');
+const terms = fs.readFileSync(path.join(root, 'public/en/terms.html'), 'utf8');
+ok(/yearly: €359\.88 per year/.test(terms) && !/Black Friday|179\.88/.test(terms), 'Terms §3 : yearly at €359.88, no Black Friday offer left');
 end();
