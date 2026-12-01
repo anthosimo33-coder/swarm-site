@@ -194,6 +194,13 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"signOut":{"editor":null},"$preview":{"width":1440,"height":1960}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais
 
   renderVals() {
     const b = this.baseVals();
@@ -205,7 +212,7 @@ class Component extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "Main.dc.html"], ["apps", "Apps", "AppsA.dc.html"], ["formats", "Formats", "FormatsB.dc.html"], ["createurs", "Créateurs", "CreateursA.dc.html"], ["alertes", "Alertes", "AlertesA.dc.html"], ["dossiers", "Dossiers", "DossiersA.dc.html"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
+    const sb = [["accueil", this.tr("Accueil"), "Main.dc.html"], ["apps", this.tr("Apps"), "AppsA.dc.html"], ["formats", this.tr("Formats"), "FormatsB.dc.html"], ["createurs", this.tr("Créateurs"), "CreateursA.dc.html"], ["alertes", this.tr("Alertes"), "AlertesA.dc.html"], ["dossiers", this.tr("Dossiers"), "DossiersA.dc.html"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
     return {
       sb, me, getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
       pal: !!st.pal, openPal: () => { if (!(this.state || {}).pal) this.setState({ pal: true }); }, closePal: () => this.setState({ pal: false }),
@@ -239,35 +246,35 @@ class Component extends DCLogic {
     const mkOn = !!(this.state || {}).mkAll;
     const mkVals = { mkShown: mkOn || mkAllRows.length <= 7 ? mkAllRows : mkAllRows.slice(0, 6), mkMore: mkAllRows.length > 7, mkHas: mkAllRows.length > 0, mkOpen: mkOn ? 'true' : 'false', mkRot: mkOn ? 'rotate(180deg)' : 'none',
       // Fermé, le bouton dit ce qui manque (« Voir les 10 autres pays · 13 % ») : les lignes visibles + lui = 100 %.
-      mkMoreLabel: mkOn ? 'Voir moins' : 'Voir les ' + (mkAllRows.length - 6) + ' autres pays · ' + mkAllRows.slice(6).reduce((n, m) => n + (parseInt(m.p, 10) || 0), 0) + '\u202f%',
+      mkMoreLabel: mkOn ? this.tr('Voir moins') : this.tr('Voir les {n} autres pays · {p}\u202f%', { n: mkAllRows.length - 6, p: mkAllRows.slice(6).reduce((n, m) => n + (parseInt(m.p, 10) || 0), 0) }),
       toggleMk: () => this.setState({ mkAll: !mkOn }) };
     // Placements payés : toutes / sans / seulement, avec leur nombre — seulement si l'app en a.
     const DV = (P.data && P.data.videos) || [];
     const nPaid = DV.filter((v) => v.paid).length;
     const vfCur = (this.state || {}).vf || 'all';
-    const vfTabs = [['all', 'Toutes', DV.length], ['sans', 'Sans les placements', DV.length - nPaid], ['seuls', 'Placements payés', nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
+    const vfTabs = [['all', this.tr('Toutes'), DV.length], ['sans', this.tr('Sans les placements'), DV.length - nPaid], ['seuls', this.tr('Placements payés'), nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
       on: vfCur === k ? 'true' : 'false', bg: vfCur === k ? 'rgba(255,255,255,0.10)' : 'transparent', ink: vfCur === k ? 'var(--ink)' : 'var(--ink-muted)', fw: vfCur === k ? 600 : 500, pick: () => this.setState({ vf: k }) }));
     mkVals.vfOn = nPaid > 0; mkVals.vfTabs = vfTabs;
     // Type de contenu de ses vidéos (lu sur chaque miniature ; le carrousel vient de TikTok) : un filtre dès 2 types.
-    const KN = { ambassadeur: 'Ambassadeur', carrousel: 'Carrousel', extrait_repris: 'Extrait repris', histoire_messages: 'Histoire en messages', demo_ecran: 'Démo d’écran', motion: 'Motion', ambiance_texte: 'Ambiance + texte', autre: 'Autre' };
+    const KN = { ambassadeur: this.tr('Ambassadeur'), carrousel: this.tr('Carrousel'), extrait_repris: this.tr('Extrait repris'), histoire_messages: this.tr('Histoire en messages'), demo_ecran: this.tr('Démo d’écran'), motion: this.tr('Motion'), ambiance_texte: this.tr('Ambiance + texte'), autre: this.tr('Autre') };
     const kfCur = (this.state || {}).kf || 'all';
     const kCount = {}; DV.forEach((v) => { if (v.kind) kCount[v.kind] = (kCount[v.kind] || 0) + 1; });
     const kTypes = Object.keys(kCount).filter((k) => KN[k]).sort((x, y) => kCount[y] - kCount[x]);
     mkVals.kfOn = kTypes.length >= 2;
-    mkVals.kfTabs = [['all', 'Tous les types', DV.length]].concat(kTypes.map((k) => [k, KN[k], kCount[k]])).map(([k, l, n]) => ({ l, n: String(n),
+    mkVals.kfTabs = [['all', this.tr('Tous les types'), DV.length]].concat(kTypes.map((k) => [k, KN[k], kCount[k]])).map(([k, l, n]) => ({ l, n: String(n),
       on: kfCur === k ? 'true' : 'false', bg: kfCur === k ? 'var(--accent-soft)' : 'var(--track)', ink: kfCur === k ? 'var(--accent)' : 'var(--ink-muted)', fw: kfCur === k ? 600 : 500,
       pick: () => this.setState({ kf: k }) }));
-    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow }, mkVals, { followLabel: 'Suivre ' + b.app.name, followYes: f, followNo: !f, followAria: 'Ne plus suivre ' + b.app.name,
+    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow }, mkVals, { followLabel: this.tr('Suivre {name}', { name: b.app.name }), followYes: f, followNo: !f, followAria: this.tr('Ne plus suivre {name}', { name: b.app.name }),
       // Ce que fait le suivi, et rien de plus (aucune alerte ni notification) : l'app entre dans « Apps suivies » à l'accueil.
-      followTitle: f ? 'Tu suis ' + b.app.name + ' : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.' : 'Suivre ' + b.app.name + ' : elle apparaîtra dans « Apps suivies » sur ton accueil.',
+      followTitle: f ? this.tr('Tu suis {name} : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.', { name: b.app.name }) : this.tr('Suivre {name} : elle apparaîtra dans « Apps suivies » sur ton accueil.', { name: b.app.name }),
       // Les dossiers qui la gardent : dans l'en-tête, et le signet plein.
       kept, keptFill: kept.length ? 'currentColor' : 'none',
       ajItem: { kind: 'app', id: slug, label: b.app.name, cover: b.app.icon || null },
-      copyAria: st.copied ? 'Lien copié' : 'Copier le lien de la fiche', copyBg: st.copied ? 'var(--accent-soft)' : 'var(--track)',
+      copyAria: st.copied ? this.tr('Lien copié') : this.tr('Copier le lien de la fiche'), copyBg: st.copied ? 'var(--accent-soft)' : 'var(--track)',
       copyLink: () => { try { navigator.clipboard.writeText(window.location.href); } catch (e) {} this.setState({ copied: true }); clearTimeout(this.tmc); this.tmc = setTimeout(() => this.setState({ copied: false }), 2000); },
       // Le haut de la fiche : les 3 premiers formats et créateurs, et le lien vers leur section (s'il y en a plus).
       fmt3: b.formats.slice(0, 3), cr3: b.creators.slice(0, 3).map((c) => Object.assign({}, c, { href: c.page ? c.href : null })), noFmt: !b.formats.length, noCr: !b.creators.length,
-      fmtMore: b.formats.length > 3 ? 'Les ' + b.formats.length : '', crMore: b.creators.length > 3 ? 'Les ' + b.creators.length : '' });
+      fmtMore: b.formats.length > 3 ? this.tr('Les {n}', { n: b.formats.length }) : '', crMore: b.creators.length > 3 ? this.tr('Les {n}', { n: b.creators.length }) : '' });
   }
 
   baseVals() {
@@ -284,11 +291,11 @@ class Component extends DCLogic {
       son: 'M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
       texte: 'M5 6h14M12 6v12M8 18h8'
     };
-    const nav = [['accueil', 'Accueil'], ['apps', 'Apps'], ['formats', 'Formats'], ['createurs', 'Créateurs'], ['alertes', 'Alertes'], ['dossiers', 'Dossiers']]
+    const nav = [['accueil', this.tr('Accueil')], ['apps', this.tr('Apps')], ['formats', this.tr('Formats')], ['createurs', this.tr('Créateurs')], ['alertes', this.tr('Alertes')], ['dossiers', this.tr('Dossiers')]]
       .map((x, i) => ({ d: ic[x[0]], label: x[1], cur: i === 1 ? 'page' : 'false' }));
     // La barre des sections (collée en haut au défilement, src/app/sections.js) : chaque onglet mène à sa section.
-    let tabs = [['#fa-ov', 'Vue d’ensemble', ''], ['#fa-vid', 'Vidéos', '2\u202f542'], ['#fa-fmt', 'Formats', '5'], ['#fa-cr', 'Créateurs', '269']]
-      .map((s) => ({ href: s[0], label: s[1], n: s[2] }));
+    let tabs = [['#fa-ov', this.tr('Vue d’ensemble'), ''], ['#fa-vid', this.tr('Vidéos'), '2\u202f542'], ['#fa-fmt', this.tr('Formats'), '5'], ['#fa-cr', this.tr('Créateurs'), '269']]
+      .map((s) => ({ href: s[0], label: s[1], n: this.num(s[2]) }));
     let W = [10.6, 9.8, 8.9, 8.5, 17.3, 18.4];
     let L = ['1 oct.', '8 oct.', '15 oct.', '22 oct.', '29 oct.', '5 nov.'];
     let vids = [
@@ -327,26 +334,26 @@ class Component extends DCLogic {
 
     // Sur le site : la fiche de l'app depuis le Radar (document « app:<slug> », convex/radarModels.ts).
     const D = this.props && this.props.data;
-    const CAP30 = 'Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.';
+    const CAP30 = this.tr('Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.');
     if (D && D.name) {
-      const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const MKN = (c) => c === 'XX' ? this.tr('Pays inconnu') : ({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil'), DE: this.tr('Allemagne'), SA: this.tr('Arabie saoudite'), RU: this.tr('Russie') })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
       const MKW = (t) => new Proxy(t, { get: (o, c) => o[c] || MKN(String(c)) }); // un nom pour chaque pays, pas de « autres langues »
-      const M = MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
-      const nf = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n)));
-      const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+      const M = MKW({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil') });
+      const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n))));
+      const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const pct = (d) => (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%';
       const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? "aujourd'hui" : 'il y a ' + d + '\u202fj'; };
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? this.tr("aujourd'hui") : this.tr('il y a {n}\u202fj', { n: d }); };
       app = {
-        icon: D.icon || '', noIcon: !D.icon, name: D.name, niche: D.niche, nicheHref: 'AppsA.dc.html?niche=' + encodeURIComponent(D.niche || ''), kind: ({ app: 'App', saas: 'SaaS', jeu_mobile: 'Jeu mobile' })[D.kind] || '', delta: D.weekDelta === null ? '' : pct(D.weekDelta) + ' cette semaine',
+        icon: D.icon || '', noIcon: !D.icon, name: D.name, niche: this.trd(D.niche), nicheHref: 'AppsA.dc.html?niche=' + encodeURIComponent(D.niche || ''), kind: ({ app: this.tr('App'), saas: this.tr('SaaS'), jeu_mobile: this.tr('Jeu mobile') })[D.kind] || '', delta: D.weekDelta === null ? '' : this.tr('{d} cette semaine', { d: this.num(pct(D.weekDelta)) }),
         store: D.store || '', play: 'https://play.google.com/store/search?q=' + encodeURIComponent(D.name) + '&c=apps',
-        v30: nf(D.views30), ig: D.views30Ig > 0 ? 'dont ' + nf(D.views30Ig) + ' sur Instagram' : 'vidéos publiées ces 30 jours',
+        v30: nf(D.views30), ig: D.views30Ig > 0 ? this.tr('dont {n} sur Instagram', { n: nf(D.views30Ig) }) : this.tr('vidéos publiées ces 30 jours'),
         week: nf(D.weeks[5]),
-        wd: D.weekDelta === null ? 'première semaine relevée' : pct(D.weekDelta) + " face à la semaine d'avant",
+        wd: D.weekDelta === null ? this.tr('première semaine relevée') : this.tr("{d} face à la semaine d'avant", { d: this.num(pct(D.weekDelta)) }),
         acc: D.accounts.toLocaleString('fr-FR'), ppw: D.videosPerWeek.toLocaleString('fr-FR'), best: D.bestX ? xf(D.bestX) : '—',
-        top10: D.top10Share === null ? '—' : Math.round(D.top10Share * 100) + '\u202f% des vues',
+        top10: D.top10Share === null ? '—' : this.tr('{n}\u202f% des vues', { n: Math.round(D.top10Share * 100) }),
         vidsHref: D.videos.length ? 'VideoA.dc.html?v=' + D.videos[0].id : 'VideoA.dc.html',
-        crLabel: 'Tous les créateurs',
+        crLabel: this.tr('Tous les créateurs'),
         // Les créateurs de CETTE app, tous marchés : Créateurs lit `app` (liste, le nom) et `m` dans l'adresse (F25).
         crHref: 'CreateursA.dc.html?m=ALL&app=' + encodeURIComponent(D.name || ''),
       };
@@ -359,14 +366,14 @@ class Component extends DCLogic {
       const kf = (this.state || {}).kf || 'all';
       const VS = (D.videos || []).filter((v) => (vf === 'sans' ? !v.paid : vf === 'seuls' ? !!v.paid : true) && (kf === 'all' || v.kind === kf));
       vids = VS.slice(0, 6).map((v, i) => ({ t: T[i % T.length], hook: v.hook || '', v: nf(v.views), h: '@' + v.handle, mk: '', age: ago(v.publishedAt), src: v.cover || '', href: 'VideoA.dc.html?v=' + v.id, paid: !!v.paid, unpaid: !v.paid, car: v.carousel ? String(v.carousel) : '', bTop: v.carousel ? '20px' : '10px', bTop2: v.carousel ? '46px' : '36px', segs: Array.from({ length: Math.min(+(v.carousel || 0), 12) }, (_, j) => ({ bg: j === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.34)' })) }));
-      formats = D.formats.map((f) => ({ icon: f.kind === 'sound' ? ic.son : ic.texte, t: f.kind === 'sound' ? 'Son « ' + f.label + ' »' : '« ' + f.label + ' »',
-        meta: f.accounts + ' comptes', x: f.medX ? xf(f.medX) + ' en médiane' : '', xs: f.medX ? xf(f.medX) : '', ok: nf(f.maxViews) + ' vues au mieux', href: f.page === false ? null : 'FormatFicheA.dc.html?f=' + f.id }));
-      mk = D.markets.map(([c, p], i) => ({ c: c === 'XX' ? '…' : c, l: c === 'XX' ? 'Pays inconnu' : M[c] || c, v: nf(D.views30 * p / 100), p: p + '\u202f%', w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
+      formats = D.formats.map((f) => ({ icon: f.kind === 'sound' ? ic.son : ic.texte, t: f.kind === 'sound' ? this.tr('Son « {l} »', { l: f.label }) : this.tr('« {l} »', { l: f.label }),
+        meta: this.trp('{n} compte', '{n} comptes', f.accounts), x: f.medX ? this.tr('{x} en médiane', { x: xf(f.medX) }) : '', xs: f.medX ? xf(f.medX) : '', ok: this.tr('{v} vues au mieux', { v: nf(f.maxViews) }), href: f.page === false ? null : 'FormatFicheA.dc.html?f=' + f.id }));
+      mk = D.markets.map(([c, p], i) => ({ c: c === 'XX' ? '…' : c, l: c === 'XX' ? this.tr('Pays inconnu') : M[c] || c, v: nf(D.views30 * p / 100), p: this.num(p + '\u202f%'), w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
       // Vidéos en 7 j : le Radar lit les 30 dernières vidéos d'un compte ; à 30, on sait seulement « au moins 30 » (7C).
-      creators = D.creators.slice(0, 6).map((c) => ({ ini: c.handle.charAt(0).toUpperCase(), h: '@' + c.handle, bio: '', mk: c.market || 'XX', mkl: c.market ? M[c.market] || '' : 'Pays inconnu', fans: nf(c.fans),
-        v: (c.posts7d || 0) >= 30 ? 'au moins 30' : String(c.posts7d || 0), cap: (c.posts7d || 0) >= 30, vTitle: (c.posts7d || 0) >= 30 ? CAP30 : '',
+      creators = D.creators.slice(0, 6).map((c) => ({ ini: c.handle.charAt(0).toUpperCase(), h: '@' + c.handle, bio: '', mk: c.market || 'XX', mkl: c.market ? M[c.market] || '' : this.tr('Pays inconnu'), fans: nf(c.fans),
+        v: (c.posts7d || 0) >= 30 ? this.tr('au moins 30') : String(c.posts7d || 0), cap: (c.posts7d || 0) >= 30, vTitle: (c.posts7d || 0) >= 30 ? CAP30 : '',
         med: c.median ? nf(c.median) : '—', bg: 'var(--thumb-navy)', av: c.avatar || '', noav: true, page: !!c.page, href: 'CreateurFicheA.dc.html?h=' + c.handle }));
-      const grpN = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+      const grpN = (n) => this.num(String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'));
       tabs = tabs.map((x, i) => Object.assign({}, x, { n: ['', grpN(D.videoCount || D.videos.length), String(D.formats.length), grpN(D.accounts)][i] }));
       // Rang : dans sa niche (document « apps », toujours chargé), sinon parmi toutes les apps du Radar.
       const all = (this.props.get && this.props.get('apps')) || null;
@@ -386,43 +393,43 @@ class Component extends DCLogic {
         scope: st ? st.niche : inNiche ? D.niche : '', top: t0 ? { cover: t0.cover || '', views: t0.views, handle: t0.handle, x: t0.x, at: t0.publishedAt, href: 'VideoA.dc.html?v=' + t0.id } : null };
     }
     // ── Tableau de bord ──
-    const nfD = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-    const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
-    const xfD = (x) => (x >= 100 ? grp(x) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nfD = (n) => this.num(n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
+    const grp = (n) => this.num(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'));
+    const xfD = (x) => this.num((x >= 100 ? grp(x) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     const wk = W.map((v) => v * 1e6);
     const wMax = Math.max(1, ...wk);
     const hatch = 'repeating-linear-gradient(135deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 7px), rgba(255,255,255,0.03)';
     const mean = wk.reduce((s, v) => s + v, 0) / (wk.length || 1);
     const dash = {
       v30: nfD(src.views30),
-      v30Sub: 'vues sur 30 jours' + (src.ig > 0 ? ', dont ' + nfD(src.ig) + ' sur Instagram' : ''),
-      delta: src.weekDelta === null ? '' : (src.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(src.weekDelta) * 100) + '\u202f% cette semaine',
+      v30Sub: src.ig > 0 ? this.tr('vues sur 30 jours, dont {n} sur Instagram', { n: nfD(src.ig) }) : this.tr('vues sur 30 jours'),
+      delta: src.weekDelta === null ? '' : this.tr('{d} cette semaine', { d: this.num((src.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(src.weekDelta) * 100) + '\u202f%') }),
       deltaBg: src.weekDelta >= 0 ? 'rgba(92,211,148,0.12)' : 'rgba(255,122,122,0.10)', deltaInk: src.weekDelta >= 0 ? '#5CD394' : '#FF9A9A',
       weeks: wk.map((v, i) => {
         const now = i === wk.length - 1;
         const prev = i ? wk[i - 1] : 0;
         const noise = Math.max(v, prev) < Math.max(...wk) * 0.08; // deux semaines quasi vides : la variation ne dit rien
         const r = prev > 0 && !noise ? v / prev : null;
-        const chip = r === null ? '' : r >= 2 ? '×' + (Math.round(r * 10) / 10).toString().replace('.', ',') : (r >= 1 ? '+' : '−') + Math.round(Math.abs(r - 1) * 100) + '\u202f%';
+        const chip = r === null ? '' : this.num(r >= 2 ? '×' + (Math.round(r * 10) / 10).toString().replace('.', ',') : (r >= 1 ? '+' : '−') + Math.round(Math.abs(r - 1) * 100) + '\u202f%');
         const up = r !== null && r >= 1;
-        return { isNow: now, val: nfD(v), title: (now ? 'Cette semaine' : 'Semaine du ' + L[i]) + ' : ' + nfD(v) + ' vues',
-          label: now ? 'Cette sem.' : L[i], r: (v / wMax).toFixed(3),
+        return { isNow: now, val: nfD(v), title: now ? this.tr('Cette semaine : {v} vues', { v: nfD(v) }) : this.tr('Semaine du {d} : {v} vues', { d: L[i], v: nfD(v) }),
+          label: now ? this.tr('Cette sem.') : L[i], r: (v / wMax).toFixed(3),
           bg: now ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : hatch,
           shadow: now ? '0 14px 34px rgba(11,111,224,0.45), inset 0 1px 0 rgba(255,255,255,0.35)' : 'inset 0 0 0 1px rgba(255,255,255,0.06)',
           chip, chipBg: up ? 'rgba(92,211,148,0.12)' : 'rgba(255,122,122,0.10)', chipInk: up ? '#5CD394' : '#FF9A9A',
           fw: now ? '600' : '400', labelInk: now ? '#FFFFFF' : '#8A93A3' };
       }),
       avgR: (mean / wMax).toFixed(3), avgLabel: nfD(mean),
-      shareLabel: src.scope ? 'Part de sa niche' : 'Part du Radar', share: src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%', shareW: Math.min(100, Math.round(src.share * 100)) + '%',
-      rank: src.rank ? 'N°' + src.rank : '—', rankOf: src.rank ? 'sur ' + src.rankOf + ' apps ' + (src.scope ? 'de ' + src.scope : 'du Radar') : '',
-      rankBadge: src.scope && src.rank && src.rank <= 3 ? 'N°' + src.rank + ' de sa niche' : '',
-      acc: grp(src.accounts), accLabel: src.accounts > 1 ? 'comptes' : 'compte', ppw: grp(src.ppw) + ' vidéos / sem.',
-      hasTop10: src.top10 !== null && src.accounts > 10, top10: Math.round((src.top10 || 0) * 100) + '\u202f%', top10W: Math.round((src.top10 || 0) * 100) + '%',
-      othersLine: 'les ' + (src.accounts - 10) + ' autres : ' + (100 - Math.round((src.top10 || 0) * 100)) + '\u202f%',
+      shareLabel: src.scope ? this.tr('Part de sa niche') : this.tr('Part du Radar'), share: this.num(src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%'), shareW: Math.min(100, Math.round(src.share * 100)) + '%',
+      rank: src.rank ? this.tr('N°{n}', { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? this.tr('sur {n} apps de {niche}', { n: src.rankOf, niche: this.trd(src.scope) }) : this.tr('sur {n} apps du Radar', { n: src.rankOf })) : '',
+      rankBadge: src.scope && src.rank && src.rank <= 3 ? this.tr('N°{n} de sa niche', { n: src.rank }) : '',
+      acc: grp(src.accounts), accLabel: this.trp('compte', 'comptes', src.accounts), ppw: this.trp('{n} vidéo / sem.', '{n} vidéos / sem.', src.ppw, { n: grp(src.ppw) }),
+      hasTop10: src.top10 !== null && src.accounts > 10, top10: this.num(Math.round((src.top10 || 0) * 100) + '\u202f%'), top10W: Math.round((src.top10 || 0) * 100) + '%',
+      othersLine: this.tr('les {n} autres : {p}\u202f%', { n: src.accounts - 10, p: 100 - Math.round((src.top10 || 0) * 100) }),
       hasTop: !!src.top || !(this.props && this.props.data), noTop: !src.top && !!(this.props && this.props.data),
-      top: src.top ? { cover: src.top.cover, href: src.top.href, views: nfD(src.top.views) + ' vues', x: src.top.x ? xfD(src.top.x) + ' sa normale' : '',
-        who: '@' + src.top.handle + ' · ' + new Date(src.top.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), aria: 'Lire la vidéo de @' + src.top.handle }
-        : { cover: vids[0] ? vids[0].src : '', href: 'VideoA.dc.html', views: vids[0] ? vids[0].v + ' vues' : '', x: '', who: vids[0] ? vids[0].h : '', aria: 'Lire la vidéo' },
+      top: src.top ? { cover: src.top.cover, href: src.top.href, views: this.tr('{v} vues', { v: nfD(src.top.views) }), x: src.top.x ? this.tr('{x} sa normale', { x: xfD(src.top.x) }) : '',
+        who: '@' + src.top.handle + ' · ' + new Date(src.top.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), aria: this.tr('Lire la vidéo de @{h}', { h: src.top.handle }) }
+        : { cover: vids[0] ? vids[0].src : '', href: 'VideoA.dc.html', views: vids[0] ? this.tr('{v} vues', { v: this.num(vids[0].v) }) : '', x: '', who: vids[0] ? vids[0].h : '', aria: this.tr('Lire la vidéo') },
       vid30: grp(src.videoCount), best: src.bestX ? xfD(src.bestX) : '—',
     };
 
@@ -435,7 +442,7 @@ class Component extends DCLogic {
     const line = 'M' + P.map((p) => p[0] + ' ' + p[1].toFixed(1)).join(' L');
     const chart = {
       line, area: line + ' L620 200 L70 200 Z', top: vm(top), mid: vm(top / 2),
-      aria: 'Vues par semaine de publication sur 6 semaines : ' + W.map((w) => w.toFixed(1).replace('.', ',')).join(' ; ') + ' millions',
+      aria: this.tr('Vues par semaine de publication sur 6 semaines : {w} millions', { w: this.num(W.map((w) => w.toFixed(1).replace('.', ',')).join(this.lang === 'en' ? '; ' : ' ; ')) }),
       pts: P.map((p, j) => ({ x: p[0], y: p[1].toFixed(1), ty: (p[1] - 14).toFixed(1), v: vm(W[j]), label: L[j], lx: j === 5 ? 636 : p[0], anchor: j === 5 ? 'end' : 'middle', r: j === 5 ? 6 : 4, fill: j === 5 ? '#4C9AFF' : '#0D111A', ink: j === 5 ? '#FFFFFF' : '#9AA3B2', fw: j === 5 ? 700 : 500 }))
     };
     return { nav, tabs, chart, vids, formats, mk, creators, app, dash };

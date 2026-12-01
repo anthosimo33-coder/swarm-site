@@ -2,6 +2,11 @@ import { defineConfig } from 'vite';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+// L'anglais ouvert au public (navigateur anglais -> anglais d'office, src/i18n.js et public/app-frame.js) : VITE_EN_PUBLIC=1
+// au build, posé par la PR de mise en ligne. Sinon '0', toujours défini : app.html le lit (%VITE_EN_PUBLIC%), et Vite
+// signalerait une variable absente.
+process.env.VITE_EN_PUBLIC ??= '0';
+
 /**
  * En local, les adresses suivent vercel.json, lu ici : redirections, pages sans « .html » (cleanUrls), réécritures
  * (toute adresse /app/… sert app.html : l'app choisit l'écran elle-même). L'aperçu (`npm run preview`) sert aussi ses

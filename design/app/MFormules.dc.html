@@ -51,6 +51,12 @@ body{margin:0;background:#05070C}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"checkout":{"editor":null},"total":{"editor":null},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
   componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
     this.onKey = (e) => { if (e.key === 'Escape' && this.props && this.props.onClose) this.props.onClose(); };
@@ -75,18 +81,18 @@ class Component extends DCLogic {
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
     const bf2 = (n) => String(n).padStart(2, '0');
     const dd = Math.floor(bfLeft / 864e5), hh = Math.floor(bfLeft / 36e5) % 24, mm = Math.floor(bfLeft / 6e4) % 60, ss = Math.floor(bfLeft / 1e3) % 60;
-    const tiles = [[dd, 'Jours'], [hh, 'Heures'], [mm, 'Min'], [ss, 'Sec']].map((x) => ({ v: bf2(x[0]), l: x[1] }));
+    const tiles = [[dd, this.tr('Jours')], [hh, this.tr('Heures')], [mm, this.tr('Min')], [ss, this.tr('Sec')]].map((x) => ({ v: bf2(x[0]), l: x[1] }));
     const total = typeof p.total === 'number' ? p.total : 516;
     const checkout = p.checkout || {};
     return {
       bfOn: bfLeft > 0, tiles,
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
-      annualPrice: bfLeft > 0 ? '14,99 €' : '29,99 €', annualBilled: bfLeft > 0 ? 'Facturé 179,88 € par an' : 'Facturé 359,88 € par an',
-      bfAria: dd + ' jours, ' + hh + ' heures, ' + mm + ' minutes',
+      annualPrice: bfLeft > 0 ? this.tr('14,99 €') : this.tr('29,99 €'), annualBilled: bfLeft > 0 ? this.tr('Facturé 179,88 € par an') : this.tr('Facturé 359,88 € par an'),
+      bfAria: this.tr('{d} jours, {h} heures, {m} minutes', { d: dd, h: hh, m: mm }),
       titleId: bfLeft > 0 ? 'mfor-titre' : 'mfor-sous-titre',
-      annualCta: bfLeft > 0 ? 'J’en profite' : 'Choisir l’annuel',
+      annualCta: bfLeft > 0 ? this.tr('J’en profite') : this.tr('Choisir l’annuel'),
       annual: checkout.annuel || '/tarifs', monthly: checkout.mensuel || '/tarifs',
-      inc: ['Les ' + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + ' apps', 'Formats', 'Créateurs', 'Tous les marchés', 'Alertes'],
+      inc: [this.tr('Les {n} apps', { n: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')) }), this.tr('Formats'), this.tr('Créateurs'), this.tr('Tous les marchés'), this.tr('Alertes')],
       close,
       bg: (e) => { if (e && e.target === e.currentTarget) close(); }
     };

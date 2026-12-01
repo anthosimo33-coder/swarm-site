@@ -1,10 +1,17 @@
 // Généré par scripts/dc2preact.py depuis design/app/MCreateurFiche.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import MAjout from './MAjout.js';
 import MPalette from './MPalette.js';
 
 export default class MFicheCreateur extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -37,9 +44,9 @@ export default class MFicheCreateur extends DCLogic {
       next.creators = l.indexOf(fid) >= 0 ? l.filter((x) => x !== fid) : [fid].concat(l);
       P.save('follows', next);
     };
-    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'creator', id: fid, label: '@' + fid, cover: null } : null }, { followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f, followAria: f ? 'Ne plus suivre ce compte' : 'Suivre ce compte',
+    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'creator', id: fid, label: '@' + fid, cover: null } : null }, { followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f, followAria: f ? $T('Ne plus suivre ce compte', "Unfollow this account") : $T('Suivre ce compte', "Follow this account"),
       // La capsule retour (6C) : l'écran d'où l'on vient (history.state.from, posé par tabbar.js), sinon la liste des créateurs.
-      backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || 'Créateurs' });
+      backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || $T('Créateurs', "Creators") });
   }
 
   baseVals() {
@@ -48,31 +55,31 @@ export default class MFicheCreateur extends DCLogic {
     const vkey = (s) => { const m = String(s).match(/v-(\d+)\.jpg/) || String(s).match(/_blob\/([0-9a-f]{32})/); return m ? m[1] : ''; };
     let vids = (globalThis.__dcSample?.["MFicheCreateur"]?.["vids"] ?? []);
     vids = vids.map((x) => Object.assign({}, x, { href: '/app/videos/' + vkey(x.src) }));
-    z = Object.assign({ appLine: 'Pousse Shortfy', hasApp: true, niche: 'Side hustle', flag: 'FR', tt: 'https://www.tiktok.com/@zinedine.gsbb', bestX: '366× sa normale',
-      hasTip: true, tipB: '4 vidéos sur 10 à plus de 10× sa normale,',
-      tipT: 'toutes entre le 24/10 et le 31/10. Depuis, aucune n’a dépassé 2×.', nv: '10' }, z);
+    z = Object.assign({ appLine: $T('Pousse {app}', "Promotes {app}", { app: 'Shortfy' }), hasApp: true, niche: 'Side hustle', nicheL: this.trd('Side hustle'), flag: 'FR', tt: 'https://www.tiktok.com/@zinedine.gsbb', bestX: $T('{x} sa normale', "{x} its usual", { x: '366×' }),
+      hasTip: true, tipB: $P('{n} vidéo sur {t} à plus de 10× sa normale,', '{n} vidéos sur {t} à plus de 10× sa normale,', "{n} video out of {t} hit over 10× its usual,", "{n} of {t} videos hit over 10× their usual,", 4, { t: 10 }),
+      tipT: $T('toutes entre le {a} et le {b}.', "all between {a} and {b}.", this.lang === 'en' ? { a: '10/24', b: '10/31' } : { a: '24/10', b: '31/10' }) + ' ' + $T('Depuis, aucune n’a dépassé {x}.', "Since then, none has topped {x}.", { x: '2×' }), nv: '10' }, z);
     // Sur le site : le créateur (document « creator:<handle> »), lu comme CreateurFicheA.
     const D = this.props && this.props.data;
     if (D && D.handle) {
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-      const xf = (x) => (x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
+      const xf = (x) => this.num((x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const pct = (d) => (d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
-      const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? 'aujourd’hui' : 'il y a ' + d + '\u202fj'; };
-      const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const day = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? $T('aujourd’hui', "today") : $T('il y a {n}\u202fj', "{n}d ago", { n: d }); };
+      const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
       // « depuis la France », « depuis les États-Unis », « depuis l’Allemagne », « depuis Singapour » ; rien pour un pays inconnu.
-      const DEPUIS = (n) => { n = String(n || ''); if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
+      const DEPUIS = (n) => { n = String(n || ''); if (this.lang === 'en') return !n || n === $T('Pays inconnu', "Unknown country") || /^[A-Z]{2}$/.test(n) ? '' : 'from ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n; if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
         if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return 'depuis les ' + n; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return 'depuis l’' + n;
         return 'depuis ' + (/e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'la ' : 'le ') + n; };
       // La langue de ses vidéos quand ce n'en est pas une de son pays (otherLang, calculé par la synchro) : « en espagnol ».
-      const LANGN = (l) => { if (!l) return ''; try { return 'en ' + new Intl.DisplayNames(['fr'], { type: 'language' }).of(l); } catch (e) { return ''; } };
+      const LANGN = (l) => { if (!l) return ''; try { return $T('en {l}', "in {l}", { l: new Intl.DisplayNames([$lang()], { type: 'language' }).of(l) }); } catch (e) { return ''; } };
       const ML = new Proxy({}, { get: (o, c) => MKN(String(c)) });
       const ico = (o) => ({ logo: (o && o.icon) || '', nologo: !(o && o.icon), blank: o && o.icon ? '' : 'sw-app-blank' });
       const flags = (cs) => (cs || []).filter((c) => c).slice(0, 3).map((c) => ({ c }));
       const names = (as) => { const n = (as || []).map((a) => a.name); return n.length > 3 ? n.slice(0, 2).join(', ') + ' et ' + (n.length - 2) + ' autres' : n.length > 1 ? n.slice(0, -1).join(', ') + ' et ' + n[n.length - 1] : n.join(''); };
       const TXT = 'M5 6h14M12 6v13M9 19h6', SON = 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z';
       const DAY = 86400000;
-      const big = (n) => (n >= 1e6 ? nf(n) : Math.round(n).toLocaleString('en-US').replace(/,/g, '\u202f'));
+      const big = (n) => (n >= 1e6 ? nf(n) : this.num(Math.round(n).toLocaleString('en-US').replace(/,/g, '\u202f')));
       const V = (D.videos || []).slice().sort((p, q) => q.publishedAt - p.publishedAt);
       const ref = D.updatedAt || Date.now();
       const a = D.app;
@@ -82,13 +89,13 @@ export default class MFicheCreateur extends DCLogic {
       // Pas de moyen de contacter un créateur : les e-mails et numéros de sa bio ne sont pas repris.
       const noContact = (s) => String(s || '').replace(/(?:📧|✉️?|📩|📬|e-?mail|mail|contact|business|pro)?\s*[:：]?\s*[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi, ' ').replace(/\+?\d[\d .-]{7,}\d/g, ' ').replace(/\s+/g, ' ').trim();
       z = Object.assign({}, z, { av: D.avatar || '', noav: true, h: '@' + D.handle, bio: noContact(D.bio),
-        fans: typeof D.fans === 'number' ? big(D.fans) : '—', med: D.median ? big(D.median) : '—', p7: n7 ? ((D.posts7d || 0) >= 30 ? 'au moins ' + n7 + ' vidéos' : n7 + (n7 > 1 ? ' vidéos' : ' vidéo')) + ' en 7 j' : 'Rien en 7 j',
+        fans: typeof D.fans === 'number' ? big(D.fans) : '—', med: D.median ? big(D.median) : '—', p7: n7 ? ((D.posts7d || 0) >= 30 ? $T('au moins {n} vidéos en 7 j', "{n}+ videos in 7d", { n: n7 }) : $P('{n} vidéo en 7 j', '{n} vidéos en 7 j', "{n} video in 7d", "{n} videos in 7d", n7)) : $T('Rien en 7 j', "No videos in 7d"),
         capped: (D.posts7d || 0) >= 30, // posts7d plafonne à 30 (le Radar lit les 30 dernières vidéos) : « au moins », règle de MAccueil (7C)
-        best: top ? nf(top.views) : '—', bestX: top && top.x ? xf(top.x) + ' sa normale' : (top ? day(top.publishedAt) : ''),
-        app: a ? ico(a) : { logo: '', nologo: true, blank: 'sw-app-blank' }, hasApp: !!a, appLine: a ? 'Pousse ' + a.name : '', niche: (a && a.niche) || '',
-        flag: D.market || '', lang: LANGN(D.otherLang), kindL: ((KINDL) => KINDL(D.kind, D.gender))((k, g) => ({ ambassadeur: g === 'femme' ? 'Ambassadrice' : 'Ambassadeur', carrousel: 'Carrousel', extrait_repris: 'Extrait repris', histoire_messages: 'Histoire en messages', demo_ecran: 'Démo d’écran', motion: 'Motion', ambiance_texte: 'Ambiance + texte' })[k] || ''), tt: 'https://www.tiktok.com/@' + D.handle,
-        hasTip: hits.length > 0 && V.length > 1, tipB: hits.length + (hits.length > 1 ? ' vidéos' : ' vidéo') + ' sur ' + V.length + ' à plus de 10× sa normale,',
-        tipT: hits.length ? (hits.length > 1 ? 'la dernière le ' : 'le ') + day(hits[0].publishedAt) + '.' : '', nv: String(V.length) });
+        best: top ? nf(top.views) : '—', bestX: top && top.x ? $T('{x} sa normale', "{x} its usual", { x: xf(top.x) }) : (top ? day(top.publishedAt) : ''),
+        app: a ? ico(a) : { logo: '', nologo: true, blank: 'sw-app-blank' }, hasApp: !!a, appLine: a ? $T('Pousse {app}', "Promotes {app}", { app: a.name }) : '', niche: (a && a.niche) || '', nicheL: a && a.niche ? this.trd(a.niche) : '',
+        flag: D.market || '', lang: LANGN(D.otherLang), kindL: ((KINDL) => KINDL(D.kind, D.gender))((k, g) => ({ ambassadeur: g === 'femme' ? $T('Ambassadrice', "Ambassador") : $T('Ambassadeur', "Ambassador"), carrousel: $T('Carrousel', "Carousel"), extrait_repris: $T('Extrait repris', "Reused clip"), histoire_messages: $T('Histoire en messages', "Texting story"), demo_ecran: $T('Démo d’écran', "Screen demo"), motion: $T('Motion', "Motion graphics"), ambiance_texte: $T('Ambiance + texte', "B-roll + text") })[k] || ''), tt: 'https://www.tiktok.com/@' + D.handle,
+        hasTip: hits.length > 0 && V.length > 1, tipB: $P('{n} vidéo sur {t} à plus de 10× sa normale,', '{n} vidéos sur {t} à plus de 10× sa normale,', "{n} video out of {t} hit over 10× its usual,", "{n} of {t} videos hit over 10× their usual,", hits.length, { t: V.length }),
+        tipT: hits.length ? (hits.length > 1 ? $T('la dernière le {d}.', "the latest on {d}.", { d: day(hits[0].publishedAt) }) : $T('le {d}.', "on {d}.", { d: day(hits[0].publishedAt) })) : '', nv: String(V.length) });
       vids = V.map((x) => { const hit = x.x >= 10;
         return { src: x.cover || '', v: nf(x.views), x: typeof x.x === 'number' ? xf(x.x) : '', hit, date: day(x.publishedAt), ago: ago(x.publishedAt), t: x.hook || '',
           badge: hit ? 'var(--blue-600)' : 'rgba(5,7,12,0.55)', href: '/app/videos/' + x.id, car: x.carousel ? String(x.carousel) : '', bTop: x.carousel ? '14px' : '6px', segs: Array.from({ length: Math.min(+(x.carousel || 0), 12) }, (_, j) => ({ bg: j === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.34)' })) }; });
@@ -106,17 +113,17 @@ export default class MFicheCreateur extends DCLogic {
               $t($v.z?.h)
             )
           ),
-          $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.openPal, "aria-label": "Chercher", "style": "flex-shrink: 0; width: 44px; height: 44px;" },
+          $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "flex-shrink: 0; width: 44px; height: 44px;" },
             $h("svg", { "width": "21", "height": "21", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             )
           ),
-          $h("a", { "class": "sw-btn sw-btn-icon", "href": "/app/alertes", "aria-label": "Alertes", "style": "flex-shrink: 0; position: relative; width: 44px; height: 44px;" },
+          $h("a", { "class": "sw-btn sw-btn-icon", "href": $p("/app/alertes"), "aria-label": $T("Alertes", "Alerts"), "style": "flex-shrink: 0; position: relative; width: 44px; height: 44px;" },
             $h("svg", { "width": "21", "height": "21", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             )
           ),
-          $h("a", { "href": "/app/compte", "aria-label": "Mon compte", "style": "width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-right: -4px;" },
+          $h("a", { "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-right: -4px;" },
             $h("span", { "class": "sw-avatar", "style": "width: 36px; height: 36px; font-size: 14px;" },
               $t($v.me?.initiale)
             )
@@ -161,7 +168,7 @@ export default class MFicheCreateur extends DCLogic {
             ($v.z?.niche) ? [
               $h("span", { "class": "m-tagn" },
                 $h("span", { "class": "m-ic", "data-i": $v.z?.niche, "aria-hidden": "true" }),
-                $t($v.z?.niche)
+                $t($v.z?.nicheL)
               )
             ] : null,
             ($v.z?.flag) ? [
@@ -179,8 +186,8 @@ export default class MFicheCreateur extends DCLogic {
             ] : null
           ),
           $h("span", { "style": "display: flex; gap: 6px;" },
-            $h("a", { "class": "sw-pill", "href": $u($v.z?.tt), "target": "_blank", "rel": "noopener", "style": "height: 40px; gap: 7px;" },
-              "Ouvrir le profil",
+            $h("a", { "class": "sw-pill", "href": $p($u($v.z?.tt)), "target": "_blank", "rel": "noopener", "style": "height: 40px; gap: 7px;" },
+              $T("Ouvrir le profil", "Open profile"),
               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                 $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
@@ -193,7 +200,7 @@ export default class MFicheCreateur extends DCLogic {
               $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                 $h("path", { "d": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              "Abonnés"
+              $T("Abonnés", "Followers")
             ),
             $h("span", { "class": "sw-tile-value" },
               $t($v.z?.fans)
@@ -204,13 +211,13 @@ export default class MFicheCreateur extends DCLogic {
               $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                 $h("path", { "d": "M3 3v18h18M7 15l4-4 3 3 5-6", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              "Vues médianes"
+              $T("Vues médianes", "Median views")
             ),
             $h("span", { "class": "sw-tile-value" },
               $t($v.z?.med)
             ),
             $h("span", { "style": "font-size: 11px; color: var(--ink-faint);" },
-              "sa normale"
+              $T("sa normale", "its usual")
             )
           ),
           $h("span", { "class": "sw-tile" },
@@ -218,7 +225,7 @@ export default class MFicheCreateur extends DCLogic {
               $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                 $h("path", { "d": "M3 12h4l3-8 4 16 3-8h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              "Rythme"
+              $T("Rythme", "Pace")
             ),
             $h("span", { "class": "sw-tile-value", "style": "font-size: 18px;" },
               $t($v.z?.p7)
@@ -229,7 +236,7 @@ export default class MFicheCreateur extends DCLogic {
               $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                 $h("path", { "d": "M13 2L4 14h7l-1 8 9-12h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              "Meilleure vidéo"
+              $T("Meilleure vidéo", "Best video")
             ),
             $h("span", { "class": "sw-tile-value", "style": "color: var(--accent);" },
               $t($v.z?.best)
@@ -241,7 +248,7 @@ export default class MFicheCreateur extends DCLogic {
         ),
         ($v.z?.capped) ? [
           $h("p", { "style": "margin: 10px 20px 0; font-size: 12px; line-height: 1.45; color: var(--ink-faint);" },
-            "Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus."
+            $T("Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more.")
           )
         ] : null,
         ($v.z?.hasTip) ? [
@@ -264,7 +271,7 @@ export default class MFicheCreateur extends DCLogic {
             $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
               $h("path", { "d": "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            "Ses vidéos"
+            $T("Ses vidéos", "Videos")
           ),
           $h("span", { "style": "font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint);" },
             $t($v.z?.nv)
@@ -272,7 +279,7 @@ export default class MFicheCreateur extends DCLogic {
         ),
         $h("div", { "style": "padding: 12px 20px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;" },
           ($l($v.vids)).map((v) => [
-            $h("a", { "href": $u(v?.href), "class": "sw-video", "style": "display: block; border-radius: 12px;" },
+            $h("a", { "href": $p($u(v?.href)), "class": "sw-video", "style": "display: block; border-radius: 12px;" },
               $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy", "decoding": "async" }),
               $h("span", { "class": "sw-video-shade" }),
               (v?.car) ? [
@@ -283,7 +290,7 @@ export default class MFicheCreateur extends DCLogic {
                 )
               ] : null,
               (v?.car) ? [
-                $h("span", { "title": `Carrousel de ${$t(v?.car)} photos`, "aria-label": "Carrousel", "style": `position: absolute; top: ${$t(v?.bTop)}; right: 6px; z-index: 2; height: 20px; padding: 0 7px; border-radius: 999px; background: rgba(5,7,12,0.62); color: #FFFFFF; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;` },
+                $h("span", { "title": $T("Carrousel de {0} photos", "{0}-photo carousel", [$t(v?.car)]), "aria-label": $T("Carrousel", "Carousel"), "style": `position: absolute; top: ${$t(v?.bTop)}; right: 6px; z-index: 2; height: 20px; padding: 0 7px; border-radius: 999px; background: rgba(5,7,12,0.62); color: #FFFFFF; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;` },
                   $h("svg", { "width": "11", "height": "11", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                     $h("path", { "d": "M8 8h12v12H8zM4 16V4h12", "fill": "none", "stroke": "currentColor", "stroke-width": "2.6", "stroke-linejoin": "round" })
                   ),
@@ -305,7 +312,7 @@ export default class MFicheCreateur extends DCLogic {
           ])
         ),
         $h("div", { "data-thumb": "", "style": "position: fixed; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 8px; pointer-events: none;" },
-          $h("a", { "data-thumb-back": "", "href": "/app/createurs", "aria-label": `Revenir à ${$t($v.backName)}`, "style": "pointer-events: auto; flex: 0 3 auto; min-width: 50px; height: 50px; box-sizing: border-box; padding: 0 18px 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 25px; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
+          $h("a", { "data-thumb-back": "", "href": $p("/app/createurs"), "aria-label": $T("Revenir à {0}", "Back to {0}", [$t($v.backName)]), "style": "pointer-events: auto; flex: 0 3 auto; min-width: 50px; height: 50px; box-sizing: border-box; padding: 0 18px 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 25px; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
             $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
               $h("path", { "d": "M15 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
@@ -315,7 +322,7 @@ export default class MFicheCreateur extends DCLogic {
           ),
           $h("span", { "aria-hidden": "true", "style": "flex: 1 1 0;" }),
           $h("span", { "data-thumb-act": "", "style": "pointer-events: auto; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;" },
-            $h("button", { "type": "button", "onClick": $v.openAj, "aria-label": "Ajouter à un dossier", "style": "flex-shrink: 0; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
+            $h("button", { "type": "button", "onClick": $v.openAj, "aria-label": $T("Ajouter à un dossier", "Add to a folder"), "style": "flex-shrink: 0; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
               $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M7 4h10v16l-5-3.5L7 20z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
@@ -323,7 +330,7 @@ export default class MFicheCreateur extends DCLogic {
             ($v.followNo) ? [
               $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.toggleFollow, "aria-pressed": "false", "aria-label": $v.followAria, "style": "flex: 0 1 auto; min-width: 0; height: 50px; padding: 0 5px 0 18px; gap: 10px; font-size: 15px; text-decoration: none;" },
                 $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
-                  "Suivre"
+                  $T("Suivre", "Follow")
                 ),
                 $h("span", { "class": "sw-btn-tile", "style": "width: 36px; height: 36px;" },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -338,7 +345,7 @@ export default class MFicheCreateur extends DCLogic {
                   $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
                 $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
-                  "Suivi"
+                  $T("Suivi", "Following")
                 )
               )
             ] : null

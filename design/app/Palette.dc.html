@@ -52,6 +52,13 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"$preview":{"width":1440,"height":960}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais
   componentDidMount() {
     if (this.inp) this.inp.focus({ preventScroll: true });
     // Les créateurs de l'index (plus de 4 000) se mettent en forme juste après l'ouverture, dans un temps mort : la
@@ -93,9 +100,9 @@ class Component extends DCLogic {
       // Les créateurs de l'index, par documents de 4 000 : « search », puis « search:creators:2 », « :3 »… (16/11).
       const SC = S.creatorPages > 1 ? Array.from({ length: S.creatorPages - 1 }, (_, j) => get('search:creators:' + (j + 2))) : [];
       const docs = [S, AD, FD].concat(SC);
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
       const crOf = (c) => ({ k: 'cr', av: c.avatar || '', h: '@' + c.handle, handle: c.handle,
-        sub: [c.app ? 'pousse ' + c.app : '', c.median ? nf(c.median) + ' vues médianes' : ''].filter(Boolean).join(' · '),
+        sub: [c.app ? this.tr('pousse {app}', { app: c.app }) : '', c.median ? this.tr('{n} vues médianes', { n: nf(c.median) }) : ''].filter(Boolean).join(' · '),
         id: c.handle, href: 'CreateurFicheA.dc.html?h=' + c.handle, key: '@' + c.handle + ' ' + (c.app || ''), _n: norm('@' + c.handle + ' ' + (c.app || '')) });
       const allCr = () => (S.creators || []).concat(...SC.map((d) => (d && d.creators) || [])).map(crOf);
       let ix = this.constructor._ix;
@@ -103,26 +110,28 @@ class Component extends DCLogic {
         if (ix.fill && needCr) ix.fill();
         AP = ix.AP; FM = ix.FM; CR = ix.CR;
       } else {
-        const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+        const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
         const byApp = {}, byFmt = {};
         ((AD && AD.apps) || []).forEach((a) => { byApp[a.slug] = a; });
         ((FD && FD.formats) || []).forEach((f) => { byFmt[f.id] = f; });
-        const KIND = { hook: 'Accroche', sound: 'Son' };
+        const KIND = { hook: this.tr('Accroche'), sound: this.tr('Son') };
+        // Les mots de recherche gardent le nom français de la niche ; sur le site anglais, son nom anglais s'y ajoute.
+        const nk = (n) => (n && this.lang === 'en' ? ' ' + this.trd(n) : '');
         const ICO = { hook: 'M5 6h14M12 6v13M9 19h6', sound: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
         AP = (S.apps || []).map((a) => {
           const full = byApp[a.slug];
           // La grande carte (comptes, vidéos par semaine, variation, vignettes) se met en forme à l'affichage, pour une app.
           return { k: 'app', n: a.name, niche: a.niche || '', logo: a.icon || '', nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', full: full || null,
-            v30: nf(a.views30 || 0), sub: (a.niche ? a.niche + ' · ' : '') + nf(a.views30 || 0) + ' vues en 30 j',
-            id: a.slug, href: 'FicheA.dc.html?app=' + a.slug, key: a.name + ' ' + (a.niche || '') };
+            v30: nf(a.views30 || 0), sub: (a.niche ? this.trd(a.niche) + ' · ' : '') + this.tr('{v} vues en 30 j', { v: nf(a.views30 || 0) }),
+            id: a.slug, href: 'FicheA.dc.html?app=' + a.slug, key: a.name + ' ' + (a.niche || '') + nk(a.niche) };
         });
         FM = (S.formats || []).map((f) => {
           const full = byFmt[f.id];
-          const kind = KIND[f.kind] || 'Format';
+          const kind = KIND[f.kind] || this.tr('Format');
           const names = full && full.apps ? full.apps.filter(Boolean).map((a) => a.name) : [];
-          return { k: 'fm', t: f.kind === 'sound' ? f.label : '« ' + f.label + ' »', ico: ICO[f.kind] || ICO.hook,
-            sub: kind + ' · ' + f.accounts + ' comptes' + (full && full.medX ? ' · ' + xf(full.medX) + ' la normale' : ''),
-            id: f.id, href: 'FormatFicheA.dc.html?f=' + f.id, key: f.label + ' ' + names.join(' ') + ' ' + ((full && full.niche) || '') };
+          return { k: 'fm', t: f.kind === 'sound' ? f.label : this.tr('« {x} »', { x: f.label }), ico: ICO[f.kind] || ICO.hook,
+            sub: kind + ' · ' + this.tr('{n} comptes', { n: f.accounts }) + (full && full.medX ? ' · ' + this.tr('{x} la normale', { x: xf(full.medX) }) : ''),
+            id: f.id, href: 'FormatFicheA.dc.html?f=' + f.id, key: f.label + ' ' + names.join(' ') + ' ' + ((full && full.niche) || '') + nk(full && full.niche) };
         });
         [AP, FM].forEach((L) => L.forEach((x) => { x._n = norm(x.key); }));
         // Sans recherche, seuls les 3 premiers créateurs s'affichent : le reste attend un temps mort (componentDidMount),
@@ -136,8 +145,8 @@ class Component extends DCLogic {
       ixNow = this.constructor._ix;
     } else {
       // Le canevas : l'exemple, mis à la forme des données du site.
-      AP = AP.map((a) => Object.assign({}, a, { sub: a.niche + ' · ' + a.v30 + ' vues en 30 j' }));
-      FM = FM.map((f) => Object.assign({}, f, { sub: f.kind + ' · ' + f.n + ' comptes · ' + f.med + ' la normale' }));
+      AP = AP.map((a) => Object.assign({}, a, { sub: this.trd(a.niche) + ' · ' + this.tr('{v} vues en 30 j', { v: a.v30 }) }));
+      FM = FM.map((f) => Object.assign({}, f, { sub: f.kind + ' · ' + this.tr('{n} comptes', { n: f.n }) + ' · ' + this.tr('{x} la normale', { x: f.med }) }));
       CR = CR.map((c) => Object.assign({}, c, { sub: c.s }));
     }
     const hit = (x) => !nq || (x._n !== undefined ? x._n : norm(x.key)).indexOf(nq) >= 0;
@@ -193,18 +202,18 @@ class Component extends DCLogic {
       const w = full && full.weeks;
       const d = w && w.length >= 2 && w[w.length - 2] > 0 ? (w[w.length - 1] - w[w.length - 2]) / w[w.length - 2] : null;
       const fr = (n) => n.toLocaleString('fr-FR');
-      const net = full ? [typeof full.accounts === 'number' ? fr(full.accounts) + ' comptes' : '', typeof full.videosPerWeek === 'number' ? fr(full.videosPerWeek) + ' vidéos / sem.' : ''] : [big.acc ? big.acc + ' comptes' : ''];
-      B = Object.assign(row(big), { sub: [big.niche].concat(net).filter(Boolean).join(' · '), v30: big.v30,
-        delta: d === null ? '' : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%', dInk: d !== null && d >= 0 ? '#5CD394' : '#FF9A9A', hasCov: covs.length > 0, covs });
+      const net = full ? [typeof full.accounts === 'number' ? this.tr('{n} comptes', { n: fr(full.accounts) }) : '', typeof full.videosPerWeek === 'number' ? this.tr('{n} vidéos / sem.', { n: fr(full.videosPerWeek) }) : ''] : [big.acc ? this.tr('{n} comptes', { n: big.acc }) : ''];
+      B = Object.assign(row(big), { sub: [this.trd(big.niche)].concat(net).filter(Boolean).join(' · '), v30: big.v30,
+        delta: d === null ? '' : this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%'), dInk: d !== null && d >= 0 ? '#5CD394' : '#FF9A9A', hasCov: covs.length > 0, covs });
     }
     const groups = [
-      [rec, 'Ouverts récemment', true],
-      [apps, nq ? 'Autres apps' : 'Les plus vues en 30 jours'],
-      [crs, nq ? 'Créateurs' : (real ? 'Les plus vus' : 'Créateurs à suivre')],
-      [fms, nq ? 'Formats' : (real ? 'Les plus repris' : 'Formats de la semaine')],
+      [rec, this.tr('Ouverts récemment'), true],
+      [apps, nq ? this.tr('Autres apps') : this.tr('Les plus vues en 30 jours')],
+      [crs, nq ? this.tr('Créateurs') : (real ? this.tr('Les plus vus') : this.tr('Créateurs à suivre'))],
+      [fms, nq ? this.tr('Formats') : (real ? this.tr('Les plus repris') : this.tr('Formats de la semaine'))],
     ].filter((g) => g[0].length).map((g) => ({ l: g[1], ic: !!g[2], rows: g[0].map(row) }));
     const close = () => { if (this.props.onClose) this.props.onClose(); };
-    const scopes = [['tout', 'Tout'], ['apps', 'Apps'], ['formats', 'Formats'], ['createurs', 'Créateurs']]
+    const scopes = [['tout', this.tr('Tout')], ['apps', this.tr('Apps')], ['formats', this.tr('Formats')], ['createurs', this.tr('Créateurs')]]
       .map((s) => ({ l: s[1], on: s[0] === scope ? 'true' : 'false', pick: () => this.setState({ scope: s[0], sel: 0 }) }));
     return {
       q, scopes, close, big: B, pa: !!big, groups,
@@ -220,7 +229,7 @@ class Component extends DCLogic {
           if (go) { e.preventDefault(); go.click(); }
         }
       },
-      none: flat.length === 0, count: nq ? total + (total > 1 ? ' résultats' : ' résultat') : ''
+      none: flat.length === 0, count: nq ? this.trp('{n} résultat', '{n} résultats', total) : ''
     };
   }
 }

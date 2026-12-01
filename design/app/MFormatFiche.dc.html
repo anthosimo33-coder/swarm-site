@@ -45,7 +45,7 @@ a{color:#4C9AFF}
 <div class="sw " style="position: relative; width: 100%; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-x: clip; background: var(--surface); color: var(--ink); font-family: var(--font-body);">
 <header style="position: sticky; top: 0; z-index: 6; height: 56px; padding: 0 14px 0 20px; display: flex; align-items: center; gap: 4px; background: rgba(8,11,18,0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);"><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;"><span style="flex: 1; min-width: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{f.kind}}</span></span><button class="sw-btn sw-btn-icon" type="button" onClick="{{openPal}}" aria-label="Chercher" style="flex-shrink: 0; width: 44px; height: 44px;"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><a class="sw-btn sw-btn-icon" href="MAlertes.dc.html" aria-label="Alertes" style="flex-shrink: 0; position: relative; width: 44px; height: 44px;"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><a href="MCompte.dc.html" aria-label="Mon compte" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-right: -4px;"><span class="sw-avatar" style="width: 36px; height: 36px; font-size: 14px;">{{me.initiale}}</span></a></header>
 <div style="padding: 18px 20px 0; display: flex; flex-direction: column; gap: 16px;">
-<span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span class="sw-badge" style="height: 26px; gap: 6px;"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.ico}}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{f.kind}}</span><span class="m-tagn"><span class="m-ic" data-i="{{f.niche}}" aria-hidden="true"></span>{{f.niche}}</span><sc-if value="{{f.flag}}" hint-placeholder-val="{{true}}"><span class="sw-flag" data-c="{{f.flag}}" aria-hidden="true"></span></sc-if><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted);"><span class="sw-app-icon {{f.app0.blank}}" style="width: 20px; height: 20px; border-radius: 6px;"><sc-if value="{{f.app0.logo}}" hint-placeholder-val="{{true}}"><img class="sw-logo-img" src="{{f.app0.logo}}" alt=""></sc-if><sc-if value="{{f.app0.nologo}}" hint-placeholder-val="{{false}}"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if></span>{{f.appLine}}</span></span>
+<span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span class="sw-badge" style="height: 26px; gap: 6px;"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.ico}}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{f.kind}}</span><span class="m-tagn"><span class="m-ic" data-i="{{f.niche}}" aria-hidden="true"></span>{{f.nicheL}}</span><sc-if value="{{f.flag}}" hint-placeholder-val="{{true}}"><span class="sw-flag" data-c="{{f.flag}}" aria-hidden="true"></span></sc-if><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted);"><span class="sw-app-icon {{f.app0.blank}}" style="width: 20px; height: 20px; border-radius: 6px;"><sc-if value="{{f.app0.logo}}" hint-placeholder-val="{{true}}"><img class="sw-logo-img" src="{{f.app0.logo}}" alt=""></sc-if><sc-if value="{{f.app0.nologo}}" hint-placeholder-val="{{false}}"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if></span>{{f.appLine}}</span></span>
 <span style="line-height: 1.6;"><span style="background: #FFFFFF; color: #111216; font-size: 30px; font-weight: 800; padding: 4px 10px; border-radius: 10px; -webkit-box-decoration-break: clone; box-decoration-break: clone;">{{f.raw}}</span></span>
 <sc-if value="{{f.hasFr}}" hint-placeholder-val="{{true}}"><span style="display: flex; flex-direction: column; gap: 4px;"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-muted);"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; color: var(--ink-faint);"><path d="M4 5h8M8 3v2M5 9c1.5 3 4 5 7 6M11 5c-1 4-3.5 7-7 9M13 21l4-9 4 9M14.5 18h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>En français</span><span style="font-size: 20px; font-weight: 600; color: var(--ink-soft);">« Je supprime ça dans 2 h ‼️ »</span><span style="font-size: 14px; line-height: 1.5; color: var(--ink-muted);">Le principe : la vidéo va disparaître, il faut la regarder maintenant.</span></span></sc-if>
 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><button class="sw-pill" type="button" onClick="{{toggleFollow}}" aria-label="{{followAria}}" aria-pressed="{{followOn}}" style="height: 40px; gap: 7px;"><sc-if value="{{followYes}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if><sc-if value="{{followNo}}" hint-placeholder-val="{{true}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></sc-if>{{followText}}</button><button class="sw-pill" type="button" onClick="{{openAj}}" style="height: 40px; gap: 7px;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ajouter à un dossier</button></div>
@@ -69,6 +69,13 @@ a{color:#4C9AFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"signOut":{"editor":null},"$preview":{"width":390,"height":1820}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom dans la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -102,9 +109,9 @@ class Component extends DCLogic {
       P.save('follows', next);
     };
     const RP = b.reps || [];
-    return Object.assign({ repsShown: st.allReps ? RP : RP.slice(0, 12), moreReps: !st.allReps && RP.length > 12, moreRepsLabel: 'Voir les ' + (RP.length - 12) + ' autres reprises', showReps: () => this.setState({ allReps: true }), followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'format', id: fid, label: (b.f && b.f.raw) || '', cover: ((b.reps || []).filter((x) => x.src)[0] || {}).src || null } : null }, { followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f, followAria: f ? 'Ne plus suivre ce format' : 'Suivre ce format', followText: f ? 'Suivi' : 'Suivre',
+    return Object.assign({ repsShown: st.allReps ? RP : RP.slice(0, 12), moreReps: !st.allReps && RP.length > 12, moreRepsLabel: this.tr('Voir les {n} autres reprises', { n: RP.length - 12 }), showReps: () => this.setState({ allReps: true }), followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'format', id: fid, label: (b.f && b.f.raw) || '', cover: ((b.reps || []).filter((x) => x.src)[0] || {}).src || null } : null }, { followInk: f ? 'var(--accent)' : 'var(--ink-muted)', followYes: f, followNo: !f, followAria: f ? this.tr('Ne plus suivre ce format') : this.tr('Suivre ce format'), followText: f ? this.tr('Suivi') : this.tr('Suivre'),
       // La capsule retour (6C) : l'écran d'où l'on vient (history.state.from, posé par tabbar.js), sinon la liste des formats.
-      backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || 'Formats', copyLabel: st.copied ? (b.f.kind === 'Son' ? 'Nom du son copié' : 'Accroche copiée') : (b.f.kind === 'Son' ? 'Copier le nom du son' : 'Copier l’accroche'), copy: () => { try { navigator.clipboard.writeText(b.f.raw); } catch (e) {} this.setState({ copied: true }); clearTimeout(this.tm); this.tm = setTimeout(() => this.setState({ copied: false }), 2400); } });
+      backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || this.tr('Formats'), copyLabel: st.copied ? (b.f.isSon ? this.tr('Nom du son copié') : this.tr('Accroche copiée')) : (b.f.isSon ? this.tr('Copier le nom du son') : this.tr('Copier l’accroche')), copy: () => { try { navigator.clipboard.writeText(b.f.raw); } catch (e) {} this.setState({ copied: true }); clearTimeout(this.tm); this.tm = setTimeout(() => this.setState({ copied: false }), 2400); } });
   }
 
   baseVals() {
@@ -117,16 +124,18 @@ class Component extends DCLogic {
     // Sur le site : le format (document « format:<id> »), lu comme FormatFicheA.
     const D = this.props && this.props.data;
     if (D && D.members) {
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-      const xf = (x) => (x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
+      const xf = (x) => this.num((x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const pct = (d) => (d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
       const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? 'aujourd’hui' : 'il y a ' + d + '\u202fj'; };
-      const MKN = (c) => ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? this.tr('aujourd’hui') : this.tr('il y a {n}\u202fj', { n: d }); };
+      // L'heure de publication : « 17 h » en français, « 5 PM » en anglais.
+      const hour = (ms) => (this.lang === 'en' ? new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric' }) : String(new Date(ms).getHours()).padStart(2, '0') + '\u202fh');
+      const MKN = (c) => ({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil'), DE: this.tr('Allemagne'), SA: this.tr('Arabie saoudite'), RU: this.tr('Russie') })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
       const ML = new Proxy({}, { get: (o, c) => MKN(String(c)) });
       const ico = (o) => ({ logo: (o && o.icon) || '', nologo: !(o && o.icon), blank: o && o.icon ? '' : 'sw-app-blank' });
       const flags = (cs) => (cs || []).filter((c) => c).slice(0, 3).map((c) => ({ c }));
-      const names = (as) => { const n = (as || []).map((a) => a.name); return n.length > 3 ? n.slice(0, 2).join(', ') + ' et ' + (n.length - 2) + ' autres' : n.length > 1 ? n.slice(0, -1).join(', ') + ' et ' + n[n.length - 1] : n.join(''); };
+      const names = (as) => { const n = (as || []).map((a) => a.name); return n.length > 3 ? this.tr('{a} et {n} autres', { a: n.slice(0, 2).join(', '), n: n.length - 2 }) : n.length > 1 ? this.tr('{a} et {b}', { a: n.slice(0, -1).join(', '), b: n[n.length - 1] }) : n.join(''); };
       const TXT = 'M5 6h14M12 6v13M9 19h6', SON = 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z';
       const hook = D.kind === 'hook';
       const ms = D.members;
@@ -136,22 +145,24 @@ class Component extends DCLogic {
       const span = Math.max(1, dnum(D.lastPostAt) - dnum(first));
       const best = ms[0];
       const APPS = 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
-      f = Object.assign({}, f, { kind: hook ? 'Accroche' : 'Son', ico: hook ? TXT : SON, quote: hook ? '« ' + D.label + ' »' : D.label, raw: D.label, niche: D.niche || '',
-        flag: D.market || '', n: D.accounts, ok: D.wins + '/' + D.n, okText: D.wins + ' sur ' + D.n, med: D.medX ? xf(D.medX) : '—', max: nf(D.maxViews || 0),
+      f = Object.assign({}, f, { kind: hook ? this.tr('Accroche') : this.tr('Son'), isSon: !hook, ico: hook ? TXT : SON, quote: hook ? '« ' + D.label + ' »' : D.label, raw: D.label, niche: D.niche || '',
+        flag: D.market || '', n: D.accounts, ok: D.wins + '/' + D.n, okText: this.tr('{a} sur {b}', { a: D.wins, b: D.n }), med: D.medX ? xf(D.medX) : '—', max: nf(D.maxViews || 0),
         app0: D.apps && D.apps[0] ? Object.assign({ name: D.apps[0].name }, ico(D.apps[0])) : { name: '', logo: '', nologo: true, blank: 'sw-app-blank' }, appLine: names(D.apps),
-        hasFr: false, accLabel: D.accounts + ' comptes', spanTxt: 'en ' + span + (span > 1 ? ' jours' : ' jour') + (whole ? '' : ' ou plus'),
-        bestV: best ? nf(best.views) + ' vues' : '—', bestH: best ? '@' + best.handle : '',
-        repsTitle: whole ? 'Les ' + ms.length + ' reprises' : 'Les ' + ms.length + ' reprises les plus vues, sur ' + D.n });
-      reps = ms.map((x) => ({ src: x.cover || '', v: nf(x.views), h: '@' + x.handle, when: day(x.publishedAt) + ' · ' + String(new Date(x.publishedAt).getHours()).padStart(2, '0') + '\u202fh',
+        hasFr: false, accLabel: this.trp('{n} compte', '{n} comptes', D.accounts),
+        spanTxt: whole ? this.trp('en {n} jour', 'en {n} jours', span) : this.trp('en {n} jour ou plus', 'en {n} jours ou plus', span),
+        bestV: best ? this.tr('{v} vues', { v: nf(best.views) }) : '—', bestH: best ? '@' + best.handle : '',
+        repsTitle: whole ? this.tr('Les {n} reprises', { n: ms.length }) : this.tr('Les {n} reprises les plus vues, sur {t}', { n: ms.length, t: D.n }) });
+      reps = ms.map((x) => ({ src: x.cover || '', v: nf(x.views), h: '@' + x.handle, when: day(x.publishedAt) + ' · ' + hour(x.publishedAt),
         href: 'MVideo.dc.html?v=' + x.videoId }));
-      common = [hook ? { d: TXT, t: 'Le même texte à l’écran', s: 'Sur les ' + D.n + ' reprises, chez ' + D.accounts + ' comptes.' }
-          : { d: SON, t: 'Le même son', s: 'Posé sur les ' + D.n + ' reprises, par ' + D.accounts + ' comptes.' },
-        (D.apps || []).length === 1 ? { d: APPS, t: 'Une seule app derrière', s: 'Les ' + D.accounts + ' comptes poussent ' + D.apps[0].name + '.' }
-          : (D.apps || []).length > 1 ? { d: APPS, t: D.apps.length + ' apps derrière', s: 'Chaque compte pousse la sienne : ' + names(D.apps) + '.' } : null,
-        D.n ? { d: 'M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6', t: D.wins + ' reprises sur ' + D.n + ' au-dessus de leur normale', s: D.medX ? 'En médiane, ' + xf(D.medX) + ' la normale du compte.' : 'Comparé aux vues habituelles de chaque compte.' } : null
+      common = [hook ? { d: TXT, t: this.tr('Le même texte à l’écran'), s: this.tr('Sur les {n} reprises, chez {a} comptes.', { n: D.n, a: D.accounts }) }
+          : { d: SON, t: this.tr('Le même son'), s: this.tr('Posé sur les {n} reprises, par {a} comptes.', { n: D.n, a: D.accounts }) },
+        (D.apps || []).length === 1 ? { d: APPS, t: this.tr('Une seule app derrière'), s: this.tr('Les {a} comptes poussent {app}.', { a: D.accounts, app: D.apps[0].name }) }
+          : (D.apps || []).length > 1 ? { d: APPS, t: this.tr('{n} apps derrière', { n: D.apps.length }), s: this.tr('Chaque compte pousse la sienne : {l}.', { l: names(D.apps) }) } : null,
+        D.n ? { d: 'M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6', t: this.tr('{w} reprises sur {n} au-dessus de leur normale', { w: D.wins, n: D.n }), s: D.medX ? this.tr('En médiane, {x} la normale du compte.', { x: xf(D.medX) }) : this.tr('Comparé aux vues habituelles de chaque compte.') } : null
       ].filter(Boolean);
     }
-    return { f, reps, common, flag: f.flag };
+    // La niche affichée dans la langue de la page ; f.niche (nom français) reste la clé de son icône (data-i).
+    return { f: Object.assign({}, f, { nicheL: this.trd(f.niche || '') }), reps, common, flag: f.flag };
   }
 }
 </script>

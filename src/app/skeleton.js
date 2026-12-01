@@ -11,15 +11,16 @@
 // qui glisse sur les blocs est un transform (jamais une animation de background-position), absent si l'on a demandé
 // moins d'animations. Sans DOM ici (testé par scripts/app.test.mjs) : seulement des nœuds Preact.
 import { h } from 'preact';
+import { $T } from '../i18n.js'; // libellés dans la langue de la page, fixée au chargement de src/i18n.js
 
 /** Les rubriques, dans l'ordre du rail et de la barre du bas : clé, libellé, adresse, tracé de l'icône (canevas, sb). */
 export const RUBRIQUES = [
-  ['accueil', 'Accueil', '/app', 'M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'],
+  ['accueil', $T('Accueil', 'Home'), '/app', 'M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'],
   ['apps', 'Apps', '/app/apps', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
-  ['formats', 'Formats', '/app/formats', 'M4 5h16v14H4zM10 9l5 3-5 3z'],
-  ['createurs', 'Créateurs', '/app/createurs', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
-  ['alertes', 'Alertes', '/app/alertes', 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0'],
-  ['dossiers', 'Dossiers', '/app/dossiers', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+  ['formats', $T('Formats', 'Formats'), '/app/formats', 'M4 5h16v14H4zM10 9l5 3-5 3z'],
+  ['createurs', $T('Créateurs', 'Creators'), '/app/createurs', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
+  ['alertes', $T('Alertes', 'Alerts'), '/app/alertes', 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0'],
+  ['dossiers', $T('Dossiers', 'Folders'), '/app/dossiers', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
 ];
 /** La barre du bas (téléphone) : Alertes est dans l'en-tête. */
 export const TABS = ['accueil', 'apps', 'formats', 'createurs', 'dossiers'];
@@ -90,7 +91,7 @@ const DESK = {
       row({ gap: '16px', padding: '0 12px' }, col({ gap: '8px' }, b(96, 20, 6), b(112, 11, 5)), b(124, 34, 8)),
       col({ gap: '8px', padding: '0 20px 0 12px', alignItems: 'flex-end' }, b(64, 20, 6), b(58, 11, 5)));
     return [
-      head('Apps', 40, 560, searchBox(440, 48, 'Chercher une app…'), { padding: '32px 32px 0' }),
+      head('Apps', 40, 560, searchBox(440, 48, $T('Chercher une app…', 'Search apps…')), { padding: '32px 32px 0' }),
       card({ margin: '24px 32px 0' },
         row({ height: '60px', padding: '0 14px', justifyContent: 'space-between' }, row({ gap: '8px' }, ...pills([144, 150, 128])), b(206, 36, 10)),
         h('span', { class: 'sk-line' }),
@@ -112,7 +113,7 @@ const DESK = {
       col({ gap: '8px', padding: '0 12px' }, b(120, 14, 6), b(110, 11, 5)),
       row({ gap: '6px', padding: '0 20px 0 12px', justifyContent: 'flex-end' }, b(44, 58, 7), b(44, 58, 7), b(44, 58, 7)));
     return [
-      head('Créateurs', 40, 560, searchBox(440, 48, 'Chercher un compte…'), { padding: '32px 32px 0' }),
+      head($T('Créateurs', 'Creators'), 40, 560, searchBox(440, 48, $T('Chercher un compte…', 'Search accounts…')), { padding: '32px 32px 0' }),
       card({ margin: '24px 32px 0' }, row({ height: '60px', padding: '0 14px', gap: '8px' }, ...pills([186, 155, 145, 162, 159, 145]))),
       row({ margin: '16px 32px 0', height: '42px', justifyContent: 'space-between' }, row({ gap: '10px' }, b(250, 20, 6), b(180, 12, 5)), row({ gap: '8px' }, b(202, 42, 12), b(210, 42, 14))),
       card({ margin: '12px 32px 0', overflow: 'hidden' },
@@ -126,7 +127,7 @@ const DESK = {
       row({ gap: '6px' }, ...times(3, () => b('auto', 165, 12, { flex: '1 1 0' }))),
       row({ justifyContent: 'space-between', marginTop: 'auto' }, b(190, 12, 5), col({ gap: '6px', alignItems: 'flex-end' }, b(56, 20, 6), b(70, 10, 5))));
     return [
-      head('Créateurs', 40, 560, searchBox(440, 48, 'Chercher un compte…'), { padding: '32px 32px 0' }),
+      head($T('Créateurs', 'Creators'), 40, 560, searchBox(440, 48, $T('Chercher un compte…', 'Search accounts…')), { padding: '32px 32px 0' }),
       card({ margin: '24px 32px 0' }, row({ height: '60px', padding: '0 14px', gap: '8px' }, ...pills([186, 155, 145, 162, 159, 145]))),
       row({ margin: '24px 32px 0', height: '42px', justifyContent: 'space-between' }, row({ gap: '10px' }, b(300, 20, 6), b(180, 12, 5)), row({ gap: '8px' }, b(202, 42, 12), b(210, 42, 14))),
       h('div', { class: 'sk-grid', style: { padding: '16px 32px 48px', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' } }, ...times(6, c)),
@@ -136,7 +137,7 @@ const DESK = {
     const c = (k) => card({ height: '140px', padding: '14px', boxSizing: 'border-box', display: 'flex', gap: '14px' },
       b(84, 112, 12), col({ gap: '10px', flex: 1, minWidth: 0 }, b(`${70 - (k % 3) * 12}%`, 15, 6), b(60, 11, 5), b(110, 11, 5), row({ gap: '10px', marginTop: 'auto' }, b(78, 13, 6), b('55%', 6, 3))));
     return [
-      head('Formats', 34, 640, searchBox(360, 44, 'Chercher une accroche ou un son…'), { padding: '30px 40px 0' }),
+      head('Formats', 34, 640, searchBox(360, 44, $T('Chercher une accroche ou un son…', 'Search for a hook or a sound…')), { padding: '30px 40px 0' }),
       row({ margin: '20px 40px 0', height: '36px', justifyContent: 'space-between' }, row({ gap: '8px' }, ...pills([82, 124, 86]), h('span', { class: 'sk-sep' }), ...pills([154, 155])), row({ gap: '12px' }, b(76, 13, 6), b(160, 36, 10))),
       card({ margin: '20px 40px 0', height: '300px', padding: '26px 28px', boxSizing: 'border-box', display: 'flex', gap: '26px' },
         col({ gap: '16px', flex: 1 }, b(200, 11, 5), b(300, 34, 10), row({ gap: '8px' }, ...pills([68, 120, 98], 32)), row({ gap: '30px', marginTop: '6px' }, ...times(3, () => col({ gap: '8px' }, b(70, 28, 8), b(110, 11, 5)))), row({ justifyContent: 'space-between', marginTop: 'auto' }, b(300, 14, 6), b(166, 44, 22))),
@@ -151,7 +152,7 @@ const DESK = {
       row({ justifyContent: 'space-between', gap: '16px' }, b(`${82 - (k % 4) * 9}%`, 14, 6), b(24, 11, 5)), b(`${58 - (k % 3) * 7}%`, 11, 5));
     const group = (first, w) => row({ height: first ? '37px' : '49px', padding: first ? '0 12px' : '12px 12px 0', justifyContent: 'space-between' }, b(w, 16, 6), first ? b(250, 11, 5) : null);
     return [
-      head('Alertes', 34, 180, row({ gap: '8px' }, ...pills([116, 124, 96, 130], 34), h('span', { class: 'sk-sep' }), ...pills([134, 146], 34))),
+      head($T('Alertes', 'Alerts'), 34, 180, row({ gap: '8px' }, ...pills([116, 124, 96, 130], 34), h('span', { class: 'sk-sep' }), ...pills([134, 146], 34))),
       h('div', { class: 'sk-inbox' },
         card({ overflow: 'hidden', padding: '0 10px' }, group(true, 100), ...times(4, item), group(false, 46), ...times(8, (k) => item(k + 4))),
         card({ padding: '24px 26px', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
@@ -167,7 +168,7 @@ const DESK = {
   },
   folders() {
     return [
-      head('Dossiers', 40, 430, b(200, 50, 25), { padding: '32px 32px 0' }),
+      head($T('Dossiers', 'Folders'), 40, 430, b(200, 50, 25), { padding: '32px 32px 0' }),
       h('div', { class: 'sk-grid', style: { padding: '44px 32px 64px', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' } },
         ...times(3, () => card({ height: '200px', padding: '20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '12px' }, row({ gap: '8px' }, b(64, 86, 10), b(64, 86, 10), b(64, 86, 10)), b(160, 16, 6), b(110, 11, 5)))),
     ];
@@ -259,9 +260,9 @@ function deskVideo() {
 
 /** Le rail, tel que le dessinent les écrans (classes sw-sidebar du système de design). */
 function rail(rub, initiale) {
-  return h('nav', { class: 'sw-sidebar', 'aria-label': 'Navigation principale' },
-    h('a', { class: 'sw-side-logo', href: '/app', 'aria-label': 'Kopycat, accueil' }, h('span', { class: 'sw-app-tile' }, LOGO)),
-    h('span', { class: 'sw-side-item', 'aria-hidden': 'true' }, h('span', { class: 'sw-side-ico' }, icon(SEARCH_D, 22)), 'Chercher'),
+  return h('nav', { class: 'sw-sidebar', 'aria-label': $T('Navigation principale', 'Main navigation') },
+    h('a', { class: 'sw-side-logo', href: '/app', 'aria-label': $T('Kopycat, accueil', 'Kopycat home') }, h('span', { class: 'sw-app-tile' }, LOGO)),
+    h('span', { class: 'sw-side-item', 'aria-hidden': 'true' }, h('span', { class: 'sw-side-ico' }, icon(SEARCH_D, 22)), $T('Chercher', 'Search')),
     ...RUBRIQUES.map(([k, label, href, d]) => h('a', { class: 'sw-side-item', href, 'aria-current': k === rub ? 'page' : 'false', key: k }, h('span', { class: 'sw-side-ico' }, icon(d, 22)), label)),
     h('div', { class: 'sw-side-foot' }, h('span', { class: 'sw-avatar' }, initiale || '')));
 }
@@ -288,7 +289,7 @@ function mHead(kind, rub, initiale) {
     ...tools);
 }
 function mTabbar(rub) {
-  return h('nav', { 'data-tabbar': '', class: 'sk-m-tabbar', 'aria-label': 'Navigation principale' },
+  return h('nav', { 'data-tabbar': '', class: 'sk-m-tabbar', 'aria-label': $T('Navigation principale', 'Main navigation') },
     ...TABS.map((k) => { const [, label, href, d] = RUBRIQUES.find((r) => r[0] === k);
       return h('a', { href, 'data-tab': '', 'aria-current': k === rub ? 'page' : 'false', class: 'sk-m-tab', key: k }, icon(d, 22, 1.9), label); }));
 }
@@ -331,7 +332,7 @@ export function Skeleton({ path, mobile, initiale, first, leaving }) {
   const kind = kindOf(path);
   const rub = rubriqueOf(path);
   const cls = `sw sk-screen${mobile ? ' sk-m' : ''}${first ? ' is-first' : ''}${leaving ? ' is-out' : ''}`;
-  const busy = { 'aria-busy': 'true', 'aria-label': 'Chargement de l’écran', role: 'status' };
+  const busy = { 'aria-busy': 'true', 'aria-label': $T('Chargement de l’écran', 'Loading'), role: 'status' };
   if (mobile) {
     // La rangée du pouce : capsule retour à gauche ; à droite le signet (fiche d'app ou de créateur) et l'action principale.
     const fmt = /^\/app\/formats\//.test(path || '');

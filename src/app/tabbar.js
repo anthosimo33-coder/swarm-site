@@ -5,6 +5,7 @@
 // en route), avant même que la page change ; la page suivante la reprend là où elle était, sans saut. Seuls transform et
 // opacity bougent. Marqueurs : nav[data-tabbar] (la barre), [data-tab] (un onglet, aria-current="page" pour celui en cours).
 
+import { $T } from '../i18n.js'; // nom des écrans dans la langue de la page
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FLOW = 'cubic-bezier(0.3, 0.9, 0.2, 1)';
 let last = null; // l'onglet où la pastille est posée (d'une page à l'autre)
@@ -67,9 +68,9 @@ document.addEventListener('pointerdown', (e) => {
 // de l'écran quitté (history.state.from) ; l'écran le lit pour nommer sa capsule (« Accueil », « Apps », « Hypic »…).
 // Toucher la capsule revient par l'historique (même position, mêmes filtres) ; sans origine connue (adresse ouverte
 // directement), son lien mène à l'écran parent, qu'elle nomme. Le bouton retour du navigateur ne change pas.
-const NAMES = [[/^\/app\/?$/, 'Accueil'], [/^\/app\/apps\/?$/, 'Apps'], [/^\/app\/formats\/?$/, 'Formats'], [/^\/app\/formats\//, 'Format'],
-  [/^\/app\/createurs(\/cartes)?\/?$/, 'Créateurs'], [/^\/app\/alertes\/?$/, 'Alertes'], [/^\/app\/dossiers\/?$/, 'Dossiers'],
-  [/^\/app\/videos\//, 'Vidéo'], [/^\/app\/compte/, 'Réglages']];
+const NAMES = [[/^\/app\/?$/, $T('Accueil', 'Home')], [/^\/app\/apps\/?$/, 'Apps'], [/^\/app\/formats\/?$/, 'Formats'], [/^\/app\/formats\//, 'Format'],
+  [/^\/app\/createurs(\/cartes)?\/?$/, $T('Créateurs', 'Creators')], [/^\/app\/alertes\/?$/, $T('Alertes', 'Alerts')], [/^\/app\/dossiers\/?$/, $T('Dossiers', 'Folders')],
+  [/^\/app\/videos\//, $T('Vidéo', 'Video')], [/^\/app\/compte/, $T('Réglages', 'Settings')]];
 const isVideo = (p) => p.startsWith('/app/videos/');
 /** Le nom d'un écran : celui de sa liste ; une fiche (app, créateur, dossier), le titre de son onglet (« Hypic · Kopycat »). */
 function nameOf(pathname) {

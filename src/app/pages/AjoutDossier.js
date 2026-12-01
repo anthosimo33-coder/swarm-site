@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/AjoutDossier.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $tr, $lang, $num } from '../../runtime.js';
 
 export default class AjoutDossier extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentDidMount() {
     if (this.inp) this.inp.focus();
     this.out = (e) => {
@@ -58,7 +64,7 @@ export default class AjoutDossier extends DCLogic {
       const c = has(f);
       const n = (f.items || []).length;
       const src = ((f.items || []).filter((x) => x.cover)[0] || {}).cover || '';
-      return { name: f.name, src, nosrc: !src, count: n + (n > 1 ? ' éléments' : ' élément'), on: c ? 'true' : 'false',
+      return { name: f.name, src, nosrc: !src, count: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", n), on: c ? 'true' : 'false',
         box: c ? 'var(--blue-600)' : 'transparent', boxe: c ? 'var(--blue-600)' : 'var(--line-strong)', ck: c ? '#FFFFFF' : 'transparent',
         toggle: () => toggle(f.id) };
     });
@@ -66,7 +72,7 @@ export default class AjoutDossier extends DCLogic {
     return {
       q, rows, canCreate, create,
       noCreate: !loading && !nq && n === 0,
-      inAny: n > 0, inLabel: 'Dans ' + n + (n > 1 ? ' dossiers' : ' dossier'),
+      inAny: n > 0, inLabel: $P('Dans {n} dossier', 'Dans {n} dossiers', "In {n} folder", "In {n} folders", n),
       onQ: (e) => this.setState({ q: e.target.value }),
       inputKeys: (e) => { if (e.key === 'Enter') { e.preventDefault(); create(); } },
       setInput: (el) => { this.inp = el; },
@@ -79,14 +85,14 @@ export default class AjoutDossier extends DCLogic {
   render() {
     const $v = this.renderVals();
     return [
-      $h("div", { "class": "sw", "ref": $v.setRoot, "onKeyDown": $v.keys, "role": "dialog", "aria-label": "Ajouter à un dossier", "style": "width: 360px; box-sizing: border-box; border-radius: 22px; background: var(--surface-raised); border: 1px solid var(--line-strong); box-shadow: 0 30px 80px rgba(0,0,0,0.6); padding: 14px; display: flex; flex-direction: column; gap: 10px; color: var(--ink); font-family: var(--font-body); animation: sw-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
+      $h("div", { "class": "sw", "ref": $v.setRoot, "onKeyDown": $v.keys, "role": "dialog", "aria-label": $T("Ajouter à un dossier", "Add to a folder"), "style": "width: 360px; box-sizing: border-box; border-radius: 22px; background: var(--surface-raised); border: 1px solid var(--line-strong); box-shadow: 0 30px 80px rgba(0,0,0,0.6); padding: 14px; display: flex; flex-direction: column; gap: 10px; color: var(--ink); font-family: var(--font-body); animation: sw-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
         $h("div", { "class": "sw-search", "style": "height: 42px; padding: 0 12px; box-shadow: none; border-radius: 12px;" },
           $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
             $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
           ),
-          $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "onKeyDown": $v.inputKeys, "maxlength": "60", "aria-label": "Chercher ou créer un dossier", "placeholder": "Chercher ou créer un dossier…", "autocomplete": "off", "style": "font-size: 14px;" })
+          $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "onKeyDown": $v.inputKeys, "maxlength": "60", "aria-label": $T("Chercher ou créer un dossier", "Search or create a folder"), "placeholder": $T("Chercher ou créer un dossier…", "Search or create a folder…"), "autocomplete": "off", "style": "font-size: 14px;" })
         ),
-        $h("div", { "role": "group", "aria-label": "Dossiers", "style": "display: flex; flex-direction: column; max-height: 260px; overflow-y: auto;" },
+        $h("div", { "role": "group", "aria-label": $T("Dossiers", "Folders"), "style": "display: flex; flex-direction: column; max-height: 260px; overflow-y: auto;" },
           ($l($v.rows)).map((d) => [
             $h("button", { "type": "button", "role": "checkbox", "aria-checked": d?.on, "onClick": d?.toggle, "style": "display: flex; align-items: center; gap: 12px; padding: 8px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer;" },
               $h("span", { "aria-hidden": "true", "style": `width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: ${$t(d?.box)}; box-shadow: inset 0 0 0 1.5px ${$t(d?.boxe)}; color: ${$t(d?.ck)};` },
@@ -120,12 +126,12 @@ export default class AjoutDossier extends DCLogic {
             $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            "Créer « ", $t($v.q), " »"
+            $T("Créer « {0} »", "Create “{0}”", [$t($v.q)])
           )
         ] : null,
         ($v.noCreate) ? [
           $h("span", { "style": "padding: 2px 8px; font-size: 12px; color: var(--ink-faint);" },
-            "Tape un nom pour créer un dossier."
+            $T("Tape un nom pour créer un dossier.", "Type a name to create a folder.")
           )
         ] : null,
         ($v.inAny) ? [
@@ -137,7 +143,7 @@ export default class AjoutDossier extends DCLogic {
           )
         ] : null,
         $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm sw-btn-block", "type": "button", "onClick": $v.done },
-          "Terminé",
+          $T("Terminé", "Done"),
           $h("span", { "class": "sw-btn-tile" },
             $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })

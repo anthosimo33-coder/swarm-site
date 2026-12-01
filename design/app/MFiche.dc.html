@@ -45,12 +45,12 @@ a{color:#4C9AFF}
 <div class="sw " style="position: relative; width: 100%; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-x: clip; background: var(--surface); color: var(--ink); font-family: var(--font-body);">
 <header style="position: sticky; top: 0; z-index: 6; height: 56px; padding: 0 14px 0 20px; display: flex; align-items: center; gap: 4px; background: rgba(8,11,18,0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);"><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;"><span style="flex: 1; min-width: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{app.name}}</span></span><button class="sw-btn sw-btn-icon" type="button" onClick="{{openPal}}" aria-label="Chercher" style="flex-shrink: 0; width: 44px; height: 44px;"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><a class="sw-btn sw-btn-icon" href="MAlertes.dc.html" aria-label="Alertes" style="flex-shrink: 0; position: relative; width: 44px; height: 44px;"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><a href="MCompte.dc.html" aria-label="Mon compte" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-right: -4px;"><span class="sw-avatar" style="width: 36px; height: 36px; font-size: 14px;">{{me.initiale}}</span></a></header>
 <div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 14px;">
-<div style="display: flex; align-items: center; gap: 14px;"><span class="sw-app-icon {{a.blank}}" style="width: 68px; height: 68px; border-radius: 18px;"><sc-if value="{{a.logo}}" hint-placeholder-val="{{true}}"><img class="sw-logo-img" src="{{a.logo}}" alt=""></sc-if><sc-if value="{{a.nologo}}" hint-placeholder-val="{{false}}"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if></span><span style="display: flex; flex-direction: column; gap: 5px;"><span style="font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -0.04em;">{{app.name}}</span><span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="m-tagn"><span class="m-ic" data-i="{{app.niche}}" aria-hidden="true"></span>{{app.niche}}</span><sc-if value="{{app.kind}}" hint-placeholder-val="{{true}}"><span class="m-tagn">{{app.kind}}</span></sc-if><sc-if value="{{dash.rankBadge}}" hint-placeholder-val="{{true}}"><span class="sw-badge sw-badge-accent" style="height: 24px;">{{dash.rankBadge}}</span></sc-if></span></span></div>
+<div style="display: flex; align-items: center; gap: 14px;"><span class="sw-app-icon {{a.blank}}" style="width: 68px; height: 68px; border-radius: 18px;"><sc-if value="{{a.logo}}" hint-placeholder-val="{{true}}"><img class="sw-logo-img" src="{{a.logo}}" alt=""></sc-if><sc-if value="{{a.nologo}}" hint-placeholder-val="{{false}}"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if></span><span style="display: flex; flex-direction: column; gap: 5px;"><span style="font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -0.04em;">{{app.name}}</span><span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="m-tagn"><span class="m-ic" data-i="{{app.niche}}" aria-hidden="true"></span>{{app.nicheL}}</span><sc-if value="{{app.kind}}" hint-placeholder-val="{{true}}"><span class="m-tagn">{{app.kind}}</span></sc-if><sc-if value="{{dash.rankBadge}}" hint-placeholder-val="{{true}}"><span class="sw-badge sw-badge-accent" style="height: 24px;">{{dash.rankBadge}}</span></sc-if></span></span></div>
 <sc-if value="{{app.hasDesc}}" hint-placeholder-val="{{true}}"><p style="margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted);">{{app.desc}}</p></sc-if>
 <sc-if value="{{app.hasLinks}}" hint-placeholder-val="{{true}}"><div style="display: flex; gap: 8px;"><sc-if value="{{app.hasStore}}" hint-placeholder-val="{{true}}"><a class="sw-pill" href="{{app.store}}" target="_blank" rel="noopener" style="height: 44px;">App Store</a></sc-if><sc-if value="{{app.hasSite}}" hint-placeholder-val="{{true}}"><a class="sw-pill" href="{{app.site}}" target="_blank" rel="noopener" style="height: 44px;">Site</a></sc-if></div></sc-if>
 
 </div>
-<div style="margin: 18px 20px 0;"><div class="m-tc is-scroll" role="tablist"><sc-for list="{{secs}}" as="s" hint-placeholder-count="5"><a class="sw-tab" role="tab" aria-selected="{{s.on}}" href="{{s.href}}" onClick="{{s.pick}}" style="flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center; text-decoration: none;"><span class="m-ic" data-i="{{s.l}}" aria-hidden="true"></span>{{s.l}}<span style="font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint);">{{s.n}}</span></a></sc-for></div></div>
+<div style="margin: 18px 20px 0;"><div class="m-tc is-scroll" role="tablist"><sc-for list="{{secs}}" as="s" hint-placeholder-count="5"><a class="sw-tab" role="tab" aria-selected="{{s.on}}" href="{{s.href}}" onClick="{{s.pick}}" style="flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center; text-decoration: none;"><span class="m-ic" data-i="{{s.i}}" aria-hidden="true"></span>{{s.l}}<span style="font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint);">{{s.n}}</span></a></sc-for></div></div>
 <div id="m-vues" style="scroll-margin-top: 72px; padding: 18px 20px 0; display: flex; flex-direction: column; gap: 12px;">
 <section aria-labelledby="mf-vr" style="border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); padding: 18px 18px 14px; display: flex; flex-direction: column;">
 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px;"><h2 id="mf-vr" style="display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; color: var(--ink-faint);"><path d="M3 3v18h18M7 15l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>Vues par semaine</h2><span style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; color: var(--ink-faint); white-space: nowrap;"><span aria-hidden="true" style="width: 14px; border-top: 1.5px dashed rgba(255,255,255,0.4);"></span>MOYENNE {{dash.avgLabel}}</span></div>
@@ -112,6 +112,13 @@ a{color:#4C9AFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"signOut":{"editor":null},"$preview":{"width":390,"height":3540}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais
 
   renderVals() {
     const b = this.baseVals();
@@ -144,10 +151,11 @@ class Component extends DCLogic {
       next.apps = l.indexOf(fid) >= 0 ? l.filter((x) => x !== fid) : [fid].concat(l);
       P.save('follows', next);
     };
-    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'app', id: fid, label: b.app.name, cover: (b.a && b.a.logo) || null } : null }, { followYes: f, followNo: !f, followAria: 'Ne plus suivre ' + b.app.name, followLabel: 'Suivre ' + b.app.name,
+    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'app', id: fid, label: b.app.name, cover: (b.a && b.a.logo) || null } : null }, { followYes: f, followNo: !f, followAria: this.tr('Ne plus suivre {name}', { name: b.app.name }), followLabel: this.tr('Suivre {name}', { name: b.app.name }),
       // La capsule retour (6C) : l'écran d'où l'on vient (history.state.from, posé par tabbar.js), sinon la liste des apps.
       backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || 'Apps',
-      secs: (b.secs || []).map((s, i) => Object.assign({}, s, { href: ['#m-vues', '#m-vid', '#m-fmt', '#m-cr'][i] || '#m-vues', on: (st.sec || 0) === i ? 'true' : 'false', pick: () => this.setState({ sec: i }) })) });
+      // Le libellé de chaque section, dans la langue de la page ; son icône (data-i) se lit sur le nom français.
+      secs: (b.secs || []).map((s, i) => Object.assign({}, s, { i: s.l, l: ({ 'Vue d’ensemble': this.tr('Vue d’ensemble'), 'Vidéos': this.tr('Vidéos'), 'Formats': this.tr('Formats'), 'Créateurs': this.tr('Créateurs') })[s.l] || s.l, n: this.num(s.n), href: ['#m-vues', '#m-vid', '#m-fmt', '#m-cr'][i] || '#m-vues', on: (st.sec || 0) === i ? 'true' : 'false', pick: () => this.setState({ sec: i }) })) });
   }
 
   baseVals() {
@@ -175,12 +183,12 @@ class Component extends DCLogic {
     // Sur le site : la fiche de l'app (document « app:<slug> »), lue comme FicheA.
     const D = this.props && this.props.data;
     if (D && D.name) {
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-      const xf = (x) => (x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
+      const xf = (x) => this.num((x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const pct = (d) => (d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
       const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? 'aujourd’hui' : 'il y a ' + d + '\u202fj'; };
-      const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? this.tr('aujourd’hui') : this.tr('il y a {n}\u202fj', { n: d }); };
+      const MKN = (c) => c === 'XX' ? this.tr('Pays inconnu') : ({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil'), DE: this.tr('Allemagne'), SA: this.tr('Arabie saoudite'), RU: this.tr('Russie') })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
       const ML = new Proxy({}, { get: (o, c) => MKN(String(c)) });
       const ico = (o) => ({ logo: (o && o.icon) || '', nologo: !(o && o.icon), blank: o && o.icon ? '' : 'sw-app-blank' });
       const flags = (cs) => (cs || []).filter((c) => c).slice(0, 3).map((c) => ({ c }));
@@ -189,11 +197,11 @@ class Component extends DCLogic {
       const hasD = D.weekDelta !== null && D.weekDelta !== undefined;
       const W = D.weeks || [];
       a = Object.assign({ name: D.name, mk: flags((D.markets || []).map((x) => x[0])) }, ico(D));
-      app = { name: D.name, niche: D.niche || '', kind: ({ app: 'App', saas: 'SaaS', jeu_mobile: 'Jeu mobile' })[D.kind] || '', hasDelta: hasD, delta: hasD ? pct(D.weekDelta) + ' cette semaine' : '', hasDesc: false, desc: '',
+      app = { name: D.name, niche: D.niche || '', kind: ({ app: this.tr('App'), saas: this.tr('SaaS'), jeu_mobile: this.tr('Jeu mobile') })[D.kind] || '', hasDelta: hasD, delta: hasD ? this.tr('{d} cette semaine', { d: this.num(pct(D.weekDelta)) }) : '', hasDesc: false, desc: '',
         hasStore: !!D.store, store: D.store || '', play: 'https://play.google.com/store/search?q=' + encodeURIComponent(D.name) + '&c=apps', hasSite: false, site: '',
-        v30: nf(D.views30 || 0), ig: D.views30Ig > 0 ? 'dont ' + nf(D.views30Ig) + ' sur Instagram' : 'vidéos publiées ces 30 jours',
-        week: nf(W[W.length - 1] || 0), wd: hasD ? pct(D.weekDelta) + ' face à la semaine d’avant' : 'première semaine suivie',
-        acc: (D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f'), ppw: (D.videosPerWeek || 0).toLocaleString('en-US').replace(/,/g, '\u202f') + ' vidéos par semaine' };
+        v30: nf(D.views30 || 0), ig: D.views30Ig > 0 ? this.tr('dont {n} sur Instagram', { n: nf(D.views30Ig) }) : this.tr('vidéos publiées ces 30 jours'),
+        week: nf(W[W.length - 1] || 0), wd: hasD ? this.tr('{d} face à la semaine d’avant', { d: this.num(pct(D.weekDelta)) }) : this.tr('première semaine suivie'),
+        acc: this.num((D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f')), ppw: this.trp('{n} vidéo par semaine', '{n} vidéos par semaine', D.videosPerWeek || 0, { n: this.num((D.videosPerWeek || 0).toLocaleString('en-US').replace(/,/g, '\u202f')) }) };
       const mx = Math.max.apply(null, W.concat([1]));
       wk = W.map((w, j) => ({ h: Math.max(4, Math.round(w / mx * 120)), v: nf(w), bg: j === W.length - 1 ? 'var(--accent)' : 'var(--line-strong)', ink: j === W.length - 1 ? 'var(--ink)' : 'var(--ink-faint)',
         l: new Date((D.updatedAt || Date.now()) - (W.length - 1 - j) * 7 * 86400000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) }));
@@ -202,15 +210,15 @@ class Component extends DCLogic {
       const nPaid = DV.filter((v) => v.paid).length;
       const vf = (this.state || {}).vf || 'all';
       vfOn = nPaid > 0;
-      vfTabs = [['all', 'Toutes', DV.length], ['sans', 'Sans les placements', DV.length - nPaid], ['seuls', 'Placements payés', nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
+      vfTabs = [['all', this.tr('Toutes'), DV.length], ['sans', this.tr('Sans les placements'), DV.length - nPaid], ['seuls', this.tr('Placements payés'), nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
         on: vf === k ? 'true' : 'false', pick: () => this.setState({ vf: k }) }));
       fv = DV.filter((v) => (vf === 'sans' ? !v.paid : vf === 'seuls' ? !!v.paid : true)).slice(0, 6)
         .map((v) => ({ src: v.cover || '', v: nf(v.views), h: '@' + v.handle, age: ago(v.publishedAt), href: 'MVideo.dc.html?v=' + v.id, paid: !!v.paid, car: v.carousel ? String(v.carousel) : '', bTop: v.carousel ? '17px' : '8px', segs: Array.from({ length: Math.min(+(v.carousel || 0), 12) }, (_, j) => ({ bg: j === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.34)' })) }));
-      ff = (D.formats || []).slice(0, 4).map((f) => ({ ico: f.kind === 'sound' ? SON : TXT, t: f.kind === 'sound' ? 'Son « ' + f.label + ' »' : '« ' + f.label + ' »',
-        m: f.accounts + ' comptes', x: f.medX ? xf(f.medX) + ' en médiane' : '', o: nf(f.maxViews || 0) + ' vues au mieux', href: f.page === false ? null : 'MFormatFiche.dc.html?f=' + f.id }));
-      fm = (D.markets || []).map(([c, p], i) => ({ c, l: ML[c] || c, v: nf((D.views30 || 0) * p / 100), p: p + '\u202f%', w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
+      ff = (D.formats || []).slice(0, 4).map((f) => ({ ico: f.kind === 'sound' ? SON : TXT, t: f.kind === 'sound' ? this.tr('Son « {l} »', { l: f.label }) : this.tr('« {l} »', { l: f.label }),
+        m: this.trp('{n} compte', '{n} comptes', f.accounts), x: f.medX ? this.tr('{x} en médiane', { x: xf(f.medX) }) : '', o: this.tr('{v} vues au mieux', { v: nf(f.maxViews || 0) }), href: f.page === false ? null : 'MFormatFiche.dc.html?f=' + f.id }));
+      fm = (D.markets || []).map(([c, p], i) => ({ c, l: ML[c] || c, v: nf((D.views30 || 0) * p / 100), p: this.num(p + '\u202f%'), w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
       fc = (D.creators || []).slice(0, 6).map((c) => ({ av: c.avatar || '', noav: true, h: '@' + c.handle, mk: c.market || '',
-        s: nf(c.fans || 0) + ' abonnés' + (c.median ? ' · ' + nf(c.median) + ' vues médianes' : ''), page: !!c.page, nopage: !c.page, href: 'MCreateurFiche.dc.html?h=' + c.handle }));
+        s: c.median ? this.tr('{f} abonnés · {m} vues médianes', { f: nf(c.fans || 0), m: nf(c.median) }) : this.tr('{f} abonnés', { f: nf(c.fans || 0) }), page: !!c.page, nopage: !c.page, href: 'MCreateurFiche.dc.html?h=' + c.handle }));
       secs = secs.map((x, i) => Object.assign({}, x, { n: ['', String(D.videoCount || (D.videos || []).length), String((D.formats || []).length), (D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f')][i] || '' }));
       // Rang : dans sa niche (document « apps », toujours chargé), sinon parmi toutes les apps du Radar.
       WK = W.slice();
@@ -233,9 +241,9 @@ class Component extends DCLogic {
         top: t0 ? { cover: t0.cover || '', views: t0.views, handle: t0.handle, x: t0.x, at: t0.publishedAt, href: 'MVideo.dc.html?v=' + t0.id } : null };
     }
     // ── Tableau de bord (FicheA) ──
-    const nfD = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-    const grp = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
-    const xfD = (x) => (x >= 100 ? grp(x) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nfD = (n) => this.num(n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
+    const grp = (n) => this.num(String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'));
+    const xfD = (x) => this.num((x >= 100 ? grp(x) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     const wTop = Math.max(1, ...WK) * 1.22;
     const wMax = Math.max(0, ...WK);
     const hatch = 'repeating-linear-gradient(135deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 7px), rgba(255,255,255,0.03)';
@@ -244,37 +252,38 @@ class Component extends DCLogic {
     const f0 = fv[0];
     const dash = {
       v30: nfD(src.views30),
-      v30Sub: 'vues sur 30 jours' + (src.ig > 0 ? ', dont ' + nfD(src.ig) + ' sur Instagram' : ''),
-      delta: src.weekDelta === null ? '' : (src.weekDelta >= 9 ? '×' + grp(1 + src.weekDelta) : (src.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(src.weekDelta) * 100) + '\u202f%') + ' cette semaine',
+      v30Sub: src.ig > 0 ? this.tr('vues sur 30 jours, dont {n} sur Instagram', { n: nfD(src.ig) }) : this.tr('vues sur 30 jours'),
+      delta: src.weekDelta === null ? '' : this.tr('{d} cette semaine', { d: this.num(src.weekDelta >= 9 ? '×' + grp(1 + src.weekDelta) : (src.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(src.weekDelta) * 100) + '\u202f%') }),
       deltaBg: src.weekDelta >= 0 ? 'rgba(76,154,255,0.16)' : 'rgba(255,255,255,0.09)', deltaInk: src.weekDelta >= 0 ? '#4C9AFF' : '#E6E9EF',
       weeks: WK.map((v, i) => {
         const now = i === WK.length - 1;
         const prev = i ? WK[i - 1] : 0;
         const noise = Math.max(v, prev) < wMax * 0.08; // deux semaines quasi vides : la variation ne dit rien
         const r = prev > 0 && !noise ? v / prev : null;
-        const chip = r === null ? '' : r >= 2 ? '×' + (Math.round(r * 10) / 10).toString().replace('.', ',') : (r >= 1 ? '+' : '−') + Math.round(Math.abs(r - 1) * 100) + '\u202f%';
+        const chip = r === null ? '' : this.num(r >= 2 ? '×' + (Math.round(r * 10) / 10).toString().replace('.', ',') : (r >= 1 ? '+' : '−') + Math.round(Math.abs(r - 1) * 100) + '\u202f%');
         const up = r !== null && r >= 1;
-        return { isNow: now, val: nfD(v), title: (now ? 'Cette semaine' : 'Semaine du ' + LB[i]) + ' : ' + nfD(v) + ' vues',
-          label: now ? 'Cette sem.' : LB[i], pct: ((v / wTop) * 100).toFixed(1),
+        return { isNow: now, val: nfD(v), title: now ? this.tr('Cette semaine : {v} vues', { v: nfD(v) }) : this.tr('Semaine du {d} : {v} vues', { d: LB[i], v: nfD(v) }),
+          label: now ? this.tr('Cette sem.') : LB[i], pct: ((v / wTop) * 100).toFixed(1),
           bg: now ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : hatch,
           shadow: now ? '0 10px 26px rgba(11,111,224,0.45), inset 0 1px 0 rgba(255,255,255,0.35)' : 'inset 0 0 0 1px rgba(255,255,255,0.06)',
           chip, chipBg: up ? 'rgba(76,154,255,0.16)' : 'rgba(255,255,255,0.09)', chipInk: up ? '#4C9AFF' : '#E6E9EF',
           fw: now ? '600' : '400', labelInk: now ? '#FFFFFF' : '#8A93A3' };
       }),
       avgPct: ((mean / wTop) * 100).toFixed(1), avgLabel: nfD(mean),
-      shareLabel: src.scope ? 'Part de sa niche' : 'Part du Radar', share: src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%', shareW: Math.min(100, Math.round(src.share * 100)) + '%',
-      rank: src.rank ? 'N°' + src.rank : '—', rankOf: src.rank ? 'sur ' + src.rankOf + ' apps ' + (src.scope ? 'de ' + src.scope : 'du Radar') : '',
-      rankBadge: src.scope && src.rank && src.rank <= 3 ? 'N°' + src.rank + ' de sa niche' : '',
-      acc: grp(src.accounts), accLabel: src.accounts > 1 ? 'comptes' : 'compte', ppw: grp(src.ppw) + ' vidéos / sem.',
-      hasTop10: src.top10 !== null && src.accounts > 10, top10: Math.round((src.top10 || 0) * 100) + '\u202f%', top10W: Math.round((src.top10 || 0) * 100) + '%',
-      othersLine: 'Les ' + (src.accounts - 10) + ' autres : ' + (100 - Math.round((src.top10 || 0) * 100)) + '\u202f%',
+      shareLabel: src.scope ? this.tr('Part de sa niche') : this.tr('Part du Radar'), share: this.num(src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%'), shareW: Math.min(100, Math.round(src.share * 100)) + '%',
+      rank: src.rank ? this.tr('N°{n}', { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? this.tr('sur {n} apps de {niche}', { n: src.rankOf, niche: this.trd(src.scope) }) : this.tr('sur {n} apps du Radar', { n: src.rankOf })) : '',
+      rankBadge: src.scope && src.rank && src.rank <= 3 ? this.tr('N°{n} de sa niche', { n: src.rank }) : '',
+      acc: grp(src.accounts), accLabel: this.trp('compte', 'comptes', src.accounts), ppw: this.trp('{n} vidéo / sem.', '{n} vidéos / sem.', src.ppw, { n: grp(src.ppw) }),
+      hasTop10: src.top10 !== null && src.accounts > 10, top10: this.num(Math.round((src.top10 || 0) * 100) + '\u202f%'), top10W: Math.round((src.top10 || 0) * 100) + '%',
+      othersLine: this.tr('Les {n} autres : {p}\u202f%', { n: src.accounts - 10, p: 100 - Math.round((src.top10 || 0) * 100) }),
       hasTop: !!t1 || !(this.props && this.props.data),
-      top: t1 ? { cover: t1.cover, href: t1.href, views: nfD(t1.views) + ' vues', x: t1.x ? xfD(t1.x) + ' sa normale' : '',
-        who: '@' + t1.handle + ' · ' + new Date(t1.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), aria: 'Lire la vidéo de @' + t1.handle }
-        : { cover: f0 ? f0.src : '', href: f0 ? f0.href : 'MVideo.dc.html', views: f0 ? f0.v + ' vues' : '', x: '', who: f0 ? f0.h : '', aria: 'Lire la vidéo' },
+      top: t1 ? { cover: t1.cover, href: t1.href, views: this.tr('{v} vues', { v: nfD(t1.views) }), x: t1.x ? this.tr('{x} sa normale', { x: xfD(t1.x) }) : '',
+        who: '@' + t1.handle + ' · ' + new Date(t1.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), aria: this.tr('Lire la vidéo de @{h}', { h: t1.handle }) }
+        : { cover: f0 ? f0.src : '', href: f0 ? f0.href : 'MVideo.dc.html', views: f0 ? this.tr('{v} vues', { v: this.num(f0.v) }) : '', x: '', who: f0 ? f0.h : '', aria: this.tr('Lire la vidéo') },
       vid30: grp(src.videoCount), best: src.bestX ? xfD(src.bestX) : '—',
     };
     app.hasLinks = !!(app.hasStore || app.hasSite);
+    app.nicheL = this.trd(app.niche || ''); // le nom affiché de la niche ; app.niche (français) choisit son icône
     return { a, secs, wk, fv, ff, fm, fc, app, dash, vfOn, vfTabs, fvNone: vfOn && fv.length === 0, hasFv: fv.length > 0 || vfOn, hasFf: ff.length > 0, hasFc: fc.length > 0 };
   }
 }

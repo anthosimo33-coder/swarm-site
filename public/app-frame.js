@@ -19,6 +19,14 @@
     : 'list';
   d.setAttribute('data-af', rub);
   d.setAttribute('data-af-k', kind);
+  // La langue (mêmes règles que src/i18n.js, detectLang) : le choix gardé (cookie kp_lang), sinon, une fois l'anglais
+  // ouvert au public (data-en-open, VITE_EN_PUBLIC au build), la première langue du navigateur. Le cadre se dessine
+  // alors en anglais (classes af-en / af-fr d'app.html), avant même le code.
+  var c = /(?:^|;\s*)kp_lang=(fr|en)\b/.exec(document.cookie || '');
+  var n = typeof navigator !== 'undefined' ? navigator : {};
+  var nav = (n.languages && n.languages[0]) || n.language || '';
+  var en = c ? c[1] === 'en' : d.getAttribute('data-en-open') === '1' && !/^fr\b/i.test(nav);
+  if (en) d.setAttribute('lang', 'en');
   var ini = memo && typeof memo.i === 'string' ? memo.i : '';
   if (/^[A-Z0-9À-ÖØ-Þ]$/.test(ini)) d.style.setProperty('--af-ini', '"' + ini + '"');
 })();

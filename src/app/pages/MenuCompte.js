@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/MenuCompteA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $lang, $num } from '../../runtime.js';
 
 export default class MenuCompte extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentDidMount() {
     this.onKey = (e) => { if (e.key === 'Escape' && this.props && this.props.onClose) this.props.onClose(); };
     if (typeof document !== 'undefined') document.addEventListener('keydown', this.onKey);
@@ -19,13 +25,13 @@ export default class MenuCompte extends DCLogic {
     const total = typeof p.total === 'number' && p.total > 0 ? p.total : 516;
     const close = () => { if (p.onClose) p.onClose(); };
     return {
-      me: { initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase(), nom: u.prenom || String(u.email || '').split('@')[0] || 'Mon compte', email: u.email || '' },
+      me: { initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase(), nom: u.prenom || String(u.email || '').split('@')[0] || $T('Mon compte', "My account"), email: u.email || '' },
       pro, free: !pro,
       badge: pro ? { label: 'Pro', bg: 'var(--accent-soft)', ink: 'var(--accent)', edge: 'var(--accent-edge)' }
-                 : { label: 'Aperçu', bg: 'rgba(255,255,255,0.06)', ink: 'var(--ink-muted)', edge: 'rgba(255,255,255,0.1)' },
-      totalTxt: String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' '),
+                 : { label: $T('Aperçu', "Preview"), bg: 'rgba(255,255,255,0.06)', ink: 'var(--ink-muted)', edge: 'rgba(255,255,255,0.1)' },
+      totalTxt: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')),
       bar: Math.max(1, Math.round((3 / total) * 100)) + '%',
-      aideHref: '/#faq',
+      aideHref: this.lang === 'en' ? '/en#faq' : '/#faq', // la FAQ du site, dans la langue de la page
       toProfil: () => { if (p.onSettings) p.onSettings('profil'); },
       toAbo: () => { if (p.onSettings) p.onSettings('abo'); },
       plans: () => { if (p.onPlans) p.onPlans(); },
@@ -37,7 +43,7 @@ export default class MenuCompte extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "onClick": $v.bg, "style": "position: fixed; inset: 0; z-index: 70; font-family: var(--font-body); color: var(--ink);" },
-        $h("div", { "class": "mnu-box", "role": "menu", "aria-label": "Mon compte", "style": "position: absolute; left: calc(var(--sidebar-width) + 12px); bottom: 16px; width: 300px; box-sizing: border-box; padding: 6px; border-radius: 18px; background: #10141D; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 24px 60px rgba(0,0,0,0.55); animation: a-mnu-mnuIn .16s ease-out both;" },
+        $h("div", { "class": "mnu-box", "role": "menu", "aria-label": $T("Mon compte", "My account"), "style": "position: absolute; left: calc(var(--sidebar-width) + 12px); bottom: 16px; width: 300px; box-sizing: border-box; padding: 6px; border-radius: 18px; background: #10141D; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 24px 60px rgba(0,0,0,0.55); animation: a-mnu-mnuIn .16s ease-out both;" },
           $h("div", { "style": "display: flex; align-items: center; gap: 12px; padding: 10px 12px 12px;" },
             $h("span", { "style": "width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #4C9AFF, #0B6FE0); color: #FFFFFF; font-weight: 700;" },
               $t($v.me?.initiale)
@@ -57,11 +63,11 @@ export default class MenuCompte extends DCLogic {
           ($v.free) ? [
             $h("div", { "style": "margin: 0 6px 6px; padding: 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(76,154,255,0.14), rgba(76,154,255,0.04)); box-shadow: inset 0 0 0 1px var(--accent-edge); display: flex; flex-direction: column; gap: 10px;" },
               $h("span", { "style": "font-size: 13px; color: var(--ink-soft);" },
-                "Tu vois ",
+                $T("Tu vois", "You’re seeing"), " ",
                 $h("b", { "style": "color: #FFFFFF;" },
-                  "3 apps"
+                  $T("3 apps", "3 apps")
                 ),
-                " sur ", $t($v.totalTxt), "."
+                " ", $T("sur {0}.", "out of {0}.", [$t($v.totalTxt)])
               ),
               $h("span", { "style": "height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden;" },
                 $h("span", { "style": `display: block; width: ${$t($v.bar)}; min-width: 6px; height: 100%; border-radius: 3px; background: var(--accent);` })
@@ -70,7 +76,7 @@ export default class MenuCompte extends DCLogic {
                 $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M13 3L5 14h6l-1 7 8-11h-6z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                "Passer Pro"
+                $T("Passer Pro", "Go Pro")
               )
             )
           ] : null,
@@ -82,7 +88,7 @@ export default class MenuCompte extends DCLogic {
               )
             ),
             $h("span", { "style": "flex: 1;" },
-              "Réglages"
+              $T("Réglages", "Settings")
             ),
             $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "color: var(--ink-faint);" },
               $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -95,34 +101,34 @@ export default class MenuCompte extends DCLogic {
               )
             ),
             $h("span", { "style": "flex: 1;" },
-              "Formules et abonnement"
+              $T("Formules et abonnement", "Plans & subscription")
             ),
             $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "color: var(--ink-faint);" },
               $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             )
           ),
-          $h("a", { "class": "mnu-row", "role": "menuitem", "href": $u($v.aideHref), "target": "_blank", "rel": "noopener" },
+          $h("a", { "class": "mnu-row", "role": "menuitem", "href": $p($u($v.aideHref)), "target": "_blank", "rel": "noopener" },
             $h("span", { "class": "mnu-ic" },
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5v.4M12 16.8h.01", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
             $h("span", { "style": "flex: 1;" },
-              "Aide et contact"
+              $T("Aide et contact", "Help & contact")
             ),
             $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "color: var(--ink-faint);" },
               $h("path", { "d": "M7 17L17 7M9 7h8v8", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             )
           ),
           $h("div", { "style": "height: 1px; margin: 6px 4px; background: var(--line);" }),
-          $h("a", { "class": "mnu-row mnu-out", "role": "menuitem", "href": "/app/deconnexion" },
+          $h("a", { "class": "mnu-row mnu-out", "role": "menuitem", "href": $p("/app/deconnexion") },
             $h("span", { "class": "mnu-ic" },
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M15 17l5-5-5-5M20 12H9M12 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
             $h("span", { "style": "flex: 1;" },
-              "Se déconnecter"
+              $T("Se déconnecter", "Log out")
             )
           )
         )

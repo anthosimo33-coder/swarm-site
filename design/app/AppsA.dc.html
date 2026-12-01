@@ -196,6 +196,13 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"signOut":{"editor":null},"$preview":{"width":1440,"height":1280}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -270,15 +277,15 @@ class Component extends DCLogic {
         n++; const v = (a.views30 || 0) * share; views += v;
         byN[a.niche] = (byN[a.niche] || 0) + v; tops.push([v, a]);
       }
-      const fmt = (x) => (x >= 1e9 ? (x / 1e9).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' Md' : x >= 1e6 ? Math.round(x / 1e6) + ' M' : Math.round(x / 1e3) + ' k');
+      const fmt = (x) => (x >= 1e9 ? this.tr('{n} Md', { n: this.num((x / 1e9).toFixed(1).replace('.', ',').replace(/,0$/, '')) }) : this.num(x >= 1e6 ? Math.round(x / 1e6) + ' M' : Math.round(x / 1e3) + ' k'));
       const nl = Object.keys(byN).map((k) => [k, byN[k]]).sort((x, y) => y[1] - x[1]).slice(0, 3);
       const top = nl.length ? nl[0][1] : 1;
       r = { n, views: views > 0 ? fmt(views) : '—',
-        niches: nl.map(([l, v]) => ({ l, p: Math.round((v / (views || 1)) * 100) + ' %', w: Math.max(8, Math.round((v / top) * 100)) + '%' })),
+        niches: nl.map(([l, v]) => ({ l: this.trd(l), p: this.num(Math.round((v / (views || 1)) * 100) + ' %'), w: Math.max(8, Math.round((v / top) * 100)) + '%' })),
         tops: tops.sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, a]) => ({ n: a.name, logo: a.icon || false, blank: a.icon ? '' : 'sw-app-blank' })) };
       this.mpCache.by[code] = r;
     }
-    const m = MKS.filter((x) => x[0] === code)[0] || ['ALL', 'Tous les marchés', ''];
+    const m = MKS.filter((x) => x[0] === code)[0] || ['ALL', this.tr('Tous les marchés'), ''];
     const count = code === 'ALL' ? apps.length : (MAPPS && MAPPS[code] !== undefined ? MAPPS[code] : r.n);
     return { name: m[1], flag: code === 'ALL' ? false : code, all: code === 'ALL', apps: Number(count).toLocaleString('fr-FR'), views: r.views, niches: r.niches, tops: r.tops };
   }
@@ -288,12 +295,12 @@ class Component extends DCLogic {
   // groups : [{ key, name (son libellé), frag (dans la phrase), where (à la fin de la phrase), desc (dans le détail d'un
   // autre retrait, sinon frag ou name), all (le détail sans lui), chips, n (ce qu'on aurait sans lui), drop }].
   voidVals(noun, groups, unit) {
-    const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
-    const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' et ' + xs[xs.length - 1] : xs[0] || '');
+    const grp = (n) => this.num(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'));
+    const and = (xs) => (xs.length > 1 ? this.tr('{a} et {b}', { a: xs.slice(0, -1).join(', '), b: xs[xs.length - 1] }) : xs[0] || '');
     const frags = groups.filter((g) => g.frag).map((g) => g.frag), wheres = groups.filter((g) => g.where).map((g) => g.where);
-    const rows = groups.filter((g) => g.n > 0).sort((p, q) => q.n - p.n).slice(0, 3).map((g) => ({ key: g.key, label: 'Retirer « ' + g.name + ' »',
+    const rows = groups.filter((g) => g.n > 0).sort((p, q) => q.n - p.n).slice(0, 3).map((g) => ({ key: g.key, label: this.tr('Retirer « {x} »', { x: g.name }),
       sub: groups.filter((x) => x !== g).map((x) => x.desc || x.frag || x.name).concat([g.all]).join(', '), n: grp(g.n), unit: g.n > 1 ? unit[1] : unit[0], drop: g.drop }));
-    return { title: noun + (frags.length ? ' pour ' + and(frags) : '') + (wheres.length ? ' ' + wheres.join(' ') : ''),
+    return { title: (frags.length ? this.tr('{a} pour {b}', { a: noun, b: and(frags) }) : noun) + (wheres.length ? ' ' + wheres.join(' ') : ''),
       chips: groups.reduce((a, g) => a.concat(g.chips), []), rows, hasRows: rows.length > 0 };
   }
 
@@ -307,7 +314,7 @@ class Component extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "Main.dc.html"], ["apps", "Apps", "AppsA.dc.html"], ["formats", "Formats", "FormatsB.dc.html"], ["createurs", "Créateurs", "CreateursA.dc.html"], ["alertes", "Alertes", "AlertesA.dc.html"], ["dossiers", "Dossiers", "DossiersA.dc.html"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
+    const sb = [["accueil", this.tr("Accueil"), "Main.dc.html"], ["apps", this.tr("Apps"), "AppsA.dc.html"], ["formats", this.tr("Formats"), "FormatsB.dc.html"], ["createurs", this.tr("Créateurs"), "CreateursA.dc.html"], ["alertes", this.tr("Alertes"), "AlertesA.dc.html"], ["dossiers", this.tr("Dossiers"), "DossiersA.dc.html"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
     return {
       sb, me, getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
       pal: !!st.pal, openPal: () => { if (!(this.state || {}).pal) this.setState({ pal: true }); }, closePal: () => this.setState({ pal: false }),
@@ -323,10 +330,15 @@ return {};
     const st = this.state || {};
     let A = [["Rizz App", "Séduction IA", ["US", "ID", "MX"], 82, 332, 59.67, [0.6, 10.8, 0.5, 16.1, 23.7, 14.1], "120×", ["/_blob/c486ed7703cb1a402d8b8e7042d66531", "/_blob/0d7866f32701e79b125d5a7156c47297", "/_blob/6f73acb699e8fe94beb5bf8ad1417ec7"], ["2,6 M", "2,5 M", "1,9 M"], ""], ["Astra AI", "Études", ["ID", "US", "ES", "FR", "MX", "BR"], 269, 1360, 57.66, [10.6, 9.8, 8.9, 8.5, 17.3, 18.4], "2 333×", ["/_blob/091747503c814d8ad50a7617c2c969cf", "/_blob/4af8eef5c7b8089c8eea427a6a44b6e7", "/_blob/c79155853ab19fe0209db97ca5bbc352"], ["2,6 M", "2,6 M", "2,3 M"], "/_blob/8786a14b5a2e9593ed85c3dd97461c2b"], ["Knowunity", "Études", ["US", "ID", "ES", "FR", "MX"], 55, 205, 44.43, [4.2, 0.6, 14.6, 16.8, 7.0, 6.1], "101×", ["/_blob/1fc331466e2c5d12d8c528a65fc51d29", "/_blob/d80bee49752b28d2bc32f8b58f1f4e7c", "/_blob/d2f0034b50433fc13d2790b6a8ba22b0"], ["5,7 M", "3,5 M", "2,5 M"], "/_blob/dcc1fbabb3581c11feb02163611cedd9"], ["Love8", "Couple", ["ID", "US", "FR", "MX"], 83, 282, 35.06, [1.7, 3.4, 7.1, 4.0, 10.6, 12.6], "1 737×", ["/_blob/63119f505f58b810c055512e54a2709e", "/_blob/e78c76be4b9721a935134acfbd26f0c1", "/_blob/66f4fa9843feb3f97ceb21022e5fba21"], ["2 M", "1,9 M", "1,8 M"], "/_blob/b32d50dfdb2f76bd5cb72bcdcbc0e207"], ["WRizz", "Séduction IA", ["US", "ID"], 81, 410, 31.94, [0.4, 2.5, 0.6, 8.0, 10.1, 12.4], "110×", ["/_blob/42c065d63ea703294afdc40aa1b3c19a", "/_blob/212e3ebafa229f9b48b5aab01ffacf27", "/_blob/9c2bbd02075ad7fe4b7b510742e9bf5e"], ["5 M", "3 M", "1,9 M"], "/_blob/19dc9a0b663ff65637fd95ad9ed777e6"], ["Wing AI", "Séduction IA", ["US", "MX"], 124, 251, 19.62, [0.7, 1.9, 1.6, 2.4, 7.0, 6.9], "109×", ["/_blob/3ccf8c7bb4fa7fd436b74b4eaa51b396", "/_blob/27f73773c1d39838dbcf6fb2a60837f8", "/_blob/b2416580f57606acc9d4f5837adced74"], ["1,4 M", "876 k", "869 k"], "/_blob/7b0e6abc36343cb6e0209cef7fb27480"], ["Cal AI", "Santé et physique", ["US"], 6, 42, 17.13, [0.01, 0.01, 0.3, 7.8, 5.4, 3.7], "9,5×", ["/_blob/58b17fafa46873a6b7c1a6e765a36201", "/_blob/e2ae2ca2e495044b6ae7afc655d67993", "/_blob/82db985053d13a0d5f335cb7adf35889"], ["1,3 M", "878 k", "757 k"], "/_blob/9fb770251a6fea7848f345eee5987ed0"], ["Praktika", "Langues", ["ID", "US", "FR", "BR", "MX"], 92, 577, 16.58, [5.9, 0.4, 0.4, 0.5, 7.7, 8.0], "70×", ["/_blob/93a1db3bd92781d93c7837e90b164174", "/_blob/069e47467e9285e830a4d635a578367a", "/_blob/6ba7ec5b522785acc5d4c6cbc36c6410"], ["2,1 M", "1,9 M", "1,5 M"], "/_blob/94f5ede2e3810aaaf5cbfeb383874b35"], ["RecentFollow", "Jalousie et ex", ["US", "MX"], 39, 294, 13.06, [0.01, 0.01, 0.7, 1.1, 4.2, 7.0], "750×", ["/_blob/608419d1efd84ba7895e44ce6290cd99", "/_blob/7c0a9bffe1ede23706d52348b19ce9c9", "/_blob/cb598f2e10f42af598895778e315d4e0"], ["1,2 M", "874 k", "854 k"], ""], ["The Cringe", "Jalousie et ex", ["US", "FR", "ID"], 18, 49, 12.18, [0.1, 0.01, 0.8, 2.9, 5.0, 3.4], "53×", ["/_blob/fced59df4c6cc2aeb2e2a183072991f0", "/_blob/712cc0328d364ee5284d8b86b822b0eb", "/_blob/db5ba0c5b0f75a2587a929167111aac4"], ["2,5 M", "1,1 M", "1,1 M"], "/_blob/0e51161329a4189b50f8adb0cab1c2e3"]];
     let MKD = {"Astra AI": [["ID", "Indonésie", 65], ["US", "États-Unis", 19], ["ES", "Espagne", 8], ["BR", "Brésil", 5], ["FR", "France", 2], ["MX", "Mexique", 1]], "Love8": [["US", "États-Unis", 66], ["ID", "Indonésie", 23], ["FR", "France", 8], ["MX", "Mexique", 4]]};
-    let MKS = [['ALL', 'Tous les marchés', ''], ['US', 'États-Unis', 'US'], ['ID', 'Indonésie', 'ID'], ['MX', 'Mexique', 'MX'], ['FR', 'France', 'FR'], ['BR', 'Brésil', 'BR'], ['ES', 'Espagne', 'ES']];
+    let MKS = [['ALL', this.tr('Tous les marchés'), ''], ['US', 'États-Unis', 'US'], ['ID', 'Indonésie', 'ID'], ['MX', 'Mexique', 'MX'], ['FR', 'France', 'FR'], ['BR', 'Brésil', 'BR'], ['ES', 'Espagne', 'ES']];
     let NIS = ['Séduction IA', 'Jalousie et ex', 'Études', 'Santé et physique', 'Couple', 'Langues', 'Side hustle', 'Foi', 'Social et loisirs', 'Beauté IA'];
     let MAPPS = null; // nombre d'apps de chaque pays (document « apps »)
     const a2has = (r, m) => r[2].indexOf(m) >= 0;
+    // Le nom d'un pays : celui des données (en français) ; sur le site anglais, celui d'Intl (« Greece »). La clé reste le code.
+    const DN = (() => { try { return this.lang === 'en' && typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames(['fr'], { type: 'region' }) : null; } catch (e) { return null; } })();
+    const RN = (c, l) => { if (!DN || !c || c === 'ALL') return l; if (c === 'XX') return this.tr('Pays inconnu'); try { return DN.of(c) || l; } catch (e) { return l; } };
+    // « aux États-Unis », « en France » ; en anglais « in the United States », « in France ».
+    const inM = (l) => (this.lang === 'en' ? 'in ' + (/^(United States|United Kingdom|Netherlands|Philippines|United Arab Emirates|Dominican Republic|Czechia|Bahamas|Maldives|Seychelles|Comoros|Gambia|Central African Republic)$/.test(l) ? 'the ' : '') + l : PREP(l)[0] + ' ' + l);
     const PREP = (n) => { n = String(n || ''); if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return ['aux', 'les ']; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return ['en', 'l’']; return /e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? ['en', 'la '] : ['au', 'le ']; };
     const T = ['t-plum', 't-navy', 't-pine', 't-violet', 't-umber', 't-amber'];
     // Sur le site : les vraies données du Radar (document « apps », convex/radarModels.ts).
@@ -338,8 +350,8 @@ return {};
     const D = this.props && this.props.data;
     let DAYEND = null; // dernier jour de l'historique (jours depuis 1970, heure de Paris)
     const vkey = (s) => { const m = String(s).match(/v-(\d+)\.jpg/) || String(s).match(/_blob\/([0-9a-f]{32})/); return m ? m[1] : ''; };
-    const nf = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n)));
-    const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n))));
+    const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     // Un pays ou une plateforme choisis : leur propre liste (« apps:FR », « apps@instagram », « apps:FR@instagram »),
     // où vues, courbe, vidéos qui cartonnent et meilleure vidéo ne comptent que ce pays et cette plateforme.
     // Marché et plateforme : l'état, sinon l'adresse (F25, plus haut) ; un marché ou une plateforme inconnus valent « tous ».
@@ -365,10 +377,10 @@ return {};
       const LBL = Object.fromEntries(D.markets);
       A = SRC.apps.map(toRow);
       DAYEND = D.apps.length && typeof D.apps[0].dayEnd === 'number' ? D.apps[0].dayEnd : null;
-      const MKN = (c) => (c === 'XX' ? 'Pays inconnu' : LBL[c] || (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c; } catch (e) { return c; } })());
-      MKD = Object.fromEntries(SRC.apps.map((a) => [a.name, a.markets.map(([c, p]) => [c, MKN(c), p])]));
+      const MKN = (c) => (c === 'XX' ? this.tr('Pays inconnu') : LBL[c] || (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c; } catch (e) { return c; } })());
+      MKD = Object.fromEntries(SRC.apps.map((a) => [a.name, a.markets.map(([c, p]) => [c, RN(c, MKN(c)), p])]));
       MAPPS = Object.fromEntries(D.marketApps || []);
-      MKS = [['ALL', 'Tous les marchés', '']].concat(D.markets.map(([c, l]) => [c, l, c]));
+      MKS = [['ALL', this.tr('Tous les marchés'), '']].concat(D.markets.map(([c, l]) => [c, RN(c, l), c]));
       NIS = D.niches;
     }
     const ficheOf = (a) => (a[11] ? 'FicheA.dc.html?app=' + a[11] : 'FicheA.dc.html');
@@ -385,7 +397,7 @@ return {};
     const NDAYS = 42;
     const dayEnd = DAYEND !== null ? DAYEND : Math.floor((Date.now() + 3600e3) / 864e5);
     const dayDate = (i) => new Date((dayEnd - NDAYS + 1 + i) * 864e5);
-    const dd = (i) => { const x = dayDate(i); return String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0'); };
+    const dd = (i) => { const x = dayDate(i), j = String(x.getUTCDate()).padStart(2, '0'), m = String(x.getUTCMonth() + 1).padStart(2, '0'); return this.lang === 'en' ? m + '/' + j : j + '/' + m; };
     // Période personnalisée : dans l'adresse en dates (« dates=2026-11-01_2026-11-14 »), ramenées aux 42 jours connus.
     const isoOf = (i) => dayDate(i).toISOString().slice(0, 10);
     const range = (() => {
@@ -395,13 +407,13 @@ return {};
       return a <= b ? { a, b } : null;
     })();
     if (period === 'custom' && !range) period = '30';
-    const rangeLabel = range ? (range.a === range.b ? 'le ' + dd(range.a) : dd(range.a) + ' → ' + dd(range.b)) : '';
+    const rangeLabel = range ? (range.a === range.b ? this.tr('le {d}', { d: dd(range.a) }) : dd(range.a) + ' → ' + dd(range.b)) : '';
     const dayArr = (a, ig) => (ig ? a[24] : a[23]) || Array.from({ length: NDAYS }, (_, i) => (ig ? 0 : a[6][Math.floor(i / 7)] * 1e6 / 7));
     const sumR = (arr) => { let n = 0; for (let i = range.a; i <= range.b; i++) n += arr[i] || 0; return n / 1e6; };
     const mq = (st.mq || '').toLowerCase();
     const fr = (x, d) => x.toFixed(d).replace('.', ',');
     // Des vues données en millions : « 43,6 M », mais « 245 k » ou « 830 » sous le million (jamais « 0,0 M », 15/11).
-    const vm = (m) => { const n = (m || 0) * 1e6; return n >= 999500 ? fr(n / 1e6, 1) + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n)); };
+    const vm = (m) => { const n = (m || 0) * 1e6; return this.num(n >= 999500 ? fr(n / 1e6, 1) + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n))); };
     const okM = (a, m, sc) => m === 'ALL' || (sc === undefined ? scoped : sc) || a[2].indexOf(m) >= 0;
     const okN = (a, ns) => ns.length === 0 || ns.indexOf(a[1]) >= 0;
     const isNew = (a) => (a[13] !== undefined ? a[13] : a[6][0] + a[6][1] < 0.2);
@@ -437,9 +449,9 @@ return {};
       // La ligne garde ses 2 premiers pays, sans repère pour le reste (demande du 14/11) : les parts
       // complètes sont dans l'aperçu et sur la fiche.
       const k = l.filter((m) => m[1] !== null || m[0] !== 'XX');
-      return k.slice(0, 2).map(([c, p, t]) => ({ c, p: p !== null && p !== undefined ? p + '\u202f%' : '', t })); };
+      return k.slice(0, 2).map(([c, p, t]) => ({ c, p: p !== null && p !== undefined ? this.num(p + '\u202f%') : '', t })); };
     const mkText = (a) => { const md = MKD[a[0]]; const l = md ? md.map((m) => [m[0], m[2]]) : a[2].map((c) => [c, null]);
-      return l.filter((m) => m[1] !== null || m[0] !== 'XX').slice(0, 2).map(([c, p]) => (c === 'XX' ? 'Pays inconnu' : c) + (p !== null && p !== undefined ? ' ' + p + '\u202f%' : '')).join(' · '); };
+      return l.filter((m) => m[1] !== null || m[0] !== 'XX').slice(0, 2).map(([c, p]) => (c === 'XX' ? this.tr('Pays inconnu') : c) + (p !== null && p !== undefined ? ' ' + p + '\u202f%' : '')).join(' · '); };
     // Les lignes ne dépendent que des données et des filtres : ouvrir ou fermer un aperçu ne les recalcule pas
     // (519 lignes, ~13 ms par clic avant le 20/11) ; seule la ligne de l'app ouverte change de fond.
     // Rendu progressif (20/11) : 40 lignes d'abord, 60 de plus quand le bas du tableau approche (sentinelle
@@ -457,18 +469,18 @@ return {};
       const d = dlt(a);
       const up = d >= 0;
       return {
-        rank: String(i + 1).padStart(2, '0'), n: a[0], niche: a[1], nicheIc: NIC[a[1]] || NIC0, mkText: mkText(a),
-        mks: market !== 'ALL' ? [{ c: market, p: (a[25] === null || a[25] === undefined ? '' : (a[25] < 1 ? '<\u202f1' : a[25]) + '\u202f% de ses vues'), t: (MKS.filter((m) => m[0] === market)[0] || [0, market])[1] }] : mkList(a),
-        net: Number(a[3]).toLocaleString('fr-FR') + ' comptes · ' + Number(a[4]).toLocaleString('fr-FR') + ' vidéos / sem.',
+        rank: String(i + 1).padStart(2, '0'), n: a[0], niche: this.trd(a[1]), nicheIc: NIC[a[1]] || NIC0, mkText: mkText(a),
+        mks: market !== 'ALL' ? [{ c: market, p: (a[25] === null || a[25] === undefined ? '' : this.tr('{p}\u202f% de ses vues', { p: a[25] < 1 ? this.tr('<\u202f1') : a[25] })), t: (MKS.filter((m) => m[0] === market)[0] || [0, market])[1] }] : mkList(a),
+        net: this.tr('{a} comptes · {v} vidéos / sem.', { a: Number(a[3]).toLocaleString('fr-FR'), v: Number(a[4]).toLocaleString('fr-FR') }),
         // Placements payés : sur leur propre ligne, en pastille dorée comme partout (18/11 : collés au sous-titre, ils débordaient sur la colonne des pays).
-        plc: a[27] > 0 ? a[27] + (a[27] > 1 ? ' placements payés' : ' placement payé') : '',
+        plc: a[27] > 0 ? this.trp('{n} placement payé', '{n} placements payés', a[27]) : '',
         count: typeof a[20] === 'number' && a[20] > 0 ? a[20].toLocaleString('fr-FR') : '', v30: vm(views(a)),
-        delta: (up ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f% cette semaine', dInk: up ? 'var(--accent)' : 'var(--ink-faint)',
+        delta: this.tr('{d}\u202f% cette semaine', { d: (up ? '+' : '−') + Math.round(Math.abs(d) * 100) }), dInk: up ? 'var(--accent)' : 'var(--ink-faint)',
         line, area: line + ' L127 40 L3 40 Z', ex: pts[5][0].toFixed(1), ey: pts[5][1].toFixed(1), gid: 'apl' + i,
         stroke: up ? '#4C9AFF' : '#8A93A3',
         best: a[7],
         thumbs: a[8].map((src, j) => ({ src, v: a[9][j], t: T[(i + j) % T.length], href: videoOf(a, j), paid: !!(a[26] && a[26][j]), car: a[29] && a[29][j] ? String(a[29][j]) : '' })).filter((t) => t.src),
-        kindL: ({ app: 'App', saas: 'SaaS', jeu_mobile: 'Jeu mobile' })[a[28]] || '',
+        kindL: ({ app: 'App', saas: 'SaaS', jeu_mobile: this.tr('Jeu mobile') })[a[28]] || '',
         logo: a[10] || false, nologo: !a[10], blank: a[10] ? '' : 'sw-app-blank',
         bg: 'transparent', pvKey: a[0],
         // Glisser vers un dossier (src/app/drag.js) : ce que la ligne range, comme « Garder dans un dossier » du panneau.
@@ -485,14 +497,14 @@ return {};
     // Le menu s'ouvre sous le filtre cliqué (sa position dans la rangée).
     const mkBar = (key, k, v, extra) => Object.assign({ key, k, v, d: BIC[key], open: open === key ? 'true' : 'false', flag: false, more: false, active: 'false' }, extra || {}, {
       toggle: (e) => { const el = e && e.currentTarget; set({ open: open === key ? '' : key, mq: '', mh: null, menuX: el && typeof el.offsetLeft === 'number' ? el.offsetLeft : null }); } });
-    const PL = { ALL: 'Toutes', tiktok: 'TikTok', instagram: 'Instagram' };
+    const PL = { ALL: this.tr('Toutes'), tiktok: 'TikTok', instagram: 'Instagram' };
     // Le bouton dit le choix : drapeau du marché, première niche et « +N », plateforme ; fond d'accent quand un filtre est posé.
-    const bar = [mkBar('marche', 'Marché', market === 'ALL' ? 'Tous' : mLabel, { flag: market === 'ALL' ? false : market, active: market === 'ALL' ? 'false' : 'true' }),
-      mkBar('niche', 'Niche', niches.length ? niches[0] : 'Toutes', { more: niches.length > 1 ? '+' + (niches.length - 1) : false, active: niches.length ? 'true' : 'false' }),
-      mkBar('plateforme', 'Plateforme', PL[platform], { active: platform === 'ALL' ? 'false' : 'true' })];
+    const bar = [mkBar('marche', this.tr('Marché'), market === 'ALL' ? this.tr('Tous') : mLabel, { flag: market === 'ALL' ? false : market, active: market === 'ALL' ? 'false' : 'true' }),
+      mkBar('niche', this.tr('Niche'), niches.length ? this.trd(niches[0]) : this.tr('Toutes'), { more: niches.length > 1 ? '+' + (niches.length - 1) : false, active: niches.length ? 'true' : 'false' }),
+      mkBar('plateforme', this.tr('Plateforme'), PL[platform], { active: platform === 'ALL' ? 'false' : 'true' })];
     const chips = [];
     if (market !== 'ALL') chips.push({ label: mLabel, clear: () => set({ market: 'ALL' }) });
-    niches.forEach((n) => chips.push({ label: n, clear: () => set({ niches: niches.filter((x) => x !== n) }) }));
+    niches.forEach((n) => chips.push({ label: this.trd(n), clear: () => set({ niches: niches.filter((x) => x !== n) }) }));
     if (platform !== 'ALL') chips.push({ label: PL[platform], clear: () => set({ platform: 'ALL' }) });
     const radio = (on) => ({ radius: '50%', box: on ? '#4C9AFF' : 'var(--line-strong)', fill: on ? '#4C9AFF' : 'transparent', tick: on ? '#05070C' : 'transparent' });
     const check = (on) => ({ radius: '5px', box: on ? '#4C9AFF' : 'var(--line-strong)', fill: on ? '#4C9AFF' : 'transparent', tick: on ? '#05070C' : 'transparent' });
@@ -507,31 +519,31 @@ return {};
     if (open === 'marche') {
       // F3 (maquette du 20/11) : la liste à gauche, l'aperçu du pays survolé à droite ; un clic choisit et ferme.
       const items = MKS.filter((m) => keep(m[1])).map((m) => { const n = m[0] === 'ALL' ? (D && D.apps ? D.apps.length : A.length) : (MAPPS && MAPPS[m[0]] !== undefined ? MAPPS[m[0]] : A.filter((r) => a2has(r, m[0])).length); const on = market === m[0];
-        return Object.assign({ key: m[0], shape: 'radio', flag: m[2] || false, globe: m[0] === 'ALL', ic: false, n: n + ' apps', sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: hov(m[0]), pick: () => set({ market: m[0], open: '', mh: null }) }, hit(m[1])); });
-      menu = { on: true, kind: 'marche', multi: 'false', w: '760px', left: menuLeft('0px'), title: 'Marché', search: 'Chercher un pays', head: fq ? false : 'Les plus suivis', foot: false, preview: true,
+        return Object.assign({ key: m[0], shape: 'radio', flag: m[2] || false, globe: m[0] === 'ALL', ic: false, n: n + (this.lang === 'en' && n === 1 ? ' app' : ' apps'), sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: hov(m[0]), pick: () => set({ market: m[0], open: '', mh: null }) }, hit(m[1])); });
+      menu = { on: true, kind: 'marche', multi: 'false', w: '760px', left: menuLeft('0px'), title: this.tr('Marché'), search: this.tr('Chercher un pays'), head: fq ? false : this.tr('Les plus suivis'), foot: false, preview: true,
         hasQ: !!fq, q: mq.trim(), empty: items.length === 0, items };
       mp = this.marketPreview(D, st.mh || market, MKS, MAPPS);
     } else if (open === 'niche') {
       // F2 : plusieurs choix, gardés en pastilles en haut ; la recherche surligne ce qu'elle trouve.
-      const items = NIS.filter(keep).map((nm) => { const n = A.filter((r) => okM(r, market) && r[1] === nm).length; const on = niches.indexOf(nm) >= 0;
-        return Object.assign({ key: nm, shape: 'check', flag: false, globe: false, ic: NIC[nm] || NIC0, n: n + ' apps', sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: null,
-          pick: () => set({ niches: on ? niches.filter((x) => x !== nm) : niches.concat([nm]) }) }, hit(nm)); });
-      menu = { on: true, kind: 'niche', multi: 'true', w: '400px', left: menuLeft('190px'), title: 'Niche', search: 'Chercher une niche', head: false, foot: true, preview: false,
-        tray: true, noPick: niches.length === 0, picked: niches.map((nm) => ({ label: nm, ic: NIC[nm] || NIC0, clear: () => set({ niches: niches.filter((x) => x !== nm) }) })),
+      const items = NIS.filter((nm) => keep(this.trd(nm))).map((nm) => { const n = A.filter((r) => okM(r, market) && r[1] === nm).length; const on = niches.indexOf(nm) >= 0;
+        return Object.assign({ key: nm, shape: 'check', flag: false, globe: false, ic: NIC[nm] || NIC0, n: n + (this.lang === 'en' && n === 1 ? ' app' : ' apps'), sel: on ? 'true' : 'false', dis: 'false', o: n === 0 ? 0.45 : 1, hover: null,
+          pick: () => set({ niches: on ? niches.filter((x) => x !== nm) : niches.concat([nm]) }) }, hit(this.trd(nm))); });
+      menu = { on: true, kind: 'niche', multi: 'true', w: '400px', left: menuLeft('190px'), title: this.tr('Niche'), search: this.tr('Chercher une niche'), head: false, foot: true, preview: false,
+        tray: true, noPick: niches.length === 0, picked: niches.map((nm) => ({ label: this.trd(nm), ic: NIC[nm] || NIC0, clear: () => set({ niches: niches.filter((x) => x !== nm) }) })),
         clearable: true, canClear: niches.length ? 'true' : 'false', clearAll: () => set({ niches: [] }), note: false,
         hasQ: !!fq, q: mq.trim(), empty: items.length === 0, items };
     } else if (open === 'plateforme') {
       // F1 : un seul choix, logos des plateformes ; YouTube Shorts est annoncé, pas encore choisissable.
-      const items = [['ALL', 'Toutes'], ['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube Shorts']].filter((p) => keep(p[1])).map((p) => { const on = platform === p[0]; const soon = p[0] === 'youtube';
+      const items = [['ALL', this.tr('Toutes')], ['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['youtube', 'YouTube Shorts']].filter((p) => keep(p[1])).map((p) => { const on = platform === p[0]; const soon = p[0] === 'youtube';
         return Object.assign({ key: p[0], shape: 'radio', flag: false, globe: false, ic: false, all: p[0] === 'ALL', tiktok: p[0] === 'tiktok', insta: p[0] === 'instagram', yt: soon, soon, n: '', sel: on ? 'true' : 'false', dis: soon ? 'true' : 'false', o: soon ? 0.55 : 1, hover: null,
           pick: soon ? () => {} : () => set({ platform: p[0] }) }, hit(p[1])); });
-      menu = { on: true, kind: 'plateforme', multi: 'false', w: '372px', left: menuLeft('380px'), title: 'Plateforme', search: 'Chercher une plateforme', head: false, foot: true, preview: false,
-        note: 'Les vues ne comptent que la plateforme choisie.', hasQ: !!fq, q: mq.trim(), empty: items.length === 0, items };
+      menu = { on: true, kind: 'plateforme', multi: 'false', w: '372px', left: menuLeft('380px'), title: this.tr('Plateforme'), search: this.tr('Chercher une plateforme'), head: false, foot: true, preview: false,
+        note: this.tr('Les vues ne comptent que la plateforme choisie.'), hasQ: !!fq, q: mq.trim(), empty: items.length === 0, items };
     }
     const SIC = { vues: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', accel: 'M3 17l6-6 4 4 8-8M15 7h6v6', nouvelles: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z' };
-    const sorts = [['vues', 'Les plus vues'], ['accel', 'Qui accélèrent'], ['nouvelles', 'Nouvelles']].map((s) => { const on = s[0] === sort;
+    const sorts = [['vues', this.tr('Les plus vues')], ['accel', this.tr('Qui accélèrent')], ['nouvelles', this.tr('Nouvelles')]].map((s) => { const on = s[0] === sort;
       return { l: s[1], d: SIC[s[0]], on: on ? 'true' : 'false', bg: on ? 'rgba(255,255,255,0.10)' : 'transparent', ink: on ? 'var(--ink)' : 'var(--ink-muted)', fw: on ? '600' : '500', ic: on ? 'var(--accent)' : 'var(--ink-faint)', pick: () => set({ sort: s[0], sortBy: null, dir: null }) }; });
-    const periods = [['7', '7 j'], ['30', '30 j']].map((p) => { const on = p[0] === period;
+    const periods = [['7', this.tr('7 j')], ['30', this.tr('30 j')]].map((p) => { const on = p[0] === period;
       return { l: p[1], on: on ? 'true' : 'false', bg: on ? 'rgba(255,255,255,0.10)' : 'transparent', ink: on ? 'var(--ink)' : 'var(--ink-muted)', fw: on ? '600' : '400', pick: () => set({ period: p[0], open: '' }) }; });
     const pa = A.filter((a) => a[0] === st.pv)[0];
     let pv = { on: false };
@@ -558,7 +570,7 @@ return {};
       const md = MKD[pa[0]];
       const at = D && D.updatedAt ? D.updatedAt : null;
       const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-      const labels = w.map((_, j) => ({ t: j === 5 ? 'Cette sem.' : at ? day(at - (6 - j) * 7 * 86400000) : 'S−' + (5 - j), ink: j === 5 ? '#FFFFFF' : '#8A93A3', fw: j === 5 ? '600' : '400' }));
+      const labels = w.map((_, j) => ({ t: j === 5 ? this.tr('Cette sem.') : at ? day(at - (6 - j) * 7 * 86400000) : this.tr('S−{n}', { n: 5 - j }), ink: j === 5 ? '#FFFFFF' : '#8A93A3', fw: j === 5 ? '600' : '400' }));
       // Sa place : dans sa niche (au moins 2 apps, pas « Autres »), sinon parmi toutes les apps du Radar.
       let pool = A.filter((a) => a[1] === pa[1]);
       const inNiche = pa[1] && pa[1] !== 'Autres' && pool.length >= 2;
@@ -567,47 +579,47 @@ return {};
       const at1 = pool.indexOf(pa);
       const hatchB = 'repeating-linear-gradient(135deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 6px), rgba(255,255,255,0.04)';
       const shown = at1 < 6 ? pool.slice(0, 6) : pool.slice(0, 5).concat([pa]);
-      const bars = shown.map((a) => ({ title: a[0] + ' : ' + vm(a[5]) + ' vues', h: Math.max(3, Math.round((a[5] / (pool[0][5] || 1)) * 100)) + '%',
+      const bars = shown.map((a) => ({ title: this.tr('{a} : {v} vues', { a: a[0], v: vm(a[5]) }), h: Math.max(3, Math.round((a[5] / (pool[0][5] || 1)) * 100)) + '%',
         bg: a === pa ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : hatchB }));
       const t10 = typeof pa[18] === 'number' && pa[3] > 10 ? pa[18] : null;
       const t0 = pa[19] || null;
-      const v1 = pa[8][0] ? { cover: pa[8][0], views: pa[9][0] + ' vues', href: videoOf(pa, 0), x: t0 && t0.x ? xf(t0.x) + ' sa normale' : '',
-        who: t0 && t0.handle ? '@' + t0.handle : '', aria: 'Lire la vidéo' + (t0 && t0.handle ? ' de @' + t0.handle : ''), paid: !!(pa[26] && pa[26][0]) } : null;
-      pv = { on: true, n: pa[0], niche: pa[1], logo: pa[10] || false, nologo: !pa[10], blank: pa[10] ? '' : 'sw-app-blank',
-        vLabel: 'Vues sur 30 jours', v30: vm(pa[5]), week: vm(w[5]),
-        delta: d === null ? '' : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%',
+      const v1 = pa[8][0] ? { cover: pa[8][0], views: this.tr('{v} vues', { v: pa[9][0] }), href: videoOf(pa, 0), x: t0 && t0.x ? this.tr('{x} sa normale', { x: xf(t0.x) }) : '',
+        who: t0 && t0.handle ? '@' + t0.handle : '', aria: t0 && t0.handle ? this.tr('Lire la vidéo de @{h}', { h: t0.handle }) : this.tr('Lire la vidéo'), paid: !!(pa[26] && pa[26][0]) } : null;
+      pv = { on: true, n: pa[0], niche: this.trd(pa[1]), logo: pa[10] || false, nologo: !pa[10], blank: pa[10] ? '' : 'sw-app-blank',
+        vLabel: this.tr('Vues sur 30 jours'), v30: vm(pa[5]), week: vm(w[5]),
+        delta: d === null ? '' : this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%'),
         dBg: d !== null && d >= 0 ? 'var(--accent-soft)' : 'rgba(255,255,255,0.09)', dInk: d !== null && d >= 0 ? 'var(--accent)' : 'var(--ink-soft)',
         line, area: line + ' L430 72 L6 72 Z', labels,
-        rank: at1 >= 0 ? 'N°' + (at1 + 1) : '—', rankOf: 'sur ' + pool.length + ' apps ' + (inNiche ? 'de ' + pa[1] : 'du Radar'), bars,
-        acc: Number(pa[3]).toLocaleString('fr-FR'), accLabel: pa[3] > 1 ? 'comptes' : 'compte',
-        hasTop10: t10 !== null, top10: Math.round((t10 || 0) * 100) + '\u202f%',
+        rank: at1 >= 0 ? this.tr('N°{n}', { n: at1 + 1 }) : '—', rankOf: inNiche ? this.tr('sur {n} apps de {niche}', { n: pool.length, niche: this.trd(pa[1]) }) : this.tr('sur {n} apps du Radar', { n: pool.length }), bars,
+        acc: Number(pa[3]).toLocaleString('fr-FR'), accLabel: this.trp('compte', 'comptes', pa[3]),
+        hasTop10: t10 !== null, top10: this.num(Math.round((t10 || 0) * 100) + '\u202f%'),
         waffle: Array.from({ length: 20 }, (_, c) => ({ bg: c < Math.round((t10 || 0) * 20) ? '#4C9AFF' : 'rgba(255,255,255,0.08)' })),
         hasTop: !!v1, top: v1 || {},
         rows: v1 ? 'minmax(0, 1.2fr) minmax(0, 1.06fr) minmax(0, 0.86fr) minmax(0, 0.88fr)' : 'minmax(0, 1.3fr) minmax(0, 1.06fr) minmax(0, 0.88fr)',
         ppw: Number(pa[4]).toLocaleString('fr-FR'), best: pa[7] && pa[7] !== '—' ? pa[7] : '',
         mkd: (() => {
           const l = (md || []).filter((m) => m[2] !== null), top = l.length === 3 ? l : l.slice(0, 2), rest = l.slice(top.length);
-          const out = top.map((m, n) => ({ c: m[0], l: m[1], full: m[1], p: m[2] + '\u202f%', w: m[2] + '%', flex: m[2] + ' 1 0%', bg: n === 0 ? '#4C9AFF' : 'rgba(76,154,255,0.55)', stack: false, fl: [] }));
+          const out = top.map((m, n) => ({ c: m[0], l: m[1], full: m[1], p: this.num(m[2] + '\u202f%'), w: m[2] + '%', flex: m[2] + ' 1 0%', bg: n === 0 ? '#4C9AFF' : 'rgba(76,154,255,0.55)', stack: false, fl: [] }));
           if (rest.length) { const rp = rest.reduce((n, m) => n + m[2], 0);
-            out.push({ c: '', l: rest.length + ' autres pays', full: rest.map((m) => m[1] + ' ' + m[2] + '\u202f%').join(', '), p: rp + '\u202f%', w: rp + '%', flex: rp + ' 1 0%', bg: 'rgba(255,255,255,0.28)',
+            out.push({ c: '', l: this.tr('{n} autres pays', { n: rest.length }), full: this.num(rest.map((m) => m[1] + ' ' + m[2] + '\u202f%').join(', ')), p: this.num(rp + '\u202f%'), w: rp + '%', flex: rp + ' 1 0%', bg: 'rgba(255,255,255,0.28)',
               stack: true, fl: rest.slice(0, 3).map((m, j) => ({ c: m[0], ml: j ? '-6px' : '0' })) }); }
           return out; })(),
         href: ficheOf(pa),
-        followLabel: followed(pa) ? 'Suivie' : 'Suivre', followOn: followed(pa) ? 'true' : 'false', followYes: followed(pa), followNo: !followed(pa),
-        followTitle: followed(pa) ? 'Tu suis ' + pa[0] + ' : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.' : 'Suivre ' + pa[0] + ' : elle apparaîtra dans « Apps suivies » sur ton accueil.',
+        followLabel: followed(pa) ? this.tr('Suivie') : this.tr('Suivre'), followOn: followed(pa) ? 'true' : 'false', followYes: followed(pa), followNo: !followed(pa),
+        followTitle: followed(pa) ? this.tr('Tu suis {a} : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.', { a: pa[0] }) : this.tr('Suivre {a} : elle apparaîtra dans « Apps suivies » sur ton accueil.', { a: pa[0] }),
         follow: () => toggleFollow(pa) };
       ajItem = { kind: 'app', id: pa[11] || pa[0], label: pa[0], cover: pa[10] || null };
     }
     // ── Tri : menu, ordre, en-têtes ──
-    const SLAB = { views: period === 'custom' ? 'Vues · ' + rangeLabel : (period === '7' ? 'Vues · 7 j' : 'Vues · 30 j'), progress: 'Progression', accounts: 'Comptes', ppw: 'Vidéos / sem.', best: 'Meilleure', arrival: 'Arrivée', name: 'Nom' };
-    const SOPT = [['views', 'Vues sur la période', 'M3 3v18h18M7 15l4-4 3 3 5-6'], ['progress', 'Progression de la semaine', 'M3 17l6-6 4 4 8-8M15 7h6v6'],
-      ['accounts', 'Comptes qui la poussent', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3'],
-      ['ppw', 'Vidéos par semaine', 'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4'], ['best', 'Meilleure vidéo (× sa normale)', 'M13 2L4 14h7l-1 8 9-12h-7z'],
-      ['arrival', 'Arrivée dans le Radar', 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'], ['name', 'Nom de l’app', 'M4 18l4-12 4 12M5.5 14h5M14 6h6l-6 12h6']];
+    const SLAB = { views: period === 'custom' ? this.tr('Vues · {r}', { r: rangeLabel }) : (period === '7' ? this.tr('Vues · 7 j') : this.tr('Vues · 30 j')), progress: this.tr('Progression'), accounts: this.tr('Comptes'), ppw: this.tr('Vidéos / sem.'), best: this.tr('Meilleure'), arrival: this.tr('Arrivée'), name: this.tr('Nom') };
+    const SOPT = [['views', this.tr('Vues sur la période'), 'M3 3v18h18M7 15l4-4 3 3 5-6'], ['progress', this.tr('Progression de la semaine'), 'M3 17l6-6 4 4 8-8M15 7h6v6'],
+      ['accounts', this.tr('Comptes qui la poussent'), 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3'],
+      ['ppw', this.tr('Vidéos par semaine'), 'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4'], ['best', this.tr('Meilleure vidéo (× sa normale)'), 'M13 2L4 14h7l-1 8 9-12h-7z'],
+      ['arrival', this.tr('Arrivée dans le Radar'), 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'], ['name', this.tr('Nom de l’app'), 'M4 18l4-12 4 12M5.5 14h5M14 6h6l-6 12h6']];
     const DOWN = 'M12 5v14M6 13l6 6 6-6', UPA = 'M12 19V5M6 11l6-6 6 6';
     const sortMenu = { on: open === 'tri',
       items: SOPT.map(([k, l, d]) => { const on = k === sortBy; return { l, d, on, sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', fw: on ? '600' : '500', ic: on ? 'var(--accent)' : 'var(--ink-faint)', pick: () => set({ sortBy: k, dir: k === 'name' ? 'asc' : 'desc', open: '' }) }; }),
-      dirs: [['desc', 'Décroissant', DOWN], ['asc', 'Croissant', UPA]].map(([k, l, d]) => { const on = k === dir; return { l, d, sel: on ? 'true' : 'false', bg: on ? 'rgba(255,255,255,0.10)' : 'transparent', ink: on ? 'var(--ink)' : 'var(--ink-muted)', fw: on ? '600' : '400', pick: () => set({ dir: k }) }; }) };
+      dirs: [['desc', this.tr('Décroissant'), DOWN], ['asc', this.tr('Croissant'), UPA]].map(([k, l, d]) => { const on = k === dir; return { l, d, sel: on ? 'true' : 'false', bg: on ? 'rgba(255,255,255,0.10)' : 'transparent', ink: on ? 'var(--ink)' : 'var(--ink-muted)', fw: on ? '600' : '400', pick: () => set({ dir: k }) }; }) };
     const sortBtn = { open: open === 'tri' ? 'true' : 'false', bg: open === 'tri' ? 'var(--tab-on)' : 'var(--track)', edge: open === 'tri' ? 'var(--accent-edge)' : 'var(--line)', ic: open === 'tri' ? 'var(--accent)' : 'var(--ink-faint)',
       dirD: dir === 'asc' ? UPA : DOWN, toggle: () => set({ open: open === 'tri' ? '' : 'tri' }) };
     const hcol = (k) => { const on = sortBy === k; return { aria: on ? (dir === 'asc' ? 'ascending' : 'descending') : 'none', pick: () => pickSort(k), ink: on ? 'var(--ink)' : 'var(--ink-muted)', fw: on ? '600' : '500', ic: on ? 'var(--accent)' : 'var(--ink-faint)',
@@ -616,12 +628,12 @@ return {};
     // ── Période personnalisée : calendrier sur l'historique (42 jours) ──
     const draft = st.draft && typeof st.draft.a === 'number' ? st.draft : (range || { a: NDAYS - 30, b: NDAYS - 1 });
     const endDow = (dayDate(NDAYS - 1).getUTCDay() + 6) % 7;
-    const PRE = [['7 derniers jours', NDAYS - 7, NDAYS - 1], ['14 derniers jours', NDAYS - 14, NDAYS - 1], ['30 derniers jours', NDAYS - 30, NDAYS - 1],
-      ['Cette semaine', NDAYS - 1 - endDow, NDAYS - 1], ['La semaine dernière', NDAYS - 8 - endDow, NDAYS - 2 - endDow], ['Tout l’historique', 0, NDAYS - 1]];
+    const PRE = [[this.tr('7 derniers jours'), NDAYS - 7, NDAYS - 1], [this.tr('14 derniers jours'), NDAYS - 14, NDAYS - 1], [this.tr('30 derniers jours'), NDAYS - 30, NDAYS - 1],
+      [this.tr('Cette semaine'), NDAYS - 1 - endDow, NDAYS - 1], [this.tr('La semaine dernière'), NDAYS - 8 - endDow, NDAYS - 2 - endDow], [this.tr('Tout l’historique'), 0, NDAYS - 1]];
     const isPre = (p) => draft.b !== null && draft.a === p[1] && draft.b === p[2];
     const anyPre = PRE.some(isPre);
     const LONG = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-    const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+    const MONTHS = [this.tr('Janvier'), this.tr('Février'), this.tr('Mars'), this.tr('Avril'), this.tr('Mai'), this.tr('Juin'), this.tr('Juillet'), this.tr('Août'), this.tr('Septembre'), this.tr('Octobre'), this.tr('Novembre'), this.tr('Décembre')];
     const last = dayDate(NDAYS - 1), first = dayDate(0);
     const monthsSpan = (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth(); // 1 ou 2
     const shift = Math.max(-(monthsSpan - 1), Math.min(0, st.calShift || 0));
@@ -647,15 +659,15 @@ return {};
     const nDays = draft.b === null ? 1 : draft.b - draft.a + 1;
     const cal = { on: open === 'periode',
       presets: PRE.map((p) => { const on = isPre(p); return { l: p[0], on, sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', fw: on ? '600' : '500', ink: on ? 'var(--ink)' : 'var(--ink-soft)', pick: () => this.setState({ draft: { a: p[1], b: p[2] } }) }; })
-        .concat([{ l: 'Personnalisée', on: !anyPre, sel: !anyPre ? 'true' : 'false', bg: !anyPre ? 'var(--accent-soft)' : 'transparent', fw: !anyPre ? '600' : '500', ink: !anyPre ? 'var(--ink)' : 'var(--ink-soft)', pick: () => {} }]),
-      aTxt: LONG.format(dayDate(draft.a)), bTxt: draft.b === null ? 'Choisis le dernier jour' : LONG.format(dayDate(draft.b)),
+        .concat([{ l: this.tr('Personnalisée'), on: !anyPre, sel: !anyPre ? 'true' : 'false', bg: !anyPre ? 'var(--accent-soft)' : 'transparent', fw: !anyPre ? '600' : '500', ink: !anyPre ? 'var(--ink)' : 'var(--ink-soft)', pick: () => {} }]),
+      aTxt: LONG.format(dayDate(draft.a)), bTxt: draft.b === null ? this.tr('Choisis le dernier jour') : LONG.format(dayDate(draft.b)),
       aEdge: draft.b === null ? 'var(--line)' : 'var(--accent-edge)', bEdge: draft.b === null ? 'var(--accent-edge)' : 'var(--line)',
       months: [mkMonth(m1.getUTCFullYear(), m1.getUTCMonth(), true), mkMonth(m2.getUTCFullYear(), m2.getUTCMonth(), false)],
-      dow: ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => ({ l })),
+      dow: (this.lang === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['L', 'M', 'M', 'J', 'V', 'S', 'D']).map((l) => ({ l })),
       prevM: () => this.setState({ calShift: shift - 1 }), nextM: () => this.setState({ calShift: shift + 1 }),
-      count: nDays + (nDays > 1 ? ' jours' : ' jour'), since: LONG.format(first).replace(/^\S+ /, ''),
+      count: this.trp('{n} jour', '{n} jours', nDays), since: LONG.format(first).replace(/^\S+ /, ''),
       apply: () => set({ period: 'custom', dates: isoOf(draft.a) + '_' + isoOf(draft.b === null ? draft.a : draft.b), open: '', draft: null }) };
-    const cust = { on: period === 'custom' ? 'true' : 'false', open: open === 'periode' ? 'true' : 'false', l: period === 'custom' ? rangeLabel : 'Du … au …',
+    const cust = { on: period === 'custom' ? 'true' : 'false', open: open === 'periode' ? 'true' : 'false', l: period === 'custom' ? rangeLabel : this.tr('Du … au …'),
       bg: period === 'custom' ? 'var(--accent-soft)' : 'transparent', ink: period === 'custom' ? 'var(--ink)' : 'var(--ink-muted)', fw: period === 'custom' ? '600' : '400', ic: period === 'custom' ? 'var(--accent)' : 'currentColor',
       toggle: () => set({ open: open === 'periode' ? '' : 'periode', draft: range || { a: NDAYS - 30, b: NDAYS - 1 }, calShift: 0 }) };
     const perEdge = open === 'periode' ? 'var(--accent-edge)' : 'transparent';
@@ -674,18 +686,18 @@ return {};
         return [this.dRows.A, false];
       };
       const posed = [];
-      if (market !== 'ALL') posed.push({ key: 'm', name: mLabel, where: PREP(mLabel)[0] + ' ' + mLabel, all: 'tous marchés', chips: [{ label: mLabel, flag: market, ic: false }], patch: { market: 'ALL' } });
-      if (niches.length) posed.push({ key: 'niche', name: niches.join(', '), frag: niches.join(' ou '), all: 'toutes niches', chips: niches.map((n) => ({ label: n, flag: false, ic: NIC[n] || NIC0 })), patch: { niches: [] } });
-      if (platform !== 'ALL') posed.push({ key: 'pl', name: PL[platform], where: 'sur ' + PL[platform], all: 'toutes plateformes', chips: [{ label: PL[platform], flag: false, ic: BIC.plateforme }], patch: { platform: 'ALL' } });
-      if (sort === 'nouvelles') posed.push({ key: 'new', name: 'Nouvelles', desc: 'nouvelles seulement', all: 'pas seulement les nouvelles', chips: [{ label: 'Nouvelles', flag: false, ic: SIC.nouvelles }], patch: { sort: 'vues', sortBy: null, dir: null } });
+      if (market !== 'ALL') posed.push({ key: 'm', name: mLabel, where: inM(mLabel), all: this.tr('tous marchés'), chips: [{ label: mLabel, flag: market, ic: false }], patch: { market: 'ALL' } });
+      if (niches.length) posed.push({ key: 'niche', name: niches.map((n) => this.trd(n)).join(', '), frag: niches.map((n) => this.trd(n)).reduce((x, y) => this.tr('{a} ou {b}', { a: x, b: y })), all: this.tr('toutes niches'), chips: niches.map((n) => ({ label: this.trd(n), flag: false, ic: NIC[n] || NIC0 })), patch: { niches: [] } });
+      if (platform !== 'ALL') posed.push({ key: 'pl', name: PL[platform], where: this.tr('sur {p}', { p: PL[platform] }), all: this.tr('toutes plateformes'), chips: [{ label: PL[platform], flag: false, ic: BIC.plateforme }], patch: { platform: 'ALL' } });
+      if (sort === 'nouvelles') posed.push({ key: 'new', name: this.tr('Nouvelles'), desc: this.tr('nouvelles seulement'), all: this.tr('pas seulement les nouvelles'), chips: [{ label: this.tr('Nouvelles'), flag: false, ic: SIC.nouvelles }], patch: { sort: 'vues', sortBy: null, dir: null } });
       posed.forEach((g) => { const f = Object.assign({}, cur, g.patch); const r = rowsOf(keyOf(f)); g.n = r[0].filter((a) => keepA(a, f, r[1])).length; g.drop = () => set(g.patch); });
-      vz = this.voidVals(sort === 'nouvelles' ? 'Aucune nouvelle app' : 'Aucune app', posed, ['app', 'apps']);
+      vz = this.voidVals(sort === 'nouvelles' ? this.tr('Aucune nouvelle app') : this.tr('Aucune app'), posed, ['app', 'apps']);
     }
     return {
-      lede: market === 'ALL' ? 'Les apps que les réseaux de créateurs poussent, classées par vues.' : 'Les apps qui font le plus de vues ' + PREP(mLabel)[0] + ' ' + mLabel + ' : vues, courbes et vidéos de ce pays seulement.',
-      releve: (() => { const S = this.props && typeof this.props.get === 'function' ? this.props.get('stats') : null; if (!S || !S.at) return ''; const d = new Date(S.at); return 'Relevé le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ') + '.'; })(), sortMenu, sortBtn, hd, cal, cust, perEdge,
+      lede: market === 'ALL' ? this.tr('Les apps que les réseaux de créateurs poussent, classées par vues.') : this.tr('Les apps qui font le plus de vues {m} : vues, courbes et vidéos de ce pays seulement.', { m: inM(mLabel) }),
+      releve: (() => { const S = this.props && typeof this.props.get === 'function' ? this.props.get('stats') : null; if (!S || !S.at) return ''; const d = new Date(S.at), t = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); return this.tr('Relevé le {d} à {t}.', { d: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }), t: this.lang === 'en' ? t : t.replace(':', ' h ') }); })(), sortMenu, sortBtn, hd, cal, cust, perEdge,
       rows, more: list.length > limit, setMore: this.setMore, empty: list.length === 0, vz, total: list.length, bar, chips, menu, sorts, periods, pv, ajItem,
-      vlab: period === 'custom' ? 'Vues · ' + rangeLabel : (period === '7' ? 'Vues 7 j' : 'Vues 30 j'), sortLabel: SLAB[sortBy],
+      vlab: period === 'custom' ? this.tr('Vues · {r}', { r: rangeLabel }) : (period === '7' ? this.tr('Vues 7 j') : this.tr('Vues 30 j')), sortLabel: SLAB[sortBy],
       closeMenu: () => set({ open: '' }), onMq: (e) => this.setState({ mq: e.target.value }),
       clearMq: () => { if (this.menuInput) { this.menuInput.value = ''; this.menuInput.focus(); } this.setState({ mq: '' }); },
       mp,

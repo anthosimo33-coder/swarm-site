@@ -1,11 +1,18 @@
 // Généré par scripts/dc2preact.py depuis design/app/AlertesA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import AjoutDossier from './AjoutDossier.js';
 import NouvelleAlerte from './NouvelleAlerte.js';
 import Palette from './Palette.js';
 
 export default class Alertes extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
+  trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -142,7 +149,7 @@ export default class Alertes extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "/app"], ["apps", "Apps", "/app/apps"], ["formats", "Formats", "/app/formats"], ["createurs", "Créateurs", "/app/createurs"], ["alertes", "Alertes", "/app/alertes"], ["dossiers", "Dossiers", "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'alertes' ? 'page' : 'false' }));
+    const sb = [["accueil", $T("Accueil", "Home"), "/app"], ["apps", $T("Apps", "Apps"), "/app/apps"], ["formats", $T("Formats", "Formats"), "/app/formats"], ["createurs", $T("Créateurs", "Creators"), "/app/createurs"], ["alertes", $T("Alertes", "Alerts"), "/app/alertes"], ["dossiers", $T("Dossiers", "Folders"), "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'alertes' ? 'page' : 'false' }));
     return {
       sb, me, getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
       pal: !!st.pal, openPal: () => { if (!(this.state || {}).pal) this.setState({ pal: true }); }, closePal: () => this.setState({ pal: false }),
@@ -153,13 +160,13 @@ export default class Alertes extends DCLogic {
   // Noms de pays et de langues, partagés par baseVals (lignes des alertes) et extraVals (règles) : déclarés dans une
   // seule méthode pour que les deux les voient (audit Q3 : ils vivaient dans extraVals et baseVals plantait).
   nomsPays() {
-    const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+    const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
     // « depuis la France », « depuis les États-Unis », « depuis l’Allemagne », « depuis Singapour » ; rien pour un pays inconnu.
-    const DEPUIS = (n) => { n = String(n || ''); if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
+    const DEPUIS = (n) => { n = String(n || ''); if (this.lang === 'en') return !n || n === $T('Pays inconnu', "Unknown country") || /^[A-Z]{2}$/.test(n) ? '' : 'from ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n; if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
       if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return 'depuis les ' + n; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return 'depuis l’' + n;
       return 'depuis ' + (/e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'la ' : 'le ') + n; };
     // La langue de ses vidéos quand ce n'en est pas une de son pays (otherLang, calculé par la synchro) : « en espagnol ».
-    const LANGN = (l) => { if (!l) return ''; try { return 'en ' + new Intl.DisplayNames(['fr'], { type: 'language' }).of(l); } catch (e) { return ''; } };
+    const LANGN = (l) => { if (!l) return ''; try { return $T('en {l}', "in {l}", { l: new Intl.DisplayNames([$lang()], { type: 'language' }).of(l) }); } catch (e) { return ''; } };
     const MKW = (t) => new Proxy(t, { get: (o, c) => o[c] || MKN(String(c)) }); // un nom pour chaque pays, pas de « autres langues »
     return { MKN, DEPUIS, LANGN, MKW };
   }
@@ -180,13 +187,14 @@ export default class Alertes extends DCLogic {
     const keepRules = (xs) => (site ? P.save('alertRules', xs) : this.setState({ rules: xs }));
     // Une alerte = { id, createdAt, quoi: 'compte'|'video'|'format', niche: nom|null, seuil: nombre, marche: code|null }.
     const SL = { compte: [[10, '10×'], [100, '100×'], [1000, '1 000×']], video: [[5e5, '500 k'], [1e6, '1 M'], [5e6, '5 M']], format: [[3, '3'], [5, '5'], [10, '10']] };
-    const sl = (r) => { const m = (SL[r.quoi] || []).filter((x) => x[0] === r.seuil)[0]; return m ? m[1] : String(r.seuil); };
-    const MKL = b.fmt.MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
+    const sl = (r) => { const m = (SL[r.quoi] || []).filter((x) => x[0] === r.seuil)[0]; return m ? this.num(m[1]) : String(r.seuil); };
+    const MKL = b.fmt.MKW({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") });
     const ICO = { compte: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6', video: 'M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6', format: 'M5 6h14M12 6v13M9 19h6' };
     const known = (r) => !!SL[r.quoi] && typeof r.seuil === 'number';
-    const titleOf = (r) => (!known(r) ? String(r.t || 'Alerte') : r.quoi === 'compte' ? 'Un compte fait ' + sl(r) + ' sa normale'
-      : r.quoi === 'video' ? 'Une vidéo d’app passe ' + sl(r) + ' de vues' : 'Un format repris par ' + sl(r) + ' comptes ou plus');
-    const subOf = (r) => (!known(r) ? String(r.s || '') : (r.niche || 'Toutes niches') + ' · ' + (MKL[r.marche] || 'tous les marchés'));
+    const titleOf = (r) => (!known(r) ? String(r.t || $T('Alerte', "Alert")) : r.quoi === 'compte' ? $T('Un compte fait {s} sa normale', "An account hits {s} its usual", { s: sl(r) })
+      : r.quoi === 'video' ? $T('Une vidéo d’app passe {s} de vues', "An app video hits {s} views", { s: sl(r) }) : $T('Un format repris par {s} comptes ou plus', "A format used by {s} or more accounts", { s: sl(r) }));
+    // La niche d'une alerte est une donnée (nom français, gardé tel quel dans alertRules) : traduite à l'affichage seulement.
+    const subOf = (r) => (!known(r) ? String(r.s || '') : (r.niche ? this.trd(r.niche) : $T('Toutes niches', "All niches")) + ' · ' + (MKL[r.marche] || $T('tous les marchés', "all markets")));
     // Une alerte de la semaine répond-elle à une alerte de la personne ? null : on ne sait pas encore (niche d'une vidéo
     // tant que le document « apps » charge).
     const match = (r, a) => {
@@ -256,19 +264,28 @@ export default class Alertes extends DCLogic {
 
     // Le nombre d'une alerte compte les alertes listées ici (document « alerts » : 40 vidéos et 20 formats au plus), pas toute la semaine.
     const count = (r) => { if (!known(r) || unsure(r)) return ''; const c = hits(r).length;
-      return c === 0 ? 'aucune parmi les alertes' : c + ' parmi les alertes'; };
+      return c === 0 ? $T('aucune parmi les alertes', "none found") : $T('{n} parmi les alertes', "{n} found", { n: c }); };
     const editId = st.na ? st.editId || null : null;
     const rules = mine.map((r) => ({ id: String(r.id || ''), t: titleOf(r), s: subOf(r), n: count(r), ico: ICO[r.quoi] || ICO.format,
       edit: () => this.setState({ na: true, editId: r.id, rw: false }),
       remove: () => keepRules(mine.filter((x) => x !== r)) }));
     const same = (p, q) => p.quoi === q.quoi && (p.niche || null) === (q.niche || null) && p.seuil === q.seuil && (p.marche || null) === (q.marche || null);
-    const kindN = (r, n) => n + (r.quoi === 'format' ? (n > 1 ? ' formats' : ' format') : (n > 1 ? ' vidéos' : ' vidéo'));
+    const kindN = (r, n) => (r.quoi === 'format' ? $P('{n} format', '{n} formats', "{n} format", "{n} formats", n) : $P('{n} vidéo', '{n} vidéos', "{n} video", "{n} videos", n));
+    // Les onglets : la valeur (rangée dans l'adresse, ?onglet=Vidéos) reste française ; le libellé suit la langue de la page.
+    const TABL = { Toutes: $T('Toutes', "All"), Formats: $T('Formats', "Formats"), 'Vidéos': $T('Vidéos', "Videos"), Comptes: $T('Comptes', "Accounts") };
     const TABIC = { Toutes: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0', Formats: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4', 'Vidéos': 'M4 6h11v12H4zM15 10l5-3v10l-5-3z', Comptes: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6' };
 
     // En-tête : les nouvelles (non lues) de toute la liste, quel que soit l'onglet.
     const nU = pool.filter(unread).length;
-    const since = seenAt === null ? 'depuis hier' : b.fmt.ago(seenAt) === 0 ? 'depuis ' + b.fmt.hh(seenAt) : b.fmt.ago(seenAt) === 1 ? 'depuis hier' : 'depuis le ' + b.fmt.dm(seenAt);
-    const subtitle = nU ? nU + (nU > 1 ? ' nouvelles ' : ' nouvelle ') + since : 'Rien de nouveau ' + since;
+    // « depuis hier », « depuis 18 h » (aujourd'hui), « depuis le 28/11 » : une phrase entière par cas (l'anglais n'a pas « le »).
+    const sinceK = seenAt === null || b.fmt.ago(seenAt) === 1 ? 'hier' : b.fmt.ago(seenAt) === 0 ? 'heure' : 'date';
+    const sh = seenAt === null ? '' : b.fmt.hh(seenAt), sd = seenAt === null ? '' : b.fmt.dm(seenAt);
+    const subtitle = nU
+      ? (sinceK === 'hier' ? $P('{n} nouvelle depuis hier', '{n} nouvelles depuis hier', "{n} new since yesterday", "{n} new since yesterday", nU)
+        : sinceK === 'heure' ? $P('{n} nouvelle depuis {h}', '{n} nouvelles depuis {h}', "{n} new since {h}", "{n} new since {h}", nU, { h: sh })
+        : $P('{n} nouvelle depuis le {d}', '{n} nouvelles depuis le {d}', "{n} new since {d}", "{n} new since {d}", nU, { d: sd }))
+      : (sinceK === 'hier' ? $T('Rien de nouveau depuis hier', "Nothing new since yesterday") : sinceK === 'heure' ? $T('Rien de nouveau depuis {h}', "Nothing new since {h}", { h: sh })
+        : $T('Rien de nouveau depuis le {d}', "Nothing new since {d}", { d: sd }));
 
     // Ce que « Garder » range, et s'il y est déjà.
     const fs = site ? P.saved('folders') : null;
@@ -278,10 +295,10 @@ export default class Alertes extends DCLogic {
     const AV = ['#3A86F0', '#22A06B', '#D95926', '#9085E9', '#C98500', '#D55181', '#199E70'];
     const avBg = (h) => { let s = 0; for (const c of String(h)) s += c.codePointAt(0); return 'linear-gradient(160deg, ' + AV[s % AV.length] + ', #0B1220)'; };
     const ini = (h) => (Array.from(String(h).replace(/^@/, ''))[0] || '?').toUpperCase();
-    const others = (n) => 'et ' + n + (n > 1 ? ' autres' : ' autre');
+    const others = (n) => $P('et {n} autre', 'et {n} autres', "and {n} more", "and {n} more", n);
     const a = vis[at] || null;
     let d;
-    if (!a) d = { on: false, none: true, key: '', noneText: groups.length ? '' : 'Aucune alerte à ouvrir.' };
+    if (!a) d = { on: false, none: true, key: '', noneText: groups.length ? '' : $T('Aucune alerte à ouvrir.', "No alert to show.") };
     else if (a.kind === 'format') {
       const f = a.f;
       const D = b.docOf(f.id); // undefined tant qu'elle charge, null sans fiche
@@ -293,11 +310,10 @@ export default class Alertes extends DCLogic {
       const loading = D === undefined;
       const counts = days.map((dt) => ms.filter((m) => dn(new Date(m.publishedAt)) === dn(dt)).length);
       const mx = Math.max(1, Math.max.apply(null, counts));
-      const lab = (dt) => dt.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-      const nRep = (c) => c + (c > 1 ? ' reprises' : ' reprise');
+      const lab = (dt) => dt.toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
       const bars = days.map((dt, i) => {
         const c = counts[i];
-        return { d: lab(dt), t: loading ? lab(dt) : lab(dt) + ' : ' + nRep(c),
+        return { d: lab(dt), t: loading ? lab(dt) : $P('{d} : {n} reprise', '{d} : {n} reprises', "{d}: {n} remake", "{d}: {n} remakes", c, { d: lab(dt) }),
           h: loading ? 4 : c ? Math.max(8, Math.round(c / mx * 84)) : 3,
           bg: loading ? 'rgba(255,255,255,0.06)' : i === 6 && c ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : c ? 'rgba(76,154,255,0.28)' : 'rgba(255,255,255,0.08)' };
       });
@@ -310,17 +326,17 @@ export default class Alertes extends DCLogic {
       const apps = (f.apps || []).filter(Boolean);
       const cover = ((ms.filter((m) => m.cover)[0]) || {}).cover || null;
       const kept = keptOf('format', f.id);
-      d = { on: true, none: false, key: a.key, isFormat: true, isVideo: false, ico: a.ico, kick: hook ? 'Une accroche se répand' : 'Un son se répand',
+      d = { on: true, none: false, key: a.key, isFormat: true, isVideo: false, ico: a.ico, kick: hook ? $T('Une accroche se répand', "A hook is spreading") : $T('Un son se répand', "A sound is spreading"),
         mk: a.mk, mkName: a.mk ? M[a.mk] : '', when: kickWhen(f.lastPostAt), paid: false, title: a.title,
-        href: D === null ? '' : '/app/formats/' + f.id, cta: 'Voir le format',
-        kept: kept ? 'true' : 'false', keepLabel: kept ? 'Gardé' : 'Garder', keepFill: kept ? 'currentColor' : 'none',
+        href: D === null ? '' : '/app/formats/' + f.id, cta: $T('Voir le format', "View format"),
+        kept: kept ? 'true' : 'false', keepLabel: kept ? $T('Gardé', "Saved") : $T('Garder', "Save"), keepFill: kept ? 'currentColor' : 'none',
         ajItem: { kind: 'format', id: f.id, label: hook ? '« ' + f.label + ' »' : f.label, cover },
-        stats: [{ v: f.wins + ' sur ' + f.n, l: 'reprises au-dessus de leur normale' }, f.maxViews ? { v: nf(f.maxViews), l: 'vues, la meilleure' } : null,
-          typeof f.medX === 'number' ? { v: xf(f.medX), l: 'la normale des comptes, en médiane' } : null].filter(Boolean),
-        bars, chartNote: loading ? '' : ms.length < f.n ? 'les ' + ms.length + ' plus vues, sur ' + f.n : '',
-        chartAria: 'Reprises par jour : ' + (loading ? 'chargement' : bars.map((x) => x.t).join(', ')),
-        vTitle: good.length ? 'Les vidéos qui marchent' : 'Les reprises les plus vues',
-        vids: shown.map((m) => ({ src: m.cover, v: nf(m.views), href: '/app/videos/' + m.videoId, aria: '@' + m.handle + ', ' + nf(m.views) + ' vues' })),
+        stats: [{ v: $T('{a} sur {b}', "{a} of {b}", { a: f.wins, b: f.n }), l: $T('reprises au-dessus de leur normale', "remakes above their usual") }, f.maxViews ? { v: nf(f.maxViews), l: $T('vues, la meilleure', "views on the best one") } : null,
+          typeof f.medX === 'number' ? { v: xf(f.medX), l: $T('la normale des comptes, en médiane', "median vs. the accounts’ usual") } : null].filter(Boolean),
+        bars, chartNote: loading ? '' : ms.length < f.n ? $T('les {a} plus vues, sur {b}', "the {a} most viewed, out of {b}", { a: ms.length, b: f.n }) : '',
+        chartAria: $T('Reprises par jour : {l}', "Remakes per day: {l}", { l: loading ? $T('chargement', "loading") : bars.map((x) => x.t).join(', ') }),
+        vTitle: good.length ? $T('Les vidéos qui marchent', "Videos that hit") : $T('Les reprises les plus vues', "Most-viewed remakes"),
+        vids: shown.map((m) => ({ src: m.cover, v: nf(m.views), href: '/app/videos/' + m.videoId, aria: $T('@{h}, {v} vues', "@{h}, {v} views", { h: m.handle, v: nf(m.views) }) })),
         accs, accMore: f.accounts > accs.length ? others(f.accounts - accs.length) : '',
         hasApps: apps.length > 0, apps: apps.slice(0, 3).map((x) => ({ name: x.name, link: x.page !== false, nolink: x.page === false, href: x.page === false ? '' : '/app/apps/' + x.slug })),
         appsMore: apps.length > 3 ? others(apps.length - 3) : '' };
@@ -330,34 +346,34 @@ export default class Alertes extends DCLogic {
       const app = v.app ? { name: v.app.name, icon: v.app.icon || '', noicon: !v.app.icon, ini: ini(v.app.name), blank: v.app.icon ? '' : 'sw-app-blank',
         link: v.app.page !== false, nolink: v.app.page === false, href: v.app.page === false ? '' : '/app/apps/' + v.app.slug } : null;
       d = { on: true, none: false, key: a.key, isFormat: false, isVideo: true, ico: a.ico,
-        kick: a.typ === 'Compte' ? 'Un compte hors norme' : v.views >= 1e6 ? 'Une vidéo passe le million' : v.x > 1 ? 'Une vidéo au-dessus de sa normale' : 'Une vidéo de la semaine',
+        kick: a.typ === 'Compte' ? $T('Un compte hors norme', "An account off the charts") : v.views >= 1e6 ? $T('Une vidéo passe le million', "A video tops a million views") : v.x > 1 ? $T('Une vidéo au-dessus de sa normale', "A video above its usual") : $T('Une vidéo de la semaine', "A video from this week"),
         mk: a.mk, mkName: a.mk ? M[a.mk] : '', when: kickWhen(v.publishedAt), paid: !!v.paid, title: a.title,
-        href: '/app/videos/' + v.id, cta: 'Voir la vidéo',
-        kept: kept ? 'true' : 'false', keepLabel: kept ? 'Gardée' : 'Garder', keepFill: kept ? 'currentColor' : 'none',
+        href: '/app/videos/' + v.id, cta: $T('Voir la vidéo', "Watch video"),
+        kept: kept ? 'true' : 'false', keepLabel: kept ? $T('Gardée', "Saved") : $T('Garder', "Save"), keepFill: kept ? 'currentColor' : 'none',
         ajItem: { kind: 'video', id: v.id, label: v.handle, cover: v.cover || null },
-        stats: [{ v: nf(v.views), l: 'vues' }, v.x ? { v: xf(v.x), l: 'la normale du compte' } : null, v.x ? { v: nf(v.views / v.x), l: 'vues d’habitude' } : null].filter(Boolean),
-        cover: v.cover || '', views: nf(v.views), hook: v.hook ? String(v.hook).trim() : '', handle: '@' + v.handle, accI: ini(v.handle), accBg: avBg(v.handle), app };
+        stats: [{ v: nf(v.views), l: $T('vues', "views") }, v.x ? { v: xf(v.x), l: $T('la normale du compte', "the account’s usual") } : null, v.x ? { v: nf(v.views / v.x), l: $T('vues d’habitude', "usual views") } : null].filter(Boolean),
+        cover: v.cover || '', views: nf(v.views), hook: v.hook ? String(v.hook).trim() : '', hookQ: v.hook ? $T('« {h} »', "“{h}”", { h: String(v.hook).trim() }) : '', handle: '@' + v.handle, accI: ini(v.handle), accBg: avBg(v.handle), app };
     }
 
     return {
       groups, d, rules, hasRules: mine.length > 0, noRules: !rulesWait && mine.length === 0, listKeys,
-      subtitle, weekCount: vis.length + ' cette semaine',
-      noAlert: groups.length === 0, noAlertText: mineOn ? 'Rien cette semaine pour tes alertes' + (tab === 'Toutes' ? '.' : ' dans ce type.') : 'Aucune alerte de ce type cette semaine.',
-      tabs: TABS.map((t) => ({ l: t[0], d: TABIC[t[0]] || TABIC.Toutes, n: pool.filter(t[1]).length, on: t[0] === tab ? 'true' : 'false',
+      subtitle, weekCount: $T('{n} cette semaine', "{n} this week", { n: vis.length }),
+      noAlert: groups.length === 0, noAlertText: mineOn ? (tab === 'Toutes' ? $T('Rien cette semaine pour tes alertes.', "Nothing for your alerts this week.") : $T('Rien cette semaine pour tes alertes dans ce type.', "Nothing of this type for your alerts this week.")) : $T('Aucune alerte de ce type cette semaine.', "No alerts of this type this week."),
+      tabs: TABS.map((t) => ({ l: TABL[t[0]], d: TABIC[t[0]] || TABIC.Toutes, n: pool.filter(t[1]).length, on: t[0] === tab ? 'true' : 'false',
         // Un autre onglet : l'alerte ouverte reste si elle y est, sinon la première non lue de l'onglet s'ouvre.
         pick: () => this.setF(pool.filter(keepOf(t[0])).some((x) => x.key === sel) ? { tab: t[0] } : { tab: t[0], sel: null }) })),
       mineOn: mineOn ? 'true' : 'false', toggleMine: () => this.setF({ mine: !mineOn }),
       hasUnread: nU > 0,
       markRead: () => { const v = Object.assign({}, seenV || {}, { alerts: Date.now() }); delete v.alertsRead; if (this.pend) this.pend.clear();
         if (site) P.save('seen', v); else this.setState({ seen: v }); },
-      rw: !!st.rw, rwOpen: st.rw ? 'true' : 'false', rwLabel: mine.length ? 'Tes alertes · ' + mine.length : 'Tes alertes',
+      rw: !!st.rw, rwOpen: st.rw ? 'true' : 'false', rwLabel: mine.length ? $T('Tes alertes · {n}', "Your alerts · {n}", { n: mine.length }) : $T('Tes alertes', "Your alerts"),
       toggleRw: () => this.setState({ rw: !(this.state || {}).rw }),
       na: !!st.na, openNa: () => this.setState({ na: true, editId: null, rw: false }), closeNa: () => this.setState({ na: false, editId: null }),
       naRule: editId ? mine.filter((r) => r.id === editId)[0] || null : null,
       naNiches: b.niches || null,
       // Ce que l'alerte en cours de réglage trouve dans les alertes de la semaine (aperçu de « Nouvelle alerte »).
       naPreview: (r) => { if (unsure(r)) return null; const xs = hits(r);
-        return { text: xs.length ? kindN(r, xs.length) : 'Aucune pour ces critères', hits: xs.filter((x) => x.covs && x.covs[0] && x.covs[0].src).slice(0, 3).map((x) => ({ src: x.covs[0].src, x: x.big })) }; },
+        return { text: xs.length ? kindN(r, xs.length) : $T('Aucune pour ces critères', "No matches for these settings"), hits: xs.filter((x) => x.covs && x.covs[0] && x.covs[0].src).slice(0, 3).map((x) => ({ src: x.covs[0].src, x: x.big })) }; },
       addRule: (f) => {
         const r = { quoi: f.quoi, niche: f.niche || null, seuil: f.seuil, marche: f.marche || null };
         const now = Date.now();
@@ -391,22 +407,22 @@ export default class Alertes extends DCLogic {
       const f = (D.formats || []).filter((x) => x.id === id)[0];
       return f && f._members ? Object.assign({}, f, { members: f._members }) : null;
     };
-    const M = MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
+    const M = MKW({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") });
     // Nombres : « 289 k », « 6,3 M », « 9,4 k » ; multiplicateur « 1 947× », « 1,1× ».
     const trim = (s) => s.replace(/[.,]0$/, '').replace('.', ',');
-    const nf = (n) => (n >= 1e6 ? trim((n / 1e6).toFixed(1)) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? trim((n / 1e3).toFixed(1)) + ' k' : String(Math.round(n)));
-    const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
-    const de = (n) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(n) ? 'd’' : 'de ') + n;
+    const nf = (n) => this.num((n >= 1e6 ? trim((n / 1e6).toFixed(1)) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? trim((n / 1e3).toFixed(1)) + ' k' : String(Math.round(n))));
+    const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
+    const de = (n) => (this.lang === 'en' ? n : (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(n) ? 'd’' : 'de ') + n); // « de Glam AI », « d’AHEALTH » ; en anglais, le nom seul
     const day0 = (ms) => { const dt = new Date(ms); dt.setHours(0, 0, 0, 0); return dt.getTime(); };
     const today = day0(Date.now());
     const ago = (ms) => Math.max(0, Math.round((today - day0(ms)) / 86400000));
-    const hh = (ms) => new Date(ms).getHours() + ' h';
-    const dm = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-    const wd = (ms) => new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit' });
-    const dayLabel = (ms) => { const k = ago(ms); if (k === 0) return 'Aujourd’hui'; if (k === 1) return 'Hier'; const s = wd(ms); return s.charAt(0).toUpperCase() + s.slice(1); };
-    const kickWhen = (ms) => { const k = ago(ms); return (k === 0 ? 'aujourd’hui ' : k === 1 ? 'hier ' : 'le ' + dm(ms) + ', ') + hh(ms); };
+    const hh = (ms) => { const H = new Date(ms).getHours(); return this.lang === 'en' ? (H % 12 || 12) + ' ' + (H < 12 ? 'AM' : 'PM') : H + ' h'; }; // « 18 h », « 6 PM »
+    const dm = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
+    const wd = (ms) => new Date(ms).toLocaleDateString($loc(), { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const dayLabel = (ms) => { const k = ago(ms); if (k === 0) return $T('Aujourd’hui', "Today"); if (k === 1) return $T('Hier', "Yesterday"); const s = wd(ms); return s.charAt(0).toUpperCase() + s.slice(1); };
+    const kickWhen = (ms) => { const k = ago(ms); return k === 0 ? $T('aujourd’hui {h}', "today, {h}", { h: hh(ms) }) : k === 1 ? $T('hier {h}', "yesterday, {h}", { h: hh(ms) }) : $T('le {d}, {h}', "{d}, {h}", { d: dm(ms), h: hh(ms) }); };
     // « original sound - poseract » : « son de @poseract » (le son d'un compte, comme sur la maquette).
-    const son = (s) => { const m = String(s || '').match(/^(?:original sound|son original|sonido original|som original|suono originale|originalton|оригинальный звук)\s*[-–—]\s*(.+)$/i); return m ? 'son de @' + m[1].trim() : String(s || ''); };
+    const son = (s) => { const m = String(s || '').match(/^(?:original sound|son original|sonido original|som original|suono originale|originalton|оригинальный звук)\s*[-–—]\s*(.+)$/i); return m ? $T('son de @{h}', "sound by @{h}", { h: m[1].trim() }) : String(s || ''); };
     const I = { video: 'M4 6h11v12H4zM15 10l5-3v10l-5-3z', compte: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6',
       repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4' };
     // Les alertes du Radar (document « alerts », convex/radarModels.ts) : les vidéos de la semaine qui font le plus de
@@ -418,10 +434,15 @@ export default class Alertes extends DCLogic {
       const mk = v.market && v.market !== 'XX' ? v.market : '';
       const million = v.views >= 1e6;
       const acc = !million && v.x >= 100;
-      const une = 'Une vidéo ' + (app ? de(app) + ' ' : '');
+      // Le titre : une phrase entière par cas (« d’AHEALTH », « de Glam AI » en français ; le nom seul en anglais).
+      const mv = Math.floor(v.views / 1e6);
+      const title = million ? (app ? $T('Une vidéo {de} passe {m} M de vues', "{de} video hits {m}M views", { de: de(app), m: mv }) : $T('Une vidéo passe {m} M de vues', "A video hits {m}M views", { m: mv }))
+        : acc ? $T('@{h} fait {x} sa normale', "@{h} hits {x} its usual", { h: v.handle, x: xf(v.x) })
+        : v.x ? (app ? $T('Une vidéo {de} à {x} sa normale', "{de} video at {x} its usual", { de: de(app), x: xf(v.x) }) : $T('Une vidéo à {x} sa normale', "A video at {x} its usual", { x: xf(v.x) }))
+        : app ? $T('Une vidéo {de} à {v} vues', "{de} video with {v} views", { de: de(app), v: nf(v.views) }) : $T('Une vidéo à {v} vues', "A video with {v} views", { v: nf(v.views) });
       items.push({ key: 'v-' + v.id, kind: 'video', v, at: v.publishedAt, typ: acc ? 'Compte' : 'Vidéo', ico: acc ? I.compte : I.video,
-        title: million ? une + 'passe ' + Math.floor(v.views / 1e6) + ' M de vues' : acc ? '@' + v.handle + ' fait ' + xf(v.x) + ' sa normale' : une + (v.x ? 'à ' + xf(v.x) + ' sa normale' : 'à ' + nf(v.views) + ' vues'),
-        short: '@' + v.handle + ' · ' + (million || !v.x ? nf(v.views) + ' vues' : xf(v.x) + ' sa normale'),
+        title,
+        short: million || !v.x ? $T('@{h} · {v} vues', "@{h} · {v} views", { h: v.handle, v: nf(v.views) }) : $T('@{h} · {x} sa normale', "@{h} · {x} its usual", { h: v.handle, x: xf(v.x) }),
         sub: [mk ? M[mk] : '', app, LANGN(v.otherLang)].filter(Boolean).join(' · '),
         mk, big: million || !v.x ? nf(v.views) : xf(v.x), covs: v.cover ? [{ src: v.cover }] : [], href: '/app/videos/' + v.id,
         views: v.views, x: v.x || 0, slug: v.app ? v.app.slug : '', market: v.market || '', paid: !!v.paid });
@@ -430,10 +451,10 @@ export default class Alertes extends DCLogic {
       const names = (f.apps || []).filter(Boolean).map((x) => x.name);
       const mk = f.market && f.market !== 'XX' ? f.market : '';
       items.push({ key: 'f-' + f.id, kind: 'format', f, at: f.lastPostAt, typ: f.kind === 'sound' ? 'Son' : 'Format', ico: I.repeat,
-        title: f.accounts + ' comptes reprennent « ' + son(f.label) + ' »',
-        short: f.accounts + ' comptes · « ' + son(f.label) + ' »',
+        title: $T('{n} comptes reprennent « {l} »', "{n} accounts are using “{l}”", { n: f.accounts, l: son(f.label) }),
+        short: $T('{n} comptes · « {l} »', "{n} accounts · “{l}”", { n: f.accounts, l: son(f.label) }),
         sub: [mk ? M[mk] : '', names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : '')].filter(Boolean).join(' · '),
-        mk, big: f.accounts + ' comptes', covs: (f.members || []).filter((m) => m.cover).slice(0, 3).map((m) => ({ src: m.cover })), href: '/app/formats/' + f.id,
+        mk, big: $T('{n} comptes', "{n} accounts", { n: f.accounts }), covs: (f.members || []).filter((m) => m.cover).slice(0, 3).map((m) => ({ src: m.cover })), href: '/app/formats/' + f.id,
         accounts: f.accounts, niche: f.niche || '', market: f.market || '', paid: false });
     });
     items.sort((p, q) => q.at - p.at);
@@ -454,8 +475,8 @@ export default class Alertes extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
-        $h("nav", { "class": "sw-sidebar", "aria-label": "Navigation principale" },
-          $h("a", { "class": "sw-side-logo", "href": "/app", "aria-label": "Kopycat, accueil" },
+        $h("nav", { "class": "sw-sidebar", "aria-label": $T("Navigation principale", "Main navigation") },
+          $h("a", { "class": "sw-side-logo", "href": $p("/app"), "aria-label": $T("Kopycat, accueil", "Kopycat home") },
             $h("span", { "class": "sw-app-tile" },
               $h("svg", { "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
@@ -468,16 +489,16 @@ export default class Alertes extends DCLogic {
               )
             )
           ),
-          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": "Chercher", "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
+          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
             $h("span", { "class": "sw-side-ico" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
-            "Chercher"
+            $T("Chercher", "Search")
           ),
           ($l($v.sb)).map((n) => [
-            $h("a", { "class": "sw-side-item", "href": $u(n?.href), "aria-current": n?.cur },
+            $h("a", { "class": "sw-side-item", "href": $p($u(n?.href)), "aria-current": n?.cur },
               $h("span", { "class": "sw-side-ico" },
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": n?.d, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -487,7 +508,7 @@ export default class Alertes extends DCLogic {
             )
           ]),
           $h("div", { "class": "sw-side-foot" },
-            $h("a", { "class": "sw-avatar", "href": "/app/compte", "aria-label": "Mon compte", "style": "text-decoration: none;" },
+            $h("a", { "class": "sw-avatar", "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "text-decoration: none;" },
               $t($v.me?.initiale)
             )
           )
@@ -496,14 +517,14 @@ export default class Alertes extends DCLogic {
           $h("header", { "style": "display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px;" },
             $h("div", { "style": "display: flex; flex-direction: column; gap: 6px; min-width: 0;" },
               $h("h1", { "style": "margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em;" },
-                "Alertes"
+                $T("Alertes", "Alerts")
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
                 $t($v.subtitle)
               )
             ),
             $h("div", { "style": "margin-left: auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px;" },
-              $h("div", { "role": "tablist", "aria-label": "Type d’alerte", "style": "display: flex; gap: 6px;" },
+              $h("div", { "role": "tablist", "aria-label": $T("Type d’alerte", "Alert type"), "style": "display: flex; gap: 6px;" },
                 ($l($v.tabs)).map((t) => [
                   $h("button", { "type": "button", "role": "tab", "class": "ib-chip", "aria-selected": t?.on, "onClick": t?.pick },
                     $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -519,7 +540,7 @@ export default class Alertes extends DCLogic {
                   $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Selon tes alertes"
+                  $T("Selon tes alertes", "Matching your alerts")
                 )
               ] : null,
               $h("div", { "style": "position: relative;" },
@@ -533,10 +554,10 @@ export default class Alertes extends DCLogic {
                   )
                 ),
                 ($v.rw) ? [
-                  $h("div", { "ref": $v.setMenu, "role": "dialog", "aria-label": "Tes alertes", "data-fl": "regles", "class": "fl-pan", "style": "right: 0; width: 500px;" },
+                  $h("div", { "ref": $v.setMenu, "role": "dialog", "aria-label": $T("Tes alertes", "Your alerts"), "data-fl": "regles", "class": "fl-pan", "style": "right: 0; width: 500px;" },
                     $h("div", { "class": "fl-side" },
                       $h("span", { "class": "fl-head", "data-fl-in": "", "style": "margin-top: 6px;" },
-                        "Tes alertes"
+                        $T("Tes alertes", "Your alerts")
                       ),
                       ($v.hasRules) ? [
                         $h("div", { "class": "fl-list", "data-fl-list": "", "role": "list" },
@@ -561,12 +582,12 @@ export default class Alertes extends DCLogic {
                                   ] : null
                                 )
                               ),
-                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.edit, "aria-label": "Modifier cette alerte", "title": "Modifier", "style": "width: 30px; height: 30px; border-radius: 9px;" },
+                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.edit, "aria-label": $T("Modifier cette alerte", "Edit this alert"), "title": $T("Modifier", "Edit"), "style": "width: 30px; height: 30px; border-radius: 9px;" },
                                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                   $h("path", { "d": "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                                 )
                               ),
-                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.remove, "aria-label": "Supprimer cette alerte", "title": "Supprimer", "style": "width: 30px; height: 30px; border-radius: 9px;" },
+                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.remove, "aria-label": $T("Supprimer cette alerte", "Delete this alert"), "title": $T("Supprimer", "Delete"), "style": "width: 30px; height: 30px; border-radius: 9px;" },
                                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                   $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round" })
                                 )
@@ -577,7 +598,7 @@ export default class Alertes extends DCLogic {
                       ] : null,
                       ($v.noRules) ? [
                         $h("span", { "class": "fl-empty" },
-                          "Aucune alerte pour l’instant."
+                          $T("Aucune alerte pour l’instant.", "No alerts yet.")
                         )
                       ] : null
                     )
@@ -588,13 +609,13 @@ export default class Alertes extends DCLogic {
                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round" })
                 ),
-                "Créer une alerte"
+                $T("Créer une alerte", "Create an alert")
               )
             )
           ),
           $h("div", { "style": "flex: 1; min-height: 0; display: flex; gap: 16px;" },
-            $h("section", { "aria-label": "Les alertes de la semaine", "style": "width: clamp(330px, 32vw, 440px); flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); overflow: hidden;" },
-              $h("div", { "ref": $v.setList, "data-ib-list": "", "role": "listbox", "aria-label": "Alertes", "onKeyDown": $v.listKeys, "style": "position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 10px;" },
+            $h("section", { "aria-label": $T("Les alertes de la semaine", "This week’s alerts"), "style": "width: clamp(330px, 32vw, 440px); flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); overflow: hidden;" },
+              $h("div", { "ref": $v.setList, "data-ib-list": "", "role": "listbox", "aria-label": $T("Alertes", "Alerts"), "onKeyDown": $v.listKeys, "style": "position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 10px;" },
                 ($v.noAlert) ? [
                   $h("p", { "style": "margin: 12px; font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
                     $t($v.noAlertText)
@@ -617,7 +638,7 @@ export default class Alertes extends DCLogic {
                               "·"
                             ),
                             $h("button", { "type": "button", "onClick": $v.markRead, "style": "padding: 0; border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; cursor: pointer;" },
-                              "Tout marquer comme lu"
+                              $T("Tout marquer comme lu", "Mark all as read")
                             )
                           ] : null
                         )
@@ -633,7 +654,7 @@ export default class Alertes extends DCLogic {
                             ),
                             (a?.paid) ? [
                               $h("span", { "style": "align-self: center; height: 18px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; background: #F5B941; color: #1A1206; font-size: 10px; font-weight: 700; white-space: nowrap; flex-shrink: 0;" },
-                                "Placement payé"
+                                $T("Placement payé", "Paid placement")
                               )
                             ] : null,
                             $h("span", { "style": "flex-shrink: 0; font-size: 12px; color: var(--ink-faint);" },
@@ -655,7 +676,7 @@ export default class Alertes extends DCLogic {
                 ])
               )
             ),
-            $h("section", { "ref": $v.setDetail, "data-ib-detail": "", "data-ib-key": $v.d?.key, "aria-label": "L’alerte ouverte", "style": "position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 24px 26px; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+            $h("section", { "ref": $v.setDetail, "data-ib-detail": "", "data-ib-key": $v.d?.key, "aria-label": $T("L’alerte ouverte", "Selected alert"), "style": "position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 24px 26px; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
               ($v.d?.none) ? [
                 $h("p", { "style": "margin: auto; font-size: 15px; color: var(--ink-muted);" },
                   $t($v.d?.noneText)
@@ -681,7 +702,7 @@ export default class Alertes extends DCLogic {
                     $t($v.d?.when),
                     ($v.d?.paid) ? [
                       $h("span", { "style": "margin-left: 4px; height: 18px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; background: #F5B941; color: #1A1206; font-size: 10px; letter-spacing: 0; text-transform: none; font-weight: 700;" },
-                        "Placement payé"
+                        $T("Placement payé", "Paid placement")
                       )
                     ] : null
                   ),
@@ -701,7 +722,7 @@ export default class Alertes extends DCLogic {
                     ] : null
                   ),
                   ($v.d?.href) ? [
-                    $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $u($v.d?.href), "style": "flex-shrink: 0; text-decoration: none;" },
+                    $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $p($u($v.d?.href)), "style": "flex-shrink: 0; text-decoration: none;" },
                       $t($v.d?.cta),
                       $h("span", { "class": "sw-btn-tile" },
                         $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -729,7 +750,7 @@ export default class Alertes extends DCLogic {
                 ($v.d?.isFormat) ? [
                   $h("div", { "data-ib-in": "", "style": "margin-top: 20px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;" },
                     $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                      "Reprises par jour"
+                      $T("Reprises par jour", "Remakes per day")
                     ),
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
                       $t($v.d?.chartNote)
@@ -751,7 +772,7 @@ export default class Alertes extends DCLogic {
                     ),
                     $h("div", { "class": "ib-vids" },
                       ($l($v.d?.vids)).map((v) => [
-                        $h("a", { "class": "sw-video ib-vid", "href": $u(v?.href), "aria-label": v?.aria },
+                        $h("a", { "class": "sw-video ib-vid", "href": $p($u(v?.href)), "aria-label": v?.aria },
                           $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "eager" }),
                           $h("span", { "class": "sw-video-shade" }),
                           $h("span", { "style": "position: absolute; left: 7px; bottom: 6px; font-size: 11px; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0,0,0,0.85);" },
@@ -763,7 +784,7 @@ export default class Alertes extends DCLogic {
                   ),
                   $h("div", { "data-ib-in": "", "style": "margin-top: 18px;" },
                     $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                      "Les comptes qui le reprennent"
+                      $T("Les comptes qui le reprennent", "Accounts using it")
                     ),
                     $h("div", { "style": "margin-top: 10px; min-height: 38px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;" },
                       ($l($v.d?.accs)).map((c) => [
@@ -791,11 +812,11 @@ export default class Alertes extends DCLogic {
                   ($v.d?.hasApps) ? [
                     $h("div", { "data-ib-in": "", "style": "margin-top: auto; padding-top: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" },
                       $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                        "Les apps qui l’utilisent :"
+                        $T("Les apps qui l’utilisent :", "Apps using it:")
                       ),
                       ($l($v.d?.apps)).map((p) => [
                         (p?.link) ? [
-                          $h("a", { "class": "ib-pill", "href": $u(p?.href) },
+                          $h("a", { "class": "ib-pill", "href": $p($u(p?.href)) },
                             $t(p?.name)
                           )
                         ] : null,
@@ -815,7 +836,7 @@ export default class Alertes extends DCLogic {
                 ] : null,
                 ($v.d?.isVideo) ? [
                   $h("div", { "data-ib-in": "", "style": "margin-top: 24px; flex: 1 1 auto; min-height: 300px; max-height: 540px; display: flex; gap: 28px; align-items: stretch;" },
-                    $h("a", { "class": "sw-video", "href": $u($v.d?.href), "aria-label": $v.d?.cta, "style": "display: block; height: 100%; width: auto; aspect-ratio: 9 / 16; flex-shrink: 0; border-radius: 18px;" },
+                    $h("a", { "class": "sw-video", "href": $p($u($v.d?.href)), "aria-label": $v.d?.cta, "style": "display: block; height: 100%; width: auto; aspect-ratio: 9 / 16; flex-shrink: 0; border-radius: 18px;" },
                       $h("img", { "class": "sw-cover", "src": $u($v.d?.cover), "alt": "", "loading": "eager" }),
                       $h("span", { "class": "sw-video-shade" }),
                       $h("span", { "class": "sw-video-foot" },
@@ -828,16 +849,16 @@ export default class Alertes extends DCLogic {
                       ($v.d?.hook) ? [
                         $h("div", { "style": "display: flex; flex-direction: column; gap: 8px;" },
                           $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                            "L’accroche"
+                            $T("L’accroche", "Hook")
                           ),
                           $h("p", { "style": "margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere;" },
-                            "« ", $t($v.d?.hook), " »"
+                            $t($v.d?.hookQ)
                           )
                         )
                       ] : null,
                       $h("div", { "style": "display: flex; flex-direction: column; gap: 10px;" },
                         $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                          "Le compte"
+                          $T("Le compte", "Account")
                         ),
                         $h("span", { "style": "display: inline-flex; align-items: center; gap: 10px; min-width: 0;" },
                           $h("span", { "aria-hidden": "true", "style": `width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: ${$t($v.d?.accBg)}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); font-size: 13px; font-weight: 700; color: #FFFFFF;` },
@@ -851,10 +872,10 @@ export default class Alertes extends DCLogic {
                       ($v.d?.app) ? [
                         $h("div", { "style": "display: flex; flex-direction: column; gap: 10px; align-items: flex-start;" },
                           $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                            "L’app"
+                            $T("L’app", "App")
                           ),
                           ($v.d?.app?.link) ? [
-                            $h("a", { "class": "ib-pill", "href": $u($v.d?.app?.href), "style": "height: 40px; padding: 0 14px 0 6px; gap: 9px;" },
+                            $h("a", { "class": "ib-pill", "href": $p($u($v.d?.app?.href)), "style": "height: 40px; padding: 0 14px 0 6px; gap: 9px;" },
                               $h("span", { "class": `sw-app-icon ${$t($v.d?.app?.blank)}`, "style": "width: 28px; height: 28px; border-radius: 8px; font-size: 12px;" },
                                 ($v.d?.app?.icon) ? [
                                   $h("img", { "class": "sw-logo-img", "src": $u($v.d?.app?.icon), "alt": "", "loading": "lazy", "decoding": "async" })

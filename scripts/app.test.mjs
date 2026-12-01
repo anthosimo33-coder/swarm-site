@@ -160,26 +160,37 @@ const has = (f) => fs.existsSync(app(f));
     // Le rail du squelette est celui des écrans : mêmes rubriques, même ordre, mêmes icônes (canevas, liste sb).
     const mainDc = fs.readFileSync(path.join(root, 'design/app/Main.dc.html'), 'utf8');
     const I = JSON.parse((mainDc.match(/const I = (\{[^}]*\});/) || [, '{}'])[1]);
-    const sb = JSON.parse((mainDc.match(/const sb = (\[\[.*?\]\])\.map/) || [, '[]'])[1]);
+    // Les libellés y sont marqués pour la traduction (this.tr("Accueil")) : le texte français seul.
+    const sb = JSON.parse((mainDc.match(/const sb = (\[\[.*?\]\])\.map/) || [, '[]'])[1].replace(/this\.tr\(("[^"]*")\)/g, '$1'));
     const same = sb.length === sk.RUBRIQUES.length && sb.every(([k, label], i) => sk.RUBRIQUES[i][0] === k && sk.RUBRIQUES[i][1] === label && sk.RUBRIQUES[i][3] === I[k]);
     ok(same, '1A : le rail du squelette = le rail des écrans (rubriques, ordre, libellés, icônes)');
     // Le cadre statique d'app.html dessine les mêmes rubriques, avec les mêmes icônes, avant le code.
     const html = fs.readFileSync(path.join(root, 'app.html'), 'utf8');
     const frame = (html.match(/<div id="app-frame"[\s\S]*?<div id="app">/) || [''])[0];
-    const rail = sk.RUBRIQUES.every(([k, label, , d]) => new RegExp(`data-r="${k}"><span class="af-ico"><svg[^>]*><path d="${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*/></svg></span>${label}</span>`).test(frame));
-    const tabs = sk.TABS.every((k) => { const [, label, , d] = sk.RUBRIQUES.find((r) => r[0] === k); return frame.includes(`data-r="${k}"><svg`) && frame.includes(`d="${d}"`) && frame.includes(`</svg>${label}</span>`); });
+    // Chaque libellé en deux langues (src/i18n.js) : <span class="af-fr">Accueil</span><span class="af-en">Home</span>, l'anglais
+    // celui du squelette (paire $T de src/app/skeleton.js).
+    const skSrc = fs.readFileSync(path.join(root, 'src/app/skeleton.js'), 'utf8');
+    const enOf = (fr) => (new RegExp(`\\$T\\('${fr}', '([^']*)'\\)`).exec(skSrc) || [, fr])[1];
+    const both = (label) => `<span class="af-fr">${label}</span><span class="af-en">${enOf(label)}</span>`;
+    const rail = sk.RUBRIQUES.every(([k, label, , d]) => new RegExp(`data-r="${k}"><span class="af-ico"><svg[^>]*><path d="${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*/></svg></span>${both(label)}</span>`).test(frame));
+    const tabs = sk.TABS.every((k) => { const [, label, , d] = sk.RUBRIQUES.find((r) => r[0] === k); return frame.includes(`data-r="${k}"><svg`) && frame.includes(`d="${d}"`) && frame.includes(`</svg>${both(label)}</span>`); });
     ok(!!frame && rail && tabs, `1A : app.html dessine le cadre avant le code (rail ${rail ? 'ok' : 'différent'}, barre du bas ${tabs ? 'ok' : 'différente'})`);
     ok(/<script src="\/app-frame\.js" async><\/script>/.test(html) && fs.existsSync(path.join(root, 'public/app-frame.js')) && html.indexOf('app-frame.js') < html.indexOf('<body'),
       '1A : la rubrique est posée par un fichier (public/app-frame.js) chargé sans bloquer la page, pas un script en ligne');
     // public/app-frame.js suit les mêmes règles que le squelette (rubrique, forme de l'en-tête), avec ou sans abonnement.
     const src = fs.readFileSync(path.join(root, 'public/app-frame.js'), 'utf8');
     const vm = await import('node:vm');
-    const run = (pathname, memo) => {
+    const run = (pathname, memo, { cookie = '', open = '0', languages = ['fr-FR'] } = {}) => {
       const attrs = {}, props = {};
-      vm.runInNewContext(src, { location: { pathname }, localStorage: { getItem: () => (memo ? JSON.stringify(memo) : null) },
-        document: { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, style: { setProperty: (k, v) => { props[k] = v; } } } } });
-      return { rub: attrs['data-af'], kind: attrs['data-af-k'], ini: props['--af-ini'] };
+      vm.runInNewContext(src, { location: { pathname }, localStorage: { getItem: () => (memo ? JSON.stringify(memo) : null) }, navigator: { languages },
+        document: { cookie, documentElement: { getAttribute: (k) => (k === 'data-en-open' ? open : null), setAttribute: (k, v) => { attrs[k] = v; }, style: { setProperty: (k, v) => { props[k] = v; } } } } });
+      return { rub: attrs['data-af'], kind: attrs['data-af-k'], ini: props['--af-ini'], lang: attrs.lang };
     };
+    // La langue du cadre : celle de src/i18n.js (detectLang) — le choix gardé, sinon le navigateur une fois l'anglais ouvert.
+    const langs = [[{}, undefined], [{ cookie: 'kp_lang=en' }, 'en'], [{ open: '1', languages: ['en-US'] }, 'en'], [{ open: '0', languages: ['en-US'] }, undefined],
+      [{ open: '1', languages: ['fr-CA', 'en'] }, undefined], [{ open: '1', languages: ['en-US'], cookie: 'a=1; kp_lang=fr' }, undefined]];
+    const langOff = langs.filter(([o, want]) => run('/app', null, o).lang !== want);
+    ok(!langOff.length, `public/app-frame.js : le cadre en anglais seulement quand src/i18n.js le serait${langOff.length ? ` ; faux : ${JSON.stringify(langOff)}` : ''}`);
     const fk = (k) => (k === 'fiche' || k === 'video' || k === 'folder' ? k : 'list');
     const off = cases.filter(([p]) => { const r = run(p); return r.rub !== (sk.rubriqueOf(p) || '') || r.kind !== fk(sk.kindOf(p)); });
     ok(!off.length, `1A : public/app-frame.js devine la rubrique comme le squelette${off.length ? ` ; faux : ${off.map((c) => c[0]).join(', ')}` : ''}`);

@@ -124,6 +124,12 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"signOut":{"editor":null},"$preview":{"width":1440,"height":1060}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
   componentWillUnmount() { clearTimeout(this.tm); }
 
   renderVals() {
@@ -136,7 +142,7 @@ class Component extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "Main.dc.html"], ["apps", "Apps", "AppsA.dc.html"], ["formats", "Formats", "FormatsB.dc.html"], ["createurs", "Créateurs", "CreateursA.dc.html"], ["alertes", "Alertes", "AlertesA.dc.html"], ["dossiers", "Dossiers", "DossiersA.dc.html"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
+    const sb = [["accueil", this.tr("Accueil"), "Main.dc.html"], ["apps", this.tr("Apps"), "AppsA.dc.html"], ["formats", this.tr("Formats"), "FormatsB.dc.html"], ["createurs", this.tr("Créateurs"), "CreateursA.dc.html"], ["alertes", this.tr("Alertes"), "AlertesA.dc.html"], ["dossiers", this.tr("Dossiers"), "DossiersA.dc.html"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
     return {
       sb, me, getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
       pal: !!st.pal, openPal: () => { if (!(this.state || {}).pal) this.setState({ pal: true }); }, closePal: () => this.setState({ pal: false }),
@@ -153,7 +159,7 @@ class Component extends DCLogic {
     const fs = live ? P.saved('folders') : null;
     const kept = live ? (Array.isArray(fs) ? fs : []).some((x) => (x.items || []).some((i) => i.kind === 'video' && i.id === id)) : !!st.kept;
     return {
-      kept: kept ? 'true' : 'false', keepLabel: kept ? 'Gardée' : 'Garder', saveLabel: kept ? 'Dans tes dossiers' : 'Enregistrer dans un dossier',
+      kept: kept ? 'true' : 'false', keepLabel: kept ? this.tr('Gardée') : this.tr('Garder'), saveLabel: kept ? this.tr('Dans tes dossiers') : this.tr('Enregistrer dans un dossier'),
       keepBg: kept ? 'var(--accent-soft)' : 'var(--track)', keepInk: kept ? 'var(--accent)' : 'var(--ink-muted)', keepFill: kept ? 'currentColor' : 'none',
       ajItem: { kind: 'video', id, label: b.vid.handle, cover: b.vid.cover || null },
       setSkip: (el) => { this.skipEl = el; },
@@ -201,8 +207,8 @@ class Component extends DCLogic {
       const E = P[P.length - 1];
       const below = E.y < 50;
       const ny = normal ? Yv(normal) : 0;
-      const days = (h) => (h >= 48 ? 'J+' + Math.round(h / 24) : 'H+' + Math.round(h));
-      const ticks = [{ x: 6, a: 'start', label: 'Publiée' }];
+      const days = (h) => (h >= 48 ? this.tr('J+{n}', { n: Math.round(h / 24) }) : this.tr('H+{n}', { n: Math.round(h) }));
+      const ticks = [{ x: 6, a: 'start', label: this.tr('Publiée') }];
       if (lastH >= 96) ticks.push({ x: f(X(lastH / 2)), a: 'middle', label: days(lastH / 2) });
       ticks.push({ x: W - 6, a: 'end', label: days(lastH) });
       return {
@@ -212,36 +218,36 @@ class Component extends DCLogic {
         dots: P.slice(1, -1).map((p) => ({ x: f(p.x), y: f(p.y) })),
         ex: f(E.x), ey: f(E.y), endLabel: nfmt(views),
         lx: f(E.x > W - 60 ? E.x + 4 : E.x), ly: f(below ? E.y + 30 : E.y - 18), la: E.x > W - 60 ? 'end' : 'middle',
-        hasNormal: !!normal && ny > Y1 - 4, ny: f(ny), nty: f(ny - 9 < 14 ? ny + 18 : ny - 9), nLabel: normal ? 'Sa normale · ' + nfmt(normal) + ' vues' : '',
-        ticks, aria: 'Vues : ' + nfmt(views) + ' à ' + days(lastH) + (normal ? ', sa normale est de ' + nfmt(normal) + ' vues' : ''),
+        hasNormal: !!normal && ny > Y1 - 4, ny: f(ny), nty: f(ny - 9 < 14 ? ny + 18 : ny - 9), nLabel: normal ? this.tr('Sa normale · {n} vues', { n: nfmt(normal) }) : '',
+        ticks, aria: normal ? this.tr('Vues : {v} à {t}, sa normale est de {n} vues', { v: nfmt(views), t: days(lastH), n: nfmt(normal) }) : this.tr('Vues : {v} à {t}', { v: nfmt(views), t: days(lastH) }),
       };
     };
     let chart = makeChart([{ h: 52, v: 1360000 }, { h: 67, v: 1530000 }, { h: 92, v: 1870000 }], 1870000, 28500,
-      (n) => (n >= 1e6 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(n)));
+      (n) => this.num(n >= 1e6 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(n)));
 
     // Sur le site : la vidéo depuis le Radar (document « video:<id> », convex/radarModels.ts).
     const D = this.props && this.props.data;
     if (D && D.id) {
-      const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const MKN = (c) => c === 'XX' ? this.tr('Pays inconnu') : ({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil'), DE: this.tr('Allemagne'), SA: this.tr('Arabie saoudite'), RU: this.tr('Russie') })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
       // « depuis la France », « depuis les États-Unis », « depuis l’Allemagne », « depuis Singapour » ; rien pour un pays inconnu.
-      const DEPUIS = (n) => { n = String(n || ''); if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
+      const DEPUIS = (n) => { n = String(n || ''); if (this.lang === 'en') return !n || n === this.tr('Pays inconnu') || /^[A-Z]{2}$/.test(n) ? '' : 'from ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n; if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
         if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return 'depuis les ' + n; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return 'depuis l’' + n;
         return 'depuis ' + (/e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'la ' : 'le ') + n; };
       // La langue de ses vidéos quand ce n'en est pas une de son pays (otherLang, calculé par la synchro) : « en espagnol ».
-      const LANGN = (l) => { if (!l) return ''; try { return 'en ' + new Intl.DisplayNames(['fr'], { type: 'language' }).of(l); } catch (e) { return ''; } };
+      const LANGN = (l) => { if (!l) return ''; try { return this.tr('en {l}', { l: new Intl.DisplayNames(['fr'], { type: 'language' }).of(l) }); } catch (e) { return ''; } };
       const MKW = (t) => new Proxy(t, { get: (o, c) => o[c] || MKN(String(c)) }); // un nom pour chaque pays, pas de « autres langues »
-      const M = MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
-      const nf = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(Math.round(n)));
-      const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+      const M = MKW({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil') });
+      const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(Math.round(n))));
+      const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const list = D.playlist || [];
       const idx = list.indexOf(D.id);
       const href = (id) => 'VideoA.dc.html?v=' + id;
       const H = (ms) => Math.max(0, Math.round((ms - D.publishedAt) / 3600000));
       const hours = H(Date.now());
       // Type de contenu de la vidéo (lu sur sa miniature ; le carrousel a sa propre puce).
-      const KINDL = (k, g) => ({ ambassadeur: g === 'femme' ? 'Ambassadrice' : 'Ambassadeur', carrousel: 'Carrousel', extrait_repris: 'Extrait repris', histoire_messages: 'Histoire en messages', demo_ecran: 'Démo d’écran', motion: 'Motion', ambiance_texte: 'Ambiance + texte' })[k] || '';
+      const KINDL = (k, g) => ({ ambassadeur: g === 'femme' ? this.tr('Ambassadrice') : this.tr('Ambassadeur'), carrousel: this.tr('Carrousel'), extrait_repris: this.tr('Extrait repris'), histoire_messages: this.tr('Histoire en messages'), demo_ecran: this.tr('Démo d’écran'), motion: this.tr('Motion'), ambiance_texte: this.tr('Ambiance + texte') })[k] || '';
       vid = {
-        pos: idx >= 0 ? (idx + 1) + ' sur ' + list.length : '', progress: idx >= 0 ? Math.round((idx + 1) / list.length * 100) + '%' : '0%',
+        pos: idx >= 0 ? this.tr('{i} sur {n}', { i: idx + 1, n: list.length }) : '', progress: idx >= 0 ? Math.round((idx + 1) / list.length * 100) + '%' : '0%',
         prevHref: idx > 0 ? href(list[idx - 1]) : href(D.id), prevO: idx > 0 ? 1 : 0.4,
         nextHref: idx >= 0 && idx < list.length - 1 ? href(list[idx + 1]) : href(D.id), nextO: idx >= 0 && idx < list.length - 1 ? 1 : 0.4,
         cover: D.cover || '', hook: D.hook || D.caption || '',
@@ -250,16 +256,17 @@ class Component extends DCLogic {
         embed: D.platform === 'instagram' ? 'https://www.instagram.com/reel/' + String(D.id).replace(/^ig:/, '') + '/embed/'
           : /^\d+$/.test(String(D.id)) ? 'https://www.tiktok.com/player/v1/' + D.id + '?autoplay=1&rel=0&description=0&music_info=0&native_context_menu=0' : '',
         url: D.url, appName: D.app ? D.app.name : '', appHref: D.app ? (D.app.page === false ? null : 'FicheA.dc.html?app=' + D.app.slug) : 'AppsA.dc.html',
-        market: D.market && DEPUIS(M[D.market]) ? ['Publiée ' + DEPUIS(M[D.market]), LANGN(D.otherLang)].filter(Boolean).join(' · ') : '', mk: D.market || '', date: D.publishedAt ? new Date(D.publishedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '—',
-        handle: '@' + D.handle, whoMeta: (D.fans ? ' · ' + nf(D.fans) + ' abonnés' : '') + (D.normal ? " · fait d'habitude " + nf(D.normal) + ' vues' : ''),
+        market: D.market && DEPUIS(M[D.market]) ? [this.tr('Publiée {d}', { d: DEPUIS(M[D.market]) }), LANGN(D.otherLang)].filter(Boolean).join(' · ') : '', mk: D.market || '', date: D.publishedAt ? new Date(D.publishedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '—',
+        handle: '@' + D.handle, whoMeta: (D.fans ? ' · ' + this.tr('{f} abonnés', { f: nf(D.fans) }) : '') + (D.normal ? ' · ' + this.tr("fait d'habitude {n} vues", { n: nf(D.normal) }) : ''),
         // Placement payé : le compte a été payé pour cette vidéo, ce n'est pas un créateur de l'app.
-        car: D.carousel ? 'Carrousel · ' + D.carousel + ' photos' : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid, paidNote: 'Ce compte a été payé pour cette vidéo : elle compte dans les vues de ' + (D.app ? D.app.name : 'l’app') + ', mais il n’est pas compté parmi ses créateurs.',
-        x: D.x ? xf(D.x) : '—', views: nf(D.views) + ' vues',
-        age: (hours >= 48 ? 'en ' + Math.round(hours / 24) + ' jours' : 'en ' + hours + ' heures') + (D.fans ? ' · ' + xf(Math.round(D.views / Math.max(D.fans, 100))) + ' ses abonnés' : ''),
+        car: D.carousel ? this.tr('Carrousel · {n} photos', { n: D.carousel }) : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid,
+        paidNote: D.app ? this.tr('Ce compte a été payé pour cette vidéo : elle compte dans les vues de {app}, mais il n’est pas compté parmi ses créateurs.', { app: D.app.name }) : this.tr('Ce compte a été payé pour cette vidéo : elle compte dans les vues de l’app, mais il n’est pas compté parmi ses créateurs.'),
+        x: D.x ? xf(D.x) : '—', views: this.tr('{v} vues', { v: nf(D.views) }),
+        age: (hours >= 48 ? this.tr('en {n} jours', { n: Math.round(hours / 24) }) : this.trp('en {n} heure', 'en {n} heures', hours)) + (D.fans ? ' · ' + this.tr('{x} ses abonnés', { x: xf(Math.round(D.views / Math.max(D.fans, 100))) }) : ''),
         growth: '',
-        copyText: [D.hook, D.caption, D.music ? 'Son : ' + D.music : ''].filter(Boolean).join('\n'),
-        copyParts: ((p) => (p.length ? (p.slice(0, -1).join(', ') + (p.length > 1 ? ' et ' : '') + p[p.length - 1]).replace(/^./, (c) => c.toUpperCase()) : 'Rien à copier'))(
-          [D.hook ? 'texte à l’écran' : '', D.caption ? 'légende' : '', D.music ? 'son' : ''].filter(Boolean))
+        copyText: [D.hook, D.caption, D.music ? this.tr('Son : {m}', { m: D.music }) : ''].filter(Boolean).join('\n'),
+        copyParts: ((p) => (p.length ? (p.slice(0, -1).join(', ') + (p.length > 1 ? ' ' + this.tr('et') + ' ' : '') + p[p.length - 1]).replace(/^./, (c) => c.toUpperCase()) : this.tr('Rien à copier')))(
+          [D.hook ? this.tr('texte à l’écran') : '', D.caption ? this.tr('légende') : '', D.music ? this.tr('son') : ''].filter(Boolean))
       };
       // Courbe : la publication, les relevés de vues, la normale du compte.
       const obs = (D.snapshots || []).filter((p) => p.at >= D.publishedAt).sort((a, b) => a.at - b.at).map((p) => ({ h: H(p.at), v: p.views }));
@@ -270,14 +277,14 @@ class Component extends DCLogic {
         const last = obs[obs.length - 1];
         const ref = obs.slice(0, -1).reverse().find((p) => last.h - p.h >= 20) || obs[0];
         const gain = last.v - ref.v, span = last.h - ref.h;
-        const per = span >= 20 && span <= 30 ? 'sur les dernières 24 h' : span >= 48 ? 'en ' + Math.round(span / 24) + ' jours' : 'en ' + Math.max(1, span) + '\u202fh';
-        vid.growth = gain > Math.max(50, last.v * 0.01) ? '+' + nf(gain) + ' vues ' + per + ' : elle continue de monter.'
-          : 'Presque plus de nouvelles vues ' + per + ' : l’essentiel est fait.';
+        const per = span >= 20 && span <= 30 ? this.tr('sur les dernières 24 h') : span >= 48 ? this.tr('en {n} jours', { n: Math.round(span / 24) }) : this.tr('en {n}\u202fh', { n: Math.max(1, span) });
+        vid.growth = gain > Math.max(50, last.v * 0.01) ? this.tr('+{g} vues {per} : elle continue de monter.', { g: nf(gain), per })
+          : this.tr('Presque plus de nouvelles vues {per} : l’essentiel est fait.', { per });
       }
       const r = (n) => (n === null || n === undefined ? null : nf(n));
       facts = [
         ['Texte à l’écran', D.hook], ['Ce qui est dit', D.transcript], ['Son', D.music], ['Légende', D.caption],
-        ['Réactions', [r(D.likes) && r(D.likes) + ' j’aime', r(D.saves) && r(D.saves) + ' enregistrements', r(D.shares) && r(D.shares) + ' partages', r(D.comments) && r(D.comments) + ' commentaires'].filter(Boolean).join(' · ')]
+        ['Réactions', [r(D.likes) && this.tr('{n} j’aime', { n: r(D.likes) }), r(D.saves) && this.trp('{n} enregistrement', '{n} enregistrements', D.saves, { n: r(D.saves) }), r(D.shares) && this.trp('{n} partage', '{n} partages', D.shares, { n: r(D.shares) }), r(D.comments) && this.trp('{n} commentaire', '{n} commentaires', D.comments, { n: r(D.comments) })].filter(Boolean).join(' · ')]
       ].filter((f) => f[1]).map((f) => ({ k: f[0], v: f[1] }));
       const ap = D.app && D.app.page !== false && this.props.get ? this.props.get('app:' + D.app.slug) : null; // app en pause : pas de fiche à lire
       const cards = ap && ap.videos ? ap.videos : [];
@@ -288,10 +295,11 @@ class Component extends DCLogic {
     const playing = !!(st.playing && vid.embed);
     return {
       vid, chart,
-      facts: facts.map((x) => Object.assign({}, x, { ic: { 'Texte à l’écran': 'M5 6h14M12 6v13M9 19h6', 'Ce qui est dit': 'M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z', 'Son': 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', 'Légende': 'M4 6h16M4 12h16M4 18h10', 'Réactions': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z' }[x.k] || '' })), next,
+      // Le libellé de chaque fait, dans la langue de la page ; son icône se lit sur le nom français.
+      facts: facts.map((x) => Object.assign({}, x, { k: ({ 'Texte à l’écran': this.tr('Texte à l’écran'), 'Ce qui est dit': this.tr('Ce qui est dit'), 'Son': this.tr('Son'), 'Légende': this.tr('Légende'), 'Réactions': this.tr('Réactions') })[x.k] || x.k, ic: { 'Texte à l’écran': 'M5 6h14M12 6v13M9 19h6', 'Ce qui est dit': 'M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z', 'Son': 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', 'Légende': 'M4 6h16M4 12h16M4 18h10', 'Réactions': 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z' }[x.k] || '' })), next,
       playing, notPlaying: !playing, play: () => { if (vid.embed) this.setState({ playing: true }); },
       toastText: vid.copyParts,
-      copyLabel: copied ? 'Format copié' : 'Copier le format',
+      copyLabel: copied ? this.tr('Format copié') : this.tr('Copier le format'),
       toast: copied,
       copy: () => { try { navigator.clipboard.writeText(vid.copyText); } catch (e) {} this.setState({ copied: true }); clearTimeout(this.tm); this.tm = setTimeout(() => this.setState({ copied: false }), 2600); }
     };

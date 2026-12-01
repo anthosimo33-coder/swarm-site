@@ -25,6 +25,9 @@ const doc = (lang, cookie = '') => ({ documentElement: { dataset: lang ? { lang 
 ok(detectLang(doc('fr', 'kp_lang=en'), { languages: ['en-US'] }) === 'fr', 'une page publique garde la langue de son adresse');
 ok(detectLang(doc(null, 'kp_lang=fr'), { languages: ['en-US'] }) === 'fr', 'l’app : le choix gardé passe avant le navigateur');
 ok(detectLang(doc(null), { languages: ['en-GB'] }) === 'en', 'l’app sans choix : le navigateur');
+ok(detectLang(doc(null), { languages: ['en-GB'] }, false) === 'fr', 'anglais pas encore ouvert : l’app reste en français pour un navigateur anglais');
+ok(detectLang(doc(null, 'kp_lang=en'), { languages: ['fr-FR'] }, false) === 'en', 'anglais pas encore ouvert : un choix gardé (essais) passe quand même');
+ok(detectLang(doc('en'), { languages: ['fr-FR'] }, false) === 'en', 'une page anglaise reste anglaise, ouvert ou non');
 
 // ─── Les adresses ───
 ok(localPath('/tarifs', 'en') === '/en/pricing' && localPath('/en/pricing', 'fr') === '/tarifs', '/tarifs ⇄ /en/pricing');
@@ -46,8 +49,12 @@ for (const [fr, en] of Object.entries(PATHS)) {
 // ─── Les phrases et les pluriels ───
 setLang('en');
 ok($T('Bonjour {n}', 'Hello {n}', { n: 3 }) === 'Hello 3', '$T en anglais, trou rempli');
+ok(i18n.$num('1,3\u202fM') === '1.3M' && i18n.$num('12 k') === '12K' && i18n.$num('10 460') === '10,460' && i18n.$num('+12\u202f%') === '+12%' && i18n.$num('2,5×') === '2.5×',
+  '$num : un nombre écrit à la française, à l’anglaise');
+ok(i18n.$num('1,234×') === '1,234×', '$num : un nombre déjà à l’anglaise ne change pas');
 ok($P('{n} vidéo', '{n} vidéos', '{n} video', '{n} videos', 1) === '1 video' && $P('{n} vidéo', '{n} vidéos', '{n} video', '{n} videos', 0) === '0 videos', 'anglais : 1 au singulier, 0 au pluriel');
 setLang('fr');
+ok(i18n.$num('1,3 M') === '1,3 M', '$num : rien ne change en français');
 ok($P('{n} vidéo', '{n} vidéos', '{n} video', '{n} videos', 0) === '0 vidéo' && $P('{n} vidéo', '{n} vidéos', '{n} video', '{n} videos', 2) === '2 vidéos', 'français : 0 et 1 au singulier');
 ok(fill('{a} et {b}', { a: 1 }) === '1 et {b}', 'un trou sans valeur reste visible (jamais « undefined »)');
 
@@ -109,9 +116,9 @@ for (const [fr, en] of Object.entries(SHELLS)) {
 }
 
 // ─── Les phrases écrites à la main ($T('français', 'anglais') dans src/) ───
-for (const file of ['src/auth.js']) {
+for (const file of ['src/auth.js', 'src/app/main.js', 'src/app/drag.js', 'src/app/skeleton.js', 'src/app/tabbar.js']) {
   const src = fs.readFileSync(path.join(root, file), 'utf8');
   const pairs = [...src.matchAll(/\$T\(\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)'/g)];
-  ok(pairs.length > 5 && pairs.every((m) => !FR_MARKS.test(m[2])), `${file} : ${pairs.length} phrases, l’anglais sans français`);
+  ok(pairs.length > 4 && pairs.every((m) => !FR_MARKS.test(m[2])), `${file} : ${pairs.length} phrases, l’anglais sans français`);
 }
 end();
