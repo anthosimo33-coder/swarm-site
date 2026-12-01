@@ -4,6 +4,6 @@
       "sharp",
       "heic-convert"
     ],
-    "defaultMemoryMb": 2048
+    "defaultMemoryMb": 1024
   }
 }
