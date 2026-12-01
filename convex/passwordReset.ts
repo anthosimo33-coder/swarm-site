@@ -60,8 +60,9 @@ async function dropExpired(ctx: MutationCtx, now: number) {
  * (convex/mail.ts) : seule une adresse qui a un compte « mot de passe » en reçoit un.
  */
 export const request = internalMutation({
-  args: { email: v.string(), key: v.string(), hash: v.string(), blank: v.string(), code: v.string() },
-  handler: async (ctx, { email, key, hash, blank, code }): Promise<"ok" | "limited"> => {
+  // lang : la langue de la page de « mot de passe oublié », celle de l'e-mail du code.
+  args: { email: v.string(), key: v.string(), hash: v.string(), blank: v.string(), code: v.string(), lang: v.optional(v.union(v.literal("fr"), v.literal("en"))) },
+  handler: async (ctx, { email, key, hash, blank, code, lang }): Promise<"ok" | "limited"> => {
     const now = Date.now();
     if (!(await takeHit(ctx, key, SEND_PER_EMAIL, SEND_PER_EMAIL_WINDOW_MS))) return "limited";
     if (!(await takeHit(ctx, "resetSend", SEND_GLOBAL, SEND_GLOBAL_WINDOW_MS))) return "limited";
@@ -75,7 +76,7 @@ export const request = internalMutation({
       key, userId: account?.userId ?? null, login: account?.providerAccountId ?? null,
       codeHash: account ? hash : blank, expiresAt: now + CODE_TTL_MS, tries: 0,
     });
-    if (account) await ctx.scheduler.runAfter(0, internal.mail.sendResetCode, { to: account.providerAccountId, code });
+    if (account) await ctx.scheduler.runAfter(0, internal.mail.sendResetCode, { to: account.providerAccountId, code, ...(lang ? { lang } : {}) });
     return "ok";
   },
 });

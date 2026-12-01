@@ -33,6 +33,9 @@ export default defineSchema({
     abOnboarding: v.optional(v.union(v.literal("A"), v.literal("B"))),
     abVisiteur: v.optional(v.string()),
     abForce: v.optional(v.boolean()),
+    // La langue du compte (01/12/2026, site bilingue : src/i18n.js) : celle de la page d'inscription, ou du premier
+    // passage dans l'app d'un compte qui n'en a pas (Google, comptes d'avant). Choisit la langue des e-mails.
+    lang: v.optional(v.union(v.literal("fr"), v.literal("en"))),
   })
     .index("email", ["email"])
     .index("phone", ["phone"]),

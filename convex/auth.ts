@@ -83,6 +83,9 @@ async function passwordAccountExists(ctx: Parameters<typeof retrieveAccount>[0],
   }
 }
 
+/** La langue de la page qui envoie (src/auth.js : `lang`) : l'anglais seulement s'il est dit, sinon le français. */
+const pageLang = (x: unknown): "fr" | "en" => (x === "en" ? "en" : "fr");
+
 const password = ConvexCredentials({
   id: PROVIDER,
   authorize: async (params, ctx) => {
@@ -107,9 +110,9 @@ const password = ConvexCredentials({
         const { user } = await createAccount(ctx, {
           provider: PROVIDER,
           account: { id: email, secret },
-          profile: { email },
+          profile: { email, lang: pageLang(params.lang) }, // la langue de la page d'inscription, celle des e-mails
         });
-        await ctx.scheduler.runAfter(0, internal.mail.sendWelcome, { to: email });
+        await ctx.scheduler.runAfter(0, internal.mail.sendWelcome, { to: email, lang: pageLang(params.lang) });
         return { userId: user._id };
       }
       if (params.flow === "signIn") {
@@ -139,7 +142,7 @@ const password = ConvexCredentials({
       if (params.flow === "reset") {
         const key = await resetKey(email);
         const code = newCode();
-        const verdict = await ctx.runMutation(internal.passwordReset.request, { email, key, hash: await codeHash(key, code), blank: blankHash(), code });
+        const verdict = await ctx.runMutation(internal.passwordReset.request, { email, key, hash: await codeHash(key, code), blank: blankHash(), code, lang: pageLang(params.lang) });
         if (verdict === "limited") throw fail(AUTH_ERRORS.TROP_DE_TENTATIVES);
         return null;
       }
@@ -161,7 +164,7 @@ const password = ConvexCredentials({
         // les compteurs d'échecs remis à zéro (un compte bloqué par les essais d'un tiers se rouvre).
         await ctx.runMutation(internal.users.closeOtherSessions, { userId: res.userId, keep: null });
         await ctx.runMutation(internal.users.clearSignInLimits, { userId: res.userId, key: await signInKey(res.login) });
-        await ctx.scheduler.runAfter(0, internal.mail.sendPasswordChanged, { to: res.login, at: Date.now() });
+        await ctx.scheduler.runAfter(0, internal.mail.sendPasswordChanged, { to: res.login, at: Date.now(), lang: pageLang(params.lang) });
         return { userId: res.userId };
       }
       throw new Error(`Flow inconnu : ${String(params.flow)}`);

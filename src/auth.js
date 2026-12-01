@@ -11,7 +11,7 @@ import { ConvexError } from 'convex/values';
 import { AUTH_ERRORS } from '../convex/authErrors.ts';
 import { api } from '../convex/_generated/api.js';
 import { currentArm, isForced, visitorId } from './ab.js';
-import { $P, $T } from './runtime.js';
+import { $P, $T, $lang } from './runtime.js';
 
 // Audit F27 (19/11) : au chargement, le client renvoyait tout de suite un jeton neuf après le jeton gardé, et le serveur
 // ré-exécutait une seconde fois toutes les requêtes de l'onglet (une relecture complète de chaque page ouverte). Le
@@ -98,7 +98,7 @@ export function useAuthBridge() {
   return useMemo(() => ({
     async password(flow, email, password) {
       try {
-        await signIn('password', { flow, email, password });
+        await signIn('password', { flow, email, password, lang: $lang() }); // lang : la langue des e-mails du compte
         return null;
       } catch (error) {
         return failure(error);
@@ -108,7 +108,7 @@ export function useAuthBridge() {
     // connecte (la page passe alors dans l'app, comme après une connexion).
     async resetRequest(email) {
       try {
-        await signIn('password', { flow: 'reset', email });
+        await signIn('password', { flow: 'reset', email, lang: $lang() });
         return null;
       } catch (error) {
         const f = failure(error);
@@ -125,7 +125,7 @@ export function useAuthBridge() {
     },
     async resetFinish(email, code, newPassword) {
       try {
-        await signIn('password', { flow: 'reset-verification', email, code, newPassword });
+        await signIn('password', { flow: 'reset-verification', email, code, newPassword, lang: $lang() });
         return null;
       } catch (error) {
         return failure(error);
