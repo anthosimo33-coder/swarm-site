@@ -290,6 +290,10 @@ export default class PlanMobile extends DCLogic {
     const strip = byViews.slice(0, 3).map((a) => a.cover);
     const planA = { sel: st.plan === "annuel", cls: "pm-plan" + (st.plan === "annuel" ? " is-sel" : "") };
     const planM = { sel: st.plan === "mensuel", cls: "pm-plan" + (st.plan === "mensuel" ? " is-sel" : "") };
+    // Le Black Friday (−50 % sur l'annuel) a pris fin le 1er décembre 2026 à minuit, heure de Paris : la même date que le
+    // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 359,88 € par an.
+    const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
+    const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("359,88 € par an", "$359.88 a year"), month: bf ? $T("14,99 €", "$14.99") : $T("29,99 €", "$29.99") };
     const prenom = (this.props.user && this.props.user.prenom) || this.props.prenom || "";
     return {
       v: {
@@ -303,7 +307,7 @@ export default class PlanMobile extends DCLogic {
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
         holdLbl: st.signed ? $T("Signé. On prépare ton plan.", "Signed. Getting your plan ready.") : $T("Maintiens appuyé pour signer", "Press and hold to sign"),
-        app, others, counts, strip, planA, planM,
+        app, others, counts, strip, planA, planM, annuel,
         payTitle: prenom ? $T("Débloque ton plan, {p}.", "Unlock your plan, {p}.", { p: prenom }) : $T("Débloque ton plan.", "Unlock your plan."),
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
@@ -1423,20 +1427,22 @@ export default class PlanMobile extends DCLogic {
               ),
               $h("div", { "class": "pm-plans pm-in", "style": "--i: 4" },
                 $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
-                  $h("span", { "class": "pm-save" },
-                    $T("−50 %", "−50%")
-                  ),
+                  ($v.v?.annuel?.bf) ? [
+                    $h("span", { "class": "pm-save" },
+                      $T("−50 %", "−50%")
+                    )
+                  ] : null,
                   $h("span", { "class": "pm-radio" }),
                   $h("div", null,
                     $h("div", { "class": "pm-pn" },
                       $T("Annuel", "Yearly")
                     ),
                     $h("div", { "class": "pm-ps" },
-                      $T("179,88 € par an", "$179.88 a year")
+                      $t($v.v?.annuel?.billed)
                     )
                   ),
                   $h("div", { "class": "pm-pp" },
-                    $T("14,99 €", "$14.99"),
+                    $t($v.v?.annuel?.month),
                     $h("small", null,
                       $T("par mois", "a month")
                     )

@@ -684,7 +684,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
           <div class="pm-irow"><b>4</b><span>semaines de plan, jour par jour</span><span class="pm-lock" style="margin-left: auto; width: 26px; height: 26px"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div>
         </div>
         <div class="pm-plans pm-in" style="--i: 4">
-          <button type="button" class="{{v.planA.cls}}" onClick="{{pickAnnuel}}" aria-pressed="{{v.planA.sel}}"><span class="pm-save">−50 %</span><span class="pm-radio"></span><div><div class="pm-pn">Annuel</div><div class="pm-ps">179,88 € par an</div></div><div class="pm-pp">14,99 €<small>par mois</small></div></button>
+          <button type="button" class="{{v.planA.cls}}" onClick="{{pickAnnuel}}" aria-pressed="{{v.planA.sel}}"><sc-if value="{{v.annuel.bf}}" hint-placeholder-val="{{false}}"><span class="pm-save">−50 %</span></sc-if><span class="pm-radio"></span><div><div class="pm-pn">Annuel</div><div class="pm-ps">{{v.annuel.billed}}</div></div><div class="pm-pp">{{v.annuel.month}}<small>par mois</small></div></button>
           <button type="button" class="{{v.planM.cls}}" onClick="{{pickMensuel}}" aria-pressed="{{v.planM.sel}}"><span class="pm-radio"></span><div><div class="pm-pn">Mensuel</div><div class="pm-ps">Sans engagement</div></div><div class="pm-pp">29,99 €<small>par mois</small></div></button>
         </div>
       </div>
@@ -985,6 +985,10 @@ class Component extends DCLogic {
     const strip = byViews.slice(0, 3).map((a) => a.cover);
     const planA = { sel: st.plan === "annuel", cls: "pm-plan" + (st.plan === "annuel" ? " is-sel" : "") };
     const planM = { sel: st.plan === "mensuel", cls: "pm-plan" + (st.plan === "mensuel" ? " is-sel" : "") };
+    // Le Black Friday (−50 % sur l'annuel) a pris fin le 1er décembre 2026 à minuit, heure de Paris : la même date que le
+    // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 359,88 € par an.
+    const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
+    const annuel = { bf, billed: bf ? this.tr("179,88 € par an") : this.tr("359,88 € par an"), month: bf ? this.tr("14,99 €") : this.tr("29,99 €") };
     const prenom = (this.props.user && this.props.user.prenom) || this.props.prenom || "";
     return {
       v: {
@@ -998,7 +1002,7 @@ class Component extends DCLogic {
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
         holdLbl: st.signed ? tr("Signé. On prépare ton plan.") : tr("Maintiens appuyé pour signer"),
-        app, others, counts, strip, planA, planM,
+        app, others, counts, strip, planA, planM, annuel,
         payTitle: prenom ? tr("Débloque ton plan, {p}.", { p: prenom }) : tr("Débloque ton plan."),
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
