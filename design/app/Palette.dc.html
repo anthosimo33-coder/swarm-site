@@ -202,7 +202,7 @@ class Component extends DCLogic {
       const w = full && full.weeks;
       const d = w && w.length >= 2 && w[w.length - 2] > 0 ? (w[w.length - 1] - w[w.length - 2]) / w[w.length - 2] : null;
       const fr = (n) => n.toLocaleString('fr-FR');
-      const net = full ? [typeof full.accounts === 'number' ? this.tr('{n} comptes', { n: fr(full.accounts) }) : '', typeof full.videosPerWeek === 'number' ? this.tr('{n} vidéos / sem.', { n: fr(full.videosPerWeek) }) : ''] : [big.acc ? this.tr('{n} comptes', { n: big.acc }) : ''];
+      const net = full ? [typeof full.accounts === 'number' ? this.tr('{n} comptes', { n: fr(full.accounts) }) : '', typeof full.videosPerWeek === 'number' ? this.trp('{n} vidéo / sem.', '{n} vidéos / sem.', full.videosPerWeek, { n: fr(full.videosPerWeek) }) : ''] : [big.acc ? this.tr('{n} comptes', { n: big.acc }) : ''];
       B = Object.assign(row(big), { sub: [this.trd(big.niche)].concat(net).filter(Boolean).join(' · '), v30: big.v30,
         delta: d === null ? '' : this.num((d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%'), dInk: d !== null && d >= 0 ? '#5CD394' : '#FF9A9A', hasCov: covs.length > 0, covs });
     }

@@ -103,7 +103,7 @@ export default class MFicheApp extends DCLogic {
       const nPaid = DV.filter((v) => v.paid).length;
       const vf = (this.state || {}).vf || 'all';
       vfOn = nPaid > 0;
-      vfTabs = [['all', $T('Toutes', "All"), DV.length], ['sans', $T('Sans les placements', "Without placements"), DV.length - nPaid], ['seuls', $T('Placements payés', "Paid placements"), nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
+      vfTabs = [['all', $T('Toutes', "All"), DV.length], ['sans', $T('Sans les placements', "No paid placements"), DV.length - nPaid], ['seuls', $T('Placements payés', "Paid placements"), nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
         on: vf === k ? 'true' : 'false', pick: () => this.setState({ vf: k }) }));
       fv = DV.filter((v) => (vf === 'sans' ? !v.paid : vf === 'seuls' ? !!v.paid : true)).slice(0, 6)
         .map((v) => ({ src: v.cover || '', v: nf(v.views), h: '@' + v.handle, age: ago(v.publishedAt), href: '/app/videos/' + v.id, paid: !!v.paid, car: v.carousel ? String(v.carousel) : '', bTop: v.carousel ? '17px' : '8px', segs: Array.from({ length: Math.min(+(v.carousel || 0), 12) }, (_, j) => ({ bg: j === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.34)' })) }));
@@ -111,7 +111,7 @@ export default class MFicheApp extends DCLogic {
         m: $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", f.accounts), x: f.medX ? $T('{x} en médiane', "{x} median", { x: xf(f.medX) }) : '', o: $T('{v} vues au mieux', "up to {v} views", { v: nf(f.maxViews || 0) }), href: f.page === false ? null : '/app/formats/' + f.id }));
       fm = (D.markets || []).map(([c, p], i) => ({ c, l: ML[c] || c, v: nf((D.views30 || 0) * p / 100), p: this.num(p + '\u202f%'), w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
       fc = (D.creators || []).slice(0, 6).map((c) => ({ av: c.avatar || '', noav: true, h: '@' + c.handle, mk: c.market || '',
-        s: c.median ? $T('{f} abonnés · {m} vues médianes', "{f} followers · {m} median views", { f: nf(c.fans || 0), m: nf(c.median) }) : $T('{f} abonnés', "{f} followers", { f: nf(c.fans || 0) }), page: !!c.page, nopage: !c.page, href: '/app/createurs/' + c.handle }));
+        s: c.median ? $P('{f} abonné · {m} vues médianes', '{f} abonnés · {m} vues médianes', "{f} follower · {m} median views", "{f} followers · {m} median views", c.fans || 0, { f: nf(c.fans || 0), m: nf(c.median) }) : $P('{f} abonné', '{f} abonnés', "{f} follower", "{f} followers", c.fans || 0, { f: nf(c.fans || 0) }), page: !!c.page, nopage: !c.page, href: '/app/createurs/' + c.handle }));
       secs = secs.map((x, i) => Object.assign({}, x, { n: ['', String(D.videoCount || (D.videos || []).length), String((D.formats || []).length), (D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f')][i] || '' }));
       // Rang : dans sa niche (document « apps », toujours chargé), sinon parmi toutes les apps du Radar.
       WK = W.slice();
@@ -164,7 +164,7 @@ export default class MFicheApp extends DCLogic {
       }),
       avgPct: ((mean / wTop) * 100).toFixed(1), avgLabel: nfD(mean),
       shareLabel: src.scope ? $T('Part de sa niche', "Share of its niche") : $T('Part du Radar', "Share of the Radar"), share: this.num(src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%'), shareW: Math.min(100, Math.round(src.share * 100)) + '%',
-      rank: src.rank ? $T('N°{n}', "#{n}", { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? $T('sur {n} apps de {niche}', "of {n} {niche} apps", { n: src.rankOf, niche: this.trd(src.scope) }) : $T('sur {n} apps du Radar', "of {n} Radar apps", { n: src.rankOf })) : '',
+      rank: src.rank ? $T('N°{n}', "#{n}", { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? (/^[AEÉÈÊIÎOUYH]/.test(src.scope) ? $P('sur {n} app d’{niche}', 'sur {n} apps d’{niche}', "of {n} {niche} app", "of {n} {niche} apps", src.rankOf, { niche: this.trd(src.scope) }) : $P('sur {n} app de {niche}', 'sur {n} apps de {niche}', "of {n} {niche} app", "of {n} {niche} apps", src.rankOf, { niche: this.trd(src.scope) })) : $P('sur {n} app du Radar', 'sur {n} apps du Radar', "of {n} Radar app", "of {n} Radar apps", src.rankOf)) : '',
       rankBadge: src.scope && src.rank && src.rank <= 3 ? $T('N°{n} de sa niche', "#{n} in its niche", { n: src.rank }) : '',
       acc: grp(src.accounts), accLabel: $P('compte', 'comptes', "account", "accounts", src.accounts), ppw: $P('{n} vidéo / sem.', '{n} vidéos / sem.', "{n} video / wk", "{n} videos / wk", src.ppw, { n: grp(src.ppw) }),
       hasTop10: src.top10 !== null && src.accounts > 10, top10: this.num(Math.round((src.top10 || 0) * 100) + '\u202f%'), top10W: Math.round((src.top10 || 0) * 100) + '%',

@@ -156,7 +156,7 @@ return {};
     niches.forEach((n) => chips.push({ label: this.trd(n), clear: () => this.setF({ niches: niches.filter((x) => x !== n) }) }));
     const radio = (on) => ({ box: on ? '#4C9AFF' : 'var(--line-strong)', fill: on ? '#4C9AFF' : 'transparent', tick: on ? '#05070C' : 'transparent' });
     const mItems = MKS.map((m) => { const n = m[0] === 'ALL' ? (D && D.apps ? D.apps.length : A.length) : (MAPPS && MAPPS[m[0]] !== undefined ? MAPPS[m[0]] : A.filter((r) => r[2].indexOf(m[0]) >= 0).length); const on = market === m[0];
-      return Object.assign({ label: m[1], flag: m[2] || false, n: n + (this.lang === 'en' && n === 1 ? ' app' : ' apps'), sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', w: on ? 600 : 500, o: n === 0 ? 0.45 : 1, pick: () => this.setF({ market: m[0] }) }, radio(on)); });
+      return Object.assign({ label: m[1], flag: m[2] || false, n: $P('{n} app', '{n} apps', "{n} app", "{n} apps", n), sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', w: on ? 600 : 500, o: n === 0 ? 0.45 : 1, pick: () => this.setF({ market: m[0] }) }, radio(on)); });
     const nItems = NIS.map((nm) => { const n = A.filter((r) => okM(r, market) && r[1] === nm && avail(r)).length; const on = niches.indexOf(nm) >= 0;
       return { label: this.trd(nm), n, sel: on ? 'true' : 'false', o: n === 0 ? 0.45 : 1, pick: () => this.setF({ niches: on ? niches.filter((x) => x !== nm) : niches.concat([nm]) }) }; });
     const sheetKeys = (k) => (e) => { if (e.key === 'Escape') { e.preventDefault(); this.setState({ [k]: k === 'pv' ? null : false }); } };
@@ -198,7 +198,7 @@ return {};
         dBg: d !== null && d >= 0 ? 'var(--accent-soft)' : 'rgba(255,255,255,0.09)', dInk: d !== null && d >= 0 ? 'var(--accent)' : 'var(--ink-soft)',
         line, area: line + ' L296 60 L4 60 Z',
         labels: w.map((_, j) => ({ t: j === 5 ? $T('Cette sem.', "This wk") : at ? day(at - (6 - j) * 7 * 86400000) : $T('S−{n}', "W−{n}", { n: 5 - j }), ink: j === 5 ? '#FFFFFF' : '#8A93A3', fw: j === 5 ? '600' : '400' })),
-        rank: at1 >= 0 ? $T('N°{n}', "#{n}", { n: at1 + 1 }) : '—', rankOf: inNiche ? $T('sur {n} apps de {niche}', "of {n} {niche} apps", { n: pool.length, niche: this.trd(pa[1]) }) : $T('sur {n} apps du Radar', "of {n} Radar apps", { n: pool.length }),
+        rank: at1 >= 0 ? $T('N°{n}', "#{n}", { n: at1 + 1 }) : '—', rankOf: inNiche ? (/^[AEÉÈÊIÎOUYH]/.test(pa[1]) ? $P('sur {n} app d’{niche}', 'sur {n} apps d’{niche}', "of {n} {niche} app", "of {n} {niche} apps", pool.length, { niche: this.trd(pa[1]) }) : $P('sur {n} app de {niche}', 'sur {n} apps de {niche}', "of {n} {niche} app", "of {n} {niche} apps", pool.length, { niche: this.trd(pa[1]) })) : $P('sur {n} app du Radar', 'sur {n} apps du Radar', "of {n} Radar app", "of {n} Radar apps", pool.length),
         bars: shown.map((x) => ({ h: Math.max(4, Math.round(x[5] / (pool[0][5] || 1) * 100)) + '%', bg: x === pa ? 'linear-gradient(180deg, #4C9AFF, #0B6FE0)' : hatchB })),
         acc: grp(pa[3]), accLabel: $P('compte', 'comptes', "account", "accounts", pa[3]), hasTop10: t10 !== null, top10: this.num(Math.round((t10 || 0) * 100) + '\u202f%'),
         waffle: Array.from({ length: 20 }, (_, c) => ({ bg: c < Math.round((t10 || 0) * 20) ? '#4C9AFF' : 'rgba(255,255,255,0.08)' })),
@@ -217,8 +217,8 @@ return {};
       pLabel: period === '7' ? $T('7 j', "7d") : $T('30 j', "30d"), togglePeriod: () => this.setF({ period: period === '7' ? '30' : '7' }),
       sorts: [['vues', $T('Les plus vues', "Most viewed")], ['accel', $T('Qui accélèrent', "Rising")], ['nouvelles', $T('Nouvelles', "New")]].map((s) => ({ l: s[1], on: s[0] === sort ? 'true' : 'false', pick: () => this.setF({ sort: s[0], sortBy: null, dir: null }) })),
       fs: !!st.fs, fsOpen: st.fs ? 'true' : 'false', openFs: () => this.setState({ fs: true }), closeFs: () => this.setState({ fs: false }), fsKeys: sheetKeys('fs'), setFsClose: (el) => { this.fsClose = el; },
-      hasMore: total > limit, moreLabel: $T('Voir {n} apps de plus', "Show {n} more apps", { n: Math.min(30, total - limit) }), showMore: () => this.setState({ limit: limit + 30 }),
-      mItems, nItems, seeLabel: total === 0 ? $T('Aucune app, élargis les filtres', "No apps, widen your filters") : (total === 1 ? $T('Voir l’app', "Show the app") : $T('Voir les {n} apps', "Show {n} apps", { n: total })), clearAll: () => this.setF({ market: 'ALL', niches: [], sort: 'vues' }),
+      hasMore: total > limit, moreLabel: $P('Voir {n} app de plus', 'Voir {n} apps de plus', "Show {n} more app", "Show {n} more apps", Math.min(30, total - limit)), showMore: () => this.setState({ limit: limit + 30 }),
+      mItems, nItems, seeLabel: total === 0 ? $T('Aucune app, élargis les filtres', "No apps—widen your filters") : (total === 1 ? $T('Voir l’app', "Show the app") : $T('Voir les {n} apps', "Show {n} apps", { n: total })), clearAll: () => this.setF({ market: 'ALL', niches: [], sort: 'vues' }),
       pv, closePv: () => this.setState({ pv: null }), pvKeys: sheetKeys('pv'), setPvClose: (el) => { this.pvClose = el; },
       tStart: swipe().s, tEnd: swipe().e
     };
@@ -491,7 +491,7 @@ return {};
               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                 $h("path", { "d": "M3 12V4h8l10 10-8 8zM7.5 7.5h.01", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $T("Niche, plusieurs possibles", "Niche, pick several")
+              $T("Niche, plusieurs possibles", "Niche (pick one or more)")
             ),
             $h("div", { "style": "display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 6px;" },
               ($l($v.nItems)).map((it) => [

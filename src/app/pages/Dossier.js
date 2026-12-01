@@ -100,7 +100,7 @@ export default class Dossier extends DCLogic {
     const crs = items.filter((x) => x.kind === 'creator').map((it) => {
       const c = one('creator:' + it.id), ex = EX['creator:' + it.id] || {};
       return Object.assign(base(it, '/app/createurs/'), { h: c ? '@' + c.handle : it.label, av: ex.av || '', noav: !ex.av,
-        s: c ? [typeof c.fans === 'number' ? $T('{n} abonnés', "{n} followers", { n: nf(c.fans) }) : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
+        s: c ? [typeof c.fans === 'number' ? $P('{n} abonné', '{n} abonnés', "{n} follower", "{n} followers", c.fans, { n: nf(c.fans) }) : '', c.app ? c.app.name : '', M[c.market] || ''].filter(Boolean).join(' · ') : (ex.s || ''),
         big: c && c.median ? nf(c.median) : (ex.big || ''), bigLabel: $T('vues d’habitude', "usual views") });
     });
     const vids = items.filter((x) => x.kind === 'video').map((it) => {

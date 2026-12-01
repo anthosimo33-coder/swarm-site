@@ -33,7 +33,7 @@ const RULES = [
         const render = (apps) => {
           const html = renderToString(h(Page, { data: docs.get(`app:${a.slug}`), get: (k) => (k === 'apps' ? apps : docs.get(k) ?? null), saved: () => null, save: async () => {}, params: { slug: a.slug }, query: {}, user: { initiale: 'T' } }));
           const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-          return [text.match(/N°\d+ sur \d+ apps (?:de [^0-9]+?|du Radar)(?= )/)?.[0] ?? '(rang absent)', text.match(/Part (?:de sa niche|du Radar) [^ ]+/)?.[0] ?? '(part absente)'].join(' · ');
+          return [text.match(/N°\d+ sur \d+ apps? (?:de [^0-9]+?|d’[^0-9]+?|du Radar)(?= )/)?.[0] ?? '(rang absent)', text.match(/Part (?:de sa niche|du Radar) [^ ]+/)?.[0] ?? '(part absente)'].join(' · ');
         };
         const pro = render(docs.get('apps')), apercu = render(free);
         if (pro !== apercu) out.push(`${page} ${a.slug} : Pro « ${pro} », aperçu « ${apercu} »`);

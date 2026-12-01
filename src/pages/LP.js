@@ -146,19 +146,19 @@ export default class LP extends DCLogic {
     };
     const arcData = [
       ['Luv or Pop', '', $T('7,5 M', "7.5M"), '@luvorpop', $T('Repérée à', "Spotted"), $T('H+26', "26h in"), '/media/v-7705876324832791821.jpg'],
-      ['Praktika', '', $T('6,0 M', "6.0M"), '@englishbarengfajar', $T('Fois ses abonnés', "Times its followers"), '222×', '/media/v-7699904064636783880.jpg'],
-      ['Astra AI', '', $T('2,0 M', "2.0M"), '@belajarbersamaespi', $T('Fois sa normale', "Times its usual views"), $T('2 333×', "2,333×"), '/media/v-7705368869250075925.jpg'],
+      ['Praktika', '', $T('6,0 M', "6.0M"), '@englishbarengfajar', $T('Fois ses abonnés', "Vs. its followers"), '222×', '/media/v-7699904064636783880.jpg'],
+      ['Astra AI', '', $T('2,0 M', "2.0M"), '@belajarbersamaespi', $T('Fois sa normale', "Vs. its usual views"), $T('2 333×', "2,333×"), '/media/v-7705368869250075925.jpg'],
       ['Knowunity', '', $T('5,7 M', "5.7M"), '@estudio2bach', $T('Un compte de', "An account with"), $T('592 abonnés', "592 followers"), '/media/v-7699151144400244000.jpg'],
       ['The Cringe', '', $T('2,5 M', "2.5M"), '@foodandlu', $T('Enregistrée', "Saved"), $T('80 k fois', "80K times"), '/media/v-7703301496879861014.jpg'],
       ['DJ Kartier', '', $T('5,5 M', "5.5M"), '@djkartierapp', $T('Repérée à', "Spotted"), $T('H+43', "43h in"), '/media/v-7704497663609244958.jpg'],
-      ['Snitchy', '', $T('2,4 M', "2.4M"), '@_miasecrets', $T('Fois sa normale', "Times its usual views"), '432×', '/media/v-7704060808094829846.jpg'],
-      ['Love8', '', $T('1,8 M', "1.8M"), '@hg_love8', $T('Fois sa normale', "Times its usual views"), $T('2 140×', "2,140×"), '/media/v-7701914062296337685.jpg'],
+      ['Snitchy', '', $T('2,4 M', "2.4M"), '@_miasecrets', $T('Fois sa normale', "Vs. its usual views"), '432×', '/media/v-7704060808094829846.jpg'],
+      ['Love8', '', $T('1,8 M', "1.8M"), '@hg_love8', $T('Fois sa normale', "Vs. its usual views"), $T('2 140×', "2,140×"), '/media/v-7701914062296337685.jpg'],
       ['Astra AI', '', $T('2,4 M', "2.4M"), '@isskos_ia', $T('Enregistrée', "Saved"), $T('47 k fois', "47K times"), '/media/v-7697326930328030497.jpg'],
-      ['Creed', '', $T('2,1 M', "2.1M"), '@victoria.blessed70', $T('Fois ses abonnés', "Times its followers"), '235×', '/media/v-7696972755480169741.jpg'],
-      ['Retain Cards', '', $T('106 k', "106K"), '@studywithdenise', $T('Fois ses abonnés', "Times its followers"), '408×', '/media/v-7706579888727231777.jpg'],
-      ['Astra AI', '', $T('2,6 M', "2.6M"), '@ira.belajaryuk', $T('Fois sa normale', "Times its usual views"), $T('4 682×', "4,682×"), '/media/v-7697654738124442896.jpg'],
-      ['Knowunity', '', $T('1,5 M', "1.5M"), '@mahekstudies', $T('Fois sa normale', "Times its usual views"), '147×', '/media/v-7701821196131634445.jpg'],
-      ['Astra AI', '', $T('2,7 M', "2.7M"), '@ivylearns8', $T('Fois sa normale', "Times its usual views"), '133×', '/media/v-7700392351268752661.jpg']
+      ['Creed', '', $T('2,1 M', "2.1M"), '@victoria.blessed70', $T('Fois ses abonnés', "Vs. its followers"), '235×', '/media/v-7696972755480169741.jpg'],
+      ['Retain Cards', '', $T('106 k', "106K"), '@studywithdenise', $T('Fois ses abonnés', "Vs. its followers"), '408×', '/media/v-7706579888727231777.jpg'],
+      ['Astra AI', '', $T('2,6 M', "2.6M"), '@ira.belajaryuk', $T('Fois sa normale', "Vs. its usual views"), $T('4 682×', "4,682×"), '/media/v-7697654738124442896.jpg'],
+      ['Knowunity', '', $T('1,5 M', "1.5M"), '@mahekstudies', $T('Fois sa normale', "Vs. its usual views"), '147×', '/media/v-7701821196131634445.jpg'],
+      ['Astra AI', '', $T('2,7 M', "2.7M"), '@ivylearns8', $T('Fois sa normale', "Vs. its usual views"), '133×', '/media/v-7700392351268752661.jpg']
     ];
     const N = arcData.length;
     const D = 106;
@@ -183,7 +183,7 @@ export default class LP extends DCLogic {
       [$T('« Je cherchais une idée depuis des mois et je tournais en rond. J’ai choisi les États-Unis, la niche beauté, et je suis tombé sur une app qui faisait beaucoup de vues par vidéo. Personne ne la faisait encore en français, donc j’ai foncé. »', "“I’d been looking for an idea for months and going in circles. I picked the US and the beauty niche, and found an app pulling tons of views per video. Nobody was doing it in French yet, so I went for it.”"), 'Mattheo', ''],
       [$T('« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »', "“I used to spend my evenings scrolling TikTok without writing anything down. Now I open Kopycat for 30 minutes in the morning and I know what works.”"), 'Luis', ''],
       [$T('« C’est juste génial, merci, on voit tout. »', "“It’s just amazing, thank you. You can see everything.”"), 'David', ''],
-      [$T('« Ce qui m’a surpris, c’est le nombre de comptes derrière une seule app. Astra AI tourne avec 200 comptes actifs alors que j’en imaginais vingt. Ça m’a fait revoir tout mon plan de recrutement. »', "“What surprised me was how many accounts are behind a single app. Astra AI runs on 200 active accounts when I pictured twenty. It made me rethink my whole recruiting plan.”"), 'Lucien', ''],
+      [$T('« Ce qui m’a surpris, c’est le nombre de comptes derrière une seule app. Astra AI tourne avec 200 comptes actifs alors que j’en imaginais vingt. Ça m’a fait revoir tout mon plan de recrutement. »', "“What surprised me was how many accounts are behind a single app. Astra AI runs on 200 active accounts. I’d pictured twenty. It made me rethink my whole recruiting plan.”"), 'Lucien', ''],
       [$T('« Si t’hésites, prends un mois et regarde juste les apps qui explosent dans ton pays. Tu vas voir qu’il y a de la place partout. »', "“If you’re on the fence, take one month and just look at the apps blowing up in your country. You’ll see there’s room everywhere.”"), 'Elio', ''],
       [$T('« Le gain de temps et d’argent est massif, le produit est top. »', "“It saves a massive amount of time and money. The product is great.”"), 'Dimitri', ''],
       [$T('« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »', "“I never would have tried South America. Kopycat showed me study apps were blowing up there with really simple formats. We launched a local version and tripled our revenue.”"), 'Julien', ''],
@@ -210,7 +210,7 @@ export default class LP extends DCLogic {
       [$T('Je débute, est-ce que c’est pour moi ?', "I’m just starting out. Is this for me?"), $T('Oui. Tu choisis un marché et une niche, Kopycat te montre les apps et les formats qui y explosent en ce moment, et les créateurs qui les portent. Pas besoin de savoir coder.', "Yes. Pick a market and a niche, and Kopycat shows you the apps and formats blowing up there right now, plus the creators driving them. No coding needed.")],
       [$T('C’est légal de copier une app ?', "Is it legal to copy an app?"), $T('Copier une niche, un modèle, une stratégie de contenu : oui, tout le marché le fait. Copier une marque ou du code : non, et on ne t’y aide pas.', "Copying a niche, a business model or a content strategy: yes, the whole market does it. Copying a brand or code: no, and we won’t help you do it.")],
       [$T('Les données sont à jour ?', "Is the data up to date?"), $T('Les comptes sont relus en continu, et une vidéo qui explose est repérée dès ses premières heures.', "Accounts are re-checked around the clock, and a video that’s blowing up gets spotted in its first hours.")],
-      [$T('Y a-t-il une limite d’utilisation ?', "Are there usage limits?"), $T('Non. Avec Pro, tu as toutes les apps, tous les marchés, toutes les fiches et toutes les vidéos, sans limite.', "No. Pro gets you every app, every market, every breakdown and every video, with no limits.")],
+      [$T('Y a-t-il une limite d’utilisation ?', "Are there usage limits?"), $T('Non. Avec Pro, tu as toutes les apps, tous les marchés, toutes les fiches et toutes les vidéos, sans limite.', "No. Pro gets you every app, every market, every page and every video, with no limits.")],
       [$T('Je peux annuler à tout moment ?', "Can I cancel anytime?"), $T('Oui, en un clic depuis ton compte. Aucun engagement sur l’offre mensuelle.', "Yes, in one click from your account. No commitment on the monthly plan.")]
     ];
     const faqs = faqData.map((d, i) => {
@@ -336,7 +336,7 @@ export default class LP extends DCLogic {
               $h("span", { "style": "color: #C9CED8;" },
                 $T("Jusqu’à", "Up to"), " ",
                 $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                  $T("−50 %", "−50%")
+                  $T("−50 %", "50%")
                 ),
                 " ", $T("sur l’abonnement annuel", "off the yearly plan")
               ),
@@ -514,7 +514,7 @@ export default class LP extends DCLogic {
           $h("div", { "aria-hidden": "true", "style": "position: absolute; left: 50%; top: 56%; width: 1200px; height: 600px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.18), transparent); pointer-events: none;" }),
           $h("div", { "style": "position: relative; max-width: 1160px; margin: 0 auto; padding: 10px; border-radius: 36px; background: linear-gradient(180deg, #1C2230 0%, #0B0E15 100%); box-shadow: 0 2px 4px rgba(16,24,40,0.10), 0 50px 110px rgba(16,24,40,0.28), inset 0 1px 0 rgba(255,255,255,0.12); animation: lp-blurIn 1s ease-out both; animation-delay: 0.7s;" },
             $h("div", { "data-film": "", "style": "position: relative; aspect-ratio: 16 / 9; border-radius: 27px; overflow: hidden; background: #05070C;" },
-              $h("video", { "src": $u($v.filmSrc), "poster": $u($v.filmPoster), "muted": $v.filmMuted, "loop": $v.filmOn, "playsinline": "", "preload": "none", "aria-label": $T("Film de présentation de Kopycat, 1 minute", "Kopycat intro film, 1 minute"), "style": "display: block; width: 100%; height: 100%; object-fit: cover;" }),
+              $h("video", { "src": $u($v.filmSrc), "poster": $u($v.filmPoster), "muted": $v.filmMuted, "loop": $v.filmOn, "playsinline": "", "preload": "none", "aria-label": $T("Film de présentation de Kopycat, 1 minute", "Kopycat intro video, 1 minute"), "style": "display: block; width: 100%; height: 100%; object-fit: cover;" }),
               $h("button", { "type": "button", "onClick": $v.toggleSound, "aria-pressed": $v.soundOn, "style": "position: absolute; top: 22px; right: 22px; display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: rgba(14,15,18,0.45); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);" },
                 $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M4 9h4l5-4v14l-5-4H4z", "fill": "#FFFFFF" }),
@@ -654,7 +654,7 @@ export default class LP extends DCLogic {
                       )
                     ),
                     $h("span", { "style": "display: inline-flex; align-items: center; gap: 6px; background: #F4F5F7; border-radius: 8px; padding: 4px 14px; font-size: 12px; color: #5F656E;" },
-                      $T("kopycat.app/apps/astra-ai", "kopycat.app/apps/astra-ai")
+                      $T("kopycat.io/app/apps/astra-ai", "kopycat.io/app/apps/astra-ai")
                     ),
                     $h("span", { "style": "width: 26px;" })
                   ),
@@ -688,10 +688,10 @@ export default class LP extends DCLogic {
                         ),
                         $h("div", { "style": "display: flex; justify-content: space-between; font-size: 11px; color: #5F656E;" },
                           $h("span", null,
-                            $T("1,76 M à H+79", "1.76M by hour 79")
+                            $T("1,76 M à H+79", "1.76M · 79h in")
                           ),
                           $h("span", { "style": "font-weight: 700; color: #111216;" },
-                            $T("2,0 M à H+114", "2.0M by hour 114")
+                            $T("2,0 M à H+114", "2.0M · 114h in")
                           )
                         ),
                         $h("div", { "style": "margin-top: auto; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #F0F0F3; padding-top: 12px;" },
@@ -754,7 +754,7 @@ export default class LP extends DCLogic {
                 ),
                 $h("div", { "style": "display: flex; flex-direction: column; gap: 10px;" },
                   $h("h3", { "style": "margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em;" },
-                    $T("Les créateurs et les formats derrière chaque app", "Every app’s creators and formats")
+                    $T("Les créateurs et les formats derrière chaque app", "The creators and formats behind every app")
                   ),
                   $h("p", { "style": "margin: 0; font-size: 19px; line-height: 1.55; color: #4A4F57;" },
                     $T("Ses créateurs, ses vidéos qui explosent, ses hooks et ses sons. Tout ce qu'il faut pour la copier.", "Its creators, its videos blowing up, its hooks and its sounds. Everything you need to copy it.")
@@ -942,7 +942,7 @@ export default class LP extends DCLogic {
                   "."
                 ),
                 $h("p", { "style": "margin: 0; max-width: 420px; font-size: 19px; line-height: 1.55; color: #9AA3B2;" },
-                  $T("Tout ce qu'il faut savoir avant de trouver ton app. Le reste, on en parle par e-mail.", "Everything to know before you find your app. Anything else, we’ll talk by email.")
+                  $T("Tout ce qu'il faut savoir avant de trouver ton app. Le reste, on en parle par e-mail.", "Everything you need to know before you find your app. Anything else? Just email us.")
                 ),
                 $h("div", { "style": "margin-top: 28px; max-width: 420px; border-radius: 22px; padding: 24px; background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.10); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 30px 60px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 18px;" },
                   $h("div", { "style": "display: flex; align-items: center; gap: 12px;" },

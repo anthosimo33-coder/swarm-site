@@ -37,6 +37,7 @@ export default class MDossier extends DCLogic {
       return Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY); };
     const dd = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
     const edited = (ms) => { const n = days(ms); return n <= 0 ? $T('modifié aujourd’hui', "updated today") : n === 1 ? $T('modifié hier', "updated yesterday") : $T('modifié le {d}', "updated on {d}", { d: dd(ms) }); };
+    const made = (ms) => { const n = days(ms); return n <= 0 ? $T('créé aujourd’hui', "created today") : n === 1 ? $T('créé hier', "created yesterday") : $T('créé le {d}', "created on {d}", { d: dd(ms) }); };
     const addedM = (ms) => { if (!ms) return $T('Ajouté', "Added"); const n = days(ms); return n <= 0 ? $T('Ajouté aujourd’hui', "Added today") : n === 1 ? $T('Ajouté hier', "Added yesterday") : $T('Ajouté le {d}', "Added on {d}", { d: dd(ms) }); };
     const addedF = (ms) => { if (!ms) return $T('Ajoutée', "Added"); const n = days(ms); return n <= 0 ? $T('Ajoutée aujourd’hui', "Added today") : n === 1 ? $T('Ajoutée hier', "Added yesterday") : $T('Ajoutée le {d}', "Added on {d}", { d: dd(ms) }); };
     const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
@@ -88,7 +89,7 @@ export default class MDossier extends DCLogic {
     const name = folder.name, draft = st.draft == null ? name : st.draft;
     const saveName = () => { const n = draft.trim(); if (!n) return; change((fs) => fs.map((f) => (f.id === folder.id ? Object.assign({}, f, { name: n }) : f))); this.setState({ renaming: false, draft: null }); };
     return { has: true, gone: false, goneText, folderName: name, empty: items.length === 0, secs,
-      metaLabel: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", items.length) + (last ? ' · ' + edited(last) : ''),
+      metaLabel: $P('{n} élément', '{n} éléments', "{n} item", "{n} items", items.length) + (last ? ' · ' + (items.length ? edited : made)(last) : ''),
       tabs: [['Tout', items.length]].concat(GR.map((g) => [g[1], items.filter((x) => x.kind === g[0]).length])).filter((t, i) => i === 0 || t[1] > 0)
         .map((t) => ({ l: TABL[t[0]], n: t[1], on: t[0] === tab ? 'true' : 'false', pick: () => this.setState({ tab: t[0] }) })),
       renaming: !!st.renaming, draft, startRename: () => this.setState({ renaming: true, confirming: false, draft: name }), cancelRename: () => this.setState({ renaming: false, draft: null }),
@@ -96,7 +97,7 @@ export default class MDossier extends DCLogic {
       draftKeys: (e) => { if (e.key === 'Enter') { e.preventDefault(); saveName(); } else if (e.key === 'Escape') { e.preventDefault(); this.setState({ renaming: false, draft: null }); } },
       setDraft: (el) => { if (el && el !== this.draftEl) { this.draftEl = el; el.focus(); el.select(); } },
       confirming: !!st.confirming, confirmText: $T('Supprimer « {name} » ?', "Delete “{name}”?", { name }),
-      confirmSub: items.length ? $P('Les {n} élément qu’il range ne seront plus gardés ici.', 'Les {n} éléments qu’il range ne seront plus gardés ici.', "The {n} item in it won’t be saved here anymore.", "The {n} items in it won’t be saved here anymore.", items.length) : $T('Il est vide.', "It’s empty."),
+      confirmSub: items.length ? $P('L’élément qu’il range ne sera plus gardé ici.', 'Les {n} éléments qu’il range ne seront plus gardés ici.', "The item in it won’t be saved here anymore.", "The {n} items in it won’t be saved here anymore.", items.length) : $T('Il est vide.', "It’s empty."),
       askDelete: () => this.setState({ confirming: true, renaming: false }), cancelDelete: () => this.setState({ confirming: false }),
       doDelete: () => { change((fs) => fs.filter((f) => f.id !== folder.id)); this.setState({ confirming: false, deleted: true }); } };
   }

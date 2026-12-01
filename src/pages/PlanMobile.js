@@ -38,9 +38,9 @@ export default class PlanMobile extends DCLogic {
     const M = "/media/plan/v-";
     const VISAGES = [
       { id: "face", l: $T("Oui, face caméra", "Yes, on camera"), short: $T("Face caméra", "On camera"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
-        r: $T("Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment.", "Being on camera builds the strongest connection. Here are talking hooks that are working right now."),
+        r: $T("Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment.", "Being on camera builds the strongest connection. Here are talking-head hooks that are working right now."),
         covers: [{ src: M + "7707745824872156448.jpg", v: NUM("1" + NN + "M"), app: "SideShift" }, { src: M + "7708363079444155681.jpg", v: NUM("96,6" + NN + "k"), app: "Solaia" }, { src: M + "7710994709463715105.jpg", v: NUM("109" + NN + "k"), app: "Diane AI" }] },
-      { id: "sans", l: $T("Sans montrer mon visage", "Without showing my face"), short: $T("Sans visage", "No face"), icon: "M4 5h16v14H4zM8 10h8M8 14h5",
+      { id: "sans", l: $T("Sans montrer mon visage", "Without showing my face"), short: $T("Sans visage", "Faceless"), icon: "M4 5h16v14H4zM8 10h8M8 14h5",
         r: $T("Aucun souci. Beaucoup de formats se tournent sans visage : texte à l'écran, voix off, captures. En voici trois qui tournent.", "No problem. Lots of formats work without showing your face: on-screen text, voiceover, screen recordings. Here are three that are working."),
         covers: [{ src: M + "7710020762337365268.jpg", v: NUM("492" + NN + "k"), app: "Liggo" }, { src: M + "7710313265775054112.jpg", v: NUM("258" + NN + "k"), app: "Amorly" }, { src: M + "7708731515743604001.jpg", v: NUM("71,8" + NN + "k"), app: "Diane AI" }] },
       { id: "crea", l: $T("Je préfère payer des créatrices", "I’d rather pay creators"), short: $T("Avec des créatrices", "With creators"), icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M16 11a3 3 0 1 0 0-6M18 15.5c1.5.6 2.5 2 3 4.5",
@@ -49,12 +49,12 @@ export default class PlanMobile extends DCLogic {
     ];
     const BLOCAGES = [
       { id: "idee", l: $T("Je n'ai pas trouvé d'idée", "I haven’t found an idea"), r: $T("C'est la première chose que le Radar te donne : une app qui marche déjà dans ta niche.", "That’s the first thing the Radar gives you: an app that’s already working in your niche."), manque: $T("Il te manque une idée qui a déjà fait ses preuves.", "You’re missing an idea that’s already proven.") },
-      { id: "poster", l: $T("Je ne sais pas quoi poster", "I don’t know what to post"), r: $T("Tu n'as rien à inventer : les formats qui font déjà des vues, à refaire tels quels.", "Nothing to invent: the formats already getting views, to remake as is."), manque: $T("Il te manque des formats qui marchent déjà.", "You’re missing formats that already work.") },
-      { id: "vues", l: $T("Mes vidéos ne font pas de vues", "My videos don’t get views"), r: $T("Souvent, ce n'est pas toi, c'est le format. On part de ceux qui font déjà des vues.", "Often it’s not you, it’s the format. We start from the ones already getting views."), manque: $T("Il te manque les formats qui font des vues.", "You’re missing the formats that get views.") },
-      { id: "lache", l: $T("J'abandonne vite", "I give up fast"), r: $T("Un plan court, une vidéo à la fois : tu sais toujours quoi poster demain.", "A short plan, one video at a time: you always know what to post tomorrow."), manque: $T("Il te manque un plan simple, jour après jour.", "You’re missing a simple plan, day by day.") }
+      { id: "poster", l: $T("Je ne sais pas quoi poster", "I don’t know what to post"), r: $T("Tu n'as rien à inventer : les formats qui font déjà des vues, à refaire tels quels.", "No need to invent anything: the formats already getting views, ready to remake as is."), manque: $T("Il te manque des formats qui marchent déjà.", "You’re missing formats that already work.") },
+      { id: "vues", l: $T("Mes vidéos ne font pas de vues", "My videos don’t get views"), r: $T("Souvent, ce n'est pas toi, c'est le format. On part de ceux qui font déjà des vues.", "Often it’s not you, it’s the format. We start with the ones already getting views."), manque: $T("Il te manque les formats qui font des vues.", "You’re missing the formats that get views.") },
+      { id: "lache", l: $T("J'abandonne vite", "I give up too fast"), r: $T("Un plan court, une vidéo à la fois : tu sais toujours quoi poster demain.", "A short plan, one video at a time: you always know what to post tomorrow."), manque: $T("Il te manque un plan simple, jour après jour.", "You’re missing a simple plan, day by day.") }
     ];
     const POPS = [
-      { at: 30, key: "engage", q: $T("Prêt à poster chaque jour pendant 30 jours ?", "Ready to post every day for 30 days?"), t: $T("On règle ton plan sur ta réponse.", "We’ll set your plan to your answer."), no: $T("Pas encore", "Not yet"), yes: $T("Oui", "Yes") },
+      { at: 30, key: "engage", q: $T("Prêt à poster chaque jour pendant 30 jours ?", "Ready to post every day for 30 days?"), t: $T("On règle ton plan sur ta réponse.", "We’ll tailor your plan to your answer."), no: $T("Pas encore", "Not yet"), yes: $T("Oui", "Yes") },
       { at: 70, key: "marche", q: $T("Tu vises la France ou partout ?", "Are you targeting the US or everywhere?"), t: $T("Le Radar suit les comptes de chaque marché.", "The Radar tracks accounts in every market."), no: $T("Partout", "Everywhere"), yes: $T("La France", "The US") }
     ];
     const ORDER = ["accueil", "objectif", "niche", "temps", "visage", "blocage", "preuve", "calcul", "plan", "manque", "inscription", "app", "engagement", "paywall"];
@@ -238,11 +238,11 @@ export default class PlanMobile extends DCLogic {
     const timeD = K.TIMES.find((t) => t.v === st.time) || K.TIMES[2];
     const cap = timeD.vids;
     const crea = Math.max(0, Math.ceil((vidMin - cap) / 2));
-    const verdict = cap >= vidMin ? $T("Faisable avec ton temps", "Doable with your time") : crea > 1 ? $T("Avec {n} créatrices en plus", "With {n} extra creators", { n: crea }) : $T("Avec {n} créatrice en plus", "With {n} extra creator", { n: crea });
-    const tier = amount <= 1500 ? { badge: $T("RÉALISTE", "REALISTIC"), text: $T("Un compte bien tenu, une app qui marche déjà : c'est un bon premier objectif.", "One well-run account, an app that already works: a solid first goal.") }
+    const verdict = cap >= vidMin ? $T("Faisable avec ton temps", "Doable with the time you have") : crea > 1 ? $T("Avec {n} créatrices en plus", "With {n} extra creators", { n: crea }) : $T("Avec {n} créatrice en plus", "With {n} extra creator", { n: crea });
+    const tier = amount <= 1500 ? { badge: $T("RÉALISTE", "REALISTIC"), text: $T("Un compte bien tenu, une app qui marche déjà : c'est un bon premier objectif.", "One well-run account and an app that’s already working: a solid first goal.") }
       : amount <= 5000 ? { badge: $T("ACCESSIBLE", "DOABLE"), text: $T("Deux ou trois comptes qui copient une app qui marche déjà dans ta niche.", "Two or three accounts copying an app that’s already working in your niche.") }
       : amount <= 15000 ? { badge: $T("AMBITIEUX", "AMBITIOUS"), text: $T("Plusieurs comptes et des créatrices dès le premier mois.", "Several accounts and creators from the first month.") }
-      : { badge: $T("TRÈS AMBITIEUX", "VERY AMBITIOUS"), text: $T("Une équipe de comptes. Vise une première marche, puis monte.", "A team of accounts. Aim for a first step, then climb.") };
+      : { badge: $T("TRÈS AMBITIEUX", "VERY AMBITIOUS"), text: $T("Une équipe de comptes. Vise une première marche, puis monte.", "A team of accounts. Hit a first milestone, then scale up.") };
     const answered = !!st.answered[st.step];
     const isQ = !!K.QUESTIONS[st.step];
     const optCls = (base, sel) => base + (sel ? " is-sel" : "") + " pm-in";
@@ -262,9 +262,9 @@ export default class PlanMobile extends DCLogic {
     const fan = [byViews[1] && fanOf(byViews[1], "pm-card pm-c2"), byViews[2] && fanOf(byViews[2], "pm-card pm-c3"), byViews[0] && fanOf(byViews[0], "pm-card pm-c1")].filter(Boolean);
     const pctC = Math.min(100, st.pct);
     const checks = [
-      { t: $T("Tes réponses lues", "Your answers, read"), at: 15 },
-      { t: $T("{n} apps de {x} passées au crible", "{n} apps in {x} screened", { n: K.grp(N.apps), x: N.id === "tout" ? $T("toutes les niches", "all niches") : K.trd(N.nom) }), at: 60 },
-      { t: $T("Les comptes qui marchent sur ton marché", "The accounts that work in your market"), at: 95 }
+      { t: $T("Tes réponses lues", "Reading your answers"), at: 15 },
+      { t: $T("{n} apps de {x} passées au crible", "Screening {n} apps in {x}", { n: K.grp(N.apps), x: N.id === "tout" ? $T("toutes les niches", "all niches") : K.trd(N.nom) }), at: 60 },
+      { t: $T("Les comptes qui marchent sur ton marché", "Finding the accounts winning in your market"), at: 95 }
     ].map((c, i, arr) => ({ t: c.t, cls: "pm-ck" + (pctC >= c.at ? " done" : (i === 0 || pctC >= arr[i - 1].at) ? " run" : "") }));
     const shown = Math.min(comptes, 3);
     const accts = Array.from({ length: shown }, (_, i) => {
@@ -367,7 +367,7 @@ export default class PlanMobile extends DCLogic {
                 $T("Trouve l'app à copier dans ta niche.", "Find the app to copy in your niche.")
               ),
               $h("p", { "class": "pm-lead pm-in", "style": "--i: 2" },
-                $T("Cinq questions, et le Radar te sort ton plan : l'app qui marche, ses formats et ton rythme.", "Five questions, and the Radar builds your plan: the app that works, its formats and your pace.")
+                $T("Cinq questions, et le Radar te sort ton plan : l'app qui marche, ses formats et ton rythme.", "Five questions, and the Radar builds your plan: the app that’s working, its formats and your pace.")
               ),
               $h("div", { "class": "pm-in pm-journey-gap", "style": "--i: 3; display: flex; align-items: flex-start; justify-content: space-between; margin-top: 18px; position: relative" },
                 $h("div", { "style": "position: absolute; left: 34px; right: 34px; top: 27px; height: 2px; background: rgba(255,255,255,0.10)" }),
@@ -417,7 +417,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("span", { "style": "font-size: 15px; color: #E6E9EF" },
-                    $T("Ses formats, à refaire tels quels", "Its formats, to remake as is")
+                    $T("Ses formats, à refaire tels quels", "Its formats, ready to remake as is")
                   )
                 ),
                 $h("div", { "style": "display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08)" },
@@ -647,7 +647,7 @@ export default class PlanMobile extends DCLogic {
         ($v.v?.s?.visage) ? [
           $h("section", { "class": "pm-scr" },
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 0" },
-              $T("Tu es prêt à te montrer en vidéo ?", "Ready to show yourself on video?")
+              $T("Tu es prêt à te montrer en vidéo ?", "Ready to show your face on video?")
             ),
             ($v.v?.asking) ? [
               $h("div", { "class": "pm-mid pm-top" },
@@ -876,7 +876,7 @@ export default class PlanMobile extends DCLogic {
                   $h("b", null,
                     "["
                   ),
-                  "\u00a0", $T("PENDANT QUE ÇA TOURNE", "WHILE IT RUNS"), "\u00a0",
+                  "\u00a0", $T("PENDANT QUE ÇA TOURNE", "WHILE YOU WAIT"), "\u00a0",
                   $h("b", null,
                     "]"
                   )
@@ -976,7 +976,7 @@ export default class PlanMobile extends DCLogic {
                 ),
                 ($v.v?.calcOpen) ? [
                   $h("div", { "class": "pm-calc" },
-                    $T("{0} € ÷ 2,50 à 3,50 € les 1 000 vues = {1} de vues", "${0} ÷ $2.50–3.50 per 1,000 views = {1} views", [$t($v.v?.amountTxt), $t($v.v?.vuesTxt)]),
+                    $T("{0} € ÷ 2,50 à 3,50 € les 1 000 vues = {1} de vues", "${0} ÷ $2.50–$3.50 per 1,000 views = {1} views", [$t($v.v?.amountTxt), $t($v.v?.vuesTxt)]),
                     $h("br", null),
                     $T("÷ {0} vues par vidéo ÷ 30 jours = {1} {2} par jour", "÷ {0} views per video ÷ 30 days = {1} {2} a day", [$t($v.v?.vpvTxt), $t($v.v?.vidTxt), $t($v.v?.vidUnit)]),
                     $h("br", null),
@@ -1020,7 +1020,7 @@ export default class PlanMobile extends DCLogic {
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M7 7l10 10M17 7L7 17", "fill": "none", "stroke": "#8A93A3", "stroke-width": "2.2", "stroke-linecap": "round" })
                     ),
-                    $T("200 vues, tu lâches", "200 views, you quit")
+                    $T("200 vues, tu lâches", "200 views and you quit")
                   ),
                   $h("div", { "class": "pm-li" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -1037,19 +1037,19 @@ export default class PlanMobile extends DCLogic {
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $T("L'app qui marche dans ta niche", "The app that works in your niche")
+                    $T("L'app qui marche dans ta niche", "The app that’s working in your niche")
                   ),
                   $h("div", { "class": "pm-li", "style": "color: #FFFFFF" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $T("Ses formats, à refaire", "Its formats, to remake")
+                    $T("Ses formats, à refaire", "Its formats, ready to remake")
                   ),
                   $h("div", { "class": "pm-li", "style": "color: #FFFFFF" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $T("Les comptes derrière, à suivre", "The accounts behind it, to follow")
+                    $T("Les comptes derrière, à suivre", "The accounts behind it, worth following")
                   )
                 )
               ),
@@ -1312,7 +1312,7 @@ export default class PlanMobile extends DCLogic {
               )
             ),
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 1; margin-top: 10px" },
-              $T("Avant ton plan, engage-toi.", "Before your plan, commit.")
+              $T("Avant ton plan, engage-toi.", "Commit before you see your plan.")
             ),
             $h("div", { "class": "pm-mid", "style": "gap: 36px" },
               $h("div", { "class": "pm-quote pm-in", "style": "--i: 2" },
@@ -1416,7 +1416,7 @@ export default class PlanMobile extends DCLogic {
                     "4"
                   ),
                   $h("span", null,
-                    $T("semaines de plan, jour par jour", "weeks of plan, day by day")
+                    $T("semaines de plan, jour par jour", "weeks, planned day by day")
                   ),
                   $h("span", { "class": "pm-lock", "style": "margin-left: auto; width: 26px; height: 26px" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -1429,7 +1429,7 @@ export default class PlanMobile extends DCLogic {
                 $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
                   ($v.v?.annuel?.bf) ? [
                     $h("span", { "class": "pm-save" },
-                      $T("−50 %", "−50%")
+                      $T("−50 %", "50% OFF")
                     )
                   ] : null,
                   $h("span", { "class": "pm-radio" }),

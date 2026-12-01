@@ -134,7 +134,7 @@ export default class Video extends DCLogic {
           : /^\d+$/.test(String(D.id)) ? 'https://www.tiktok.com/player/v1/' + D.id + '?autoplay=1&rel=0&description=0&music_info=0&native_context_menu=0' : '',
         url: D.url, appName: D.app ? D.app.name : '', appHref: D.app ? (D.app.page === false ? null : '/app/apps/' + D.app.slug) : '/app/apps',
         market: D.market && DEPUIS(M[D.market]) ? [$T('Publiée {d}', "Posted {d}", { d: DEPUIS(M[D.market]) }), LANGN(D.otherLang)].filter(Boolean).join(' · ') : '', mk: D.market || '', date: D.publishedAt ? new Date(D.publishedAt).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }) : '—',
-        handle: '@' + D.handle, whoMeta: (D.fans ? ' · ' + $T('{f} abonnés', "{f} followers", { f: nf(D.fans) }) : '') + (D.normal ? ' · ' + $T("fait d'habitude {n} vues", "usually gets {n} views", { n: nf(D.normal) }) : ''),
+        handle: '@' + D.handle, whoMeta: (D.fans ? ' · ' + $P('{f} abonné', '{f} abonnés', "{f} follower", "{f} followers", D.fans, { f: nf(D.fans) }) : '') + (D.normal ? ' · ' + $T("fait d'habitude {n} vues", "usually gets {n} views", { n: nf(D.normal) }) : ''),
         // Placement payé : le compte a été payé pour cette vidéo, ce n'est pas un créateur de l'app.
         car: D.carousel ? $T('Carrousel · {n} photos', "Carousel · {n} photos", { n: D.carousel }) : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid,
         paidNote: D.app ? $T('Ce compte a été payé pour cette vidéo : elle compte dans les vues de {app}, mais il n’est pas compté parmi ses créateurs.', "This account was paid for this video: it counts toward {app}’s views, but the account isn’t counted among its creators.", { app: D.app.name }) : $T('Ce compte a été payé pour cette vidéo : elle compte dans les vues de l’app, mais il n’est pas compté parmi ses créateurs.', "This account was paid for this video: it counts toward the app’s views, but the account isn’t counted among its creators."),
@@ -161,7 +161,7 @@ export default class Video extends DCLogic {
       const r = (n) => (n === null || n === undefined ? null : nf(n));
       facts = [
         ['Texte à l’écran', D.hook], ['Ce qui est dit', D.transcript], ['Son', D.music], ['Légende', D.caption],
-        ['Réactions', [r(D.likes) && $T('{n} j’aime', "{n} likes", { n: r(D.likes) }), r(D.saves) && $P('{n} enregistrement', '{n} enregistrements', "{n} save", "{n} saves", D.saves, { n: r(D.saves) }), r(D.shares) && $P('{n} partage', '{n} partages', "{n} share", "{n} shares", D.shares, { n: r(D.shares) }), r(D.comments) && $P('{n} commentaire', '{n} commentaires', "{n} comment", "{n} comments", D.comments, { n: r(D.comments) })].filter(Boolean).join(' · ')]
+        ['Réactions', [r(D.likes) && (D.likes === 1 ? $T('1 j’aime', "1 like") : $T('{n} j’aime', "{n} likes", { n: r(D.likes) })), r(D.saves) && $P('{n} enregistrement', '{n} enregistrements', "{n} save", "{n} saves", D.saves, { n: r(D.saves) }), r(D.shares) && $P('{n} partage', '{n} partages', "{n} share", "{n} shares", D.shares, { n: r(D.shares) }), r(D.comments) && $P('{n} commentaire', '{n} commentaires', "{n} comment", "{n} comments", D.comments, { n: r(D.comments) })].filter(Boolean).join(' · ')]
       ].filter((f) => f[1]).map((f) => ({ k: f[0], v: f[1] }));
       const ap = D.app && D.app.page !== false && this.props.get ? this.props.get('app:' + D.app.slug) : null; // app en pause : pas de fiche à lire
       const cards = ap && ap.videos ? ap.videos : [];

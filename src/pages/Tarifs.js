@@ -69,7 +69,7 @@ export default class Tarifs extends DCLogic {
       ]],
       ['02', $T('Copy it', "Copy it"), $T('copier ce qui marche', "copy what works"), [
         ['videos', $T('Les formats qui explosent', "The formats blowing up"), $T('Les hooks, les sons et les formats qui font les vues.', "The hooks, sounds and formats that drive views.")],
-        ['fiche', $T('Fiches d’app décortiquées', "App breakdowns"), $T('Comptes, formats et rythme de publication.', "Accounts, formats and posting cadence.")]
+        ['fiche', $T('Fiches d’app décortiquées', "App pages, broken down"), $T('Comptes, formats et rythme de publication.', "Accounts, formats and posting cadence.")]
       ]],
       ['03', $T('Launch it', "Launch it"), $T('lancer la tienne', "launch your own"), [
         ['createurs', $T('Les créateurs derrière chaque app', "The creators behind every app"), $T('Leurs comptes et leurs vidéos, pour les recruter.', "Their accounts and videos, so you can recruit them.")],
@@ -90,7 +90,7 @@ export default class Tarifs extends DCLogic {
       [$T('Tous', "All"), $T('les marchés, toutes les langues', "markets, all languages")]
     ].map((x, i) => ({ v: x[0], l: x[1], line: i === 0 ? '0' : '1px solid #E2E4E9', pl: i === 0 ? '0px' : '28px' }));
     const faq = [
-      [$T('Pourquoi un seul plan ?', "Why just one plan?"), $T('Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.', "So there’s nothing to weigh up: Pro is all of Kopycat, no tiers, no add-ons.")],
+      [$T('Pourquoi un seul plan ?', "Why just one plan?"), $T('Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.', "So there’s nothing to choose: Pro is all of Kopycat, no tiers, no add-ons.")],
       [$T('Je peux annuler quand je veux ?', "Can I cancel whenever I want?"), $T('Oui, en un clic depuis ton compte. Tu gardes l’accès jusqu’à la fin de la période déjà payée.', "Yes, in one click from your account. You keep access until the end of the period you’ve paid for.")],
       [$T('Ça marche sur quels marchés ?', "Which markets does it cover?"), $T('Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.', "All of them. Pick a country or a language and see the apps, formats and creators blowing up there right now.")]
     ];
@@ -119,7 +119,7 @@ export default class Tarifs extends DCLogic {
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
       annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"), annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
       bfGo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ bill: 'y' }); const el = typeof document !== 'undefined' && document.getElementById('bf-prix'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
-      bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
+      bfPill: $T('−{n} %', "{n}% off", { n: 50 }), bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
       menuOpen,
       prodBg: menuOpen ? 'rgba(255,255,255,0.90)' : 'transparent',
       chev: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -183,7 +183,7 @@ export default class Tarifs extends DCLogic {
                 $T("Jusqu’à", "Up to"), " ",
                 ($v.bfOn) ? [
                   $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                    $T("−50 %", "−50%")
+                    $T("−50 %", "50%")
                   )
                 ] : null,
                 " ", $T("sur l’abonnement annuel", "off the yearly plan")
@@ -299,7 +299,7 @@ export default class Tarifs extends DCLogic {
               ),
               $h("div", { "aria-hidden": "true", "style": "padding: 18px 30px 16px; border-radius: 22px; background-color: #07090D; background-image: radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1.5px); background-size: 7px 7px; box-shadow: 0 0 0 6px #0B0E14, 0 24px 60px rgba(11,14,20,0.35), inset 0 0 30px rgba(0,0,0,0.7); display: flex; flex-direction: column; align-items: center; gap: 4px;" },
                 $h("span", { "style": "font-family: 'Doto', 'JetBrains Mono', monospace; font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: 0.02em; color: #FF9C57; text-shadow: 0 0 14px rgba(255,122,61,0.6);" },
-                  $T("-50% ANNUEL", "-50% YEARLY")
+                  $T("-50% ANNUEL", "50% OFF YEARLY")
                 ),
                 $h("span", { "style": "font-family: 'Doto', 'JetBrains Mono', monospace; font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: 0.02em; color: #E9ECF2; text-shadow: 0 0 12px rgba(255,255,255,0.28); font-variant-numeric: tabular-nums;" },
                   $t($v.bfTime)
@@ -336,7 +336,7 @@ export default class Tarifs extends DCLogic {
               $T("Annuel", "Yearly"),
               ($v.bfOn) ? [
                 $h("span", { "style": `font-size: 12px; font-weight: 700; color: #FFFFFF; background: ${$t($v.bfBadge)}; border-radius: 999px; padding: 2px 8px;` },
-                  $T("−50 %", "−50%")
+                  $t($v.bfPill)
                 )
               ] : null
             )

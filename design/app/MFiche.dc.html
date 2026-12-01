@@ -218,7 +218,7 @@ class Component extends DCLogic {
         m: this.trp('{n} compte', '{n} comptes', f.accounts), x: f.medX ? this.tr('{x} en médiane', { x: xf(f.medX) }) : '', o: this.tr('{v} vues au mieux', { v: nf(f.maxViews || 0) }), href: f.page === false ? null : 'MFormatFiche.dc.html?f=' + f.id }));
       fm = (D.markets || []).map(([c, p], i) => ({ c, l: ML[c] || c, v: nf((D.views30 || 0) * p / 100), p: this.num(p + '\u202f%'), w: p + '%', bg: i === 0 ? 'var(--accent)' : 'var(--line-strong)' }));
       fc = (D.creators || []).slice(0, 6).map((c) => ({ av: c.avatar || '', noav: true, h: '@' + c.handle, mk: c.market || '',
-        s: c.median ? this.tr('{f} abonnés · {m} vues médianes', { f: nf(c.fans || 0), m: nf(c.median) }) : this.tr('{f} abonnés', { f: nf(c.fans || 0) }), page: !!c.page, nopage: !c.page, href: 'MCreateurFiche.dc.html?h=' + c.handle }));
+        s: c.median ? this.trp('{f} abonné · {m} vues médianes', '{f} abonnés · {m} vues médianes', c.fans || 0, { f: nf(c.fans || 0), m: nf(c.median) }) : this.trp('{f} abonné', '{f} abonnés', c.fans || 0, { f: nf(c.fans || 0) }), page: !!c.page, nopage: !c.page, href: 'MCreateurFiche.dc.html?h=' + c.handle }));
       secs = secs.map((x, i) => Object.assign({}, x, { n: ['', String(D.videoCount || (D.videos || []).length), String((D.formats || []).length), (D.accounts || 0).toLocaleString('en-US').replace(/,/g, '\u202f')][i] || '' }));
       // Rang : dans sa niche (document « apps », toujours chargé), sinon parmi toutes les apps du Radar.
       WK = W.slice();
@@ -271,7 +271,7 @@ class Component extends DCLogic {
       }),
       avgPct: ((mean / wTop) * 100).toFixed(1), avgLabel: nfD(mean),
       shareLabel: src.scope ? this.tr('Part de sa niche') : this.tr('Part du Radar'), share: this.num(src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%'), shareW: Math.min(100, Math.round(src.share * 100)) + '%',
-      rank: src.rank ? this.tr('N°{n}', { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? this.tr('sur {n} apps de {niche}', { n: src.rankOf, niche: this.trd(src.scope) }) : this.tr('sur {n} apps du Radar', { n: src.rankOf })) : '',
+      rank: src.rank ? this.tr('N°{n}', { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? (/^[AEÉÈÊIÎOUYH]/.test(src.scope) ? this.trp('sur {n} app d’{niche}', 'sur {n} apps d’{niche}', src.rankOf, { niche: this.trd(src.scope) }) : this.trp('sur {n} app de {niche}', 'sur {n} apps de {niche}', src.rankOf, { niche: this.trd(src.scope) })) : this.trp('sur {n} app du Radar', 'sur {n} apps du Radar', src.rankOf)) : '',
       rankBadge: src.scope && src.rank && src.rank <= 3 ? this.tr('N°{n} de sa niche', { n: src.rank }) : '',
       acc: grp(src.accounts), accLabel: this.trp('compte', 'comptes', src.accounts), ppw: this.trp('{n} vidéo / sem.', '{n} vidéos / sem.', src.ppw, { n: grp(src.ppw) }),
       hasTop10: src.top10 !== null && src.accounts > 10, top10: this.num(Math.round((src.top10 || 0) * 100) + '\u202f%'), top10W: Math.round((src.top10 || 0) * 100) + '%',

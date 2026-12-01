@@ -180,7 +180,7 @@ export default class Accueil extends DCLogic {
     (D.formats || []).filter((f) => f && f.id).forEach((f) => {
       const m = (f.members || [])[0];
       const w = f.wins || 0, n = f.n || 0;
-      const better = w === 0 ? $P('aucune de ses {n} reprise au-dessus de sa normale', 'aucune de ses {n} reprises au-dessus de sa normale', "its {n} remake isn’t above its usual", "none of its {n} remakes are above their usual", n, { n: nb(n) })
+      const better = w === 0 ? (n === 0 ? '' : n === 1 ? $T('sa reprise n’est pas au-dessus de sa normale', "its remake isn’t above its usual") : $T('aucune de ses {n} reprises au-dessus de sa normale', "none of its {n} remakes are above their usual", { n: nb(n) }))
         : $P('{w} reprise sur {t} au-dessus de sa normale', '{w} reprises sur {t} au-dessus de leur normale', "{w} of {t} remakes above its usual", "{w} of {t} remakes above their usual", w, { w: nb(w), t: nb(n) });
       events.push({ kind: 'formats', key: 'f:' + f.id, t: f.lastPostAt, order: 1, href: '/app/formats/' + f.id,
         kicker: kick($T('Un format se répand', "Format spreading"), f.lastPostAt), tint: '#6FB0FF', title: $P('{n} compte reprend « {t} »', '{n} comptes reprennent « {t} »', "{n} account is using “{t}”", "{n} accounts are using “{t}”", f.accounts || 0, { n: nb(f.accounts || 0), t: f.label }),
@@ -195,7 +195,7 @@ export default class Accueil extends DCLogic {
       events.push({ kind: 'creators', key: 'c:' + c.handle, t: c.lastPostAt, order: 2, href: '/app/createurs/' + c.handle,
         kicker: kick($T('Un créateur publie beaucoup', "Creator posting a lot"), c.lastPostAt), tint: '#FF8FB8',
         title: k >= 30 ? $T('{h} : au moins 30 vidéos en 7 jours', "{h}: 30+ videos in 7 days", { h: '@' + c.handle }) : $P('{h} : {n} vidéo en 7 jours', '{h} : {n} vidéos en 7 jours', "{h}: {n} video in 7 days", "{h}: {n} videos in 7 days", k, { h: '@' + c.handle, n: nb(k) }),
-        sub: [c.app ? c.app.name : '', typeof c.median === 'number' ? $T('{v} vues médianes', "{v} median views", { v: nf(c.median) }) : '', typeof c.fans === 'number' ? $T('{v} abonnés', "{v} followers", { v: nf(c.fans) }) : ''].filter(Boolean).join(' · '),
+        sub: [c.app ? c.app.name : '', typeof c.median === 'number' ? $T('{v} vues médianes', "{v} median views", { v: nf(c.median) }) : '', typeof c.fans === 'number' ? $P('{v} abonné', '{v} abonnés', "{v} follower", "{v} followers", c.fans, { v: nf(c.fans) }) : ''].filter(Boolean).join(' · '),
         isApp: false, isFmt: false, isCrea: true, avatar: c.avatar || '', ini: (Array.from(c.handle)[0] || '@').toUpperCase(), avBg: 'linear-gradient(160deg, ' + tint + ', #0B1220)',
         spark: false, big: '', hasThumbs: thumbs.length > 0, thumbs });
     });

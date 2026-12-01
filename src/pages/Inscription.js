@@ -50,7 +50,7 @@ export default class Inscription extends DCLogic {
     };
     return {
       avis,
-      q,
+      q, qq: $T('« {q} »', "“{q}”", { q }),
       // Le rappel de la recherche cède la place au message d'erreur : les deux ne tiennent pas sur un petit écran.
       showQ: !!q && !st.error,
       busy: !!st.busy,
@@ -164,7 +164,7 @@ export default class Inscription extends DCLogic {
                 $h("p", { "class": "auth-notice" },
                   $T("Ta recherche :", "Your search:"), " ",
                   $h("span", { "style": "color: var(--ink); font-weight: 600;" },
-                    "« ", $t($v.q), " »"
+                    $t($v.qq)
                   ),
                   ".",
                   $h("span", { "class": "auth-q-more" },

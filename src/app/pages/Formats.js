@@ -165,7 +165,7 @@ export default class Formats extends DCLogic {
     }
     // ── Tri ──
     const SORTS = [['comptes', $T('Les plus repris', "Most used"), $T('Par nombre de comptes qui le reprennent', "By number of accounts using it"), 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3'],
-      ['normale', $T('Au-dessus de la normale', "Most above usual"), $T('Par × la normale des comptes qui le reprennent', "By × the usual views of the accounts using it"), 'M13 2L4 14h7l-1 8 9-12h-7z']];
+      ['normale', $T('Au-dessus de la normale', "Furthest above usual"), $T('Par × la normale des comptes qui le reprennent', "By how far it beats its accounts’ usual views"), 'M13 2L4 14h7l-1 8 9-12h-7z']];
     const sortMenu = { on: open === 'tri', items: SORTS.map(([k, l, sub, d]) => { const on = k === sort;
       return { l, sub, d, on, sel: on ? 'true' : 'false', bg: on ? 'var(--accent-soft)' : 'transparent', fw: on ? '600' : '500', ic: on ? 'var(--accent)' : 'var(--ink-faint)', pick: () => set({ sort: k }) }; }) };
     const sortBtn = { open: open === 'tri' ? 'true' : 'false', toggle: () => this.setState({ open: open === 'tri' ? '' : 'tri' }) };
@@ -175,7 +175,7 @@ export default class Formats extends DCLogic {
     // Filtres sans résultat (maquette V3 du 20/11) : un filtre de moins, compté sur la liste du document (les mêmes règles).
     let vz = this.voidVals('', [], []);
     if (!list.length) {
-      const PREP = (n) => (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n) ? 'aux' : /^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n) ? 'en' : /e$/.test(n) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize)$/.test(n) ? 'en' : 'au');
+      const PREP = (n) => (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n) ? 'aux' : /^(Singapour|Madagascar|Malte|Chypre|Cuba|Haïti|Taïwan|Porto Rico|Bahreïn|Maurice|Monaco|Hong Kong|Macao|La Réunion|Saint-Marin)$/.test(n) ? 'à' : /^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n) ? 'en' : /e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'en' : 'au');
       // Anglais : « in Mexico », « in the United States » (au lieu de au / aux / en).
       const THE = /^(United |Dominican Republic|Central African Republic|Czech Republic)|^(Netherlands|Philippines|Bahamas|Maldives|Seychelles|Comoros|Gambia)$|Islands$/;
       const IN = (n) => (this.lang === 'en' ? 'in ' + (THE.test(n) ? 'the ' : '') + n : PREP(n) + ' ' + n);
@@ -187,9 +187,9 @@ export default class Formats extends DCLogic {
       vz = this.voidVals(type === 'Accroches' ? $T('Aucune accroche', "No hooks") : type === 'Sons' ? $T('Aucun son', "No sounds") : $T('Aucun format', "No formats"), posed, ['format', 'formats']);
     }
     return {
-      types, bar, menu, sortMenu, sortBtn, sortLabel: sort === 'normale' ? $T('Au-dessus de la normale', "Most above usual") : $T('Les plus repris', "Most used"),
+      types, bar, menu, sortMenu, sortBtn, sortLabel: sort === 'normale' ? $T('Au-dessus de la normale', "Furthest above usual") : $T('Les plus repris', "Most used"),
       totalTxt: count(list.length),
-      eyebrow: sort === 'normale' ? $T('Le plus au-dessus de la normale', "Most above usual") : $T('Le plus repris en ce moment', "Most used right now"),
+      eyebrow: sort === 'normale' ? $T('Le plus au-dessus de la normale', "Furthest above usual") : $T('Le plus repris en ce moment', "Most used right now"),
       hasHero: !!hero, hero: hero || b.blank, cards, hasList: list.length > 0, noOther: list.length === 1, empty: list.length === 0, vz,
       more: rest.length > limit, setMore: this.setMore,
       closeMenu: () => this.setState({ open: '' }), onMq: (e) => this.setState({ mq: e.target.value }),
@@ -250,7 +250,7 @@ export default class Formats extends DCLogic {
         line: hook ? $T('Accroche', "Hook") : f.title ? sound(f.label) : $T('Son', "Sound"), lineIc: ICO[f.kind] || ICO.hook,
         mk: f.market && f.market !== 'XX' ? f.market : false, mkName: ML[f.market] || f.market || '',
         nNum: String(f.accounts || 0), nTxt: $P('{n} compte', '{n} comptes', "{n} account", "{n} accounts", f.accounts || 0), nLab: $T('comptes le reprennent', "accounts using it"), ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
-        okTitle: $T('{w} reprises sur {n} au-dessus de la normale de leur compte', "{w} of {n} remakes beat their account’s usual views", { w: wins, n }),
+        okTitle: $P('{w} reprise sur {n} au-dessus de la normale de son compte', '{w} reprises sur {n} au-dessus de la normale de leur compte', "{w} of {n} remakes beats its account’s usual views", "{w} of {n} remakes beat their account’s usual views", wins, { w: wins, n }),
         med: typeof f.medX === 'number' ? xf(f.medX) : '—',
         best: top ? nf(top.views) : '', cover: top && top.cover ? top.cover : false,
         apps: (f.apps || []).slice(0, 3).map((a, j) => ({ logo: a.icon || false, nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', ml: j ? '-8px' : '0' })),

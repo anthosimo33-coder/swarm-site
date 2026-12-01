@@ -69,7 +69,7 @@ export default class TarifsMobile extends DCLogic {
     };
     const spec = [
       ['01', $T('Spot it', "Spot it"), $T('repérer ce qui explose', "spot what’s blowing up"), [['apps', $T('Les apps qui explosent', "The apps blowing up")], ['radar', $T('Nouvelles apps repérées', "New apps spotted")], ['alertes', $T('Alertes « vidéo qui explose »', "“Video blowing up” alerts")]]],
-      ['02', $T('Copy it', "Copy it"), $T('copier ce qui marche', "copy what works"), [['videos', $T('Les formats qui explosent', "The formats blowing up")], ['fiche', $T('Fiches d’app décortiquées', "App breakdowns")]]],
+      ['02', $T('Copy it', "Copy it"), $T('copier ce qui marche', "copy what works"), [['videos', $T('Les formats qui explosent', "The formats blowing up")], ['fiche', $T('Fiches d’app décortiquées', "App pages, broken down")]]],
       ['03', $T('Launch it', "Launch it"), $T('lancer la tienne', "launch your own"), [['createurs', $T('Les créateurs derrière chaque app', "The creators behind every app")], ['marches', $T('Tous les marchés', "Every market")]]]
     ];
     const groups = spec.map((g, gi) => ({
@@ -81,7 +81,7 @@ export default class TarifsMobile extends DCLogic {
     const k = 1 - Math.pow(1 - p, 3);
     const fmt = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, this.loc === 'en-US' ? ',' : ' ');
     const faq = [
-      [$T('Pourquoi un seul plan ?', "Why just one plan?"), $T('Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.', "So there’s nothing to weigh up: Pro is all of Kopycat, no tiers, no add-ons.")],
+      [$T('Pourquoi un seul plan ?', "Why just one plan?"), $T('Pour que tu n’aies rien à arbitrer : Pro, c’est tout Kopycat, sans palier ni option.', "So there’s nothing to choose: Pro is all of Kopycat, no tiers, no add-ons.")],
       [$T('Je peux annuler quand je veux ?', "Can I cancel whenever I want?"), $T('Oui, en un clic depuis ton compte. Tu gardes l’accès jusqu’à la fin de la période déjà payée.', "Yes, in one click from your account. You keep access until the end of the period you’ve paid for.")],
       [$T('Ça marche sur quels marchés ?', "Which markets does it cover?"), $T('Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.', "All of them. Pick a country or a language and see the apps, formats and creators blowing up there right now.")]
     ];
@@ -93,7 +93,7 @@ export default class TarifsMobile extends DCLogic {
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
       annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"), annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
       bfGo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ bill: 'y' }); const el = typeof document !== 'undefined' && document.getElementById('bf-prix'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
-      bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
+      bfPill: $T('−{n} %', "{n}% off", { n: 50 }), bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
       thumbL: annual ? '50%' : '5px',
       isM: !annual, isY: annual,
       inkM: annual ? '#3A3F47' : '#FFFFFF',
@@ -168,7 +168,7 @@ export default class TarifsMobile extends DCLogic {
                 $h("span", { "style": "color: #C9CED8;" },
                   ($v.bfOn) ? [
                     $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                      $T("−50 %", "−50%")
+                      $T("−50 %", "50%")
                     )
                   ] : null,
                   " ", $T("sur l’annuel", "off yearly")
@@ -217,7 +217,7 @@ export default class TarifsMobile extends DCLogic {
                 ),
                 $h("div", { "aria-hidden": "true", "style": "padding: 12px 18px 11px; border-radius: 16px; background-color: #07090D; background-image: radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1.5px); background-size: 7px 7px; box-shadow: 0 0 0 5px #0B0E14, 0 24px 60px rgba(11,14,20,0.35), inset 0 0 30px rgba(0,0,0,0.7); display: flex; flex-direction: column; align-items: center; gap: 4px;" },
                   $h("span", { "style": "font-family: 'Doto', 'JetBrains Mono', monospace; font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: 0.02em; color: #FF9C57; text-shadow: 0 0 14px rgba(255,122,61,0.6);" },
-                    $T("-50% ANNUEL", "-50% YEARLY")
+                    $T("-50% ANNUEL", "50% OFF YEARLY")
                   ),
                   $h("span", { "style": "font-family: 'Doto', 'JetBrains Mono', monospace; font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: 0.02em; color: #E9ECF2; text-shadow: 0 0 12px rgba(255,255,255,0.28); font-variant-numeric: tabular-nums;" },
                     $t($v.bfTime)
@@ -254,7 +254,7 @@ export default class TarifsMobile extends DCLogic {
                 $T("Annuel", "Yearly"),
                 ($v.bfOn) ? [
                   $h("span", { "style": `font-size: 11px; font-weight: 700; color: #FFFFFF; background: ${$t($v.bfBadge)}; border-radius: 999px; padding: 2px 7px;` },
-                    $T("−50 %", "−50%")
+                    $t($v.bfPill)
                   )
                 ] : null
               )
@@ -393,7 +393,7 @@ export default class TarifsMobile extends DCLogic {
             $h("div", { "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #E2E4E9; border-bottom: 1px solid #E2E4E9;" },
               ($l($v.nums)).map((n) => [
                 $h("div", { "style": `padding: 18px 0 18px ${$t(n?.pl)}; border-left: ${$t(n?.line)}; display: flex; flex-direction: column; gap: 4px;` },
-                  $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.04em; line-height: 1;" },
+                  $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: clamp(17px, 5.6vw, 24px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; white-space: nowrap;" },
                     $t(n?.v)
                   ),
                   $h("span", { "style": "font-size: 12px; line-height: 1.35; color: #5F656E;" },

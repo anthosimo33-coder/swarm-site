@@ -249,52 +249,52 @@ legal_en = page("legal", "Legal notice",
 <p>The service’s data is hosted by Convex, Inc. (United States), on servers located in the European Union (Ireland).</p>
 
 <h2>Intellectual property</h2>
-<p>The Kopycat brand, the website, its interface, its texts and its rankings are the property of JARVIA STUDIO. Any reproduction or extraction, even partial, without written permission is prohibited.</p>
+<p>The Kopycat brand, the website, its interface, its text and its rankings are the property of JARVIA STUDIO. Any reproduction or extraction, in whole or in part, without written permission is prohibited.</p>
 <p>App names, logos and icons, as well as the videos, thumbnails, usernames and profile pictures of the accounts shown, remain the property of their owners. Kopycat shows them to report on public trends on TikTok and Instagram; it claims no rights over them and is not affiliated with any of these apps, or with TikTok or Instagram.</p>
 
 <h2>Reporting content</h2>
-<p>A rights holder or creator who wants content about them removed can write to the contact address above, including the link to the page. Requests are handled as quickly as possible.</p>
+<p>A rights holder or creator who wants content concerning them removed can write to the contact address above and include a link to the page. Requests are handled as quickly as possible.</p>
 """, maj=MAJ_EN, lang='en')
 
-terms_en = page("terms", "Terms of Sale",
-  "The rules of the Kopycat Pro subscription: what it includes, its price, how long it lasts and how to stop it.", f"""
-<h2>1. Purpose</h2>
-<p>These terms of sale (the “Terms”) apply to any subscription to the Kopycat service taken out on the website by an individual or a company (the “Member”) with {SOC_EN} (“JARVIA STUDIO”). Subscribing means accepting the Terms in force at that time. These Terms are a translation of the French terms of sale (conditions générales de vente); in case of any difference, the French version prevails.</p>
+terms_en = page("terms", "Terms of sale",
+  "How the Kopycat Pro subscription works: what it includes, what it costs, how long it lasts and how to cancel it.", f"""
+<h2>1. Scope</h2>
+<p>These terms of sale (the “Terms”) apply to any subscription to the Kopycat service purchased on the website by an individual or a legal entity (the “Member”) with {SOC_EN} (“JARVIA STUDIO”). Subscribing means accepting the Terms in force at that time.</p>
 
 <h2>2. The service</h2>
-<p>Kopycat is an online service that spots the apps, video formats and creators getting views on TikTok and Instagram, based on public information, and presents them by market, by niche and over time. The Kopycat Pro subscription gives access to all of the service’s apps, markets, app pages and videos for as long as the subscription lasts.</p>
-<p>Kopycat is an information tool. It guarantees no results: views, downloads or revenue depend on what each Member does with it. The figures shown are taken from public sources and may contain discrepancies.</p>
+<p>Kopycat is an online service that spots the apps, video formats and creators getting views on TikTok and Instagram, based on public information, and presents them by market, by niche and over time. The Kopycat Pro subscription gives access to all of the service’s apps, markets, pages and videos for as long as the subscription lasts.</p>
+<p>Kopycat is an information tool. It guarantees no results: views, downloads and revenue depend on what each Member does with it. The figures shown are taken from public sources and may contain discrepancies.</p>
 
 <h2>3. Price</h2>
 <ul>
 <li>Kopycat Pro monthly: €29.99 per month, taxes included.</li>
-<li>Kopycat Pro yearly: €359.88 per year, taxes included. Black Friday offer: €179.88 per year, taxes included, for a subscription taken out by midnight (Paris time) on November 30, 2026.</li>
-<li>On the English website, the same plans in US dollars: $29.99 per month and $359.88 per year, taxes included.</li>
+<li>Kopycat Pro yearly: €359.88 per year, taxes included. Black Friday offer: €179.88 per year, taxes included, for a subscription purchased by 11:59 p.m. (Paris time) on November 30, 2026.</li>
+<li>On the English-language website, the same plans in US dollars: $29.99 per month and $359.88 per year, taxes included.</li>
 </ul>
-<p>Prices are shown in euros, all taxes included (20% French VAT included), or in US dollars, all taxes included, on the English website. JARVIA STUDIO may change its prices; a new price only applies from the next subscription period, after the Member has been informed.</p>
+<p>Prices are shown including all taxes: in euros (20% French VAT included) or, on the English-language website, in US dollars. JARVIA STUDIO may change its prices; a new price only applies from the next subscription period, after the Member has been informed.</p>
 
 <h2>4. Ordering and payment</h2>
-<p>The subscription is taken out online from the Pricing page, after creating an account. Payment is made by card, when subscribing and then at each renewal, through Whop (Whop, Inc.), a secure payment provider: JARVIA STUDIO never has access to card numbers. An invoice is available for each payment.</p>
+<p>Subscriptions are purchased online from the Pricing page, after creating an account. Payment is made by credit or debit card, when subscribing and then at each renewal, through Whop (Whop, Inc.), a secure payment provider; JARVIA STUDIO never has access to card numbers. An invoice is available for each payment.</p>
 
 <h2>5. Term, renewal and cancellation</h2>
 <p>The monthly subscription renews automatically every month, and the yearly subscription every year, until it is canceled. For the yearly subscription, the Member is notified by email before each renewal.</p>
-<p>The Member can cancel at any time from their account settings (Settings › Plan and billing). Cancellation takes effect at the end of the period already paid for: access stays open until then, and nothing more is owed. A period that has started is not refunded, except when the right of withdrawal below is exercised.</p>
+<p>The Member can cancel at any time from their account settings (Settings › Plan &amp; billing). Cancellation takes effect at the end of the period already paid for: access remains available until then, and nothing further is owed. A period that has already started is not refunded, unless the Member exercises the right of withdrawal described below.</p>
 
 <h2>6. Right of withdrawal</h2>
-<p>A Member who is a consumer has 14 days from subscribing to withdraw, without giving a reason (Article L221-18 of the French Consumer Code), by writing to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>. They are then refunded within 14 days, using the same payment method.</p>
-<p>Because the service is provided immediately, a Member who asks, when subscribing, to access Kopycat Pro without waiting for this period to end, and who expressly waives their right of withdrawal, loses that right as soon as access is opened (Article L221-28 of the French Consumer Code).</p>
+<p>A Member who is a consumer may withdraw from the contract within 14 days of subscribing, without giving any reason (Article L221-18 of the French Consumer Code), by writing to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>. They are then refunded within 14 days, using the same payment method.</p>
+<p>Because the service is provided immediately, a Member who asks, when subscribing, to access Kopycat Pro without waiting for the withdrawal period to end, and who expressly waives their right of withdrawal, loses that right as soon as access is granted (Article L221-28 of the French Consumer Code).</p>
 
 <h2>7. Use of the service</h2>
-<p>Accounts are personal. Sharing access, reselling or republishing all or part of Kopycat’s content, or extracting its data by automated means is prohibited. In case of a breach, JARVIA STUDIO may suspend or close the account after informing the Member.</p>
+<p>Each account is personal to its holder. Sharing access, reselling or republishing all or part of Kopycat’s content, or extracting its data by automated means is prohibited. In case of a breach, JARVIA STUDIO may suspend or close the account after informing the Member.</p>
 
 <h2>8. Availability and liability</h2>
-<p>JARVIA STUDIO does its best to keep Kopycat available at all times and its data up to date, but cannot guarantee it: maintenance downtime or technical incidents may occur. It cannot be held liable for indirect damage, or for decisions the Member makes based on the service’s information.</p>
+<p>JARVIA STUDIO uses its best efforts to keep Kopycat available at all times and its data up to date, but cannot guarantee either: maintenance downtime or technical incidents may occur. JARVIA STUDIO cannot be held liable for indirect damages, or for decisions the Member makes based on information from the service.</p>
 
 <h2>9. Personal data</h2>
 <p>The Member’s data is processed as described in the <a href="/en/privacy">privacy policy</a>.</p>
 
 <h2>10. Complaints and mediation</h2>
-<p>Any complaint can be sent to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>. If no amicable solution is found, a Member who is a consumer can use a consumer mediator free of charge (Article L612-1 of the French Consumer Code).</p>
+<p>Any complaint can be sent to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>. If the complaint cannot be resolved amicably, a Member who is a consumer may refer it to a consumer mediator free of charge (Article L612-1 of the French Consumer Code).</p>
 
 <h2>11. Governing law</h2>
 <p>These Terms are governed by French law. In case of a dispute, and if no amicable agreement is reached, the French courts have jurisdiction; a Member who is a consumer may bring the matter before the court where they live.</p>
@@ -304,20 +304,20 @@ terms_en = page("terms", "Terms of Sale",
 """, maj="December 1, 2026", lang='en')  # prices in US dollars
 
 privacy_en = page("privacy", "Privacy policy",
-  "The data Kopycat uses, why, with whom, for how long, and your rights.", f"""
+  "What data Kopycat uses, why, who it’s shared with, how long it’s kept, and your rights.", f"""
 <h2>Data controller</h2>
 <p>The data controller is {SOC_EN}. For any question or request about your data, write to the address given in the <a href="/en/legal#contact">legal notice</a>.</p>
 
 <h2>Your account data</h2>
 <ul>
-<li><strong>What we keep</strong>: your email address; your password, in an encrypted form we cannot read back; what you save in Kopycat (followed apps, folders, alerts); and, when you subscribe, your subscription and invoice information. If you log in with Google, we receive your Google email address.</li>
-<li><strong>Why</strong>: to create and secure your account and give you access to the service and your subscription (performance of the contract); to keep our accounts (legal obligation); to prevent abuse (legitimate interest).</li>
+<li><strong>What we keep</strong>: your email address; your password, in an encrypted form that we cannot read; what you save in Kopycat (followed apps, folders, alerts); and, when you subscribe, your subscription and invoice information. If you log in with Google, we receive your Google email address.</li>
+<li><strong>Why</strong>: to create and secure your account and give you access to the service and your subscription (performance of a contract); to keep our accounting records (legal obligation); to prevent abuse (legitimate interests).</li>
 <li><strong>How long</strong>: as long as your account exists; it is deleted, along with what you saved in it, when you ask us to. Invoices are kept for 10 years, as required by law.</li>
 <li><strong>Payment</strong>: your card details are processed directly by our payment provider, Whop; we never have access to them. To link your subscription to your account, we send Whop your Kopycat account ID.</li>
 </ul>
 
 <h2>Data about the creators shown</h2>
-<p>Kopycat shows public information from TikTok and Instagram accounts that talk about apps: username, profile picture, bio, public videos and their thumbnails, view counts and follower counts. It is collected from these networks’ public pages to report on trends (legitimate interest of JARVIA STUDIO and its Members).</p>
+<p>Kopycat shows public information from TikTok and Instagram accounts that talk about apps: username, profile picture, bio, public videos and their thumbnails, view counts and follower counts. It is collected from these platforms’ public pages to report on trends (legitimate interests of JARVIA STUDIO and its Members).</p>
 <p>Some information is estimated automatically from this public content, including the type of content in a video, the text shown on screen, the language, and the apparent gender of the person appearing in the videos. These estimates may be inaccurate.</p>
 <p>A creator can object to this processing and ask for their account to be removed from Kopycat by writing to the contact address. Information about an account that is no longer public is no longer updated.</p>
 
@@ -332,16 +332,16 @@ privacy_en = page("privacy", "Privacy policy",
 <li>Whop, Inc. (United States): payment and subscription management, when you subscribe;</li>
 <li>PostHog, Inc. (United States): measuring how the sign-up flow is used, on servers located in the European Union.</li>
 </ul>
-<p>When data is transferred outside the European Union, the transfer is covered by the safeguards provided by the GDPR, such as the European Commission’s standard contractual clauses.</p>
+<p>When data is transferred outside the European Union, the transfer is subject to the safeguards provided for by the GDPR, such as the European Commission’s standard contractual clauses.</p>
 
 <h2>Cookies and storage</h2>
 <p>Kopycat keeps you logged in using your browser’s storage, which the service needs to work. Kopycat sets no advertising cookies.</p>
 <p>When you choose the website’s language (English or French), that choice is kept for one year in a cookie, <code>kp_lang</code>, which contains only the language: it is used to show you the website in that language on your next visit.</p>
-<p>To count its visits, the website adds 1 to an hourly counter when you open the home page or the pricing page. This counter contains no cookie, no identifier and no IP address: it cannot recognize you. A simple marker, deleted when you close the tab, prevents the same visit from being counted twice.</p>
-<p>We measure how the sign-up flow is used (screens viewed, answers, payments) with PostHog, hosted in the European Union, under a random identifier kept in your browser, without any advertising cookie.</p>
+<p>To count its visits, the website adds 1 to an hourly counter when you open the home page or the pricing page. This counter contains no cookie, no identifier and no IP address: it cannot be used to recognize you. A simple marker, deleted when you close the tab, prevents the same visit from being counted twice.</p>
+<p>We measure how the sign-up flow is used (screens viewed, answers, payments) with PostHog, hosted in the European Union, using a random identifier stored in your browser and no advertising cookies.</p>
 
 <h2>Your rights</h2>
-<p>You can at any time access your data, have it corrected or deleted, restrict its processing, object to it and ask for its portability, by writing to the contact address. You can also file a complaint with the CNIL, the French data protection authority (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
+<p>At any time, you can access your data, have it corrected or deleted, restrict or object to its processing, and request its portability, by writing to the contact address. You can also file a complaint with the CNIL, the French data protection authority (<a href="https://www.cnil.fr/en">cnil.fr</a>).</p>
 """, maj="December 1, 2026", lang='en')  # language cookie (kp_lang)
 
 import os

@@ -44,7 +44,7 @@ export default class Formules extends DCLogic {
       bfOn: bfLeft > 0, tiles,
       annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"),
       annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
-      bfAria: $T('{d} jours, {h} heures, {m} minutes', "{d} days, {h} hours, {m} minutes", { d: dd, h: hh, m: mm }),
+      bfAria: [$P('{n} jour', '{n} jours', "{n} day", "{n} days", dd), $P('{n} heure', '{n} heures', "{n} hour", "{n} hours", hh), $P('{n} minute', '{n} minutes', "{n} minute", "{n} minutes", mm)].join(', '),
       titleId: bfLeft > 0 ? 'for-sous-titre' : 'for-titre',
       annualCta: bfLeft > 0 ? $T('J’en profite', "Grab it") : $T('Choisir l’annuel', "Choose yearly"),
       annual: checkout.annuel || '/tarifs', monthly: checkout.mensuel || '/tarifs',

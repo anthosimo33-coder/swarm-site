@@ -63,7 +63,7 @@ export default class FicheApp extends DCLogic {
     const DV = (P.data && P.data.videos) || [];
     const nPaid = DV.filter((v) => v.paid).length;
     const vfCur = (this.state || {}).vf || 'all';
-    const vfTabs = [['all', $T('Toutes', "All"), DV.length], ['sans', $T('Sans les placements', "Without placements"), DV.length - nPaid], ['seuls', $T('Placements payés', "Paid placements"), nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
+    const vfTabs = [['all', $T('Toutes', "All"), DV.length], ['sans', $T('Sans les placements', "No paid placements"), DV.length - nPaid], ['seuls', $T('Placements payés', "Paid placements"), nPaid]].map(([k, l, n]) => ({ l, n: String(n), coin: k === 'seuls',
       on: vfCur === k ? 'true' : 'false', bg: vfCur === k ? 'rgba(255,255,255,0.10)' : 'transparent', ink: vfCur === k ? 'var(--ink)' : 'var(--ink-muted)', fw: vfCur === k ? 600 : 500, pick: () => this.setState({ vf: k }) }));
     mkVals.vfOn = nPaid > 0; mkVals.vfTabs = vfTabs;
     // Type de contenu de ses vidéos (lu sur chaque miniature ; le carrousel vient de TikTok) : un filtre dès 2 types.
@@ -215,7 +215,7 @@ export default class FicheApp extends DCLogic {
       }),
       avgR: (mean / wMax).toFixed(3), avgLabel: nfD(mean),
       shareLabel: src.scope ? $T('Part de sa niche', "Share of its niche") : $T('Part du Radar', "Share of the Radar"), share: this.num(src.share > 0 && src.share < 0.005 ? '< 1\u202f%' : Math.round(src.share * 100) + '\u202f%'), shareW: Math.min(100, Math.round(src.share * 100)) + '%',
-      rank: src.rank ? $T('N°{n}', "#{n}", { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? $T('sur {n} apps de {niche}', "of {n} {niche} apps", { n: src.rankOf, niche: this.trd(src.scope) }) : $T('sur {n} apps du Radar', "of {n} Radar apps", { n: src.rankOf })) : '',
+      rank: src.rank ? $T('N°{n}', "#{n}", { n: src.rank }) : '—', rankOf: src.rank ? (src.scope ? (/^[AEÉÈÊIÎOUYH]/.test(src.scope) ? $P('sur {n} app d’{niche}', 'sur {n} apps d’{niche}', "of {n} {niche} app", "of {n} {niche} apps", src.rankOf, { niche: this.trd(src.scope) }) : $P('sur {n} app de {niche}', 'sur {n} apps de {niche}', "of {n} {niche} app", "of {n} {niche} apps", src.rankOf, { niche: this.trd(src.scope) })) : $P('sur {n} app du Radar', 'sur {n} apps du Radar', "of {n} Radar app", "of {n} Radar apps", src.rankOf)) : '',
       rankBadge: src.scope && src.rank && src.rank <= 3 ? $T('N°{n} de sa niche', "#{n} in its niche", { n: src.rank }) : '',
       acc: grp(src.accounts), accLabel: $P('compte', 'comptes', "account", "accounts", src.accounts), ppw: $P('{n} vidéo / sem.', '{n} vidéos / sem.', "{n} video / wk", "{n} videos / wk", src.ppw, { n: grp(src.ppw) }),
       hasTop10: src.top10 !== null && src.accounts > 10, top10: this.num(Math.round((src.top10 || 0) * 100) + '\u202f%'), top10W: Math.round((src.top10 || 0) * 100) + '%',
@@ -629,7 +629,7 @@ export default class FicheApp extends DCLogic {
                   ]),
                   ($v.noFmt) ? [
                     $h("p", { "style": "margin: 10px 0 14px; font-size: 13px; color: var(--ink-faint);" },
-                      $T("Aucun format repris chez ses comptes pour l’instant.", "No formats reused by its accounts yet.")
+                      $T("Aucun format repris chez ses comptes pour l’instant.", "No formats used by its accounts yet.")
                     )
                   ] : null
                 )
@@ -815,7 +815,7 @@ export default class FicheApp extends DCLogic {
             ),
             ($v.noFmt) ? [
               $h("p", { "style": "margin: 6px 0 16px; font-size: 14px; color: var(--ink-muted);" },
-                $T("Aucun format repris chez ses comptes pour l’instant.", "No formats reused by its accounts yet.")
+                $T("Aucun format repris chez ses comptes pour l’instant.", "No formats used by its accounts yet.")
               )
             ] : null
           ),

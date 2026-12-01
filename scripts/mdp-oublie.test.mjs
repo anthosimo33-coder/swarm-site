@@ -352,10 +352,10 @@ const withClock = async (ms, f) => { const real = Date.now; Date.now = () => rea
   const visible = (m) => [m.subject, m.text.replace(/JARVIA STUDIO, 47 rue Vivienne, 75002 Paris/g, '')].join('\n');
   const bad = Object.entries(en).filter(([, m]) => FRENCH.test(visible(m)) || !m.html.includes('<html lang="en">') || m.html.includes('Kopycat est édité'));
   ok(!bad.length, `les six e-mails existent en anglais, sans un mot de français${bad.length ? ' : ' + bad.map(([k]) => k).join(', ') : ''}`);
-  ok(T.utcDate(at) === 'November 24, 2026 at 9:32 AM UTC' && en.change.text.includes('When: November 24, 2026 at 9:32 AM UTC'), `heure en anglais : UTC, pas Paris (${T.utcDate(at)})`);
+  ok(T.utcDate(at) === 'November 24, 2026, at 9:32 AM UTC' && en.change.text.includes('When: November 24, 2026, at 9:32 AM UTC'), `heure en anglais : UTC, pas Paris (${T.utcDate(at)})`);
   ok(en.change.html.includes('https://www.kopycat.io/en/forgot-password') && en.confirm.html.includes(`https://www.kopycat.io/en/confirm-email?t=${tok}`),
     'les liens mènent aux pages anglaises');
-  ok(en.code.subject === '048 213 is your Kopycat code' && en.code.text.startsWith('Your code to reset your password: 048 213'), 'le code : objet et première ligne');
+  ok(en.code.subject === '048 213 is your Kopycat code' && en.code.text.startsWith('Your password reset code: 048 213'), 'le code : objet et première ligne');
   ok(T.welcomeMail(EN).html === T.welcomeMail(EN, 'fr').html && T.welcomeMail(EN).html.includes('<html lang="fr">'), 'sans langue : le français, inchangé');
 }
 end();

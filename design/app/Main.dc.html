@@ -332,7 +332,7 @@ class Component extends DCLogic {
     (D.formats || []).filter((f) => f && f.id).forEach((f) => {
       const m = (f.members || [])[0];
       const w = f.wins || 0, n = f.n || 0;
-      const better = w === 0 ? this.trp('aucune de ses {n} reprise au-dessus de sa normale', 'aucune de ses {n} reprises au-dessus de sa normale', n, { n: nb(n) })
+      const better = w === 0 ? (n === 0 ? '' : n === 1 ? this.tr('sa reprise n’est pas au-dessus de sa normale') : this.tr('aucune de ses {n} reprises au-dessus de sa normale', { n: nb(n) }))
         : this.trp('{w} reprise sur {t} au-dessus de sa normale', '{w} reprises sur {t} au-dessus de leur normale', w, { w: nb(w), t: nb(n) });
       events.push({ kind: 'formats', key: 'f:' + f.id, t: f.lastPostAt, order: 1, href: 'FormatFicheA.dc.html?f=' + f.id,
         kicker: kick(this.tr('Un format se répand'), f.lastPostAt), tint: '#6FB0FF', title: this.trp('{n} compte reprend « {t} »', '{n} comptes reprennent « {t} »', f.accounts || 0, { n: nb(f.accounts || 0), t: f.label }),
@@ -347,7 +347,7 @@ class Component extends DCLogic {
       events.push({ kind: 'creators', key: 'c:' + c.handle, t: c.lastPostAt, order: 2, href: 'CreateurFicheA.dc.html?h=' + c.handle,
         kicker: kick(this.tr('Un créateur publie beaucoup'), c.lastPostAt), tint: '#FF8FB8',
         title: k >= 30 ? this.tr('{h} : au moins 30 vidéos en 7 jours', { h: '@' + c.handle }) : this.trp('{h} : {n} vidéo en 7 jours', '{h} : {n} vidéos en 7 jours', k, { h: '@' + c.handle, n: nb(k) }),
-        sub: [c.app ? c.app.name : '', typeof c.median === 'number' ? this.tr('{v} vues médianes', { v: nf(c.median) }) : '', typeof c.fans === 'number' ? this.tr('{v} abonnés', { v: nf(c.fans) }) : ''].filter(Boolean).join(' · '),
+        sub: [c.app ? c.app.name : '', typeof c.median === 'number' ? this.tr('{v} vues médianes', { v: nf(c.median) }) : '', typeof c.fans === 'number' ? this.trp('{v} abonné', '{v} abonnés', c.fans, { v: nf(c.fans) }) : ''].filter(Boolean).join(' · '),
         isApp: false, isFmt: false, isCrea: true, avatar: c.avatar || '', ini: (Array.from(c.handle)[0] || '@').toUpperCase(), avBg: 'linear-gradient(160deg, ' + tint + ', #0B1220)',
         spark: false, big: '', hasThumbs: thumbs.length > 0, thumbs });
     });

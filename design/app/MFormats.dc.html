@@ -381,7 +381,7 @@ class Component extends DCLogic {
         line: hook ? this.tr('Accroche') : f.title ? sound(f.label) : this.tr('Son'), lineIc: ICO[f.kind] || ICO.hook,
         mk: f.market && f.market !== 'XX' ? f.market : false, mkName: ML[f.market] || f.market || '',
         nNum: String(f.accounts || 0), nTxt: this.trp('{n} compte', '{n} comptes', f.accounts || 0), nLab: this.tr('comptes le reprennent'), ok: wins + '/' + n, okW: (n ? Math.round((wins / n) * 100) : 0) + '%',
-        okTitle: this.tr('{w} reprises sur {n} au-dessus de la normale de leur compte', { w: wins, n }),
+        okTitle: this.trp('{w} reprise sur {n} au-dessus de la normale de son compte', '{w} reprises sur {n} au-dessus de la normale de leur compte', wins, { w: wins, n }),
         med: typeof f.medX === 'number' ? xf(f.medX) : '—',
         best: top ? nf(top.views) : '', cover: top && top.cover ? top.cover : false,
         apps: (f.apps || []).slice(0, 3).map((a, j) => ({ logo: a.icon || false, nologo: !a.icon, blank: a.icon ? '' : 'sw-app-blank', ml: j ? '-7px' : '0' })),

@@ -104,7 +104,7 @@ export default class MotDePasse extends DCLogic {
       },
       submitCode: (e) => {
         e.preventDefault();
-        if (code.length !== 6) { this.setState({ error: $T('Le code a 6 chiffres.', "The code has 6 digits.") }); return; }
+        if (code.length !== 6) { this.setState({ error: $T('Le code a 6 chiffres.', "The code is 6 digits.") }); return; }
         check(code);
       },
       waiting: left > 0,
@@ -240,7 +240,7 @@ export default class MotDePasse extends DCLogic {
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M19 12H5M11 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  $T("Retour à la connexion", "Back to log in")
+                  $T("Retour à la connexion", "Back to login")
                 ),
                 $h("h1", { "id": "t-mdp1", "style": "margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;" },
                   $T("Mot de passe oublié", "Forgot your password?")
@@ -290,7 +290,7 @@ export default class MotDePasse extends DCLogic {
                   $h("b", null,
                     $t($v.email)
                   ),
-                  $T(", un code vient de partir. Il marche 15 minutes.", ", a code is on its way. It works for 15 minutes.")
+                  $T(", un code vient de partir. Il marche 15 minutes.", ", a code is on its way. It expires in 15 minutes.")
                 ),
                 $h("div", { "class": $v.codeField },
                   $h("label", { "class": "sw-label", "for": "mdp-code" },

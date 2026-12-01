@@ -35,12 +35,14 @@
   "apps",
   "i",
   "kopycat",
-  "kopycat.app/apps/astra-ai",
+  "kopycat.io/app/apps/astra-ai",
   "{0} apps",
   "{n} app",
   "{n} apps",
   "{n} format",
   "{n} formats",
+  "{n} minute",
+  "{n} minutes",
   "© 2026 Kopycat",
   "…"
 ]

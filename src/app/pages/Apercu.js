@@ -39,7 +39,7 @@ export default class Apercu extends DCLogic {
         rank: String(i + 1).padStart(2, '0'), name: a.name, niche: this.trd(a.niche || ''), icon: a.icon || '', cover: t ? t.cover : '',
         href: '/app/apps/' + a.slug, aria: $T('N°{n} : {a}', "#{n}: {a}", { n: i + 1, a: a.name }),
         views: nf(a.views30 || 0), delta, deltaInk: typeof a.weekDelta === 'number' && a.weekDelta > 0 ? 'var(--accent)' : 'var(--ink-faint)',
-        meta: $T('{a} comptes · {v} vidéos / sem.', "{a} accounts · {v} videos / wk", { a: int(a.accounts), v: int(a.videosPerWeek) }),
+        meta: $P('{a} comptes · {v} vidéo / sem.', '{a} comptes · {v} vidéos / sem.', "{a} accounts · {v} video / wk", "{a} accounts · {v} videos / wk", Math.round(a.videosPerWeek || 0), { a: int(a.accounts), v: int(a.videosPerWeek) }),
         market: m ? this.num(m[0] + ' ' + Math.round(m[1]) + ' %') : ''
       };
     });
