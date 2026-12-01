@@ -1,0 +1,112 @@
+// Les deux langues du site : le français (la source, celle des maquettes du canevas) et l'anglais américain.
+//
+// Où se décide la langue :
+//  - une page publique la porte dans son adresse : /tarifs en français, /en/pricing en anglais. Sa page HTML le dit par
+//    <html data-lang="…"> ; la redirection de la première visite (vercel.json) choisit l'adresse d'après le navigateur ;
+//  - l'app (/app), qui n'a qu'une adresse, lit le choix gardé (cookie kp_lang), sinon la première langue du navigateur.
+// Le choix fait à la main se garde dans le cookie kp_lang : la redirection de vercel.json le lit aussi.
+//
+// Les textes : chaque maquette reste en français ; scripts/dc2preact.py écrit dans l'écran généré les deux versions de
+// chaque phrase ($T), lues dans le catalogue i18n/*.en.json. Rien à charger au moment d'afficher.
+
+export const LANGS = ['fr', 'en'];
+export const COOKIE = 'kp_lang';
+const LOCALES = { fr: 'fr-FR', en: 'en-US' };
+
+let lang = 'fr';
+let data = {};
+
+export const getLang = () => lang;
+export const setLang = (l) => { lang = l === 'en' ? 'en' : 'fr'; };
+/** La locale des nombres et des dates (Intl) : fr-FR ou en-US. */
+export const $loc = () => LOCALES[lang];
+
+/** La langue du navigateur : français si sa PREMIÈRE langue est le français (fr, fr-FR, fr-CA…), anglais sinon. */
+export function browserLang(nav) {
+  const first = (nav?.languages?.[0] || nav?.language || '').toLowerCase();
+  return /^fr\b/.test(first) ? 'fr' : 'en';
+}
+
+/** Le choix gardé dans le cookie, ou null. */
+export function cookieLang(cookie = '') {
+  const m = /(?:^|;\s*)kp_lang=(fr|en)\b/.exec(cookie);
+  return m ? m[1] : null;
+}
+
+/**
+ * La langue de la page : celle que porte son HTML (pages publiques), sinon le choix gardé, sinon le navigateur.
+ * `doc` et `nav` en paramètres pour les tests.
+ */
+export function detectLang(doc, nav) {
+  const fixed = doc?.documentElement?.dataset?.lang;
+  if (fixed === 'fr' || fixed === 'en') return fixed;
+  return cookieLang(doc?.cookie || '') ?? browserLang(nav);
+}
+
+/** Garde le choix d'une langue (1 an), pour ce site et la redirection de vercel.json. */
+export function rememberLang(l, doc = globalThis.document) {
+  if (!doc || !LANGS.includes(l)) return;
+  doc.cookie = `${COOKIE}=${l}; Path=/; Max-Age=31536000; SameSite=Lax${globalThis.location?.protocol === 'https:' ? '; Secure' : ''}`;
+}
+
+/** Remplit {nom} avec vars[nom] (rien si la valeur manque : la marque reste visible plutôt qu'un « undefined »). */
+export function fill(s, vars) {
+  if (!vars) return s;
+  return s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined || vars[k] === null ? m : String(vars[k])));
+}
+
+/** Une phrase traduite par le convertisseur : la version de la langue de la page, ses {trous} remplis. */
+export const $T = (fr, en, vars) => fill(lang === 'en' ? en : fr, vars);
+
+/**
+ * Un pluriel : `count` choisit la forme. Français : 0 et 1 au singulier ; anglais : 1 seul au singulier.
+ * {n} vaut `count` si `vars` ne le donne pas (le nombre formaté, souvent).
+ */
+export function $P(frOne, frMany, enOne, enMany, count, vars) {
+  const n = Number(count);
+  const one = lang === 'en' ? n === 1 : Math.abs(n) < 2;
+  const s = lang === 'en' ? (one ? enOne : enMany) : (one ? frOne : frMany);
+  return fill(s, { n: count, ...vars });
+}
+
+/**
+ * Une valeur venue des DONNÉES (nom de niche, de marché) : sa version anglaise si le dictionnaire des données la connaît.
+ * Les phrases des maquettes, elles, sont traduites à la génération ($T) ; ceci ne sert qu'aux valeurs calculées.
+ */
+export const $tr = (s, vars) => fill(lang === 'en' && typeof s === 'string' ? data[s] ?? s : s, vars);
+export const registerData = (dict) => { data = { ...data, ...dict }; };
+
+// Les adresses publiques et leur version anglaise. L'app (/app/…) et les fichiers n'ont qu'une adresse.
+export const PATHS = {
+  '/': '/en',
+  '/tarifs': '/en/pricing',
+  '/simulateur': '/en/calculator',
+  '/plan': '/en/plan',
+  '/inscription': '/en/signup',
+  '/connexion': '/en/login',
+  '/mot-de-passe-oublie': '/en/forgot-password',
+  '/confirmer-adresse': '/en/confirm-email',
+  '/cgv': '/en/terms',
+  '/confidentialite': '/en/privacy',
+  '/mentions-legales': '/en/legal',
+};
+const FR_OF = Object.fromEntries(Object.entries(PATHS).map(([fr, en]) => [en, fr]));
+
+const split = (href) => {
+  const m = /^([^?#]*)([?#].*)?$/.exec(href);
+  return [m[1] || '/', m[2] || ''];
+};
+
+/** L'adresse `href` (française) dans la langue `to` ; une adresse inconnue (app, ancre, site externe) ne change pas. */
+export function localPath(href, to = lang) {
+  if (typeof href !== 'string' || !href.startsWith('/') || href.startsWith('//')) return href;
+  const [path, rest] = split(href);
+  if (to === 'en') return PATHS[path] ? PATHS[path] + rest : href;
+  return FR_OF[path] ? FR_OF[path] + rest : href;
+}
+
+/** Une adresse du site dans la langue de la page (liens des écrans générés, redirections du code). */
+export const $p = (href) => localPath(href, lang);
+
+/** L'adresse de cette page dans l'autre langue (le sélecteur de langue). */
+export const otherPath = (pathname, search = '', hash = '') => localPath(pathname, lang === 'en' ? 'fr' : 'en') + search + hash;

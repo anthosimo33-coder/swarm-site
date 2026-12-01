@@ -1,11 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/MotDePasse.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l } from '../runtime.js';
+import { DCLogic, $t, $l, $T, $p, $tr, $loc } from '../runtime.js';
 
 export default class MotDePasse extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = $tr;
+  loc = $loc(); // la locale des nombres de la page (src/i18n.js)
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const ic = {
       apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -16,12 +19,12 @@ export default class MotDePasse extends DCLogic {
       alertes: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0'
     };
     const tiles = [
-      ['apps', '+' + rs.apps, 'apps suivies'],
-      ['createurs', '+' + rs.accounts, 'comptes passés au crible'],
-      ['tendance', '7,5 M vues', 'Luv or Pop, repérée à H+26'],
-      ['radar', '2 333×', 'une vidéo d’Astra AI face à sa normale'],
-      ['marche', 'Tous', 'les marchés, toutes les langues'],
-      ['alertes', '+69 comptes', 'dans le réseau de Love8']
+      ['apps', $T('+{n}', "{n}+", { n: rs.apps }), $T('apps suivies', "apps tracked")],
+      ['createurs', $T('+{n}', "{n}+", { n: rs.accounts }), $T('comptes passés au crible', "accounts screened")],
+      ['tendance', $T('7,5 M vues', "7.5M views"), $T('Luv or Pop, repérée à H+26', "Luv or Pop, spotted 26h in")],
+      ['radar', $T('2 333×', "2,333×"), $T('une vidéo d’Astra AI face à sa normale', "an Astra AI video vs. its usual views")],
+      ['marche', $T('Tous', "All"), $T('les marchés, toutes les langues', "markets, all languages")],
+      ['alertes', $T('+69 comptes', "+69 accounts"), $T('dans le réseau de Love8', "in Love8’s network")]
     ].map((t, i) => ({ d: ic[t[0]], v: t[1], l: t[2], cls: i >= 4 ? 'auth-x1' : '', delay: (0.15 + i * 0.08).toFixed(2) + 's' }));
     const st = this.state || {};
     const step = st.step || 'email';
@@ -78,21 +81,21 @@ export default class MotDePasse extends DCLogic {
       },
       submitCode: (e) => {
         e.preventDefault();
-        if (code.length !== 6) { this.setState({ error: 'Le code a 6 chiffres.' }); return; }
+        if (code.length !== 6) { this.setState({ error: $T('Le code a 6 chiffres.', "The code has 6 digits.") }); return; }
         check(code);
       },
       waiting: left > 0,
       wait: Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'),
       canResend: left === 0,
-      resend: () => run(() => auth.resetRequest(email), () => sent('Nouveau code envoyé.')),
+      resend: () => run(() => auth.resetRequest(email), () => sent($T('Nouveau code envoyé.', "New code sent."))),
       password: st.password || '',
       passType: st.shown ? 'text' : 'password',
       shown: st.shown ? 'true' : 'false',
-      eyeLabel: st.shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe',
+      eyeLabel: st.shown ? $T('Masquer le mot de passe', "Hide password") : $T('Afficher le mot de passe', "Show password"),
       toggleShow: () => this.setState({ shown: !st.shown }),
       onPass: (e) => this.setState({ password: e.currentTarget.value, passError: '' }),
       passField: st.passError ? 'sw-field is-error' : 'sw-field',
-      passHint: st.passError || '8 caractères minimum.',
+      passHint: st.passError || $T('8 caractères minimum.', "At least 8 characters."),
       passRole: st.passError ? 'alert' : 'note',
       submitPass: (e) => {
         e.preventDefault();
@@ -129,7 +132,7 @@ export default class MotDePasse extends DCLogic {
           $h("div", { "style": "position: absolute; right: -170px; top: -190px; width: 540px; height: 540px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.40), transparent); animation: sw-drift 16s ease-in-out infinite;" }),
           $h("div", { "style": "position: absolute; left: -220px; bottom: -240px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.18), transparent);" })
         ),
-        $h("a", { "class": "sw-logo", "href": "/", "aria-label": "Kopycat, page d'accueil", "style": "flex-shrink: 0;" },
+        $h("a", { "class": "sw-logo", "href": $p("/"), "aria-label": $T("Kopycat, page d'accueil", "Kopycat home"), "style": "flex-shrink: 0;" },
           $h("svg", { "class": "sw-logo-mark on-dark", "width": "28", "height": "28", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "width: 28px; height: 28px;" },
             $h("circle", { "class": "d-a", "cx": "5", "cy": "8", "r": "2.3" }),
             $h("circle", { "class": "d-a", "cx": "11", "cy": "5", "r": "2.3" }),
@@ -140,30 +143,30 @@ export default class MotDePasse extends DCLogic {
             $h("circle", { "class": "d-b", "cx": "11", "cy": "20", "r": "2.3" })
           ),
           $h("span", { "class": "sw-wordmark", "style": "font-size: 24px;" },
-            "kopycat"
+            $T("kopycat", "kopycat")
           )
         ),
         $h("div", { "class": "auth-card", "style": "flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; box-sizing: border-box; padding: 16px; border-radius: 32px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;" },
           $h("section", { "class": "auth-form", "style": "min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4vh, 48px) 40px;" },
             ($v.isEmail) ? [
               $h("form", { "onSubmit": $v.submitEmail, "aria-labelledby": "t-mdp1", "style": "width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);" },
-                $h("a", { "class": "pw-back", "href": "/connexion" },
+                $h("a", { "class": "pw-back", "href": $p("/connexion") },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M19 12H5M11 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Retour à la connexion"
+                  $T("Retour à la connexion", "Back to log in")
                 ),
                 $h("h1", { "id": "t-mdp1", "style": "margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;" },
-                  "Mot de passe oublié"
+                  $T("Mot de passe oublié", "Forgot your password?")
                 ),
                 $h("p", { "class": "pw-lead" },
-                  "Entre l’e-mail de ton compte : on t’envoie un code à 6 chiffres."
+                  $T("Entre l’e-mail de ton compte : on t’envoie un code à 6 chiffres.", "Enter your account email and we’ll send you a 6-digit code.")
                 ),
                 $h("div", { "class": "sw-field" },
                   $h("label", { "class": "sw-label", "for": "mdp-mail" },
-                    "E-mail"
+                    $T("E-mail", "Email")
                   ),
-                  $h("input", { "class": "sw-input", "id": "mdp-mail", "name": "email", "type": "email", "required": true, "autocomplete": "email", "placeholder": "toi@exemple.fr", "value": $v.email, "onInput": $v.onEmail })
+                  $h("input", { "class": "sw-input", "id": "mdp-mail", "name": "email", "type": "email", "required": true, "autocomplete": "email", "placeholder": $T("toi@exemple.fr", "you@example.com"), "value": $v.email, "onInput": $v.onEmail })
                 ),
                 ($v.hasError) ? [
                   $h("p", { "class": "auth-error", "role": "alert" },
@@ -171,7 +174,7 @@ export default class MotDePasse extends DCLogic {
                   )
                 ] : null,
                 $h("button", { "type": "submit", "class": "cta", "disabled": $v.busy, "aria-busy": $v.busy, "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Recevoir le code",
+                  $T("Recevoir le code", "Send me the code"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -191,21 +194,21 @@ export default class MotDePasse extends DCLogic {
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M19 12H5M11 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Changer d’adresse"
+                  $T("Changer d’adresse", "Use a different email")
                 ),
                 $h("h1", { "id": "t-mdp2", "style": "margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;" },
-                  "Entre le code"
+                  $T("Entre le code", "Enter the code")
                 ),
                 $h("p", { "class": "pw-lead" },
-                  "Si un compte existe pour ",
+                  $T("Si un compte existe pour", "If an account exists for"), " ",
                   $h("b", null,
                     $t($v.email)
                   ),
-                  ", un code vient de partir. Il marche 15 minutes."
+                  $T(", un code vient de partir. Il marche 15 minutes.", ", a code is on its way. It works for 15 minutes.")
                 ),
                 $h("div", { "class": $v.codeField },
                   $h("label", { "class": "sw-label", "for": "mdp-code" },
-                    "Code reçu par e-mail"
+                    $T("Code reçu par e-mail", "Code from your email")
                   ),
                   $h("div", { "class": "pw-code" },
                     $h("input", { "class": "pw-otp", "id": "mdp-code", "name": "code", "type": "text", "inputmode": "numeric", "pattern": "[0-9]*", "autocomplete": "one-time-code", "maxlength": "6", "required": true, "value": $v.code, "onInput": $v.onCode, "onFocus": $v.codeFocus, "onBlur": $v.codeBlur }),
@@ -229,21 +232,21 @@ export default class MotDePasse extends DCLogic {
                 ),
                 $h("p", { "class": "pw-row" },
                   $h("span", null,
-                    "Rien reçu ? Regarde dans les indésirables."
+                    $T("Rien reçu ? Regarde dans les indésirables.", "Nothing yet? Check your spam folder.")
                   ),
                   ($v.waiting) ? [
                     $h("span", { "class": "pw-wait" },
-                      "Renvoyer dans ", $t($v.wait)
+                      $T("Renvoyer dans {0}", "Resend in {0}", [$t($v.wait)])
                     )
                   ] : null,
                   ($v.canResend) ? [
                     $h("button", { "class": "sw-link pw-resend", "type": "button", "onClick": $v.resend, "disabled": $v.busy },
-                      "Renvoyer le code"
+                      $T("Renvoyer le code", "Resend the code")
                     )
                   ] : null
                 ),
                 $h("button", { "type": "submit", "class": "cta", "disabled": $v.busy, "aria-busy": $v.busy, "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Continuer",
+                  $T("Continuer", "Continue"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -263,13 +266,13 @@ export default class MotDePasse extends DCLogic {
                   $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Code vérifié"
+                  $T("Code vérifié", "Code verified")
                 ),
                 $h("h1", { "id": "t-mdp3", "style": "margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;" },
-                  "Choisis un nouveau mot de passe"
+                  $T("Choisis un nouveau mot de passe", "Choose a new password")
                 ),
                 $h("p", { "class": "pw-lead" },
-                  "Pour ",
+                  $T("Pour", "For"), " ",
                   $h("b", null,
                     $t($v.email)
                   ),
@@ -278,7 +281,7 @@ export default class MotDePasse extends DCLogic {
                 $h("input", { "class": "pw-user", "type": "email", "name": "username", "autocomplete": "username", "value": $v.email, "readonly": true, "tabindex": "-1", "aria-hidden": "true" }),
                 $h("div", { "class": $v.passField },
                   $h("label", { "class": "sw-label", "for": "mdp-new" },
-                    "Nouveau mot de passe"
+                    $T("Nouveau mot de passe", "New password")
                   ),
                   $h("div", { "class": "pw-pass" },
                     $h("input", { "class": "sw-input", "id": "mdp-new", "name": "password", "type": $v.passType, "required": true, "minlength": "8", "autocomplete": "new-password", "value": $v.password, "onInput": $v.onPass }),
@@ -294,7 +297,7 @@ export default class MotDePasse extends DCLogic {
                   )
                 ),
                 $h("button", { "type": "submit", "class": "cta", "disabled": $v.busy, "aria-busy": $v.busy, "style": "align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Enregistrer et me connecter",
+                  $T("Enregistrer et me connecter", "Save and log in"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -302,7 +305,7 @@ export default class MotDePasse extends DCLogic {
                   )
                 ),
                 $h("p", { "class": "pw-foot" },
-                  "Tes autres appareils seront déconnectés."
+                  $T("Tes autres appareils seront déconnectés.", "You’ll be logged out on your other devices.")
                 ),
                 ($v.hasNotice) ? [
                   $h("p", { "class": "auth-notice", "role": "status" },
@@ -312,13 +315,13 @@ export default class MotDePasse extends DCLogic {
               )
             ] : null
           ),
-          $h("section", { "class": "auth-side", "aria-label": "Ce que suit Kopycat", "style": "position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);" },
+          $h("section", { "class": "auth-side", "aria-label": $T("Ce que suit Kopycat", "What Kopycat tracks"), "style": "position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);" },
             $h("div", { "aria-hidden": "true", "class": "sw-dots-bg", "style": "position: absolute; inset: 0; -webkit-mask-image: radial-gradient(80% 70% at 70% 20%, #000, transparent); mask-image: radial-gradient(80% 70% at 70% 20%, #000, transparent);" }),
             $h("div", { "aria-hidden": "true", "style": "position: absolute; right: -180px; top: -200px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.30), transparent); animation: sw-drift 16s ease-in-out infinite;" }),
             $h("h2", { "class": "sw-enter", "style": "position: relative; margin: 0; max-width: 560px; font-family: var(--font-display); font-size: clamp(34px, 5.4vh, 54px); line-height: 1.04; font-weight: 700; letter-spacing: -0.05em; color: var(--ink);" },
-              "Bon retour. ",
+              $T("Bon retour.", "Welcome back."), " ",
               $h("span", { "style": "color: var(--accent);" },
-                "Tout est comme tu l'as laissé."
+                $T("Tout est comme tu l'as laissé.", "Everything’s just how you left it.")
               )
             ),
             $h("div", { "style": "position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;" },
@@ -339,7 +342,7 @@ export default class MotDePasse extends DCLogic {
               ])
             ),
             $h("span", { "class": "sw-calc auth-x2", "style": "position: relative;" },
-              "Exemples relevés par le Radar."
+              $T("Exemples relevés par le Radar.", "Examples picked up by the Radar.")
             )
           )
         )

@@ -272,9 +272,10 @@ def rewrite_script_links(script, links=LINKS):
     if links is LINKS:
         files = '|'.join(re.escape(f) for f in LP_FILES)
         for label, anchor in ANCHORS.items():
-            lab = re.escape(label)
-            script = re.sub(r"\['" + lab + r"', '(?:" + files + r")'\]", f"['{label}', '/{anchor}']", script)
-            script = re.sub(r"(t: '" + lab + r"'[^}]*?href: )'(?:" + files + r")'", r"\g<1>'/" + anchor + "'", script)
+            # Le libellé peut être marqué pour la traduction : this.tr('Comment ça marche').
+            lab = r"(?:this\.tr\()?'" + re.escape(label) + r"'\)?"
+            script = re.sub(r"\[(" + lab + r"), '(?:" + files + r")'\]", lambda m, a=anchor: f"[{m.group(1)}, '/{a}']", script)
+            script = re.sub(r"(t: " + lab + r"[^}]*?href: )'(?:" + files + r")'", r"\g<1>'/" + anchor + "'", script)
     # 'X.dc.html?param=' (suivi de + valeur) -> base de l'adresse à paramètre
     if links is APP_LINKS:
         for src, base in APP_PARAM_LINKS.items():
@@ -289,7 +290,10 @@ def rewrite_script_links(script, links=LINKS):
     # 'X.dc.html' ou "X.dc.html#ancre" dans le script -> adresse (+ ancre)
     def to_route(m):
         q, page, anchor = m.group(1), m.group(2), m.group(3) or ''
-        return f'{q}{links[page]}{anchor}{q}' if page in links else m.group(0)
+        if page not in links:
+            return m.group(0)
+        # Une page traduite navigue dans sa langue : $p('/inscription') -> /en/signup sur le site anglais.
+        return f'$p({q}{links[page]}{anchor}{q})' if links is LINKS and I18N['on'] else f'{q}{links[page]}{anchor}{q}'
     return re.sub(r'([\'"])([A-Za-z]+\.dc\.html)(#[\w-]*)?\1', to_route, script)
 
 
@@ -304,6 +308,12 @@ def gen(node, scope, ind):
             if '\n' in node:
                 return None
             return pad + json.dumps(node)
+        core = node.strip()
+        tr = tr_expr(core, scope)
+        if tr is not None:
+            lead, trail = node[:len(node) - len(node.lstrip())], node[len(node.rstrip()):]
+            parts = ([json.dumps(lead)] if lead else []) + [tr] + ([json.dumps(trail)] if trail else [])
+            return pad + ', '.join(parts)
         if HOLE.search(node):
             parts, last = [], 0
             for m in HOLE.finditer(node):
@@ -340,7 +350,8 @@ def gen(node, scope, ind):
             if name == 'name' or name.startswith('hint-'):
                 continue
             camel = re.sub(r'-([a-z])', lambda m: m.group(1).upper(), name)  # on-close -> onClose
-            cprops.append(f'{json.dumps(camel)}: {value_expr(val, scope) if val is not None else "true"}')
+            expr = (tr_expr(val, scope) if val is not None and name in TR_ATTRS else None) or (value_expr(val, scope) if val is not None else 'true')
+            cprops.append(f'{json.dumps(camel)}: {expr}')
         return f'{pad}$h({comp}, {{ {", ".join(cprops)} }})'
 
     # Sur un champ texte, onChange du canevas = à chaque frappe ; en Preact c'est onInput.
@@ -358,11 +369,14 @@ def gen(node, scope, ind):
             continue
         if name == 'href':
             val = rewrite_links(val, text_of(node), CURRENT['links'])
-        expr = value_expr(val, scope)
+        expr = (tr_expr(val, scope) if name.lower() in TR_ATTRS else None) or value_expr(val, scope)
         # Une adresse venue des données passe par $u (src/runtime.js, audit S34) : jamais « javascript: » dans la page.
         if name.lower() in URL_ATTRS and HOLE.search(val):
             expr = f'$u({expr})'
             CURRENT['url'] = True
+        # Un lien du site, dans la langue de la page (src/i18n.js : /tarifs -> /en/pricing).
+        if I18N['on'] and name.lower() == 'href' and (HOLE.search(val) or val.startswith('/')):
+            expr = f'$p({expr})'
         props.append(f'{json.dumps(attr_name(name))}: {expr}')
     # App : une image ne se télécharge qu'à l'approche de l'écran (listes de 150 formats, 200 comptes).
     if node.tag == 'img' and CURRENT['links'] is APP_LINKS and 'loading' not in attrs:
@@ -417,6 +431,143 @@ GROUPS = {
 }
 CURRENT = {'links': LINKS, 'imports': set()}
 IMPORTS = {}  # composant généré -> composants qu'il importe (<dc-import>)
+
+
+# ─── Langues (src/i18n.js) ───
+# Les maquettes restent en français. Pour chaque écran traduit, la conversion écrit les deux versions de chaque phrase :
+#  - texte du gabarit et attributs lus (placeholder, aria-label, title, alt, data-tip) : automatiquement ;
+#  - phrases du script : marquées tr('…') ou trp('un', 'plusieurs', n), avec dans la classe les champs canoniques
+#    tr = (s, v) => …; et trp = (a, b, n, v) => …; (sur le canevas, ils rendent le français) ;
+#  - liens du site (href) : passés par $p, qui donne l'adresse anglaise (/tarifs -> /en/pricing).
+# La version anglaise vient du catalogue i18n/<groupe>.en.json : clé = la phrase française (espaces réduits, {0}, {1}…
+# à la place des trous), valeur = l'anglais, ou {"*": défaut, "<Composant>": cas particulier}. Une phrase sans anglais
+# arrête la génération. Les écrans pas encore traduits (I18N_SCREENS) restent en français seulement.
+I18N_SCREENS = {'LP', 'LPMobile', 'Tarifs', 'TarifsMobile', 'Connexion', 'Inscription', 'MotDePasse', 'Adresse'}
+TR_ATTRS = {'placeholder', 'aria-label', 'title', 'alt', 'data-tip', 'aria-description', 'aria-roledescription'}
+CATALOGS = {g: ROOT / 'i18n' / f'{g}.en.json' for g in ('site', 'app')}
+CAT = {g: (json.loads(f.read_text()) if f.exists() else {}) for g, f in CATALOGS.items()}
+I18N = {'on': False, 'group': 'site', 'comp': None, 'used': {g: set() for g in CATALOGS}, 'missing': {}}
+
+
+def tkey(s):
+    """La clé d'une phrase : espaces réduits."""
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def has_words(s):
+    """Une phrase à traduire : des lettres, ou un nombre écrit à la française (1 350, 4,8), qui s'écrit autrement en anglais."""
+    return re.search(r'[A-Za-zÀ-ÿ]|\d[ \u202f\u00a0]\d{3}\b|\d,\d', s) is not None
+
+
+def english(fr):
+    """La version anglaise de la phrase française `fr` (clé), ou None (notée manquante)."""
+    k = tkey(fr)
+    v = CAT[I18N['group']].get(k)
+    if isinstance(v, dict):
+        v = v.get(I18N['comp'], v.get('*'))
+    if not isinstance(v, str):
+        I18N['missing'].setdefault(k, set()).add(I18N['comp'])
+        return None
+    I18N['used'][I18N['group']].add(k)
+    return v
+
+
+def tr_expr(raw, scope):
+    """Texte ou attribut traduit : $T(français, anglais, [trous]) ; None si rien à traduire."""
+    if not I18N['on'] or not has_words(HOLE.sub('', raw)):
+        return None
+    holes, n = [], [0]
+
+    def sub(m):
+        holes.append('$t(' + path_expr(m.group(1), scope) + ')')
+        n[0] += 1
+        return '{' + str(n[0] - 1) + '}'
+    fr = HOLE.sub(sub, raw)
+    en = english(fr)
+    if en is None:
+        en = fr
+    args = [json.dumps(fr, ensure_ascii=False), json.dumps(en, ensure_ascii=False)]
+    if holes:
+        args.append('[' + ', '.join(holes) + ']')
+    return '$T(' + ', '.join(args) + ')'
+
+
+JS_LIT = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")"""
+
+
+def js_string(lit):
+    """La valeur d'un littéral JS '…' ou "…" : \\n, \\t, \\', \\", \\\\, \\uXXXX."""
+    out, i, body = [], 0, lit[1:-1]
+    simple = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0', 'b': '\b', 'f': '\f', 'v': '\v'}
+    while i < len(body):
+        c = body[i]
+        if c != '\\':
+            out.append(c)
+            i += 1
+            continue
+        e = body[i + 1]
+        if e == 'u' and body[i + 2] == '{':
+            j = body.index('}', i)
+            out.append(chr(int(body[i + 3:j], 16)))
+            i = j + 1
+        elif e == 'u':
+            out.append(chr(int(body[i + 2:i + 6], 16)))
+            i += 6
+        else:
+            out.append(simple.get(e, e))
+            i += 2
+    return ''.join(out)
+
+
+TR_CALL = re.compile(r'(?:(?<![\w$.])this\.|(?<![\w$.]))tr\(\s*(' + JS_LIT + r')')
+TRP_CALL = re.compile(r'(?:(?<![\w$.])this\.|(?<![\w$.]))trp\(\s*(' + JS_LIT + r')\s*,\s*(' + JS_LIT + r')')
+TR_FIELD = re.compile(r'^(\s*)tr = \(s, v\) => .*;$', re.M)
+TRP_FIELD = re.compile(r'^(\s*)trp = \(a, b, n, v\) => .*;$', re.M)
+LOC_FIELD = re.compile(r"^(\s*)loc = 'fr-FR';[ \t]*(?://.*)?$", re.M)
+
+
+def translate_script(body):
+    """Les phrases marquées du script : tr('…') -> $T('…', 'english' ; trp('un', 'plusieurs' -> $P(… ; champs canoniques."""
+    if not I18N['on']:
+        return body
+    lit = lambda x: json.dumps(x, ensure_ascii=False)
+
+    def one(m):
+        fr = js_string(m.group(1))
+        en = english(fr)
+        return f'$T({m.group(1)}, {lit(en if en is not None else fr)}'
+
+    def two(m):
+        a, b = js_string(m.group(1)), js_string(m.group(2))
+        ea, eb = english(a), english(b)
+        return f'$P({m.group(1)}, {m.group(2)}, {lit(ea if ea is not None else a)}, {lit(eb if eb is not None else b)}'
+    uses_tr = bool(re.search(r'(?<![\w$])tr\(', body))
+    uses_trp = bool(re.search(r'(?<![\w$])trp\(', body))
+    body = TRP_CALL.sub(two, body)
+    body = TR_CALL.sub(one, body)
+    left = re.search(r'(?<![\w$.])(?:this\.)?trp?\((?!s, v\)|a, b, n, v\))', body)
+    if left:
+        fail('tr() ou trp() avec autre chose qu\'une phrase écrite en toutes lettres (le convertisseur ne peut pas la traduire)', body[left.start():left.start() + 60])
+    if uses_tr and not TR_FIELD.search(body):
+        fail('tr(…) sans le champ « tr = (s, v) => … » dans la classe')
+    if uses_trp and not TRP_FIELD.search(body):
+        fail('trp(…) sans le champ « trp = (a, b, n, v) => … » dans la classe')
+    body = TR_FIELD.sub(lambda m: m.group(1) + 'tr = $tr;', body)
+    body = TRP_FIELD.sub(lambda m: m.group(1) + 'trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);', body)
+    body = LOC_FIELD.sub(lambda m: m.group(1) + 'loc = $loc(); // la locale des nombres de la page (src/i18n.js)', body)
+    return body
+
+
+def check_catalogs():
+    """Arrête la génération si une phrase traduite n'a pas d'anglais ; signale les entrées que plus rien n'utilise."""
+    if I18N['missing']:
+        lines = [f'  {json.dumps(k, ensure_ascii=False)}  ({", ".join(sorted(c for c in v if c))})' for k, v in sorted(I18N['missing'].items())]
+        raise GenError(f'{len(lines)} phrase(s) sans anglais dans i18n/*.en.json :\n' + '\n'.join(lines))
+    for g, used in I18N['used'].items():
+        unused = sorted(set(CAT[g]) - used)
+        if unused:
+            raise GenError(f'i18n/{g}.en.json : {len(unused)} entrée(s) que plus aucun écran n\'utilise (à retirer) : '
+                           + ', '.join(json.dumps(k, ensure_ascii=False) for k in unused[:8]) + (' …' if len(unused) > 8 else ''))
 
 # ─── Données d'exemple de l'app (audit S4) ───
 # Ce qui ne doit jamais partir dans un fichier public de l'app : id de vidéo TikTok, « @pseudo », image de l'app.
@@ -737,6 +888,7 @@ def check_app_pages():
 
 def convert(src, name, prefix, group='site'):
     g = GROUPS[group]
+    I18N.update(on=name in I18N_SCREENS, group=group, comp=name)
     CURRENT['links'] = g['links']
     CURRENT['imports'] = set()
     CURRENT['url'] = False
@@ -792,7 +944,7 @@ def convert(src, name, prefix, group='site'):
     outside = strip_js_comments(script[:m.start()] + '\n' + script[end + 1:]).strip()
     if outside:
         fail('du code hors de la classe Component (le mettre dans la classe, ou dans renderVals)', outside.split('\n')[0])
-    cls_body = script[start:end].rstrip()
+    cls_body = translate_script(script[start:end].rstrip())
 
     rel = src if group == 'site' else f'app/{src}'
     if group == 'app':
@@ -802,7 +954,9 @@ def convert(src, name, prefix, group='site'):
     fonts = missing_fonts(helmet, name, group)
     css_import += ''.join(f"import {c} from './{c}.js';\n" for c in sorted(CURRENT['imports']))
     IMPORTS[name] = sorted(CURRENT['imports'])
-    runtime = 'DCLogic, $t, $l' + (', $u' if CURRENT['url'] else '') + (', $fonts' if fonts else '')
+    used = lambda f: re.search(r'(?<![\w$])' + re.escape(f) + r'(?![\w$])', cls_body + body) is not None
+    langs = [f for f in ('$T', '$P', '$p', '$tr', '$loc') if used(f)]
+    runtime = 'DCLogic, $t, $l' + (', $u' if CURRENT['url'] else '') + (', $fonts' if fonts else '') + ''.join(', ' + f for f in langs)
     fonts_call = f"$fonts([{json.dumps(fonts)}]); // polices du canevas absentes de la page HTML (audit Q12)\n" if fonts else ''
     js = f"""// Généré par scripts/dc2preact.py depuis design/{rel} — ne pas modifier à la main.
 import {{ h as $h }} from 'preact';  // $h : jamais masqué par une variable de boucle
@@ -938,3 +1092,4 @@ if __name__ == '__main__':
     APP_MOBILE_PAGES[:] = [m for m in APP_MOBILE_PAGES if (GROUPS['app']['src'] / m[0]).exists()]
     write_app_routes(mobile_base=bool(factor_mobile_css()))
     check_app_pages()
+    check_catalogs()

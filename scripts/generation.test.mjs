@@ -182,9 +182,10 @@ const topSelectors = (css) => {
 }
 
 // ─── S34 : une adresse venue des données (href, src, action…) passe par $u : jamais « javascript: » dans une page ───
+// Un lien du site traduit passe en plus par $p (src/i18n.js : adresse anglaise) : $p($u(…)), ou $p("/chemin") écrit en dur.
 {
   const raw = [...pages('src/app/pages').map(([f, t]) => [`app/${f}`, t]), ...pages('src/pages')]
-    .flatMap(([f, t]) => [...t.matchAll(/"(href|src|action|formaction|poster|xlink:href)": (?!\$u\()(?!")(?!`[^`$]*`)([^,}]+)/g)].map((m) => `${f} ${m[1]}: ${m[2].slice(0, 40)}`));
+    .flatMap(([f, t]) => [...t.matchAll(/"(href|src|action|formaction|poster|xlink:href)": (?!\$u\()(?!\$p\(\$u\()(?!\$p\("[^"]*"\))(?!")(?!`[^`$]*`)([^,}]+)/g)].map((m) => `${f} ${m[1]}: ${m[2].slice(0, 40)}`));
   ok(!raw.length, `S34 : chaque trou d'adresse des écrans générés passe par $u (${raw.slice(0, 4).join(' ; ') || 'aucun brut'})`);
   const runtime = await import(path.join(root, 'src/runtime.js'));
   const $u = runtime.$u;

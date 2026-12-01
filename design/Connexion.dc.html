@@ -82,9 +82,12 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  loc = 'fr-FR'; // la locale des nombres : en-US sur le site anglais
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const ic = {
       apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -95,12 +98,12 @@ class Component extends DCLogic {
       alertes: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0'
     };
     const tiles = [
-      ['apps', '+' + rs.apps, 'apps suivies'],
-      ['createurs', '+' + rs.accounts, 'comptes passés au crible'],
-      ['tendance', '7,5 M vues', 'Luv or Pop, repérée à H+26'],
-      ['radar', '2 333×', 'une vidéo d’Astra AI face à sa normale'],
-      ['marche', 'Tous', 'les marchés, toutes les langues'],
-      ['alertes', '+69 comptes', 'dans le réseau de Love8']
+      ['apps', this.tr('+{n}', { n: rs.apps }), this.tr('apps suivies')],
+      ['createurs', this.tr('+{n}', { n: rs.accounts }), this.tr('comptes passés au crible')],
+      ['tendance', this.tr('7,5 M vues'), this.tr('Luv or Pop, repérée à H+26')],
+      ['radar', this.tr('2 333×'), this.tr('une vidéo d’Astra AI face à sa normale')],
+      ['marche', this.tr('Tous'), this.tr('les marchés, toutes les langues')],
+      ['alertes', this.tr('+69 comptes'), this.tr('dans le réseau de Love8')]
     ].map((t, i) => ({ d: ic[t[0]], v: t[1], l: t[2], cls: i >= 4 ? 'auth-x1' : '', delay: (0.15 + i * 0.08).toFixed(2) + 's' }));
     const st = this.state || {};
     // Sur le site, src/auth.js passe `auth` (Convex Auth) et la connexion ouvre l'app.

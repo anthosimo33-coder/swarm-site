@@ -17,16 +17,17 @@ const pages = [
 ];
 const today = new Date().toISOString().slice(0, 10);
 if (!existsSync('dist')) throw new Error('dist/ absent : lancer la construction (vite build) avant');
-writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /admin\nDisallow: /compte\nDisallow: /connexion\nDisallow: /mot-de-passe-oublie\nDisallow: /confirmer-adresse\n\nSitemap: ${site}/sitemap.xml\n`);
+writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /admin\nDisallow: /compte\nDisallow: /connexion\nDisallow: /mot-de-passe-oublie\nDisallow: /confirmer-adresse\nDisallow: /en/login\nDisallow: /en/forgot-password\nDisallow: /en/confirm-email\n\nSitemap: ${site}/sitemap.xml\n`);
 writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
   .map(([p, freq, prio]) => `  <url><loc>${site}${p === '/' ? '/' : p}</loc><lastmod>${today}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority></url>`)
   .join('\n')}\n</urlset>\n`);
 // Les réseaux exigent une adresse absolue pour l'image d'aperçu : /og.png devient ${site}/og.png, et chaque page
 // publique reçoit son og:url.
-for (const [file, path] of [['index.html', '/'], ['tarifs.html', '/tarifs'], ['simulateur.html', '/simulateur'], ['inscription.html', '/inscription']]) {
+for (const [file, path] of [['index.html', '/'], ['tarifs.html', '/tarifs'], ['simulateur.html', '/simulateur'], ['inscription.html', '/inscription'],
+  ['en.html', '/en'], ['en/pricing.html', '/en/pricing'], ['en/signup.html', '/en/signup']]) {
   const f = `dist/${file}`;
   if (!existsSync(f)) continue;
-  const html = readFileSync(f, 'utf8').replaceAll('content="/og.png"', `content="${site}/og.png"`)
+  const html = readFileSync(f, 'utf8').replaceAll('content="/og.png"', `content="${site}/og.png"`).replaceAll('content="/og-en.png"', `content="${site}/og-en.png"`)
     .replace('<meta property="og:type"', `<meta property="og:url" content="${site}${path}">\n    <meta property="og:type"`);
   writeFileSync(f, html);
 }

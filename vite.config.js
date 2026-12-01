@@ -82,6 +82,9 @@ const VARIANTS = {
   'tarifs.html': ['src/pages/Tarifs.js', 'src/pages/TarifsMobile.js'],
   'simulateur.html': ['src/pages/Simulateur.js', 'src/pages/SimulateurMobile.js'],
   'plan.html': ['src/pages/Plan.js', 'src/pages/PlanMobile.js'],
+  // Les mêmes pages en anglais (/en, /en/pricing) : les écrans sont les mêmes, la langue vient de la page HTML.
+  'en.html': ['src/pages/LP.js', 'src/pages/LPMobile.js'],
+  'pricing.html': ['src/pages/Tarifs.js', 'src/pages/TarifsMobile.js'],
 };
 const variantPreload = {
   name: 'variant-preload',
@@ -146,6 +149,13 @@ export default defineConfig({
         adresse: resolve(import.meta.dirname, 'confirmer-adresse.html'),
         app: resolve(import.meta.dirname, 'app.html'),
         admin: resolve(import.meta.dirname, 'admin.html'),
+        // Le site anglais (src/i18n.js) : mêmes écrans, langue portée par la page HTML (<html data-lang="en">).
+        enMain: resolve(import.meta.dirname, 'en.html'),
+        enPricing: resolve(import.meta.dirname, 'en/pricing.html'),
+        enLogin: resolve(import.meta.dirname, 'en/login.html'),
+        enSignup: resolve(import.meta.dirname, 'en/signup.html'),
+        enForgotPassword: resolve(import.meta.dirname, 'en/forgot-password.html'),
+        enConfirmEmail: resolve(import.meta.dirname, 'en/confirm-email.html'),
       },
     },
   },

@@ -1,8 +1,11 @@
 // Généré par scripts/dc2preact.py depuis design/LPMobile.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $p, $tr, $loc } from '../runtime.js';
 
 export default class LPMobile extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = $tr;
+  loc = $loc(); // la locale des nombres de la page (src/i18n.js)
   componentDidMount() {
     this.t0 = Date.now();
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 90);
@@ -35,7 +38,7 @@ export default class LPMobile extends DCLogic {
   }
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const st = this.state || {};
     // Black Friday (19/11) : jusqu’au 30 novembre minuit, heure de Paris (même fin que TrendTrack). Bandeau et
@@ -51,7 +54,7 @@ export default class LPMobile extends DCLogic {
     const focused = !!st.focus;
     const search = {
       q,
-      ph: focused ? 'Je veux lancer une app de…' : '',
+      ph: focused ? $T('Je veux lancer une app de…', "I want to launch…") : '',
       animO: !focused && !q ? 1 : 0,
       onQ: (e) => this.setState({ q: e.target.value }),
       onFocus: () => this.setState({ focus: true }),
@@ -59,10 +62,10 @@ export default class LPMobile extends DCLogic {
       submitSearch: (e) => {
         e.preventDefault();
         const v = (this.state.q || '').trim();
-        window.location.href = '/inscription' + (v ? '?q=' + encodeURIComponent(v) : '');
+        window.location.href = $p('/inscription') + (v ? '?q=' + encodeURIComponent(v) : '');
       }
     };
-    const words = ['une app de couple', 'une app d’études', 'une app de foi', 'une app de sport', 'une app IA'];
+    const words = [$T('une app de couple', "a couples app"), $T('une app d’études', "a study app"), $T('une app de foi', "a faith app"), $T('une app de sport', "a fitness app"), $T('une app IA', "an AI app")];
     const spans = words.map((w) => w.length * 70 + 1400 + w.length * 35 + 300);
     const total = spans.reduce((a, b) => a + b, 0);
     let tt = el % total;
@@ -94,20 +97,20 @@ export default class LPMobile extends DCLogic {
       'Creed': '/media/app-creed.jpg'
     };
     const arcData = [
-      ['Luv or Pop', '', '7,5 M', '@luvorpop', 'Repérée à', 'H+26', '/media/v-7705876324832791821.jpg'],
-      ['Praktika', '', '6,0 M', '@englishbarengfajar', 'Fois ses abonnés', '222×', '/media/v-7699904064636783880.jpg'],
-      ['Astra AI', '', '2,0 M', '@belajarbersamaespi', 'Fois sa normale', '2 333×', '/media/v-7705368869250075925.jpg'],
-      ['Knowunity', '', '5,7 M', '@estudio2bach', 'Un compte de', '592 abonnés', '/media/v-7699151144400244000.jpg'],
-      ['The Cringe', '', '2,5 M', '@foodandlu', 'Enregistrée', '80 k fois', '/media/v-7703301496879861014.jpg'],
-      ['DJ Kartier', '', '5,5 M', '@djkartierapp', 'Repérée à', 'H+43', '/media/v-7704497663609244958.jpg'],
-      ['Snitchy', '', '2,4 M', '@_miasecrets', 'Fois sa normale', '432×', '/media/v-7704060808094829846.jpg'],
-      ['Love8', '', '1,8 M', '@hg_love8', 'Fois sa normale', '2 140×', '/media/v-7701914062296337685.jpg'],
-      ['Astra AI', '', '2,4 M', '@isskos_ia', 'Enregistrée', '47 k fois', '/media/v-7697326930328030497.jpg'],
-      ['Creed', '', '2,1 M', '@victoria.blessed70', 'Fois ses abonnés', '235×', '/media/v-7696972755480169741.jpg'],
-      ['Retain Cards', '', '106 k', '@studywithdenise', 'Fois ses abonnés', '408×', '/media/v-7706579888727231777.jpg'],
-      ['Astra AI', '', '2,6 M', '@ira.belajaryuk', 'Fois sa normale', '4 682×', '/media/v-7697654738124442896.jpg'],
-      ['Knowunity', '', '1,5 M', '@mahekstudies', 'Fois sa normale', '147×', '/media/v-7701821196131634445.jpg'],
-      ['Astra AI', '', '2,7 M', '@ivylearns8', 'Fois sa normale', '133×', '/media/v-7700392351268752661.jpg']
+      ['Luv or Pop', '', $T('7,5 M', "7.5M"), '@luvorpop', $T('Repérée à', "Spotted"), $T('H+26', "26h in"), '/media/v-7705876324832791821.jpg'],
+      ['Praktika', '', $T('6,0 M', "6.0M"), '@englishbarengfajar', $T('Fois ses abonnés', "Times its followers"), '222×', '/media/v-7699904064636783880.jpg'],
+      ['Astra AI', '', $T('2,0 M', "2.0M"), '@belajarbersamaespi', $T('Fois sa normale', "Times its usual views"), $T('2 333×', "2,333×"), '/media/v-7705368869250075925.jpg'],
+      ['Knowunity', '', $T('5,7 M', "5.7M"), '@estudio2bach', $T('Un compte de', "An account with"), $T('592 abonnés', "592 followers"), '/media/v-7699151144400244000.jpg'],
+      ['The Cringe', '', $T('2,5 M', "2.5M"), '@foodandlu', $T('Enregistrée', "Saved"), $T('80 k fois', "80K times"), '/media/v-7703301496879861014.jpg'],
+      ['DJ Kartier', '', $T('5,5 M', "5.5M"), '@djkartierapp', $T('Repérée à', "Spotted"), $T('H+43', "43h in"), '/media/v-7704497663609244958.jpg'],
+      ['Snitchy', '', $T('2,4 M', "2.4M"), '@_miasecrets', $T('Fois sa normale', "Times its usual views"), '432×', '/media/v-7704060808094829846.jpg'],
+      ['Love8', '', $T('1,8 M', "1.8M"), '@hg_love8', $T('Fois sa normale', "Times its usual views"), $T('2 140×', "2,140×"), '/media/v-7701914062296337685.jpg'],
+      ['Astra AI', '', $T('2,4 M', "2.4M"), '@isskos_ia', $T('Enregistrée', "Saved"), $T('47 k fois', "47K times"), '/media/v-7697326930328030497.jpg'],
+      ['Creed', '', $T('2,1 M', "2.1M"), '@victoria.blessed70', $T('Fois ses abonnés', "Times its followers"), '235×', '/media/v-7696972755480169741.jpg'],
+      ['Retain Cards', '', $T('106 k', "106K"), '@studywithdenise', $T('Fois ses abonnés', "Times its followers"), '408×', '/media/v-7706579888727231777.jpg'],
+      ['Astra AI', '', $T('2,6 M', "2.6M"), '@ira.belajaryuk', $T('Fois sa normale', "Times its usual views"), $T('4 682×', "4,682×"), '/media/v-7697654738124442896.jpg'],
+      ['Knowunity', '', $T('1,5 M', "1.5M"), '@mahekstudies', $T('Fois sa normale', "Times its usual views"), '147×', '/media/v-7701821196131634445.jpg'],
+      ['Astra AI', '', $T('2,7 M', "2.7M"), '@ivylearns8', $T('Fois sa normale', "Times its usual views"), '133×', '/media/v-7700392351268752661.jpg']
     ];
     const bgs = [
       'linear-gradient(150deg, #5A2E45 0%, #16090F 55%, #3A1D2C 100%)',
@@ -117,31 +120,31 @@ export default class LPMobile extends DCLogic {
       'linear-gradient(150deg, #4A3F6E 0%, #120E1F 55%, #2E2747 100%)',
       'linear-gradient(150deg, #6A4A2B 0%, #170F08 55%, #43301C 100%)'
     ];
-    const reelOne = arcData.map((d) => ({ app: d[0], views: d[2] + ' vues', handle: d[3], img: d[6], icon: ICON[d[0]] }));
+    const reelOne = arcData.map((d) => ({ app: d[0], views: $T('{v} vues', "{v} views", { v: d[2] }), handle: d[3], img: d[6], icon: ICON[d[0]] }));
     const ci = Math.floor(el / 2600) % arcData.length;
     const c = arcData[ci];
 
     // Avis de membres (donnés par le fondateur le 19/11), mot pour mot ; prénom seul ; les plus parlants d'abord.
     const briefs = [
-      ['« J’ai repris un format qui tournait sur l’app d’un concurrent. Ma première vidéo a fait 54k vues et j’ai eu une centaine de téléchargements dans la semaine. »', 'Lucas', ''],
-      ['« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »', 'Julien', ''],
-      ['« Je cherchais une idée depuis des mois et je tournais en rond. J’ai choisi les États-Unis, la niche beauté, et je suis tombé sur une app qui faisait beaucoup de vues par vidéo. Personne ne la faisait encore en français, donc j’ai foncé. »', 'Mattheo', ''],
-      ['« Ce qui m’a surpris, c’est le nombre de comptes derrière une seule app. Astra AI tourne avec 200 comptes actifs alors que j’en imaginais vingt. Ça m’a fait revoir tout mon plan de recrutement. »', 'Lucien', ''],
-      ['« Ma routine, c’est de filtrer par marché, de regarder les vidéos repérées dans leurs premières heures, puis les hooks. Comme ça, je vois un format avant qu’il soit saturé. »', 'Eric', ''],
-      ['« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »', 'Luis', ''],
-      ['« Si t’hésites, prends un mois et regarde juste les apps qui explosent dans ton pays. Tu vas voir qu’il y a de la place partout. »', 'Elio', ''],
-      ['« Le gain de temps et d’argent est massif, le produit est top. »', 'Dimitri', ''],
-      ['« C’est juste génial, merci, on voit tout. »', 'David', '']
+      [$T('« J’ai repris un format qui tournait sur l’app d’un concurrent. Ma première vidéo a fait 54k vues et j’ai eu une centaine de téléchargements dans la semaine. »', "“I took a format that was working for a competitor’s app. My first video got 54K views and I got about a hundred downloads that week.”"), 'Lucas', ''],
+      [$T('« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »', "“I never would have tried South America. Kopycat showed me study apps were blowing up there with really simple formats. We launched a local version and tripled our revenue.”"), 'Julien', ''],
+      [$T('« Je cherchais une idée depuis des mois et je tournais en rond. J’ai choisi les États-Unis, la niche beauté, et je suis tombé sur une app qui faisait beaucoup de vues par vidéo. Personne ne la faisait encore en français, donc j’ai foncé. »', "“I’d been looking for an idea for months and going in circles. I picked the US and the beauty niche, and found an app pulling tons of views per video. Nobody was doing it in French yet, so I went for it.”"), 'Mattheo', ''],
+      [$T('« Ce qui m’a surpris, c’est le nombre de comptes derrière une seule app. Astra AI tourne avec 200 comptes actifs alors que j’en imaginais vingt. Ça m’a fait revoir tout mon plan de recrutement. »', "“What surprised me was how many accounts are behind a single app. Astra AI runs on 200 active accounts when I pictured twenty. It made me rethink my whole recruiting plan.”"), 'Lucien', ''],
+      [$T('« Ma routine, c’est de filtrer par marché, de regarder les vidéos repérées dans leurs premières heures, puis les hooks. Comme ça, je vois un format avant qu’il soit saturé. »', "“My routine: filter by market, watch the videos spotted in their first hours, then the hooks. That way I catch a format before it’s saturated.”"), 'Eric', ''],
+      [$T('« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »', "“I used to spend my evenings scrolling TikTok without writing anything down. Now I open Kopycat for 30 minutes in the morning and I know what works.”"), 'Luis', ''],
+      [$T('« Si t’hésites, prends un mois et regarde juste les apps qui explosent dans ton pays. Tu vas voir qu’il y a de la place partout. »', "“If you’re on the fence, take one month and just look at the apps blowing up in your country. You’ll see there’s room everywhere.”"), 'Elio', ''],
+      [$T('« Le gain de temps et d’argent est massif, le produit est top. »', "“It saves a massive amount of time and money. The product is great.”"), 'Dimitri', ''],
+      [$T('« C’est juste génial, merci, on voit tout. »', "“It’s just amazing, thank you. You can see everything.”"), 'David', '']
     ];
 
     const openQ = st.open === undefined ? 0 : st.open;
     const faqData = [
-      ['Ça marche sur quels marchés ?', 'Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.'],
-      ['Je débute, est-ce que c’est pour moi ?', 'Oui. Tu choisis un marché et une niche, Kopycat te montre les apps et les formats qui y explosent en ce moment, et les créateurs qui les portent. Pas besoin de savoir coder.'],
-      ['C’est légal de copier une app ?', 'Copier une niche, un modèle, une stratégie de contenu : oui, tout le marché le fait. Copier une marque ou du code : non, et on ne t’y aide pas.'],
-      ['Les données sont à jour ?', 'Les comptes sont relus en continu, et une vidéo qui explose est repérée dès ses premières heures.'],
-      ['Y a-t-il une limite d’utilisation ?', 'Non. Avec Pro, tu as toutes les apps, tous les marchés, toutes les fiches et toutes les vidéos, sans limite.'],
-      ['Je peux annuler à tout moment ?', 'Oui, en un clic depuis ton compte. Aucun engagement sur l’offre mensuelle.']
+      [$T('Ça marche sur quels marchés ?', "Which markets does it cover?"), $T('Sur tous : choisis un pays ou une langue, tu vois les apps, les formats et les créateurs qui y explosent en ce moment.', "All of them. Pick a country or a language and see the apps, formats and creators blowing up there right now.")],
+      [$T('Je débute, est-ce que c’est pour moi ?', "I’m just starting out. Is this for me?"), $T('Oui. Tu choisis un marché et une niche, Kopycat te montre les apps et les formats qui y explosent en ce moment, et les créateurs qui les portent. Pas besoin de savoir coder.', "Yes. Pick a market and a niche, and Kopycat shows you the apps and formats blowing up there right now, plus the creators driving them. No coding needed.")],
+      [$T('C’est légal de copier une app ?', "Is it legal to copy an app?"), $T('Copier une niche, un modèle, une stratégie de contenu : oui, tout le marché le fait. Copier une marque ou du code : non, et on ne t’y aide pas.', "Copying a niche, a business model or a content strategy: yes, the whole market does it. Copying a brand or code: no, and we won’t help you do it.")],
+      [$T('Les données sont à jour ?', "Is the data up to date?"), $T('Les comptes sont relus en continu, et une vidéo qui explose est repérée dès ses premières heures.', "Accounts are re-checked around the clock, and a video that’s blowing up gets spotted in its first hours.")],
+      [$T('Y a-t-il une limite d’utilisation ?', "Are there usage limits?"), $T('Non. Avec Pro, tu as toutes les apps, tous les marchés, toutes les fiches et toutes les vidéos, sans limite.', "No. Pro gets you every app, every market, every breakdown and every video, with no limits.")],
+      [$T('Je peux annuler à tout moment ?', "Can I cancel anytime?"), $T('Oui, en un clic depuis ton compte. Aucun engagement sur l’offre mensuelle.', "Yes, in one click from your account. No commitment on the monthly plan.")]
     ];
     const ic = {
       apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -159,7 +162,7 @@ export default class LPMobile extends DCLogic {
       filmOn: true,
       filmMuted: !st.sound,
       soundOn: st.sound ? 'true' : 'false',
-      soundLabel: st.sound ? 'Couper le son' : 'Activer le son',
+      soundLabel: st.sound ? $T('Couper le son', "Mute") : $T('Activer le son', "Turn sound on"),
       muteIco: st.sound ? 0 : 1,
       soundIco: st.sound ? 1 : 0,
       toggleSound: (e) => {
@@ -172,15 +175,15 @@ export default class LPMobile extends DCLogic {
       typed: w.slice(0, Math.max(0, n)),
       q: search.q, ph: search.ph, animO: search.animO, onQ: search.onQ, onFocus: search.onFocus, onBlur: search.onBlur, submitSearch: search.submitSearch,
       miniApps: [
-        { icon: ICON['Luv or Pop'], name: 'Luv or Pop', v: '7,5 M · H+26', chip: blue, ink: '#FFFFFF' },
-        { icon: ICON['DJ Kartier'], name: 'DJ Kartier', v: '5,5 M · H+43', chip: '#EEF4FF', ink: blue },
-        { icon: ICON['Astra AI'], name: 'Astra AI', v: '2 333×', chip: '#EEF4FF', ink: blue },
-        { icon: ICON['Love8'], name: 'Love8', v: '2 140×', chip: '#EEF4FF', ink: blue }
+        { icon: ICON['Luv or Pop'], name: 'Luv or Pop', v: $T('7,5 M · H+26', "7.5M · 26h in"), chip: blue, ink: '#FFFFFF' },
+        { icon: ICON['DJ Kartier'], name: 'DJ Kartier', v: $T('5,5 M · H+43', "5.5M · 43h in"), chip: '#EEF4FF', ink: blue },
+        { icon: ICON['Astra AI'], name: 'Astra AI', v: $T('2 333×', "2,333×"), chip: '#EEF4FF', ink: blue },
+        { icon: ICON['Love8'], name: 'Love8', v: $T('2 140×', "2,140×"), chip: '#EEF4FF', ink: blue }
       ],
       creators: [
-        { img: '/media/v-7697654738124442896.jpg', handle: '@ira.belajaryuk', note: '4 682× sa normale', v: '2,6 M' },
-        { img: '/media/v-7700392351268752661.jpg', handle: '@ivylearns8', note: '133× sa normale', v: '2,7 M' },
-        { img: '/media/v-7702743575934684437.jpg', handle: '@studywithruney', note: '5 612× sa normale', v: '2,3 M' }
+        { img: '/media/v-7697654738124442896.jpg', handle: '@ira.belajaryuk', note: $T('4 682× sa normale', "4,682× its usual"), v: $T('2,6 M', "2.6M") },
+        { img: '/media/v-7700392351268752661.jpg', handle: '@ivylearns8', note: $T('133× sa normale', "133× its usual"), v: $T('2,7 M', "2.7M") },
+        { img: '/media/v-7702743575934684437.jpg', handle: '@studywithruney', note: $T('5 612× sa normale', "5,612× its usual"), v: $T('2,3 M', "2.3M") }
       ],
       reel: reelOne.concat(reelOne),
       cur: { app: c[0], label: c[4], value: c[5] },
@@ -190,7 +193,7 @@ export default class LPMobile extends DCLogic {
       avisMax: avisOpen ? '4000px' : '640px',
       avisMask: avisOpen ? 'none' : 'linear-gradient(to bottom, #000 52%, transparent 100%)',
       avisBtnMt: avisOpen ? '20px' : '-84px',
-      avisBtn: avisOpen ? 'Voir moins d’avis' : 'Voir plus d’avis',
+      avisBtn: avisOpen ? $T('Voir moins d’avis', "See fewer reviews") : $T('Voir plus d’avis', "See more reviews"),
       toggleAvis: () => this.setState({ avis: !avisOpen }),
       faqs: faqData.map((d, i) => {
         const on = openQ === i;
@@ -208,15 +211,15 @@ export default class LPMobile extends DCLogic {
       openMenu: () => this.setState({ menu: true }),
       closeMenu: () => this.setState({ menu: false }),
       mnav: [
-        { t: 'Apps qui explosent', sub: 'En ce moment, sur n’importe quel marché', href: '#produit', d: ic.apps },
-        { t: 'Formats qui explosent', sub: 'Les hooks, les sons et les formats', href: '#exemple', d: ic.videos },
-        { t: 'Créateurs', sub: 'Les comptes derrière chaque app', href: '#produit', d: ic.createurs },
-        { t: 'Tarifs', sub: 'Un seul plan, tout inclus', href: '/tarifs', d: ic.tarifs },
-        { t: 'FAQ', sub: 'Les questions fréquentes', href: '#faq', d: ic.faq }
+        { t: $T('Apps qui explosent', "Apps blowing up"), sub: $T('En ce moment, sur n’importe quel marché', "Right now, in any market"), href: '#produit', d: ic.apps },
+        { t: $T('Formats qui explosent', "Formats blowing up"), sub: $T('Les hooks, les sons et les formats', "The hooks, sounds and formats"), href: '#exemple', d: ic.videos },
+        { t: $T('Créateurs', "Creators"), sub: $T('Les comptes derrière chaque app', "The accounts behind every app"), href: '#produit', d: ic.createurs },
+        { t: $T('Tarifs', "Pricing"), sub: $T('Un seul plan, tout inclus', "One plan, everything included"), href: $p('/tarifs'), d: ic.tarifs },
+        { t: 'FAQ', sub: $T('Les questions fréquentes', "Frequently asked questions"), href: '#faq', d: ic.faq }
       ],
       cols: [
-        mk('Produit', [['Comment ça marche', '#produit'], ['Exemple', '#exemple'], ['Tarifs', '/tarifs'], ['FAQ', '#faq']]),
-        mk('Fonctionnalités', [['Apps qui explosent', '#produit'], ['Formats qui explosent', '#exemple'], ['Créateurs', '#produit'], ['Tous les marchés', '#produit']])
+        mk($T('Produit', "Product"), [[$T('Comment ça marche', "How it works"), '#produit'], [$T('Exemple', "Example"), '#exemple'], [$T('Tarifs', "Pricing"), $p('/tarifs')], ['FAQ', '#faq']]),
+        mk($T('Fonctionnalités', "Features"), [[$T('Apps qui explosent', "Apps blowing up"), '#produit'], [$T('Formats qui explosent', "Formats blowing up"), '#exemple'], [$T('Créateurs', "Creators"), '#produit'], [$T('Tous les marchés', "Every market"), '#produit']])
       ]
     };
   }
@@ -232,7 +235,7 @@ export default class LPMobile extends DCLogic {
         $h("div", { "style": "position: relative; display: flex; flex-direction: column;" },
           $h("header", { "style": "position: sticky; top: 0; z-index: 50; padding: 10px 12px 0;" },
             ($v.bfOn) ? [
-              $h("a", { "href": "/tarifs", "class": "bfb", "aria-label": `Black Friday : jusqu’à −50 % sur l’abonnement annuel, fin dans ${$t($v.bfTime)}`, "style": "display: flex; align-items: center; justify-content: center; gap: 8px; margin: -10px -12px 8px; height: 38px; padding: 0 12px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden;" },
+              $h("a", { "href": $p("/tarifs"), "class": "bfb", "aria-label": $T("Black Friday : jusqu’à −50 % sur l’abonnement annuel, fin dans {0}", "Black Friday: up to 50% off the yearly plan, ends in {0}", [$t($v.bfTime)]), "style": "display: flex; align-items: center; justify-content: center; gap: 8px; margin: -10px -12px 8px; height: 38px; padding: 0 12px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden;" },
                 $h("svg", { "width": "14", "height": "16", "viewBox": "0 0 20 23", "aria-hidden": "true", "style": "flex-shrink: 0; filter: drop-shadow(0 0 6px rgba(255,122,61,0.55));" },
                   $h("defs", null,
                     $h("linearGradient", { "id": "bfFlame", "x1": "0", "y1": "0", "x2": "0", "y2": "1" },
@@ -245,7 +248,7 @@ export default class LPMobile extends DCLogic {
                   $h("path", { "d": "M10.3 22.2c-2 0-3.5-1.5-3.5-3.6 0-2 1.3-3.2 2.6-4.5.3 1.3 1.1 2 2.1 2.3-.1-1.1.3-2.4.9-3.2 1.4 1.4 2.4 3 2.4 5 0 2.4-1.8 4-4.5 4z", "fill": "#FFE7B3", "opacity": "0.9" })
                 ),
                 $h("span", { "style": "color: #FFFFFF; font-weight: 700;" },
-                  "Black Friday"
+                  $T("Black Friday", "Black Friday")
                 ),
                 $h("span", { "aria-hidden": "true", "style": "color: #3A4150;" },
                   "•"
@@ -254,7 +257,7 @@ export default class LPMobile extends DCLogic {
                   $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
                     "−50 %"
                   ),
-                  " sur l’annuel"
+                  " ", $T("sur l’annuel", "off yearly")
                 ),
                 $h("span", { "aria-hidden": "true", "style": "color: #3A4150;" },
                   "•"
@@ -268,7 +271,7 @@ export default class LPMobile extends DCLogic {
               )
             ] : null,
             $h("div", { "style": "display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 6px 0 14px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,0.64); border: 1px solid rgba(255,255,255,0.92); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 8px 24px rgba(16,24,40,0.10), inset 0 1px 0 #FFFFFF;" },
-              $h("a", { "href": "#top", "aria-label": "Kopycat, haut de page", "style": "display: inline-flex; align-items: center; gap: 8px; margin-right: auto; text-decoration: none; color: #0E0F12;" },
+              $h("a", { "href": "#top", "aria-label": $T("Kopycat, haut de page", "Kopycat, back to top"), "style": "display: inline-flex; align-items: center; gap: 8px; margin-right: auto; text-decoration: none; color: #0E0F12;" },
                 $h("svg", { "width": "24", "height": "24", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#0B6FE0" }),
                   $h("circle", { "cx": "11", "cy": "5", "r": "2.3", "fill": "#0B6FE0" }),
@@ -279,13 +282,13 @@ export default class LPMobile extends DCLogic {
                   $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#0E0F12" })
                 ),
                 $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -0.03em;" },
-                  "kopycat"
+                  $T("kopycat", "kopycat")
                 )
               ),
-              $h("a", { "href": "/connexion", "class": "tap", "style": "display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 999px; color: #0E0F12; text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap;" },
-                "Se connecter"
+              $h("a", { "href": $p("/connexion"), "class": "tap", "style": "display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 999px; color: #0E0F12; text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap;" },
+                $T("Se connecter", "Log in")
               ),
-              $h("button", { "type": "button", "class": "tap", "onClick": $v.openMenu, "aria-label": "Ouvrir le menu", "aria-expanded": $v.menuOpen, "style": "width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: #0E0F12; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 14px rgba(14,15,18,0.22);" },
+              $h("button", { "type": "button", "class": "tap", "onClick": $v.openMenu, "aria-label": $T("Ouvrir le menu", "Open menu"), "aria-expanded": $v.menuOpen, "style": "width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: #0E0F12; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 14px rgba(14,15,18,0.22);" },
                 $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 18 18", "aria-hidden": "true" },
                   $h("path", { "d": "M3 6.5h12M3 11.5h12", "stroke": "#FFFFFF", "stroke-width": "1.8", "stroke-linecap": "round" })
                 )
@@ -297,13 +300,13 @@ export default class LPMobile extends DCLogic {
               $h("span", { "style": "width: 6px; height: 6px; border-radius: 50%; background: #0B6FE0; animation: lpm-pulse 1.8s infinite;" }),
               $h("span", null,
                 $h("span", { "style": "font-weight: 600;" },
-                  "+", $t($v.rs?.accounts), " comptes"
+                  $T("+{0} comptes", "{0}+ accounts", [$t($v.rs?.accounts)])
                 ),
-                " passés au crible"
+                " ", $T("passés au crible", "screened")
               )
             ),
             $h("h1", { "style": "margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: clamp(34px, 10.2vw, 46px); line-height: 1.08; letter-spacing: -0.045em; animation: lpm-blurIn 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: 0.12s;" },
-              "Lance ton premier business en copiant une app",
+              $T("Lance ton premier business en copiant une app", "Launch your first business by copying an app"),
               $h("span", { "aria-hidden": "true", "style": "display: inline-block; position: relative; vertical-align: -0.06em; width: 1.5em; height: 0.82em; margin: 0 0.12em;" },
                 $h("span", { "style": "position: absolute; left: 0; top: 0; width: 0.82em; height: 0.82em; border-radius: 0.22em; background: #0E0F12; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 0.08em 0.22em rgba(16,24,40,0.28); animation: lpm-fanA 4s ease-in-out infinite;" },
                   $h("img", { "src": "/media/app-astra-ai.jpg", "alt": "", "style": "width: 100%; height: 100%; display: block; border-radius: 0.22em; object-fit: cover;" })
@@ -315,20 +318,20 @@ export default class LPMobile extends DCLogic {
                   $h("img", { "src": "/media/app-luv-or-pop.jpg", "alt": "", "style": "width: 100%; height: 100%; display: block; border-radius: 0.22em; object-fit: cover;" })
                 )
               ),
-              "qui explose en ce moment",
+              $T("qui explose en ce moment", "that’s blowing up right now"),
               $h("span", { "aria-hidden": "true", "style": "display: inline-flex; align-items: center; gap: 0.1em; vertical-align: 0.08em; margin-left: 0.16em; height: 0.74em; padding: 0 0.24em 0 0.18em; border-radius: 999px; background: #0B6FE0; color: #FFFFFF; box-shadow: 0 0.1em 0.3em rgba(11,111,224,0.35);" },
                 $h("svg", { "viewBox": "0 0 40 20", "style": "height: 0.4em; width: 0.8em;" },
                   $h("path", { "d": "M2 16 L12 11 L20 13 L30 5 L38 3", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "3.2", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": "60", "style": "animation: lpm-drawS 3.2s ease-in-out infinite;" })
                 ),
                 $h("span", { "style": "font-family: Inter, sans-serif; font-size: 0.32em; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;" },
-                  "7,5 M vues"
+                  $T("7,5 M vues", "7.5M views")
                 )
               )
             ),
             $h("p", { "style": "margin: 0; font-size: 17px; line-height: 1.5; color: #3A3F47; animation: lpm-blurIn 0.9s ease-out both; animation-delay: 0.3s;" },
-              "Repère les apps et les formats qui explosent en ce moment sur les réseaux, sur n'importe quel marché, et les créateurs qui les font exploser."
+              $T("Repère les apps et les formats qui explosent en ce moment sur les réseaux, sur n'importe quel marché, et les créateurs qui les font exploser.", "Spot the apps and formats blowing up on social right now, in any market, and the creators behind them.")
             ),
-            $h("form", { "role": "search", "aria-label": "Trouver mon app", "onSubmit": $v.submitSearch, "style": "margin: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box; border-radius: 26px; background: rgba(255,255,255,0.72); border: 1px solid #FFFFFF; backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 24px 60px rgba(16,24,40,0.14), 0 0 0 5px rgba(255,255,255,0.35), inset 0 1px 0 #FFFFFF; color: #0E0F12; animation: lpm-blurIn 0.9s ease-out both; animation-delay: 0.45s;" },
+            $h("form", { "role": "search", "aria-label": $T("Trouver mon app", "Find my app"), "onSubmit": $v.submitSearch, "style": "margin: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box; border-radius: 26px; background: rgba(255,255,255,0.72); border: 1px solid #FFFFFF; backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 24px 60px rgba(16,24,40,0.14), 0 0 0 5px rgba(255,255,255,0.35), inset 0 1px 0 #FFFFFF; color: #0E0F12; animation: lpm-blurIn 0.9s ease-out both; animation-delay: 0.45s;" },
               $h("label", { "style": "position: relative; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; text-align: left; cursor: text;" },
                 $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 20 20", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                   $h("circle", { "cx": "9", "cy": "9", "r": "5.8", "fill": "none", "stroke": "#656B74", "stroke-width": "1.8" }),
@@ -336,11 +339,11 @@ export default class LPMobile extends DCLogic {
                 ),
                 $h("span", { "style": "position: relative; flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center;" },
                   $h("span", { "style": "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;" },
-                    "Quelle app veux-tu lancer ?"
+                    $T("Quelle app veux-tu lancer ?", "What app do you want to launch?")
                   ),
                   $h("input", { "type": "text", "name": "q", "value": $v.q, "onInput": $v.onQ, "onInput": $v.onQ, "onFocus": $v.onFocus, "onBlur": $v.onBlur, "placeholder": $v.ph, "autocomplete": "off", "enterkeyhint": "search", "style": "position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; border: 0; outline: none; background: transparent; padding: 0; margin: 0; font-family: inherit; font-size: 16px; font-weight: 600; color: #0E0F12; -webkit-appearance: none; appearance: none;" }),
                   $h("span", { "aria-hidden": "true", "style": `pointer-events: none; opacity: ${$t($v.animO)}; transition: opacity 0.2s ease; font-size: 16px; color: #656B74; white-space: nowrap; overflow: hidden;` },
-                    "Je veux lancer ",
+                    $T("Je veux lancer", "I want to launch"), " ",
                     $h("span", { "style": "color: #0E0F12; font-weight: 600;" },
                       $t($v.typed)
                     ),
@@ -349,7 +352,7 @@ export default class LPMobile extends DCLogic {
                 )
               ),
               $h("button", { "type": "submit", "class": "tap", "style": "cursor: pointer; font-family: inherit; display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                "Trouver mon app",
+                $T("Trouver mon app", "Find my app"),
                 $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                   $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -358,10 +361,10 @@ export default class LPMobile extends DCLogic {
               )
             )
           ),
-          $h("section", { "aria-label": "Vidéo de présentation", "style": "position: relative; padding: 32px 16px 0;" },
+          $h("section", { "aria-label": $T("Vidéo de présentation", "Intro video"), "style": "position: relative; padding: 32px 16px 0;" },
             $h("div", { "style": "position: relative; padding: 6px; border-radius: 28px; background: linear-gradient(180deg, #1C2230 0%, #0B0E15 100%); box-shadow: 0 2px 4px rgba(16,24,40,0.10), 0 30px 70px rgba(16,24,40,0.26), inset 0 1px 0 rgba(255,255,255,0.12); animation: lpm-blurIn 1s ease-out both; animation-delay: 0.55s;" },
               $h("div", { "data-film": "", "style": "position: relative; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; background: #05070C;" },
-                $h("video", { "src": "/media/film/swarm-film-720.mp4", "poster": "/media/film/swarm-film-affiche.jpg", "muted": $v.filmMuted, "loop": $v.filmOn, "playsinline": "", "preload": "none", "aria-label": "Film de présentation de Kopycat, 1 minute", "style": "display: block; width: 100%; height: 100%; object-fit: cover;" }),
+                $h("video", { "src": "/media/film/swarm-film-720.mp4", "poster": "/media/film/swarm-film-affiche.jpg", "muted": $v.filmMuted, "loop": $v.filmOn, "playsinline": "", "preload": "none", "aria-label": $T("Film de présentation de Kopycat, 1 minute", "Kopycat intro film, 1 minute"), "style": "display: block; width: 100%; height: 100%; object-fit: cover;" }),
                 $h("button", { "type": "button", "onClick": $v.toggleSound, "aria-pressed": $v.soundOn, "style": "position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(14,15,18,0.45); color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);" },
                   $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M4 9h4l5-4v14l-5-4H4z", "fill": "#FFFFFF" }),
@@ -373,9 +376,9 @@ export default class LPMobile extends DCLogic {
               )
             )
           ),
-          $h("section", { "aria-label": "Plateformes incluses", "style": "padding: 26px 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;" },
+          $h("section", { "aria-label": $T("Plateformes incluses", "Platforms included"), "style": "padding: 26px 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;" },
             $h("span", { "style": "font-size: 15px; color: #4A4F57;" },
-              "Toutes les plateformes incluses"
+              $T("Toutes les plateformes incluses", "Every platform included")
             ),
             $h("div", { "style": "display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: #0E0F12; white-space: nowrap;" },
               $h("span", { "style": "display: inline-flex; align-items: center; gap: 6px;" },
@@ -384,7 +387,7 @@ export default class LPMobile extends DCLogic {
                   $h("path", { "d": "M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z", "fill": "#FE2C55", "transform": "translate(0.7 0.7)" }),
                   $h("path", { "d": "M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z", "fill": "#0E0F12" })
                 ),
-                "TikTok"
+                $T("TikTok", "TikTok")
               ),
               $h("span", { "style": "display: inline-flex; align-items: center; gap: 6px;" },
                 $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -400,7 +403,7 @@ export default class LPMobile extends DCLogic {
                   $h("circle", { "cx": "12", "cy": "12", "r": "4.1", "fill": "none", "stroke": "url(#igM)", "stroke-width": "2.2" }),
                   $h("circle", { "cx": "17.2", "cy": "6.8", "r": "1.3", "fill": "url(#igM)" })
                 ),
-                "Instagram"
+                $T("Instagram", "Instagram")
               )
             )
           ),
@@ -410,23 +413,23 @@ export default class LPMobile extends DCLogic {
                 $h("span", { "style": "color: #0B6FE0;" },
                   "["
                 ),
-                " RADAR ",
+                " ", $T("RADAR", "RADAR"), " ",
                 $h("span", { "style": "color: #0B6FE0;" },
                   "]"
                 )
               ),
               $h("h2", { "style": "margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.045em;" },
-                "Les apps qui explosent, en ce moment."
+                $T("Les apps qui explosent, en ce moment.", "The apps blowing up, right now.")
               ),
               $h("p", { "style": "margin: 0; font-size: 16px; line-height: 1.55; color: #4A4F57;" },
-                "Plus de ", $t($v.rs?.apps), " apps et ", $t($v.rs?.accounts), " comptes suivis en continu sur TikTok et Instagram, sur tous les marchés. Choisis un marché, une niche, et vois ce qui y explose."
+                $T("Plus de {0} apps et {1} comptes suivis en continu sur TikTok et Instagram, sur tous les marchés. Choisis un marché, une niche, et vois ce qui y explose.", "Over {0} apps and {1} accounts tracked around the clock on TikTok and Instagram, in every market. Pick a market and a niche, and see what’s blowing up there.", [$t($v.rs?.apps), $t($v.rs?.accounts)])
               )
             ),
-            $h("div", { "class": "snap", "role": "list", "aria-label": "Ce que tu vois dans Kopycat", "style": "margin-top: 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; padding: 0 20px 8px; scrollbar-width: none;" },
+            $h("div", { "class": "snap", "role": "list", "aria-label": $T("Ce que tu vois dans Kopycat", "What you see in Kopycat"), "style": "margin-top: 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; padding: 0 20px 8px; scrollbar-width: none;" },
               $h("article", { "role": "listitem", "style": "flex: 0 0 84%; scroll-snap-align: start; border-radius: 24px; background: #FFFFFF; border: 1px solid #E6E6EA; box-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 16px 40px rgba(16,24,40,0.06); overflow: hidden; display: flex; flex-direction: column;" },
                 $h("div", { "aria-hidden": "true", "style": "height: 224px; box-sizing: border-box; padding: 16px; background: linear-gradient(180deg, #F4F7FC, #FFFFFF); display: flex; flex-direction: column; gap: 8px;" },
                   $h("span", { "style": "align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #0E0F12; color: #FFFFFF; font-size: 11px; font-weight: 600;" },
-                    "Tous les marchés",
+                    $T("Tous les marchés", "Every market"),
                     $h("svg", { "width": "9", "height": "9", "viewBox": "0 0 12 12" },
                       $h("path", { "d": "M3 4.5l3 3 3-3", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     )
@@ -445,10 +448,10 @@ export default class LPMobile extends DCLogic {
                 ),
                 $h("div", { "style": "padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 6px;" },
                   $h("h3", { "style": "margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25;" },
-                    "Marché par marché"
+                    $T("Marché par marché", "Market by market")
                   ),
                   $h("p", { "style": "margin: 0; font-size: 15px; line-height: 1.5; color: #5F656E;" },
-                    "Les apps qui décollent sur les réseaux dans chaque pays. Tu les vois avant tout le monde."
+                    $T("Les apps qui décollent sur les réseaux dans chaque pays. Tu les vois avant tout le monde.", "The apps taking off on social in every country. You see them before anyone else.")
                   )
                 )
               ),
@@ -456,7 +459,7 @@ export default class LPMobile extends DCLogic {
                 $h("div", { "aria-hidden": "true", "style": "height: 224px; box-sizing: border-box; padding: 16px; background: linear-gradient(180deg, #F4F7FC, #FFFFFF); display: flex; flex-direction: column; gap: 6px;" },
                   $h("span", { "style": "display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5F656E;" },
                     $h("img", { "loading": "lazy", "decoding": "async", "src": "/media/app-astra-ai.jpg", "alt": "", "style": "width: 20px; height: 20px; border-radius: 6px; display: block;" }),
-                    "Les créateurs d'Astra AI"
+                    $T("Les créateurs d'Astra AI", "Astra AI’s creators")
                   ),
                   ($l($v.creators)).map((c) => [
                     $h("div", { "style": "display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px; border-radius: 14px; background: #FFFFFF; border: 1px solid #EEF0F3;" },
@@ -477,10 +480,10 @@ export default class LPMobile extends DCLogic {
                 ),
                 $h("div", { "style": "padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 6px;" },
                   $h("h3", { "style": "margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25;" },
-                    "Les créateurs derrière"
+                    $T("Les créateurs derrière", "The creators behind it")
                   ),
                   $h("p", { "style": "margin: 0; font-size: 15px; line-height: 1.5; color: #5F656E;" },
-                    "Les comptes qui font exploser chaque app, avec leurs vidéos et leurs vues."
+                    $T("Les comptes qui font exploser chaque app, avec leurs vidéos et leurs vues.", "The accounts making every app blow up, with their videos and their views.")
                   )
                 )
               ),
@@ -489,10 +492,10 @@ export default class LPMobile extends DCLogic {
                   $h("span", { "style": "display: flex; justify-content: space-between; align-items: center;" },
                     $h("span", { "style": "display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;" },
                       $h("img", { "loading": "lazy", "decoding": "async", "src": "/media/app-astra-ai.jpg", "alt": "", "style": "width: 22px; height: 22px; border-radius: 6px; display: block;" }),
-                      "Astra AI"
+                      $T("Astra AI", "Astra AI")
                     ),
                     $h("span", { "style": "font-size: 11px; font-weight: 700; color: #0B6FE0; background: #EEF4FF; border-radius: 999px; padding: 2px 8px;" },
-                      "2,0 M à H+114"
+                      $T("2,0 M à H+114", "2.0M by hour 114")
                     )
                   ),
                   $h("svg", { "viewBox": "0 0 360 150", "width": "100%", "height": "100", "preserveAspectRatio": "none" },
@@ -507,7 +510,7 @@ export default class LPMobile extends DCLogic {
                   ),
                   $h("div", { "style": "display: flex; justify-content: space-between; font-size: 13px; border-top: 1px solid #EEF0F3; padding-top: 8px;" },
                     $h("span", { "style": "color: #4A4F57;" },
-                      "Comptes actifs"
+                      $T("Comptes actifs", "Active accounts")
                     ),
                     $h("span", { "style": "font-weight: 700;" },
                       "269 / 272"
@@ -516,17 +519,17 @@ export default class LPMobile extends DCLogic {
                 ),
                 $h("div", { "style": "padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 6px;" },
                   $h("h3", { "style": "margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25;" },
-                    "Chaque app décortiquée"
+                    $T("Chaque app décortiquée", "Every app, broken down")
                   ),
                   $h("p", { "style": "margin: 0; font-size: 15px; line-height: 1.5; color: #5F656E;" },
-                    "Ses vidéos qui explosent, ses hooks et ses sons."
+                    $T("Ses vidéos qui explosent, ses hooks et ses sons.", "Its videos blowing up, its hooks and its sounds.")
                   )
                 )
               )
             ),
             $h("div", { "style": "padding: 12px 20px 0;" },
-              $h("a", { "href": "/inscription", "class": "tap", "style": "display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                "Voir ce qui explose",
+              $h("a", { "href": $p("/inscription"), "class": "tap", "style": "display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                $T("Voir ce qui explose", "See what’s blowing up"),
                 $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                   $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -541,16 +544,16 @@ export default class LPMobile extends DCLogic {
                 $h("span", { "style": "color: #0B6FE0;" },
                   "["
                 ),
-                " PLAYBOOK ",
+                " ", $T("PLAYBOOK", "PLAYBOOK"), " ",
                 $h("span", { "style": "color: #0B6FE0;" },
                   "]"
                 )
               ),
               $h("h2", { "style": "margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.045em;" },
-                "Les formats qui explosent, décortiqués."
+                $T("Les formats qui explosent, décortiqués.", "The formats blowing up, broken down.")
               ),
               $h("p", { "style": "margin: 0; font-size: 16px; line-height: 1.55; color: #4A4F57;" },
-                "Les hooks, les sons et les formats qui font exploser les vues en ce moment, et les créateurs qui les tournent."
+                $T("Les hooks, les sons et les formats qui font exploser les vues en ce moment, et les créateurs qui les tournent.", "The hooks, sounds and formats driving views right now, and the creators filming them.")
               )
             ),
             $h("div", { "aria-hidden": "true", "style": "margin-top: 12px; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);" },
@@ -576,8 +579,8 @@ export default class LPMobile extends DCLogic {
               )
             ),
             $h("div", { "style": "padding: 16px 20px 0;" },
-              $h("a", { "href": "/inscription", "class": "tap", "style": "display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                "Voir les formats",
+              $h("a", { "href": $p("/inscription"), "class": "tap", "style": "display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                $T("Voir les formats", "See the formats"),
                 $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                   $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -593,30 +596,30 @@ export default class LPMobile extends DCLogic {
                 $h("span", { "style": "color: #4C9AFF;" },
                   "["
                 ),
-                " MUR D'AVIS ",
+                " ", $T("MUR D'AVIS", "REVIEWS"), " ",
                 $h("span", { "style": "color: #4C9AFF;" },
                   "]"
                 )
               ),
               $h("h2", { "id": "avis-t", "style": "margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.045em;" },
-                "Ils ont trouvé leur app. ",
+                $T("Ils ont trouvé leur app.", "They found their app."), " ",
                 $h("span", { "style": "color: #4C9AFF;" },
-                  "Pourquoi pas toi ?"
+                  $T("Pourquoi pas toi ?", "Why not you?")
                 )
               ),
               $h("p", { "style": "margin: 0; font-size: 16px; line-height: 1.55; color: #9AA3B2;" },
-                "Rejoins les membres qui savent déjà ce qui explose sur les réseaux, avant tout le monde."
+                $T("Rejoins les membres qui savent déjà ce qui explose sur les réseaux, avant tout le monde.", "Join the members who already know what’s blowing up on social, before anyone else.")
               ),
-              $h("span", { "role": "img", "aria-label": "Note moyenne des membres : 4,8 sur 5", "style": "align-self: flex-start; display: inline-flex; align-items: center; border-radius: 999px; padding: 10px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); font-size: 14px; color: #E6E9EF; white-space: nowrap;" },
+              $h("span", { "role": "img", "aria-label": $T("Note moyenne des membres : 4,8 sur 5", "Average member rating: 4.8 out of 5"), "style": "align-self: flex-start; display: inline-flex; align-items: center; border-radius: 999px; padding: 10px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); font-size: 14px; color: #E6E9EF; white-space: nowrap;" },
                 $h("span", { "style": "color: #F5B941;" },
                   "★★★★★"
                 ),
                 "\u00a0",
                 $h("span", { "style": "font-weight: 700;" },
-                  "4,8 / 5"
+                  $T("4,8 / 5", "4.8 / 5")
                 ),
                 $h("span", { "style": "color: #8A93A3;" },
-                  " de moyenne"
+                  "\u00a0", $T("de moyenne", "on average")
                 )
               )
             ),
@@ -653,15 +656,15 @@ export default class LPMobile extends DCLogic {
                 $h("span", { "style": "color: #4C9AFF;" },
                   "["
                 ),
-                " FAQ ",
+                " ", $T("FAQ", "FAQ"), " ",
                 $h("span", { "style": "color: #4C9AFF;" },
                   "]"
                 )
               ),
               $h("h2", { "id": "faq-t", "style": "margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.05; letter-spacing: -0.045em;" },
-                "Les questions ",
+                $T("Les questions", "Frequently asked"), " ",
                 $h("span", { "style": "color: #4C9AFF;" },
-                  "fréquentes"
+                  $T("fréquentes", "questions")
                 ),
                 "."
               )
@@ -688,9 +691,9 @@ export default class LPMobile extends DCLogic {
               ])
             ),
             $h("p", { "style": "margin: 10px 0 0; font-size: 15px; color: #9AA3B2;" },
-              "Une autre question ? ",
-              $h("a", { "href": "/mentions-legales#contact", "style": "color: #FFFFFF; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255,255,255,0.35);" },
-                "Écris-nous"
+              $T("Une autre question ?", "Still have a question?"), " ",
+              $h("a", { "href": $p("/mentions-legales#contact"), "style": "color: #FFFFFF; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255,255,255,0.35);" },
+                $T("Écris-nous", "Email us")
               )
             )
           )
@@ -703,19 +706,19 @@ export default class LPMobile extends DCLogic {
                 $h("span", { "style": "color: #4C9AFF;" },
                   "["
                 ),
-                " DERNIER APPEL ",
+                " ", $T("DERNIER APPEL", "LAST CALL"), " ",
                 $h("span", { "style": "color: #4C9AFF;" },
                   "]"
                 )
               ),
               $h("h2", { "style": "position: relative; margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 700; font-size: 32px; line-height: 1.05; letter-spacing: -0.045em;" },
-                "Ta prochaine app explose déjà sur les réseaux."
+                $T("Ta prochaine app explose déjà sur les réseaux.", "Your next app is already blowing up on social.")
               ),
               $h("p", { "style": "position: relative; margin: 0; font-size: 16px; color: #9AA3B2;" },
-                "Trouve-la avant les autres."
+                $T("Trouve-la avant les autres.", "Find it before everyone else.")
               ),
-              $h("a", { "href": "/inscription", "class": "tap", "style": "position: relative; margin-top: 8px; display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                "Trouver mon app",
+              $h("a", { "href": $p("/inscription"), "class": "tap", "style": "position: relative; margin-top: 8px; display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                $T("Trouver mon app", "Find my app"),
                 $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                   $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -735,21 +738,21 @@ export default class LPMobile extends DCLogic {
                   $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#FFFFFF" })
                 ),
                 $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.03em; color: #FFFFFF;" },
-                  "kopycat"
+                  $T("kopycat", "kopycat")
                 )
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; line-height: 1.55; color: #9AA3B2;" },
-                "Les apps et les formats qui explosent sur TikTok et Instagram, et les créateurs derrière."
+                $T("Les apps et les formats qui explosent sur TikTok et Instagram, et les créateurs derrière.", "The apps and formats blowing up on TikTok and Instagram, and the creators behind them.")
               )
             ),
-            $h("nav", { "aria-label": "Pied de page", "style": "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px;" },
+            $h("nav", { "aria-label": $T("Pied de page", "Footer"), "style": "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px;" },
               ($l($v.cols)).map((c) => [
                 $h("div", { "style": "display: flex; flex-direction: column; gap: 2px;" },
                   $h("span", { "style": "font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8A93A3; padding-bottom: 6px;" },
                     $t(c?.title)
                   ),
                   ($l(c?.links)).map((l) => [
-                    $h("a", { "href": $u(l?.href), "style": "font-size: 15px; text-decoration: none; min-height: 40px; display: flex; align-items: center;" },
+                    $h("a", { "href": $p($u(l?.href)), "style": "font-size: 15px; text-decoration: none; min-height: 40px; display: flex; align-items: center;" },
                       $t(l?.t)
                     )
                   ])
@@ -757,32 +760,32 @@ export default class LPMobile extends DCLogic {
               ])
             ),
             $h("div", { "style": "display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px;" },
-              $h("a", { "href": "/cgv", "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
-                "CGV"
+              $h("a", { "href": $p("/cgv"), "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
+                $T("CGV", "Terms")
               ),
-              $h("a", { "href": "/confidentialite", "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
-                "Confidentialité"
+              $h("a", { "href": $p("/confidentialite"), "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
+                $T("Confidentialité", "Privacy")
               ),
-              $h("a", { "href": "/mentions-legales", "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
-                "Mentions légales"
+              $h("a", { "href": $p("/mentions-legales"), "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
+                $T("Mentions légales", "Legal notice")
               ),
-              $h("a", { "href": "/mentions-legales#contact", "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
-                "Contact"
+              $h("a", { "href": $p("/mentions-legales#contact"), "style": "text-decoration: none; min-height: 40px; display: inline-flex; align-items: center;" },
+                $T("Contact", "Contact")
               )
             ),
             $h("div", { "style": "margin-top: auto; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #8A93A3;" },
               $h("span", null,
-                "© 2026 Kopycat"
+                $T("© 2026 Kopycat", "© 2026 Kopycat")
               ),
               $h("span", { "style": "font-family: 'JetBrains Mono', monospace; letter-spacing: 0.02em;" },
-                "Spot it. Copy it. Launch it."
+                $T("Spot it. Copy it. Launch it.", "Spot it. Copy it. Launch it.")
               )
             )
           )
         ),
         ($v.menuOpen) ? [
           $h("div", { "style": "position: fixed; inset: 0; z-index: 80; background: rgba(5,7,12,0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);" },
-            $h("div", { "role": "dialog", "aria-modal": "true", "aria-label": "Menu", "style": "margin: 10px 12px 0; border-radius: 28px; background: rgba(255,255,255,0.97); box-shadow: 0 30px 70px rgba(16,24,40,0.28); padding: 6px 6px 16px; animation: lpm-sheetDown 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
+            $h("div", { "role": "dialog", "aria-modal": "true", "aria-label": $T("Menu", "Menu"), "style": "margin: 10px 12px 0; border-radius: 28px; background: rgba(255,255,255,0.97); box-shadow: 0 30px 70px rgba(16,24,40,0.28); padding: 6px 6px 16px; animation: lpm-sheetDown 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
               $h("div", { "style": "display: flex; align-items: center; height: 56px; padding: 0 0 0 14px;" },
                 $h("span", { "style": "display: inline-flex; align-items: center; gap: 8px; margin-right: auto;" },
                   $h("svg", { "width": "24", "height": "24", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -795,18 +798,18 @@ export default class LPMobile extends DCLogic {
                     $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#0E0F12" })
                   ),
                   $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -0.03em; color: #0E0F12;" },
-                    "kopycat"
+                    $T("kopycat", "kopycat")
                   )
                 ),
-                $h("button", { "type": "button", "class": "tap", "onClick": $v.closeMenu, "aria-label": "Fermer le menu", "style": "width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F1F3F6; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" },
+                $h("button", { "type": "button", "class": "tap", "onClick": $v.closeMenu, "aria-label": $T("Fermer le menu", "Close menu"), "style": "width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F1F3F6; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" },
                   $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 14 14", "aria-hidden": "true" },
                     $h("path", { "d": "M3 3l8 8M11 3l-8 8", "stroke": "#0E0F12", "stroke-width": "1.8", "stroke-linecap": "round" })
                   )
                 )
               ),
-              $h("nav", { "aria-label": "Menu", "style": "display: flex; flex-direction: column; padding: 4px 10px 0;" },
+              $h("nav", { "aria-label": $T("Menu", "Menu"), "style": "display: flex; flex-direction: column; padding: 4px 10px 0;" },
                 ($l($v.mnav)).map((m) => [
-                  $h("a", { "href": $u(m?.href), "class": "tap", "onClick": $v.closeMenu, "style": "display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 6px; border-bottom: 1px solid #EEF0F3; text-decoration: none; color: #0E0F12;" },
+                  $h("a", { "href": $p($u(m?.href)), "class": "tap", "onClick": $v.closeMenu, "style": "display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 6px; border-bottom: 1px solid #EEF0F3; text-decoration: none; color: #0E0F12;" },
                     $h("span", { "style": "width: 36px; height: 36px; border-radius: 11px; background: #EAF2FF; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;" },
                       $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": m?.d, "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -827,16 +830,16 @@ export default class LPMobile extends DCLogic {
                 ])
               ),
               $h("div", { "style": "display: flex; flex-direction: column; gap: 8px; padding: 16px 10px 0;" },
-                $h("a", { "href": "/inscription", "class": "tap", "onClick": $v.closeMenu, "style": "display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                  "Trouver mon app",
+                $h("a", { "href": $p("/inscription"), "class": "tap", "onClick": $v.closeMenu, "style": "display: flex; align-self: center; width: -webkit-fit-content; width: fit-content; margin-left: auto; margin-right: auto; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);" },
+                  $T("Trouver mon app", "Find my app"),
                   $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "display: block;" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     )
                   )
                 ),
-                $h("a", { "href": "/connexion", "class": "tap", "onClick": $v.closeMenu, "style": "display: flex; align-self: center; align-items: center; justify-content: center; height: 52px; padding: 0 28px; border-radius: 999px; border: 1px solid #D3D7DE; color: #0E0F12; text-decoration: none; font-size: 16px; font-weight: 600;" },
-                  "Se connecter"
+                $h("a", { "href": $p("/connexion"), "class": "tap", "onClick": $v.closeMenu, "style": "display: flex; align-self: center; align-items: center; justify-content: center; height: 52px; padding: 0 28px; border-radius: 999px; border: 1px solid #D3D7DE; color: #0E0F12; text-decoration: none; font-size: 16px; font-weight: 600;" },
+                  $T("Se connecter", "Log in")
                 )
               )
             )

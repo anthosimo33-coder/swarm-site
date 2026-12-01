@@ -129,9 +129,12 @@ a.cta{text-decoration:none}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  loc = 'fr-FR'; // la locale des nombres : en-US sur le site anglais
   renderVals() {
     const S0 = (this.props && this.props.stats) || { apps: 190, accounts: 4900 };
-    const rs = { apps: S0.apps.toLocaleString('fr-FR'), accounts: S0.accounts.toLocaleString('fr-FR') };
+    const rs = { apps: S0.apps.toLocaleString(this.loc), accounts: S0.accounts.toLocaleString(this.loc) };
 
     const ic = {
       apps: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -142,12 +145,12 @@ class Component extends DCLogic {
       alertes: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0'
     };
     const tiles = [
-      ['apps', '+' + rs.apps, 'apps suivies'],
-      ['createurs', '+' + rs.accounts, 'comptes passés au crible'],
-      ['tendance', '7,5 M vues', 'Luv or Pop, repérée à H+26'],
-      ['radar', '2 333×', 'une vidéo d’Astra AI face à sa normale'],
-      ['marche', 'Tous', 'les marchés, toutes les langues'],
-      ['alertes', '+69 comptes', 'dans le réseau de Love8']
+      ['apps', this.tr('+{n}', { n: rs.apps }), this.tr('apps suivies')],
+      ['createurs', this.tr('+{n}', { n: rs.accounts }), this.tr('comptes passés au crible')],
+      ['tendance', this.tr('7,5 M vues'), this.tr('Luv or Pop, repérée à H+26')],
+      ['radar', this.tr('2 333×'), this.tr('une vidéo d’Astra AI face à sa normale')],
+      ['marche', this.tr('Tous'), this.tr('les marchés, toutes les langues')],
+      ['alertes', this.tr('+69 comptes'), this.tr('dans le réseau de Love8')]
     ].map((t, i) => ({ d: ic[t[0]], v: t[1], l: t[2], cls: i >= 4 ? 'auth-x1' : '', delay: (0.15 + i * 0.08).toFixed(2) + 's' }));
     const st = this.state || {};
     const props = this.props || {};
@@ -163,10 +166,10 @@ class Component extends DCLogic {
       from: st.from || (api ? '' : sample.from),
       to: st.to || (api ? '' : sample.to),
       error: st.error || '', hasError: !!st.error,
-      expiredTitle: taken ? 'Cette adresse est déjà prise' : 'Ce lien ne marche plus',
+      expiredTitle: taken ? this.tr('Cette adresse est déjà prise') : this.tr('Ce lien ne marche plus'),
       expiredText: taken
-        ? 'Un autre compte Kopycat l’utilise depuis ta demande. Ton adresse n’a pas changé : choisis-en une autre depuis Réglages › Profil.'
-        : 'Il a déjà servi, ou il a plus de 24 heures. Si ton adresse n’a pas changé, refais la demande depuis Réglages › Profil.',
+        ? this.tr('Un autre compte Kopycat l’utilise depuis ta demande. Ton adresse n’a pas changé : choisis-en une autre depuis Réglages › Profil.')
+        : this.tr('Il a déjà servi, ou il a plus de 24 heures. Si ton adresse n’a pas changé, refais la demande depuis Réglages › Profil.'),
       confirm: async (e) => {
         e.preventDefault();
         if (st.busy) return;
@@ -177,7 +180,7 @@ class Component extends DCLogic {
           if (r && r.ok) this.setState({ busy: false, step: 'done', to: r.email });
           else this.setState({ busy: false, step: 'expired', reason: (r && r.reason) || 'expire' });
         } catch (err) {
-          this.setState({ busy: false, error: 'Ça n’a pas marché. Réessaie dans un instant.' });
+          this.setState({ busy: false, error: this.tr('Ça n’a pas marché. Réessaie dans un instant.') });
         }
       }
     };
