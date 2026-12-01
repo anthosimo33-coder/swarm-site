@@ -328,4 +328,34 @@ const withClock = async (ms, f) => { const real = Date.now; Date.now = () => rea
   ok([c, n].every((m) => !/[<>]/.test(m.text) && !/undefined|null|NaN/.test(m.html + m.text)), 'versions texte propres, rien d’indéfini');
 }
 
+// ─── 10. L'anglais (01/12) : la langue du compte, ou de la page, choisit celle des e-mails ; le français reste le défaut ───
+{
+  const w = world();
+  const EN = 'anglais@exemple.fr';
+  const created = await w.auth({ flow: 'signUp', email: EN, password: OLD, lang: 'en' });
+  const user = await w.m.db.get(created.ok.userId);
+  ok(user?.lang === 'en', `inscription depuis /en/signup : le compte garde la langue (${user?.lang})`);
+  ok(w.sent.find((x) => x.fn === 'mail.sendWelcome')?.args.lang === 'en', 'bienvenue : en anglais');
+  await w.auth({ flow: 'signUp', email: 'francais@exemple.fr', password: OLD });
+  const fr = (await w.m.db.query('users').collect()).find((u) => u.email === 'francais@exemple.fr');
+  ok(fr?.lang === 'fr', 'inscription sans langue : français');
+  await w.auth({ flow: 'reset', email: EN, lang: 'en' });
+  ok(w.codes().at(-1)?.args.lang === 'en', 'mot de passe oublié depuis /en/forgot-password : le code en anglais');
+  await w.auth({ flow: 'reset-verification', email: EN, code: w.lastCode(), newPassword: NEW, lang: 'en' });
+  ok(w.sent.filter((x) => x.fn === 'mail.sendPasswordChanged').at(-1)?.args.lang === 'en', 'mot de passe changé : en anglais');
+
+  const T = mods.mailTemplates;
+  const at = Date.UTC(2026, 10, 24, 9, 32), tok = 'b'.repeat(64);
+  const en = { code: T.resetCodeMail('048213', EN, 'en'), change: T.passwordChangedMail(EN, at, 'en'), welcome: T.welcomeMail(EN, 'en'), closed: T.accountClosedMail(EN, at, 'en'),
+    confirm: T.confirmNewEmailMail('n@exemple.fr', EN, tok, 'en'), moved: T.emailChangedMail(EN, 'n@exemple.fr', at, 'en') };
+  const FRENCH = /[àâçéèêëîïôûùüœ«»]|\b(le|la|les|des|du|une|et|ton|ta|tes|pour|avec|dans|est|qui|que|pas|sans|compte|adresse|mot de passe)\b/i;
+  const visible = (m) => [m.subject, m.text.replace(/JARVIA STUDIO, 47 rue Vivienne, 75002 Paris/g, '')].join('\n');
+  const bad = Object.entries(en).filter(([, m]) => FRENCH.test(visible(m)) || !m.html.includes('<html lang="en">') || m.html.includes('Kopycat est édité'));
+  ok(!bad.length, `les six e-mails existent en anglais, sans un mot de français${bad.length ? ' : ' + bad.map(([k]) => k).join(', ') : ''}`);
+  ok(T.utcDate(at) === 'November 24, 2026 at 9:32 AM UTC' && en.change.text.includes('When: November 24, 2026 at 9:32 AM UTC'), `heure en anglais : UTC, pas Paris (${T.utcDate(at)})`);
+  ok(en.change.html.includes('https://www.kopycat.io/en/forgot-password') && en.confirm.html.includes(`https://www.kopycat.io/en/confirm-email?t=${tok}`),
+    'les liens mènent aux pages anglaises');
+  ok(en.code.subject === '048 213 is your Kopycat code' && en.code.text.startsWith('Your code to reset your password: 048 213'), 'le code : objet et première ligne');
+  ok(T.welcomeMail(EN).html === T.welcomeMail(EN, 'fr').html && T.welcomeMail(EN).html.includes('<html lang="fr">'), 'sans langue : le français, inchangé');
+}
 end();

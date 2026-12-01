@@ -185,6 +185,11 @@ function App() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const { signOut } = useAuthActions();
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : 'skip');
+  // Un compte sans langue (inscription Google, comptes d'avant le 01/12) prend celle de l'app, une fois : ses e-mails
+  // partiront dans cette langue (convex/users.ts, setLang).
+  useEffect(() => {
+    if (viewer && viewer.lang === null) client.mutation(api.users.setLang, { lang: $lang() }).catch(() => {});
+  }, [viewer && viewer.lang]);
   // La navigation : l'adresse (chemin + requête) et son numéro. Audit F25 : un écran de liste réécrit sa requête sans
   // naviguer (ses filtres) ; l'adresse affichée peut alors différer de `path`, et un lien vers `path` reste une
   // navigation : le numéro change, l'écran se remonte avec la requête du lien.

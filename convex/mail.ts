@@ -1,6 +1,10 @@
 import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
-import { accountClosedMail, confirmNewEmailMail, emailChangedMail, passwordChangedMail, resetCodeMail, welcomeMail, type Mail } from "./mailTemplates";
+import { accountClosedMail, confirmNewEmailMail, emailChangedMail, passwordChangedMail, resetCodeMail, welcomeMail, type Lang, type Mail } from "./mailTemplates";
+
+/** La langue de l'e-mail (convex/mailTemplates.ts) : celle du compte ou de la page ; absente, le français. */
+const lang = v.optional(v.union(v.literal("fr"), v.literal("en")));
+const L = (x: Lang | undefined): Lang => x ?? "fr";
 
 /**
  * L'envoi des e-mails, par l'API de Resend (domaine kopycat.io, vérifié chez Resend le 24/11/2026).
@@ -40,54 +44,54 @@ export async function sendMail(to: string, mail: Mail, tag: string): Promise<str
 
 /** Le code de « mot de passe oublié » (convex/passwordReset.ts le planifie). */
 export const sendResetCode = internalAction({
-  args: { to: v.string(), code: v.string() },
-  handler: async (_ctx, { to, code }) => {
-    const id = await sendMail(to, resetCodeMail(code, to), "mot-de-passe-oublie");
+  args: { to: v.string(), code: v.string(), lang },
+  handler: async (_ctx, { to, code, lang: l }) => {
+    const id = await sendMail(to, resetCodeMail(code, to, L(l)), "mot-de-passe-oublie");
     if (id) console.log(`e-mail « mot-de-passe-oublie » parti chez Resend : ${id}`);
   },
 });
 
 /** Le mot de passe a changé (convex/auth.ts reset-verification, users.changePassword, users.resetPassword). */
 export const sendPasswordChanged = internalAction({
-  args: { to: v.string(), at: v.number() },
-  handler: async (_ctx, { to, at }) => {
-    const id = await sendMail(to, passwordChangedMail(to, at), "mot-de-passe-change");
+  args: { to: v.string(), at: v.number(), lang },
+  handler: async (_ctx, { to, at, lang: l }) => {
+    const id = await sendMail(to, passwordChangedMail(to, at, L(l)), "mot-de-passe-change");
     if (id) console.log(`e-mail « mot-de-passe-change » parti chez Resend : ${id}`);
   },
 });
 
 /** Bienvenue, après une inscription par e-mail (convex/auth.ts signUp). */
 export const sendWelcome = internalAction({
-  args: { to: v.string() },
-  handler: async (_ctx, { to }) => {
-    const id = await sendMail(to, welcomeMail(to), "bienvenue");
+  args: { to: v.string(), lang },
+  handler: async (_ctx, { to, lang: l }) => {
+    const id = await sendMail(to, welcomeMail(to, L(l)), "bienvenue");
     if (id) console.log(`e-mail « bienvenue » parti chez Resend : ${id}`);
   },
 });
 
 /** Le compte est fermé (users.deleteAccount) ; l'adresse est prise avant l'effacement. */
 export const sendAccountClosed = internalAction({
-  args: { to: v.string(), at: v.number() },
-  handler: async (_ctx, { to, at }) => {
-    const id = await sendMail(to, accountClosedMail(to, at), "compte-ferme");
+  args: { to: v.string(), at: v.number(), lang },
+  handler: async (_ctx, { to, at, lang: l }) => {
+    const id = await sendMail(to, accountClosedMail(to, at, L(l)), "compte-ferme");
     if (id) console.log(`e-mail « compte-ferme » parti chez Resend : ${id}`);
   },
 });
 
 /** Le lien qui confirme une nouvelle adresse (users.changeEmail, users.resendEmailChange). */
 export const sendConfirmNewEmail = internalAction({
-  args: { to: v.string(), from: v.string(), token: v.string() },
-  handler: async (_ctx, { to, from, token }) => {
-    const id = await sendMail(to, confirmNewEmailMail(to, from, token), "confirmer-adresse");
+  args: { to: v.string(), from: v.string(), token: v.string(), lang },
+  handler: async (_ctx, { to, from, token, lang: l }) => {
+    const id = await sendMail(to, confirmNewEmailMail(to, from, token, L(l)), "confirmer-adresse");
     if (id) console.log(`e-mail « confirmer-adresse » parti chez Resend : ${id}`);
   },
 });
 
 /** L'ancienne adresse prévenue, une fois la nouvelle confirmée (users.confirmEmailChange). */
 export const sendEmailChanged = internalAction({
-  args: { to: v.string(), next: v.string(), at: v.number() },
-  handler: async (_ctx, { to, next, at }) => {
-    const id = await sendMail(to, emailChangedMail(to, next, at), "adresse-changee");
+  args: { to: v.string(), next: v.string(), at: v.number(), lang },
+  handler: async (_ctx, { to, next, at, lang: l }) => {
+    const id = await sendMail(to, emailChangedMail(to, next, at, L(l)), "adresse-changee");
     if (id) console.log(`e-mail « adresse-changee » parti chez Resend : ${id}`);
   },
 });

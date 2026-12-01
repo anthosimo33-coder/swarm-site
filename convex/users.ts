@@ -25,8 +25,9 @@ export const viewer = query({
     // de passe » (Réglages le demande pour fermer le compte, audit S27).
     const login = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", PASSWORD)).first();
     // `id` et `bras` : la mesure du test A/B de l'onboarding (convex/ab.ts) ; `bras` null hors du test.
+    // `lang` : la langue du compte (users.lang), null si jamais posée (l'app la pose à son premier passage, setLang).
     return { email: user.email ?? null, name: user.displayName ?? user.name ?? null, pro: user.pro === true, emailVerified: !!user.emailVerificationTime,
-      password: !!login, id: userId, bras: user.abOnboarding ?? null, force: user.abForce === true };
+      password: !!login, id: userId, bras: user.abOnboarding ?? null, force: user.abForce === true, lang: user.lang ?? null };
   },
 });
 
@@ -100,6 +101,19 @@ export const setName = mutation({
   },
 });
 
+/**
+ * La langue du compte (fr ou en), celle de ses e-mails : posée par l'app à son premier passage si le compte n'en a pas
+ * (inscription Google, comptes d'avant le 01/12), et par le choix de la langue (Réglages).
+ */
+export const setLang = mutation({
+  args: { lang: v.union(v.literal("fr"), v.literal("en")) },
+  handler: async (ctx, { lang }) => {
+    const userId = await liveUserId(ctx);
+    if (userId === null) throw new Error("Non connecté");
+    await ctx.db.patch(userId, { lang });
+  },
+});
+
 /** Les sessions ouvertes (Réglages › Sécurité) : depuis quand celle de cet appareil, combien d'autres. */
 export const sessions = query({
   args: {},
@@ -165,7 +179,7 @@ export const deleteAccount = action({
   handler: async (ctx, { email, password }): Promise<{ ok: boolean; reason?: DeleteRefusal }> => {
     const userId = await liveUserIdInAction(ctx);
     if (userId === null) throw new Error("Non connecté");
-    const { email: mine, login } = await ctx.runQuery(internal.users.credentialsOf, { userId });
+    const { email: mine, login, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
     if (!mine || email.trim().toLowerCase() !== mine.trim().toLowerCase()) return { ok: false, reason: "email" };
     if (login) {
       if (!password) return { ok: false, reason: "motdepasse" };
@@ -190,7 +204,7 @@ export const deleteAccount = action({
     const erased: boolean = await ctx.runMutation(internal.users.eraseAccount, { userId, limitKeys });
     if (!erased) return { ok: false, reason: "resiliation" };
     // L'adresse lue avant l'effacement : le compte n'existe plus quand l'e-mail part.
-    await ctx.scheduler.runAfter(0, internal.mail.sendAccountClosed, { to: mine, at: Date.now() });
+    await ctx.scheduler.runAfter(0, internal.mail.sendAccountClosed, { to: mine, at: Date.now(), lang });
     return { ok: true };
   },
 });
@@ -246,7 +260,7 @@ export const credentialsOf = internalQuery({
   handler: async (ctx, { userId }) => {
     const user = await ctx.db.get(userId);
     const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", PASSWORD)).first();
-    return { email: user?.email ?? null, login: account?.providerAccountId ?? null };
+    return { email: user?.email ?? null, login: account?.providerAccountId ?? null, lang: user?.lang ?? ("fr" as const) };
   },
 });
 
@@ -270,7 +284,7 @@ export const changePassword = action({
     const userId = await liveUserIdInAction(ctx);
     if (userId === null) throw failWith("non_connecte");
     if (next === current) throw failWith("mot_de_passe_identique");
-    const { login } = await ctx.runQuery(internal.users.credentialsOf, { userId });
+    const { login, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
     if (!login) throw failWith("compte_sans_mot_de_passe");
     // Audit S28 : la même règle qu'à l'inscription (trop court, trop long, trop courant).
     const verdict = passwordVerdict(next, login);
@@ -278,7 +292,7 @@ export const changePassword = action({
     await checkPassword(ctx, login, current);
     await modifyAccountCredentials(ctx, { provider: PASSWORD, account: { id: login, secret: next } });
     const closed: number = await ctx.runMutation(internal.users.closeOtherSessions, { userId, keep: (await getAuthSessionId(ctx)) ?? null });
-    await ctx.scheduler.runAfter(0, internal.mail.sendPasswordChanged, { to: login, at: Date.now() });
+    await ctx.scheduler.runAfter(0, internal.mail.sendPasswordChanged, { to: login, at: Date.now(), lang });
     return closed;
   },
 });
@@ -292,14 +306,14 @@ export const changePassword = action({
 export const resetPassword = internalAction({
   args: { email: v.string(), password: v.string() },
   handler: async (ctx, { email, password }): Promise<{ ok: boolean; raison?: string; sessionsFermees?: number }> => {
-    const found: { userId: Id<"users">; login: string } | null = await ctx.runQuery(internal.users.passwordLogin, { email: email.trim().toLowerCase() });
+    const found: { userId: Id<"users">; login: string; lang: "fr" | "en" } | null = await ctx.runQuery(internal.users.passwordLogin, { email: email.trim().toLowerCase() });
     const verdict = passwordVerdict(password, email);
     if (verdict !== "ok") return { ok: false, raison: verdict === "trop_courant" ? "mot de passe trop courant" : "8 à 128 caractères" };
     if (!found) return { ok: false, raison: "aucun compte « mot de passe » avec cet e-mail" };
     await modifyAccountCredentials(ctx, { provider: PASSWORD, account: { id: found.login, secret: password } });
     const closed: number = await ctx.runMutation(internal.users.closeOtherSessions, { userId: found.userId, keep: null });
     await ctx.runMutation(internal.users.clearSignInLimits, { userId: found.userId, key: await signInKey(found.login) });
-    await ctx.scheduler.runAfter(0, internal.mail.sendPasswordChanged, { to: found.login, at: Date.now() });
+    await ctx.scheduler.runAfter(0, internal.mail.sendPasswordChanged, { to: found.login, at: Date.now(), lang: found.lang });
     return { ok: true, sessionsFermees: closed };
   },
 });
@@ -309,7 +323,9 @@ export const passwordLogin = internalQuery({
   args: { email: v.string() },
   handler: async (ctx, { email }) => {
     const account = await ctx.db.query("authAccounts").withIndex("providerAndAccountId", (q) => q.eq("provider", PASSWORD).eq("providerAccountId", email)).first();
-    return account ? { userId: account.userId, login: account.providerAccountId } : null;
+    if (!account) return null;
+    const user = await ctx.db.get(account.userId);
+    return { userId: account.userId, login: account.providerAccountId, lang: user?.lang ?? ("fr" as const) };
   },
 });
 
@@ -375,7 +391,7 @@ export const changeEmail = action({
     if (userId === null) throw failWith("non_connecte");
     const email = a.email.trim().toLowerCase();
     if (!EMAIL_OK.test(email)) throw failWith("email_invalide");
-    const { email: before, login } = await ctx.runQuery(internal.users.credentialsOf, { userId });
+    const { email: before, login, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
     if (!login) throw failWith("compte_sans_mot_de_passe");
     if (email === (before ?? "").toLowerCase()) throw failWith("email_identique");
     await checkPassword(ctx, login, a.password);
@@ -385,7 +401,7 @@ export const changeEmail = action({
     const token = newToken();
     const r: string = await ctx.runMutation(internal.users.requestEmailChange, { userId, email, hash: await tokenHash(token) });
     if (r !== "ok") throw failWith(r);
-    await ctx.scheduler.runAfter(0, internal.mail.sendConfirmNewEmail, { to: email, from: before ?? login, token });
+    await ctx.scheduler.runAfter(0, internal.mail.sendConfirmNewEmail, { to: email, from: before ?? login, token, lang });
     return { pending: true, email };
   },
 });
@@ -435,8 +451,8 @@ export const resendEmailChange = action({
     const token = newToken();
     const email: string | null = await ctx.runMutation(internal.users.renewEmailChange, { userId, hash: await tokenHash(token) });
     if (email === null) throw failWith("aucun_changement");
-    const { email: before, login } = await ctx.runQuery(internal.users.credentialsOf, { userId });
-    await ctx.scheduler.runAfter(0, internal.mail.sendConfirmNewEmail, { to: email, from: before ?? login ?? "", token });
+    const { email: before, login, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
+    await ctx.scheduler.runAfter(0, internal.mail.sendConfirmNewEmail, { to: email, from: before ?? login ?? "", token, lang });
     return email;
   },
 });
@@ -473,17 +489,17 @@ export const emailChangeByHash = internalQuery({
 export const confirmEmailChange = action({
   args: { token: v.string() },
   handler: async (ctx, { token }): Promise<{ ok: true; email: string } | { ok: false; reason: "expire" | "email_pris" }> => {
-    const r: { ok: true; from: string; to: string } | { ok: false; reason: "expire" | "email_pris" } =
+    const r: { ok: true; from: string; to: string; lang: "fr" | "en" } | { ok: false; reason: "expire" | "email_pris" } =
       await ctx.runMutation(internal.users.applyEmailChange, { hash: await tokenHash(token) });
     if (!r.ok) return r;
-    if (r.from) await ctx.scheduler.runAfter(0, internal.mail.sendEmailChanged, { to: r.from, next: r.to, at: Date.now() });
+    if (r.from) await ctx.scheduler.runAfter(0, internal.mail.sendEmailChanged, { to: r.from, next: r.to, at: Date.now(), lang: r.lang });
     return { ok: true, email: r.to };
   },
 });
 
 export const applyEmailChange = internalMutation({
   args: { hash: v.string() },
-  handler: async (ctx, { hash }): Promise<{ ok: true; from: string; to: string } | { ok: false; reason: "expire" | "email_pris" }> => {
+  handler: async (ctx, { hash }): Promise<{ ok: true; from: string; to: string; lang: "fr" | "en" } | { ok: false; reason: "expire" | "email_pris" }> => {
     const row = await ctx.db.query("emailChanges").withIndex("by_hash", (q) => q.eq("hash", hash)).first();
     if (!row) return { ok: false, reason: "expire" };
     if (row.expiresAt <= Date.now()) {
@@ -502,6 +518,6 @@ export const applyEmailChange = internalMutation({
     await ctx.db.patch(account._id, { providerAccountId: row.email });
     await ctx.db.patch(row.userId, { email: row.email, emailVerificationTime: Date.now() });
     await ctx.db.delete(row._id);
-    return { ok: true, from, to: row.email };
+    return { ok: true, from, to: row.email, lang: user.lang ?? "fr" };
   },
 });
