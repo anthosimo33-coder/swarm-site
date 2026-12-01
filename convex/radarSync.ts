@@ -400,6 +400,8 @@ type Stage = {
   timings?: Record<string, number>;
   /** Fichiers rangés et notés aussitôt (audit Q55) : préparation en cours, fichiers d'un groupe pas encore rendus. */
   extra?: Id<"_storage">[];
+  /** Ce que l'étape globale range pour la fin du passage (runFinish, 01/12/2026). */
+  globalTail?: Id<"_storage">;
   sizes: Record<string, number>;
 };
 type Stores = Record<string, { url: string | null; v: number; art: string | null }>;
@@ -1016,41 +1018,79 @@ export const runGlobal = internalAction({
         await retryStep(ctx, id, "global", w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGlobal, { id }), rssStart);
         return;
       }
-      // Le ménage qui suit (images, toutes les clés, pages effacées, fin du passage) prend jusqu'à 2 ou 3 min : commencé
-      // trop tard, il serait coupé à 10 min sans rien noter (audit Q68). L'étape reprend alors dans une action neuve, où
-      // les pages, déjà écrites, ne sont pas renvoyées.
-      if (Date.now() - runStart > STEP_DEADLINE_MS) {
-        const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: "global (ménage)" });
-        if (n > STEP_RETRIES) throw new Error("global : le ménage n'a jamais eu le temps de commencer, abandon");
-        console.log(`[étape] global : ${Math.round((Date.now() - runStart) / 1000)} s écoulées avant le ménage, reprise dans 1 min (${n}/${STEP_RETRIES})`);
-        await ctx.scheduler.runAfter(60_000, internal.radarSync.runGlobal, { id });
-        return;
-      }
+      // Le ménage (images, clés de toutes les pages, pages effacées, fin du passage) dans sa propre action, runFinish
+      // (01/12/2026) : fait ici, il tenait encore toutes les données de l'étape (prod du 01/12 : 981 Mo au relevé des
+      // pages rangées, sur 512). Ce qu'il lui faut de cette étape est rangé dans un fichier, noté dans l'étape.
+      const tail: GlobalTail = {
+        keys: w.keys, used: [...resUsed], need: [...resNeed], written: w.written, refused: w.refused, biggest: w.biggest, inParts: w.inParts,
+        heap: heapPeak, rss: rssPeak, accounts: g.tracked.map((t) => t.id),
+        newSlides: later.slideTodo.filter((x) => !store.slideKnown.has(x)).slice(0, TODO_MAX),
+        newAi: later.videoAiTodo.filter((x) => !store.aiKnown.has(x)).slice(0, TODO_MAX),
+        files: files.map((f) => ({ videos: f.videos, written: f.written, refused: f.refused ?? [], heap: f.heap ?? 0, rss: f.rss ?? 0, biggest: f.biggest ?? [0, ""], inParts: f.inParts ?? 0 })),
+      };
+      const tailId = await ctx.storage.store(new Blob([JSON.stringify(tail)], { type: "application/json" }));
+      await ctx.runMutation(internal.radarStore.globalDone, { id, tail: tailId });
+      await ctx.scheduler.runAfter(0, internal.radarSync.runFinish, { id });
+    } catch (e) {
+      await failRun(ctx, id, e, st);
+      throw e;
+    }
+  },
+});
 
+/** Ce que l'étape globale range pour la fin du passage (runFinish, 01/12/2026). */
+type GlobalTail = {
+  keys: string[]; used: string[]; need: [string, string][]; written: number; refused: string[]; biggest: [number, string]; inParts: number;
+  heap: number; rss: number; accounts: string[]; newSlides: string[]; newAi: string[];
+  files: { videos: number; written: number; refused: string[]; heap: number; rss: number; biggest: [number, string]; inParts: number }[];
+};
+
+/**
+ * La fin du passage (01/12/2026), sortie de l'étape globale : images qu'aucune page ne cite, pages que le passage n'a plus
+ * produites, images à copier, compte rendu, langues des comptes sortis, fichiers d'étape. Ne lit que des clés : les
+ * clés produites et citées de chaque étape (leurs fichiers), la table des images et celle des pages. L'étape globale la
+ * faisait en tenant encore toutes ses données (prod du 01/12 : 981 Mo de RSS, 385 de tas, au relevé des pages rangées).
+ */
+export const runFinish = internalAction({
+  args: { id: v.id("syncRuns") },
+  handler: async (ctx, { id }): Promise<void> => {
+    const st: Stage | null = await ctx.runQuery(internal.radarStore.getStage, { id });
+    if (!st) return;
+    await ctx.runMutation(internal.radarStore.beat, { id });
+    resetPeaks();
+    try {
+      await rssAfterGc(MEM_STOP / 2);
+      MEMLOG('fin départ');
+      const tb = st.globalTail ? await ctx.storage.get(st.globalTail) : null;
+      if (!tb) throw new Error("fin du passage : l'étape globale n'a pas rangé son fichier");
+      const t = JSON.parse(await tb.text()) as GlobalTail;
+      // Les images rangées, toute la table (clés seulement) : le ménage efface ce qu'aucune page ne cite, il lui faut
+      // l'état du moment.
+      const stored = new Set<string>();
+      await readPages<[string, string]>(ctx, internal.radarStore.mediaPage, ([k]) => { stored.add(k); });
       // Les images qu'aucune page ne cite plus (vidéo sortie des listes) : effacées. Garde-fou : jamais plus d'un tiers
       // d'un coup (un calcul cassé ne vide pas les miniatures).
       // Ce que chaque groupe a produit, cité et demandé : lu fichier par fichier, une fois les pages écrites.
       // Images citées : seulement celles qui sont rangées (le reste n'a rien à effacer) ; à copier : celles de l'étape
       // globale, puis celles des groupes (leurs vidéos, leurs comptes : jamais deux groupes les mêmes).
-      const produced = new Set(w.keys), usedStored = new Set([...resUsed].filter((k) => k in store.media));
-      const globalNeed = new Set(resNeed.keys());
+      const produced = new Set(t.keys), usedStored = new Set(t.used.filter((k) => stored.has(k)));
+      const globalNeed = new Set(t.need.map(([k]) => k));
       let needCount = globalNeed.size;
       const icons: [string, string][] = [], others: [string, string][] = [];
       const wantCopy = (k: string, src: string) => { if (k.startsWith("icon:")) icons.push([k, src]); else if (others.length < MEDIA_PER_DAY) others.push([k, src]); };
-      for (const [k, src] of resNeed) wantCopy(k, src);
+      for (const [k, src] of t.need) wantCopy(k, src);
       for (const tailId of st.tails ?? []) {
         const b = tailId ? await ctx.storage.get(tailId) : null;
-        if (!b) throw new Error("étape globale : un groupe n'a pas rangé ses listes");
-        const t = JSON.parse(await b.text()) as GroupTail;
-        for (const k of t.keys) produced.add(k);
-        for (const k of t.used) if (k in store.media) usedStored.add(k);
-        for (const [k, src] of t.need) if (!globalNeed.has(k)) { needCount++; wantCopy(k, src); }
+        if (!b) throw new Error("fin du passage : un groupe n'a pas rangé ses listes");
+        const gt = JSON.parse(await b.text()) as GroupTail;
+        for (const k of gt.keys) produced.add(k);
+        for (const k of gt.used) if (stored.has(k)) usedStored.add(k);
+        for (const [k, src] of gt.need) if (!globalNeed.has(k)) { needCount++; wantCopy(k, src); }
       }
       gc();
-      MEMLOG(`global listes des groupes : ${produced.size} pages, ${usedStored.size} images citées, ${needCount} à copier`);
-      const mediaKeys = Object.keys(store.media);
-      const stale = mediaKeys.filter((k) => !usedStored.has(k));
-      const staleOk = stale.length <= mediaKeys.length / 3;
+      MEMLOG(`fin listes des groupes : ${produced.size} pages, ${usedStored.size} images citées, ${needCount} à copier`);
+      const stale = [...stored].filter((k) => !usedStored.has(k));
+      const staleOk = stale.length <= stored.size / 3;
       if (staleOk) for (let j = 0; j < stale.length; j += 200) await ctx.runMutation(internal.radarStore.dropMedia, { keys: stale.slice(j, j + 200) });
       // Les pages que ce passage n'a plus produites : effacées (leur fiche mène à « introuvable »). Même garde-fou (le
       // 15/11, une liste mal tenue a effacé 60 000 pages du dev).
@@ -1061,7 +1101,7 @@ export const runGlobal = internalAction({
         cursor = page.cursor;
         done = page.done;
       }
-      MEMLOG(`global pages rangées : ${existing.length}`);
+      MEMLOG(`fin pages rangées : ${existing.length}`);
       const gone = existing.filter((k) => !produced.has(k));
       const goneOk = gone.length <= existing.length / 3;
       // Par lots de 200, chaque lot relancé avec ce qu'il n'a pas pu effacer (8 Mo lus au plus par appel).
@@ -1070,36 +1110,34 @@ export const runGlobal = internalAction({
       }
       // Les images à copier : icônes d'abord, toute la liste (MEDIA_PER_DAY au plus), copiée par une chaîne d'actions.
       const copyTodo = [...icons, ...others].slice(0, MEDIA_PER_DAY);
-      const newSlides = later.slideTodo.filter((x) => !store.slideKnown.has(x)).slice(0, TODO_MAX);
-      const newAi = later.videoAiTodo.filter((x) => !store.aiKnown.has(x)).slice(0, TODO_MAX);
       // Pages refusées par Convex (écartées, notées) : une page refusée garde sa version d'avant, jamais effacée.
-      const refusedAll = [...w.refused, ...files.flatMap((f) => f.refused ?? [])];
+      const refusedAll = [...t.refused, ...t.files.flatMap((f) => f.refused)];
       const counts = {
-        ...st.sizes, trackedVideos: files.reduce((n, f) => n + f.videos, 0),
-        boards: produced.size, written: w.written + files.reduce((n, f) => n + f.written, 0), writtenGlobal: w.written,
+        ...st.sizes, trackedVideos: t.files.reduce((n, f) => n + f.videos, 0),
+        boards: produced.size, written: t.written + t.files.reduce((n, f) => n + f.written, 0), writtenGlobal: t.written,
         mediaToCopy: copyTodo.length, mediaMissing: needCount, mediaDropped: staleOk ? stale.length : 0, boardsDropped: goneOk ? gone.length : 0,
         ...(staleOk ? {} : { mediaDropRefused: stale.length }), ...(goneOk ? {} : { boardsDropRefused: gone.length }),
         ...(refusedAll.length ? { pagesRefused: refusedAll.length, pagesRefusedKeys: refusedAll.slice(0, 20) } : {}),
         // La marge sur les limites de Convex, pour la voir fondre avant qu'une limite casse : pic de tas par étape (sur
         // 512 Mo d'action) et plus grosse page (rangée en morceaux au-delà de 600 000 caractères).
-        heapMaxMo: Math.max(heapPeak, st.heapPrep ?? 0, ...files.map((f) => f.heap ?? 0)),
+        heapMaxMo: Math.max(heapPeak, t.heap, st.heapPrep ?? 0, ...t.files.map((f) => f.heap)),
         // Audit Q70 : la mémoire totale (sur laquelle l'action meurt à 512 Mo), et le seuil d'arrêt réellement posé.
-        rssMaxMo: Math.max(rssPeak, st.rssPrep ?? 0, ...files.map((f) => f.rss ?? 0)), memStopMo: memStopMo(),
-        biggestPageKio: Math.round(Math.max(w.biggest[0], ...files.map((f) => f.biggest?.[0] ?? 0)) / 1024),
-        biggestPage: ([w.biggest, ...files.map((f) => f.biggest ?? [0, ""])] as [number, string][]).sort((p, q) => q[0] - p[0])[0][1],
-        pagesInParts: w.inParts + files.reduce((n, f) => n + (f.inParts ?? 0), 0),
+        rssMaxMo: Math.max(rssPeak, t.rss, st.rssPrep ?? 0, ...t.files.map((f) => f.rss)), memStopMo: memStopMo(),
+        biggestPageKio: Math.round(Math.max(t.biggest[0], ...t.files.map((f) => f.biggest[0])) / 1024),
+        biggestPage: ([t.biggest, ...t.files.map((f) => f.biggest)] as [number, string][]).sort((p, q) => q[0] - p[0])[0][1],
+        pagesInParts: t.inParts + t.files.reduce((n, f) => n + f.inParts, 0),
         minutes: Math.round((Date.now() - (st.now)) / 6_000) / 10,
       };
       // Langues des comptes que l'export ne connaît plus (audit Q56) : effacées.
-      const knownAccounts = new Set(g.tracked.map((t) => t.id)), oldLangs: string[] = [];
+      const knownAccounts = new Set(t.accounts), oldLangs: string[] = [];
       await readPages<[string, string, number?]>(ctx, internal.radarStore.langPage, ([accountId]) => { if (!knownAccounts.has(accountId)) oldLangs.push(accountId); });
       if (oldLangs.length <= knownAccounts.size / 3) for (let j = 0; j < oldLangs.length; j += 500) await ctx.runMutation(internal.radarStore.dropLangs, { ids: oldLangs.slice(j, j + 500) });
       (counts as Record<string, unknown>).langsDropped = oldLangs.length <= knownAccounts.size / 3 ? oldLangs.length : 0;
       await ctx.runMutation(internal.radarStore.endRun, { id, ok: true, counts });
       await stageDrop(ctx, stageFiles(st));
       await ctx.runMutation(internal.radarStore.stageCleaned, { id });
-      for (let j = 0; j < newSlides.length; j += 500) await ctx.runMutation(internal.radarStore.saveSlideTodo, { ids: newSlides.slice(j, j + 500) });
-      for (let j = 0; j < newAi.length; j += 500) await ctx.runMutation(internal.radarStore.saveVideoAiTodo, { ids: newAi.slice(j, j + 500) });
+      for (let j = 0; j < t.newSlides.length; j += 500) await ctx.runMutation(internal.radarStore.saveSlideTodo, { ids: t.newSlides.slice(j, j + 500) });
+      for (let j = 0; j < t.newAi.length; j += 500) await ctx.runMutation(internal.radarStore.saveVideoAiTodo, { ids: t.newAi.slice(j, j + 500) });
       // Lectures de fond, départs étalés (audit F24) : la copie des miniatures d'abord, qui tient le bail des pages TikTok ;
       // pays et carrousels le prennent quand elle a fini (tâche du quart d'heure) ; la lecture IA (qui ne lit TikTok que
       // pour une miniature pas encore copiée) 10 min après.
