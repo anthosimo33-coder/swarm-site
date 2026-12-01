@@ -167,6 +167,7 @@ async function mutation(r, a) {
     if (fn === "startRun") { const id = `run${Object.keys(runs).length + 1}`; runs[id] = { startedAt: Date.now() }; return id; }
     if (fn === "setStage") { runs[a.id].stage = a.stage; return null; }
     if (fn === "groupDone") { const st = runs[a.id].stage; st.outs[a.i] = a.out; st.tails ??= st.outs.map(() => null); st.tails[a.i] = a.tail; return null; }
+    if (fn === "globalDone") { const st = runs[a.id].stage; st.globalTail = a.tail; (st.extra ??= []).push(a.tail); return null; }
     if (fn === "stepRetry") { const st = runs[a.id].stage; st.retries ??= {}; st.retries[a.step] = (st.retries[a.step] ?? 0) + 1; return st.retries[a.step]; }
     if (fn === "endRun") { Object.assign(runs[a.id], { finishedAt: Date.now(), ok: a.ok, counts: a.counts, error: a.error }); console.log(`[banc] fin ok=${a.ok} ${a.error ?? ""} ${JSON.stringify(a.counts ?? {})}`); return null; }
     if (fn === "saveBoards" || fn === "dropBoards") keysCache = null;

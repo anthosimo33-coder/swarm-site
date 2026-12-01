@@ -383,6 +383,16 @@ export const groupDone = internalMutation({
   },
 });
 
+/** L'étape globale finie (01/12/2026) : le fichier de ce qu'elle transmet à la fin du passage (radarSync.runFinish). */
+export const globalDone = internalMutation({
+  args: { id: v.id("syncRuns"), tail: v.id("_storage") },
+  handler: async (ctx, { id, tail }) => {
+    const r = await ctx.db.get(id);
+    if (!r?.stage) return;
+    await ctx.db.patch(id, { stage: { ...r.stage, globalTail: tail, extra: [...(r.stage.extra ?? []), tail] }, beatAt: Date.now() });
+  },
+});
+
 /** Une étape coupée (temps, mémoire) : compte ses reprises, pour abandonner celle qui n'avance plus. */
 export const stepRetry = internalMutation({
   args: { id: v.id("syncRuns"), step: v.string() },

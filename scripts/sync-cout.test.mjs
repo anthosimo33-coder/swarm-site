@@ -679,6 +679,46 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(!d.started && d.r.skipped === 1, "SWARM_SYNC_OFF=1 (le dev) : rien");
 }
 
+// ─── 01/12 : la fin du passage dans sa propre action (runFinish), sur ce que l'étape globale et les groupes ont rangé ──
+{
+  const files = {
+    gt: { keys: ["apps", "creators:ALL"], used: ["icon:a", "v:9", "v:k1", "v:k2"], need: [["icon:b", "itunesid:1"]], written: 2, refused: [], biggest: [500, "apps"], inParts: 0,
+      heap: 120, rss: 300, accounts: ["acc1", "acc2", "acc3", "acc4"], newSlides: ["s1"], newAi: [], files: [{ videos: 10, written: 3, refused: [], heap: 200, rss: 400, biggest: [900, "app:a"], inParts: 1 }] },
+    t1: { keys: ["app:a", "video:1"], used: ["v:1"], need: [["v:2", "https://x/2"]] },
+  };
+  const droppedMedia = [], droppedBoards = [], calls = [];
+  const t = actionCtx({
+    getStage: { now: 1, sizes: { apps: 1, tracked: 1 }, globals: { apps: ["fa"] }, outs: ["o1"], tails: ["t1"], extra: ["gt"], globalTail: "gt" },
+    // 7 images rangées, 2 que plus rien ne cite (le garde-fou refuse d'en effacer plus d'un tiers d'un coup).
+    mediaPage: { items: [["icon:a", "u"], ["v:1", "u"], ["v:9", "u"], ["v:k1", "u"], ["v:k2", "u"], ["v:old", "u"], ["icon:z", "u"]], cursor: "", done: true },
+    boardKeys: { keys: ["apps", "creators:ALL", "app:a", "video:1", "video:parti"], hashes: [], cursor: "", done: true },
+    dropMedia: (a) => { droppedMedia.push(...a.keys); return null; },
+    dropBoards: (a) => { droppedBoards.push(...a.keys); return []; },
+    langPage: { items: [["acc1", "fr"], ["accParti", "en"]], cursor: "", done: true },
+  });
+  t.ctx.storage.get = async (id) => (files[id] ? new Blob([JSON.stringify(files[id])]) : null);
+  const mut = t.ctx.runMutation;
+  t.ctx.runMutation = async (r, a) => { calls.push([r.__path.split(".").pop(), a]); return mut(r, a); };
+  await quiet(() => sync.runFinish.handler(t.ctx, { id: "run1" }));
+  const end = calls.find(([fn]) => fn === "endRun")?.[1];
+  ok(end?.ok === true && end.counts.boards === 4 && end.counts.written === 5 && end.counts.writtenGlobal === 2 && end.counts.trackedVideos === 10 && end.counts.boardsDropped === 1,
+    `fin du passage : clos, pages comptées depuis les fichiers de l'étape globale et des groupes (${JSON.stringify(end?.counts ?? null).slice(0, 160)})`);
+  ok(droppedBoards.join() === "video:parti" && droppedMedia.sort().join() === "icon:z,v:old", `pages et images que plus rien ne cite : effacées (pages ${droppedBoards.join()}, images ${droppedMedia.join()})`);
+  ok(end?.counts.heapMaxMo >= 200 && end.counts.rssMaxMo >= 400 && end.counts.biggestPage === "app:a" && end.counts.pagesInParts === 1, "pics de mémoire et plus grosse page : ceux de toutes les étapes");
+  ok(calls.some(([fn, a]) => fn === "dropLangs" && a.ids.join() === "accParti") && calls.some(([fn]) => fn === "stageCleaned") && calls.some(([fn, a]) => fn === "saveSlideTodo" && a.ids.join() === "s1")
+    && t.scheduled.some(([p]) => p === "radarSync.copyMedia"), "langues des comptes sortis effacées, fichiers d'étape effacés, carrousels à vérifier notés, copie des images lancée");
+  const sans = actionCtx({ getStage: { now: 1, sizes: {}, globals: {}, outs: [], tails: [] } });
+  const fins = [];
+  const m2 = sans.ctx.runMutation;
+  sans.ctx.runMutation = async (r, a) => { fins.push([r.__path.split(".").pop(), a]); return m2(r, a); };
+  await quiet(async () => { try { await sync.runFinish.handler(sans.ctx, { id: "run1" }); } catch { /* remonte */ } });
+  const ko = fins.find(([fn]) => fn === "endRun")?.[1];
+  ok(ko?.ok === false && /n'a pas rangé son fichier/.test(ko.error ?? ""), "sans le fichier de l'étape globale : passage noté en échec, pas clos comme réussi");
+  const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8"), glob = src.slice(src.indexOf("export const runGlobal"), src.indexOf("export const runFinish"));
+  ok(/globalDone/.test(glob) && /runAfter\(0, internal\.radarSync\.runFinish/.test(glob) && !/endRun|boardKeys|dropBoards/.test(glob),
+    "l'étape globale range son fichier, lance la fin, et ne fait plus le ménage elle-même");
+}
+
 // ─── 01/12 : l'étape globale tuée à 512 Mo reprend une fois sur les groupes rangés (radarStore.globalOnce) ─────────
 {
   const realNow = Date.now;
