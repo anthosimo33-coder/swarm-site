@@ -685,13 +685,14 @@ export const jsonSchemaOutputFormat = (x) => x;`;
     gt: { keys: ["apps", "creators:ALL"], used: ["icon:a", "v:9", "v:k1", "v:k2"], need: [["icon:b", "itunesid:1"]], written: 2, refused: [], biggest: [500, "apps"], inParts: 0,
       heap: 120, rss: 300, accounts: ["acc1", "acc2", "acc3", "acc4"], newSlides: ["s1"], newAi: [], files: [{ videos: 10, written: 3, refused: [], heap: 200, rss: 400, biggest: [900, "app:a"], inParts: 1 }] },
     t1: { keys: ["app:a", "video:1"], used: ["v:1"], need: [["v:2", "https://x/2"]] },
+    pt: { keys: ["creators:ALL:2"], written: 1, refused: [], biggest: [700, "creators:ALL"], inParts: 0, heap: 90, rss: 250 },
   };
   const droppedMedia = [], droppedBoards = [], calls = [];
   const t = actionCtx({
-    getStage: { now: 1, sizes: { apps: 1, tracked: 1 }, globals: { apps: ["fa"] }, outs: ["o1"], tails: ["t1"], extra: ["gt"], globalTail: "gt" },
+    getStage: { now: 1, sizes: { apps: 1, tracked: 1 }, globals: { apps: ["fa"] }, outs: ["o1"], tails: ["t1"], extra: ["gt", "pt"], globalTail: "gt", pagesTail: "pt" },
     // 7 images rangées, 2 que plus rien ne cite (le garde-fou refuse d'en effacer plus d'un tiers d'un coup).
     mediaPage: { items: [["icon:a", "u"], ["v:1", "u"], ["v:9", "u"], ["v:k1", "u"], ["v:k2", "u"], ["v:old", "u"], ["icon:z", "u"]], cursor: "", done: true },
-    boardKeys: { keys: ["apps", "creators:ALL", "app:a", "video:1", "video:parti"], hashes: [], cursor: "", done: true },
+    boardKeys: { keys: ["apps", "creators:ALL", "creators:ALL:2", "app:a", "video:1", "video:parti"], hashes: [], cursor: "", done: true },
     dropMedia: (a) => { droppedMedia.push(...a.keys); return null; },
     dropBoards: (a) => { droppedBoards.push(...a.keys); return []; },
     langPage: { items: [["acc1", "fr"], ["accParti", "en"]], cursor: "", done: true },
@@ -701,22 +702,67 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   t.ctx.runMutation = async (r, a) => { calls.push([r.__path.split(".").pop(), a]); return mut(r, a); };
   await quiet(() => sync.runFinish.handler(t.ctx, { id: "run1" }));
   const end = calls.find(([fn]) => fn === "endRun")?.[1];
-  ok(end?.ok === true && end.counts.boards === 4 && end.counts.written === 5 && end.counts.writtenGlobal === 2 && end.counts.trackedVideos === 10 && end.counts.boardsDropped === 1,
-    `fin du passage : clos, pages comptées depuis les fichiers de l'étape globale et des groupes (${JSON.stringify(end?.counts ?? null).slice(0, 160)})`);
+  ok(end?.ok === true && end.counts.boards === 5 && end.counts.written === 6 && end.counts.writtenGlobal === 2 && end.counts.writtenPages === 1 && end.counts.trackedVideos === 10 && end.counts.boardsDropped === 1
+    && end.counts.rssByStep?.pages === 250 && end.counts.rssByStep?.groupes === 400,
+    `fin du passage : clos, pages comptées depuis les fichiers de l'étape globale, de l'étape des pages et des groupes (${JSON.stringify(end?.counts ?? null).slice(0, 160)})`);
   ok(droppedBoards.join() === "video:parti" && droppedMedia.sort().join() === "icon:z,v:old", `pages et images que plus rien ne cite : effacées (pages ${droppedBoards.join()}, images ${droppedMedia.join()})`);
   ok(end?.counts.heapMaxMo >= 200 && end.counts.rssMaxMo >= 400 && end.counts.biggestPage === "app:a" && end.counts.pagesInParts === 1, "pics de mémoire et plus grosse page : ceux de toutes les étapes");
   ok(calls.some(([fn, a]) => fn === "dropLangs" && a.ids.join() === "accParti") && calls.some(([fn]) => fn === "stageCleaned") && calls.some(([fn, a]) => fn === "saveSlideTodo" && a.ids.join() === "s1")
     && t.scheduled.some(([p]) => p === "radarSync.copyMedia"), "langues des comptes sortis effacées, fichiers d'étape effacés, carrousels à vérifier notés, copie des images lancée");
-  const sans = actionCtx({ getStage: { now: 1, sizes: {}, globals: {}, outs: [], tails: [] } });
+  const sans = actionCtx({ getStage: { now: 1, sizes: {}, globals: {}, outs: [], tails: [], pagesTail: "pt" } });
   const fins = [];
   const m2 = sans.ctx.runMutation;
   sans.ctx.runMutation = async (r, a) => { fins.push([r.__path.split(".").pop(), a]); return m2(r, a); };
   await quiet(async () => { try { await sync.runFinish.handler(sans.ctx, { id: "run1" }); } catch { /* remonte */ } });
   const ko = fins.find(([fn]) => fn === "endRun")?.[1];
   ok(ko?.ok === false && /n'a pas rangé son fichier/.test(ko.error ?? ""), "sans le fichier de l'étape globale : passage noté en échec, pas clos comme réussi");
-  const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8"), glob = src.slice(src.indexOf("export const runGlobal"), src.indexOf("export const runFinish"));
-  ok(/globalDone/.test(glob) && /runAfter\(0, internal\.radarSync\.runFinish/.test(glob) && !/endRun|boardKeys|dropBoards/.test(glob),
-    "l'étape globale range son fichier, lance la fin, et ne fait plus le ménage elle-même");
+  const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
+  const glob = src.slice(src.indexOf("export const runGlobal"), src.indexOf("type CreatorFields")), pages = src.slice(src.indexOf("export const runPages"), src.indexOf("type GlobalTail"));
+  ok(/globalDone/.test(glob) && /runAfter\(0, internal\.radarSync\.runPages/.test(glob) && !/endRun|boardKeys|dropBoards|internal\.radarSync\.runFinish/.test(glob)
+    && /pagesDone/.test(pages) && /runAfter\(0, internal\.radarSync\.runFinish/.test(pages) && !/endRun|boardKeys|dropBoards/.test(pages),
+    "l'étape globale range son fichier et son plan puis lance l'étape des pages, qui lance la fin ; aucune ne fait le ménage");
+}
+
+// ─── 01/12 : l'étape globale découpée — créateurs allégés (lightenOut), pages écrites à part (runPages) ─────────────
+{
+  const models = await load("radarModels");
+  const now = 1_800_000_000_000, DAY = 86_400_000;
+  const row = (h, posts7d, median, daysAgo, extra = {}) => ({ handle: h, bio: "bio " + h, fans: 10, median, posts7d, days7: [1], lastPostAt: now - daysAgo * DAY, market: "FR",
+    otherLang: null, kind: "ambassadeur", gender: null, app: { slug: "a", name: "A" }, best: [{ id: "v" + h }], ...extra });
+  // Candidats à l'accueil : h1, h2, h7, h8 (5 vidéos, 900 : quatre ex aequo pour trois places), h3 (4), h4 (3), h5 (muet
+  // depuis 9 jours), h6 (sans app).
+  const out = { apps: [], lists: { "apps:FR": [{ slug: "a" }] }, accounts: {}, tracked: [], creators: [
+    row("h4", 3, 100, 1), row("h1", 5, 900, 1), row("h5", 9, 999, 9), row("h2", 5, 900, 2), row("h3", 4, 50, 1), row("h6", 9, 999, 1, { app: null }), row("h7", 5, 900, 3), row("h8", 5, 900, 4),
+  ].map((r, i) => ({ i, row: r })) };
+  const next = sync.lightenOut(out, now, 10);
+  const by = Object.fromEntries(out.creators.map((c) => [c.row.handle, c.row]));
+  ok(next === 18 && out.creators.map((c) => c.row._k).join() === "10,11,12,13,14,15,16,17" && Object.keys(out.lists).length === 0,
+    "créateurs numérotés dans l'ordre du groupe à partir du rang donné, listes par pays retirées");
+  ok(["h1", "h2", "h7", "h8"].every((h) => by[h].best) && !by.h3.best && !by.h4.best && !by.h5.best && !by.h6.best,
+    `meilleures vidéos gardées pour les premiers candidats à l'accueil, ex aequo compris (${Object.values(by).filter((r) => r.best).map((r) => r.handle).join(", ")})`);
+  ok(Object.values(by).every((r) => !("bio" in r) && !("days7" in r) && !("kind" in r) && "lastPostAt" in r && "app" in r && "market" in r),
+    "ligne allégée : sans bio ni détails de liste, avec ce que l'étape globale lit");
+  // L'étape des pages : mêmes pages que buildBoards, d'après le plan et les fichiers des groupes.
+  const full = (h, market, median) => ({ handle: h, market, median, posts7d: median > 50 ? 1 : 0, best: [] });
+  const groupFiles = {
+    o1: { out: { creators: [{ i: 0, row: full("c1", "FR", 10) }, { i: 1, row: full("c2", "US", 90) }], lists: { "apps:FR": [{ slug: "b", views30: 5, niche: "N" }, { slug: "z", views30: 99, niche: "N" }] } } },
+    o2: { out: { creators: [{ i: 2, row: full("c3", "FR", 70) }], lists: { "apps:FR": [{ slug: "a", views30: 5, niche: "M" }] } } },
+  };
+  const plan = { markets: [["FR", "France", 2], ["US", "États-Unis", 1]], creators: [1, 2, 0], lists: { keys: [["apps:FR", "FR", null], ["apps:US", "US", null]], rank: ["a", "b"] } };
+  const written = new Map();
+  const p = actionCtx({ getStage: { now, outs: ["o1", "o2"], globalPlan: "plan" }, boardHashes: (a) => a.keys.map(() => null), saveBoards: (a) => { for (const it of a.items) written.set(it.key, it.data ?? JSON.parse(it.text)); return a.items.length; } });
+  p.ctx.storage.get = async (id) => (id === "plan" ? new Blob([JSON.stringify(plan)]) : groupFiles[id] ? new Blob([JSON.stringify(groupFiles[id])]) : null);
+  const pcalls = [];
+  const pm = p.ctx.runMutation;
+  p.ctx.runMutation = async (r, a) => { pcalls.push(r.__path.split(".").pop()); return pm(r, a); };
+  await quiet(() => sync.runPages.handler(p.ctx, { id: "run1" }));
+  const strip = (d) => JSON.parse(JSON.stringify(d));
+  const want = new Map([...models.creatorListPages(now, "FR", [full("c3", "FR", 70), full("c1", "FR", 10)], plan.markets), ...models.creatorListPages(now, "US", [full("c2", "US", 90)], plan.markets),
+    ...models.creatorListPages(now, "ALL", [full("c2", "US", 90), full("c3", "FR", 70), full("c1", "FR", 10)], plan.markets),
+    ["apps:FR", models.appsListPage(now, "FR", null, [{ slug: "a", views30: 5, niche: "M" }, { slug: "b", views30: 5, niche: "N" }])], ["apps:US", models.appsListPage(now, "US", null, [])]]);
+  const same = [...want].every(([k, d]) => JSON.stringify(strip(written.get(k))) === JSON.stringify(strip(d))) && written.size === want.size;
+  ok(same, `étape des pages : créateurs dans l'ordre du plan par marché et en tout, listes d'apps dans l'ordre de la liste des apps (sans les apps hors liste) (${[...written.keys()].join(", ")})`);
+  ok(pcalls.includes("pagesDone") && p.scheduled.some(([q]) => q === "radarSync.runFinish"), "étape des pages : son fichier noté, la fin du passage lancée");
 }
 
 // ─── 01/12 : l'étape globale tuée à 512 Mo reprend une fois sur les groupes rangés (radarStore.globalOnce) ─────────

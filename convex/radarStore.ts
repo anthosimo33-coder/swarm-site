@@ -385,11 +385,22 @@ export const groupDone = internalMutation({
 
 /** L'étape globale finie (01/12/2026) : le fichier de ce qu'elle transmet à la fin du passage (radarSync.runFinish). */
 export const globalDone = internalMutation({
+  args: { id: v.id("syncRuns"), tail: v.id("_storage"), plan: v.optional(v.id("_storage")) },
+  handler: async (ctx, { id, tail, plan }) => {
+    const r = await ctx.db.get(id);
+    if (!r?.stage) return;
+    const files = plan ? [tail, plan] : [tail];
+    await ctx.db.patch(id, { stage: { ...r.stage, globalTail: tail, ...(plan ? { globalPlan: plan } : {}), extra: [...(r.stage.extra ?? []), ...files] }, beatAt: Date.now() });
+  },
+});
+
+/** L'étape des pages finie (radarSync.runPages, 01/12/2026) : le fichier de ce qu'elle transmet à la fin du passage. */
+export const pagesDone = internalMutation({
   args: { id: v.id("syncRuns"), tail: v.id("_storage") },
   handler: async (ctx, { id, tail }) => {
     const r = await ctx.db.get(id);
     if (!r?.stage) return;
-    await ctx.db.patch(id, { stage: { ...r.stage, globalTail: tail, extra: [...(r.stage.extra ?? []), tail] }, beatAt: Date.now() });
+    await ctx.db.patch(id, { stage: { ...r.stage, pagesTail: tail, extra: [...(r.stage.extra ?? []), tail] }, beatAt: Date.now() });
   },
 });
 
