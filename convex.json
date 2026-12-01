@@ -3,6 +3,7 @@
     "externalPackages": [
       "sharp",
       "heic-convert"
-    ]
+    ],
+    "defaultMemoryMb": 2048
   }
 }

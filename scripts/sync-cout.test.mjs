@@ -679,6 +679,40 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(!d.started && d.r.skipped === 1, "SWARM_SYNC_OFF=1 (le dev) : rien");
 }
 
+// ─── 01/12 : l'étape globale tuée à 512 Mo reprend une fois sur les groupes rangés (radarStore.globalOnce) ─────────
+{
+  const realNow = Date.now;
+  const T = store.GLOBAL_RESUME_AFTER + 3 * 3_600_000;
+  const essai = async (run, { off = false, avant = null } = {}) => {
+    const m = memDb();
+    const scheduled = [];
+    m.ctx.scheduler = { runAfter: async (_ms, r, a) => { scheduled.push([r.__path ?? String(r), a]); } };
+    if (avant) await m.ctx.db.insert("syncRuns", avant);
+    const id = await m.ctx.db.insert("syncRuns", run);
+    if (off) process.env.SWARM_SYNC_OFF = "1";
+    Date.now = () => T;
+    try { const r = await store.globalOnce.handler(m.ctx, {}); return { r, scheduled, row: await m.ctx.db.get(id), id }; }
+    finally { Date.now = realNow; delete process.env.SWARM_SYNC_OFF; }
+  };
+  const groupes = [["a"], ["b"]];
+  const mort = { startedAt: T - 2 * 3_600_000, beatAt: T - 20 * 60_000, stage: { groups: groupes, outs: ["o1", "o2"], retries: { global: 1 } } };
+  const a = await essai(mort);
+  ok(a.r.resumed === 1 && a.scheduled.length === 1 && a.scheduled[0][1].id === a.id && a.row.stage.retries["global (reprise)"] === 1 && a.row.beatAt === T && a.row.stage.retries.global === 1,
+    `étape globale morte, groupes rangés : reprise planifiée, notée, signe de vie posé, les autres reprises gardées (${JSON.stringify(a.r)})`);
+  const vivant = await essai({ ...mort, beatAt: T - 2 * 60_000 });
+  ok(vivant.r.skipped === 4 && !vivant.scheduled.length, "étape en cours (signe de vie récent) : rien");
+  const incomplet = await essai({ ...mort, stage: { ...mort.stage, outs: ["o1", null] } });
+  ok(incomplet.r.skipped === 3 && !incomplet.scheduled.length, "un groupe pas rangé : rien (l'étape globale échouerait)");
+  const fini = await essai({ ...mort, finishedAt: T - 60_000 });
+  ok(fini.r.skipped === 2 && !fini.scheduled.length, "passage fini : rien");
+  const ancien = await essai({ ...mort, startedAt: store.GLOBAL_RESUME_AFTER - 60_000 });
+  ok(ancien.r.skipped === 2 && !ancien.scheduled.length, "passage d'avant la réparation : rien");
+  const epuise = await essai({ ...mort, stage: { ...mort.stage, retries: { "global (reprise)": 2 } } });
+  ok(epuise.r.skipped === 5 && !epuise.scheduled.length, "deux reprises déjà faites : plus rien");
+  const coupe = await essai(mort, { off: true });
+  ok(coupe.r.skipped === 1 && !coupe.scheduled.length, "SWARM_SYNC_OFF=1 (le dev) : rien");
+}
+
 // ─── 21/11 : une nuit sur deux (convex/syncCadence.ts) ────────────────────────────────────────────────────────────
 {
   const H = 3_600_000;
