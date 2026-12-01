@@ -647,6 +647,21 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(bout.again === 0 && bout.error.includes("abandon"), "au-delà de STEP_RETRIES reprises : abandon");
 }
 
+// ─── 01/12 : « mémoire pleine » jugée sur la mémoire rendue (Node la rend par un fil de fond, après le ramasse-miettes) ─
+{
+  const real = process.memoryUsage;
+  const Mo = 1024 * 1024;
+  const measure = async (seq) => {
+    let k = 0, waited = 0;
+    process.memoryUsage = () => ({ ...real(), rss: seq[Math.min(k++, seq.length - 1)] * Mo });
+    try { return { rss: (await sync.rssAfterGc(480 * Mo, async (ms) => { waited += ms; })) / Mo, waited }; } finally { process.memoryUsage = real; }
+  };
+  const rendue = await measure([505, 410]), basse = await measure([300, 999]), pleine = await measure([505, 500]);
+  ok(rendue.rss === 410 && rendue.waited > 0, `505 Mo juste après le ramasse-miettes, 410 une fois rendue : 410 retenu (${rendue.rss} Mo, ${rendue.waited} ms d'attente)`);
+  ok(basse.rss === 300 && basse.waited === 0, "sous le seuil : mesurée une fois, sans attendre");
+  ok(pleine.rss === 500, "toujours au-dessus une fois rendue : vraiment pleine");
+}
+
 // ─── 01/12 : la synchro réparée passe une fois, sans attendre la nuit ─────────────────────────────────────────────
 {
   const before = sync.SYNC_ONCE_AFTER - 60_000, after = sync.SYNC_ONCE_AFTER + 60_000;
