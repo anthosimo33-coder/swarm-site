@@ -595,11 +595,12 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   delete process.env.RADAR_LOCAL;
 }
 
-// ─── 01/12 : la préparation plus rapide (comptes lus par apps en parallèle, fichiers d'étape écrits en parallèle) ────
+// ─── 01/12 : la préparation plus rapide (comptes lus par apps en parallèle), fichiers d'étape écrits un à un (mémoire) ─
 {
   const tick = () => new Promise((r) => setTimeout(r, 2));
-  // 250 apps : 3 paquets ; les comptes de l'app n créés à la date 1000 − n (l'ordre de la table est l'inverse des apps).
-  const apps = Array.from({ length: 250 }, (_, i) => `app${i}`);
+  // 650 apps : 7 paquets (plus que les 4 lecteurs) ; les comptes de l'app n créés à la date 1000 − n (l'ordre de la table
+  // est l'inverse des apps).
+  const apps = Array.from({ length: 650 }, (_, i) => `app${i}`);
   let inFlight = 0, maxInFlight = 0;
   const asked = [];
   const src = async (table, _cursor, only) => {
@@ -608,25 +609,42 @@ export const jsonSchemaOutputFormat = (x) => x;`;
     return { rows: (only ?? []).map((id) => ({ id: `t-${id}`, handle: `h-${id}`, appId: id, status: "active", at: 1000 - Number(id.slice(3)) })), cursor: "", done: true };
   };
   const got = await sync.fetchTrackedByApps(src, { intern: (x) => x, now: 0 }, apps);
-  ok(asked.length === 3 && asked.every(([t, n]) => t === "tracked" && n <= 100) && maxInFlight > 1,
-    `comptes lus par paquets de 100 apps au plus, plusieurs à la fois (${asked.length} lectures, ${maxInFlight} en même temps)`);
+  ok(asked.length === 7 && asked.every(([t, n]) => t === "tracked" && n <= 100) && maxInFlight > 1 && maxInFlight <= 4,
+    `comptes lus par paquets de 100 apps au plus, 4 à la fois au plus (${asked.length} lectures, ${maxInFlight} en même temps)`);
   ok(got.map((r) => r.appId).join() === [...apps].reverse().join() && got.every((r) => !("at" in r)),
     "comptes remis dans l'ordre de la table (date de création), la date retirée");
   let refused = "";
   try { await sync.fetchTrackedByApps(async () => ({ rows: [{ id: "t", handle: "h", appId: "app0" }], cursor: "", done: true }), { intern: (x) => x, now: 0 }, ["app0"]); } catch (e) { refused = String(e); }
   ok(refused.includes("date de création absente"), "un export sans date de création est refusé (l'ordre ne se devinerait pas)");
 
-  // Fichiers d'étape : écrits à plusieurs, finis dans le désordre, rendus dans l'ordre des lignes ; une note à la fois.
+  // Fichiers d'étape : un à la fois (chaque fichier en cours tient son texte et sa copie en mémoire : préparation du 01/12
+  // à 509 Mo sur 512 avec 4 à la fois), rendus dans l'ordre des lignes ; une note à la fois.
   let notesInFlight = 0, notesMax = 0, writing = 0, writingMax = 0;
   const noted = [];
   const ctx = { storage: { store: async (blob) => { writing++; writingMax = Math.max(writingMax, writing); const first = JSON.parse(await blob.text())[0]; await new Promise((r) => setTimeout(r, 10 - (first % 10))); writing--; return `f${first}`; } } };
   const rows = Array.from({ length: 95 }, (_, i) => i);
   const ids = await sync.stageWrite(ctx, rows, 10, async (id) => { notesInFlight++; notesMax = Math.max(notesMax, notesInFlight); await tick(); noted.push(id); notesInFlight--; });
-  ok(ids.join() === Array.from({ length: 10 }, (_, i) => `f${i * 10}`).join() && writingMax > 1,
-    `fichiers d'étape écrits à plusieurs (${writingMax} à la fois), rendus dans l'ordre des lignes`);
+  ok(ids.join() === Array.from({ length: 10 }, (_, i) => `f${i * 10}`).join() && writingMax === 1,
+    `fichiers d'étape écrits un à un (${writingMax} à la fois), rendus dans l'ordre des lignes`);
   ok(noted.length === 10 && new Set(noted).size === 10 && notesMax === 1, `chaque fichier noté une fois, une note à la fois (${noted.length} notes, ${notesMax} en même temps)`);
   const empty = await sync.stageWrite(ctx, [], 10);
   ok(empty.length === 1, "une liste vide fait quand même un fichier");
+}
+
+// ─── 01/12 : une étape coupée sans avoir rien écrit a droit à une reprise, pas deux ──────────────────────────────────
+{
+  const step = async (n, written) => {
+    const t = actionCtx({ stepRetry: n });
+    let again = 0, error = "";
+    try { await quiet(() => sync.retryStep(t.ctx, "run1", "groupe 1", { written, stopped: "mémoire pleine", left: 9913 - written }, async () => { again++; }, 470)); } catch (e) { error = String(e); }
+    return { again, error };
+  };
+  const premier = await step(1, 0), second = await step(2, 0), avance = await step(2, 500), bout = await step(4, 500);
+  ok(premier.again === 1 && !premier.error, "rien écrit, première coupure : reprise (le processus a pu partir avec la mémoire de l'étape d'avant)");
+  ok(second.again === 0 && second.error.includes("abandon") && second.error.includes("470 Mo au départ"),
+    `rien écrit, deuxième coupure : abandon, la mémoire au départ dans le message (${second.error.slice(7, 120)})`);
+  ok(avance.again === 1 && !avance.error, "des pages écrites : reprise, tant qu'elle avance");
+  ok(bout.again === 0 && bout.error.includes("abandon"), "au-delà de STEP_RETRIES reprises : abandon");
 }
 
 // ─── 01/12 : la synchro réparée passe une fois, sans attendre la nuit ─────────────────────────────────────────────

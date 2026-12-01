@@ -161,9 +161,13 @@ async function fetchTable(src: ExportSource, table: (typeof TABLES)[number], k: 
   throw new Error(`export ${table} : trop de pages`);
 }
 
-/** Comptes lus par paquets d'apps (01/12/2026), TRACKED_WORKERS paquets à la fois. */
+/**
+ * Comptes lus par paquets d'apps (01/12/2026), TRACKED_WORKERS paquets à la fois. 4 et non 8 : à 8, avec les fichiers
+ * d'étape écrits à 4, la préparation du 01/12 11 h 06 a culminé à 509 Mo (l'action meurt à 512), et le groupe 1, parti
+ * dans le même processus, était au-dessus de MEM_STOP avant d'écrire une page.
+ */
 const TRACKED_APPS_PER_CALL = 100;
-const TRACKED_WORKERS = 8;
+const TRACKED_WORKERS = 4;
 
 /**
  * Les comptes du Radar lus par apps, en parallèle (01/12/2026). Lue d'un bloc, la table prenait l'essentiel des 7
@@ -348,8 +352,12 @@ export const copyMedia = internalAction({
 //     que plus rien ne cite sont effacées, et les files de vérification remplies.
 // Le banc (scripts/sync-bench/parts.mjs) vérifie que ce découpage produit exactement les pages du calcul d'un coup.
 
-/** Comptes par groupe : ≈ 27 000 vidéos à 9 vidéos par compte (banc du 15/11). */
-const GROUP_ACCOUNTS = Number(process.env.SWARM_GROUP_ACCOUNTS) || 3_000;
+/**
+ * Comptes par groupe : ≈ 27 000 vidéos à 9 vidéos par compte (banc du 15/11), réglé à 3 000. Le 28/11, 12,6 vidéos par
+ * compte (233 979 pour 18 618 comptes) : 3 000 comptes faisaient ~38 000 vidéos, et le groupe 1 du 01/12 a passé MEM_STOP
+ * avant sa première page. 2 000 : ~25 000 vidéos, sous le réglage d'origine.
+ */
+const GROUP_ACCOUNTS = Number(process.env.SWARM_GROUP_ACCOUNTS) || 2_000;
 /** Reprises d'une étape coupée (temps, mémoire) avant d'abandonner le passage. */
 const STEP_RETRIES = 3;
 /** Une valeur rangée sans son adresse : l'étape d'un groupe sait qu'une image existe, l'adresse ne sert qu'à son groupe. */
@@ -388,8 +396,12 @@ type GroupTail = { used: string[]; need: [string, string][]; keys: string[] };
  * Des lignes rangées en fichiers JSON de `per` lignes (lus un à un : jamais tout le texte à la fois). `noted` reçoit
  * chaque fichier dès qu'il est rangé (audit Q55 : un fichier rangé avant une erreur ou une coupure n'était plus effacé).
  */
-/** Fichiers d'étape écrits en même temps (01/12/2026) : l'écriture une à une pesait dans le temps de la préparation. */
-const STAGE_WRITE_PARALLEL = 4;
+/**
+ * Fichiers d'étape écrits en même temps. 4 le matin du 01/12/2026 pour gagner du temps ; ramené à 1 : chaque fichier en
+ * cours tient son texte et sa copie (Blob) en mémoire, et la préparation de 11 h 06 a culminé à 509 Mo sur 512. Écrits un
+ * à un, ils prennent ~40 s de plus (14 s à 4), loin de STEP_DEADLINE_MS (préparation de 11 h 06 : 3 min).
+ */
+const STAGE_WRITE_PARALLEL = 1;
 export async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, noted?: (id: Id<"_storage">) => Promise<void>): Promise<Id<"_storage">[]> {
   // Au moins un fichier (une liste vide en est un), dans l'ordre des lignes, quel que soit l'ordre de fin des écritures.
   const n = Math.max(1, Math.ceil(rows.length / per));
@@ -636,11 +648,16 @@ async function failRun(ctx: ActionCtx, id: Id<"syncRuns">, e: unknown, st: Stage
   if (st) { await stageDrop(ctx, stageFiles(st)); await ctx.runMutation(internal.radarStore.stageCleaned, { id }); }
 }
 
-/** Étape coupée (temps, mémoire) : reprise dans 1 min, tant qu'elle avance ; sinon le passage est abandonné. */
-async function retryStep(ctx: ActionCtx, id: Id<"syncRuns">, step: string, w: { written: number; stopped: string; left: number }, again: () => Promise<unknown>) {
+/**
+ * Étape coupée (temps, mémoire) : reprise dans 1 min, tant qu'elle avance ; sinon le passage est abandonné. Une étape qui
+ * n'a rien écrit a droit à UNE reprise (01/12/2026) : un processus réutilisé peut partir avec la mémoire de l'étape d'avant
+ * (groupe 1 du 01/12, parti dans le processus d'une préparation à 509 Mo) ; un deuxième échec sans page écrite abandonne.
+ * `rssStart` : la mémoire de l'étape à son départ (Mo), dans le message, pour lire la cause dans syncRuns sans journal.
+ */
+export async function retryStep(ctx: ActionCtx, id: Id<"syncRuns">, step: string, w: { written: number; stopped: string; left: number }, again: () => Promise<unknown>, rssStart?: number) {
   const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step });
-  const msg = `${step} : ${w.stopped}, ${w.left} pages non écrites (${w.written} écrites)`;
-  if (n > STEP_RETRIES || w.written === 0) throw new Error(`${msg}, abandon`);
+  const msg = `${step} : ${w.stopped}${rssStart !== undefined ? ` (${rssStart} Mo au départ, pic ${rssPeak} Mo)` : ""}, ${w.left} pages non écrites (${w.written} écrites)`;
+  if (n > STEP_RETRIES || (w.written === 0 && n > 1)) throw new Error(`${msg}, abandon`);
   console.log(`[étape] ${msg}, reprise dans 1 min (${n}/${STEP_RETRIES})`);
   await again();
 }
@@ -719,8 +736,9 @@ export const run = internalAction({
  * toutes les 5 minutes). Elle fait elle-même le passage, comme une synchro lancée à la main : rien d'autre que le cron
  * de nuit ne planifie `run` (test:sync). À retirer après le 02/12/2026.
  */
-// Relevé à 10 h 05 UTC : le passage de 09 h 56 UTC est tombé sur des noms de champ accentués (« clés des images »).
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T10:05:00Z");
+// Relevé à 10 h 05 UTC (le passage de 09 h 56 UTC est tombé sur des noms de champ accentués), puis à 11 h 30 UTC : le
+// passage de 10 h 06 UTC a passé la préparation, et son groupe 1 a dépassé MEM_STOP avant sa première page.
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T11:30:00Z");
 export const syncOnce = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
@@ -870,6 +888,7 @@ export const runGroup = internalAction({
     try {
       gc();
       MEMLOG(`groupe ${i + 1}/${st.groups.length} départ`);
+      const rssStart = Math.round(process.memoryUsage().rss / 1e6);
       const src = exportSource(ctx);
       const set = new Set(st.groups[i]);
       // Les formats d'abord : leurs reprises et les signaux récents servent à toutes les étapes (choix des formats montrés,
@@ -904,7 +923,7 @@ export const runGroup = internalAction({
       const w = await writePages(ctx, res.boards as Map<string, unknown>, res.lazy, st.now, runStart);
       MEMLOG(`groupe ${i + 1} écriture ${w.written}`);
       if (w.stopped) {
-        await retryStep(ctx, id, `groupe ${i + 1}`, w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGroup, { id, i }));
+        await retryStep(ctx, id, `groupe ${i + 1}`, w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGroup, { id, i }), rssStart);
         return;
       }
       // Vidéos à vérifier (carrousel, lecture IA) et comptes à genrer : les nouvelles seulement, une fois les pages écrites.
@@ -954,6 +973,7 @@ export const runGlobal = internalAction({
     try {
       gc();
       MEMLOG('global départ');
+      const rssStart = Math.round(process.memoryUsage().rss / 1e6);
       // Signaux : ceux des alertes possibles et des reprises seulement (les autres n'ont de page que dans leur groupe).
       const formats = await stageRead<RFormat>(ctx, st.globals.formats);
       const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
@@ -980,7 +1000,7 @@ export const runGlobal = internalAction({
       res = null; // le calcul n'est plus utile : libéré avant le ménage
       gc();
       if (w.stopped) {
-        await retryStep(ctx, id, "global", w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGlobal, { id }));
+        await retryStep(ctx, id, "global", w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGlobal, { id }), rssStart);
         return;
       }
       // Le ménage qui suit (images, toutes les clés, pages effacées, fin du passage) prend jusqu'à 2 ou 3 min : commencé
