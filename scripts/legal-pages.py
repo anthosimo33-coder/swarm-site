@@ -148,7 +148,7 @@ cgv = page("cgv", "Conditions générales de vente",
 <h2>3. Prix</h2>
 <ul>
 <li>Kopycat Pro mensuel : 29,99 € TTC par mois.</li>
-<li>Kopycat Pro annuel : 359,88 € TTC par an. Offre Black Friday : 179,88 € TTC par an pour un abonnement souscrit jusqu’au 30 novembre 2026 à minuit (heure de Paris).</li>
+<li>Kopycat Pro annuel : 359,88 € TTC par an.</li>
 <li>Sur le site en anglais, les mêmes formules en dollars américains : 29,99 $ US par mois et 359,88 $ US par an, toutes taxes comprises.</li>
 </ul>
 <p>Les prix sont indiqués en euros, toutes taxes comprises (TVA française de 20 % incluse), ou en dollars américains toutes taxes comprises sur le site en anglais. JARVIA STUDIO peut modifier ses prix ; un nouveau prix ne s’applique qu’à la période d’abonnement suivante, après information du Membre.</p>
@@ -268,7 +268,7 @@ terms_en = page("terms", "Terms of sale",
 <h2>3. Price</h2>
 <ul>
 <li>Kopycat Pro monthly: €29.99 per month, taxes included.</li>
-<li>Kopycat Pro yearly: €359.88 per year, taxes included. Black Friday offer: €179.88 per year, taxes included, for a subscription purchased by 11:59 p.m. (Paris time) on November 30, 2026.</li>
+<li>Kopycat Pro yearly: €359.88 per year, taxes included.</li>
 <li>On the English-language website, the same plans in US dollars: $29.99 per month and $359.88 per year, taxes included.</li>
 </ul>
 <p>Prices are shown including all taxes: in euros (20% French VAT included) or, on the English-language website, in US dollars. JARVIA STUDIO may change its prices; a new price only applies from the next subscription period, after the Member has been informed.</p>
