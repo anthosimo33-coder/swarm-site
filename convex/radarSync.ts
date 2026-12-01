@@ -605,6 +605,68 @@ async function retryStep(ctx: ActionCtx, id: Id<"syncRuns">, step: string, w: { 
   await again();
 }
 
+/** Une recherche de fiche App Store toutes les 3,2 s (l'App Store limite à ~20 par minute), 3 minutes au plus par passage. */
+const STORE_BUDGET_MS = 180_000;
+
+/**
+ * La recherche des fiches App Store (01/12/2026, sortie de la préparation de la synchro) : les apps pas encore cherchées
+ * avec la règle actuelle (STORE_RULE : titre qui commence par le nom de l'app), une fiche épinglée à la main qui ne suit
+ * pas encore la fiche rangée d'abord. Une fiche qui change efface l'icône rangée, recopiée depuis la bonne fiche après la
+ * synchro suivante. Toutes les 30 minutes, STORE_BUDGET_MS au plus : ~1 000 fiches neuves en moins d'un jour, au lieu de
+ * ~56 par nuit qui faisaient dépasser à la préparation son temps (synchros du 30/11 et du 01/12 en échec).
+ */
+export const fillAppStores = internalAction({
+  args: { manual: v.optional(v.boolean()) },
+  handler: async (ctx, { manual }): Promise<{ skipped: 1 } | { looked: number; found: number; errors: number }> => {
+    if (backgroundOff() && !manual) return { skipped: 1 };
+    const now = Date.now();
+    const apps = (await fetchTable(exportSource(ctx), "apps", { intern: (x) => x, now })) as Raw["apps"];
+    const stores: Stores = {};
+    await readPages<[string, string | null, number, string | null]>(ctx, internal.radarStore.appStorePage, ([slug, url, v, art]) => { stores[slug] = { url, v, art }; });
+    const found: { slug: string; url: string | null; v: number; art: string | null }[] = [];
+    let storeErrors = 0;
+    let looked = 0;
+    const iconsToDrop: string[] = [];
+    const storeStart = Date.now();
+    // Fiche vérifiée à la main (site ou identifiant) que la fiche rangée ne suit pas encore : revue d'abord.
+    const pinnedOff = (slug: string) => {
+      const s = stores[slug];
+      if (siteOf(slug)) return !s || s.url !== null;
+      return !!APP_STORE_ID[slug] && !(s?.url ?? "").includes(`/id${APP_STORE_ID[slug]}`);
+    };
+    const storeQueue = [...apps].sort((p, q) => Number(pinnedOff(q.slug)) - Number(pinnedOff(p.slug)));
+    for (const a of storeQueue) {
+      if (a.mergedInto || (stores[a.slug]?.v === STORE_RULE && !pinnedOff(a.slug))) continue;
+      if (Date.now() - storeStart > STORE_BUDGET_MS) break;
+      const id = APP_STORE_ID[a.slug] ?? (a.store?.storeId ? String(a.store.storeId) : null);
+      if (siteOf(a.slug)) { // app web : pas de fiche App Store, son icône vient de son site
+        if (stores[a.slug]?.url) iconsToDrop.push(iconKey(a.slug));
+        stores[a.slug] = { url: null, v: STORE_RULE, art: null };
+        found.push({ slug: a.slug, url: null, v: STORE_RULE, art: null });
+        continue;
+      }
+      let hit: Awaited<ReturnType<typeof appStoreHit>>;
+      looked++;
+      try {
+        // Fiche épinglée : son identifiant seul (jamais la recherche par nom, qui trouverait une homonyme).
+        hit = APP_STORE_ID[a.slug] ? await appStoreLookup(APP_STORE_ID[a.slug]) : (id ? await appStoreLookup(id) : null) ?? (await appStoreHit(a.name));
+      } catch {
+        // L'App Store refuse ou ne répond pas : on garde la fiche d'avant, l'app sera revue au prochain passage.
+        if (++storeErrors >= 5) break;
+        continue;
+      }
+      const url = hit?.trackViewUrl ?? null;
+      const art = hit?.artworkUrl512 ?? hit?.artworkUrl100 ?? null;
+      if (stores[a.slug] && stores[a.slug].url !== url) iconsToDrop.push(iconKey(a.slug));
+      stores[a.slug] = { url, v: STORE_RULE, art };
+      found.push({ slug: a.slug, url, v: STORE_RULE, art });
+    }
+    if (found.length) await ctx.runMutation(internal.radarStore.saveAppStore, { items: found });
+    if (iconsToDrop.length) await ctx.runMutation(internal.radarStore.dropMedia, { keys: iconsToDrop });
+    return { looked, found: found.length, errors: storeErrors };
+  },
+});
+
 export const run = internalAction({
   args: { manual: v.optional(v.boolean()) },
   handler: async (ctx, { manual }): Promise<Record<string, number>> => {
@@ -643,49 +705,10 @@ export const run = internalAction({
       const testPaid = (process.env.SWARM_TEST_PLACEMENT ?? "").split(",").map((h) => h.trim().replace(/^@/, "")).filter(Boolean);
       if (testPaid.length) for (const t of raw.tracked) if (testPaid.includes(t.handle)) t.placement = true;
 
-      // Fiche App Store des apps pas encore cherchées avec la règle actuelle (titre qui commence par le
-      // nom de l'app) ; une fiche qui change efface l'icône rangée, recopiée depuis la bonne fiche.
-      // L'App Store limite à ~20 recherches par minute : une toutes les 3,2 s, 3 min au plus.
+      // Les fiches App Store rangées (cherchées à part, par fillAppStores : 01/12/2026, la recherche de ~1 000 fiches
+      // neuves prenait ses 3 minutes chaque nuit et la préparation dépassait STEP_DEADLINE_MS).
       const stores: Stores = {};
       await readPages<[string, string | null, number, string | null]>(ctx, internal.radarStore.appStorePage, ([slug, url, v, art]) => { stores[slug] = { url, v, art }; });
-      const found: { slug: string; url: string | null; v: number; art: string | null }[] = [];
-      let storeErrors = 0;
-      const iconsToDrop: string[] = [];
-      const storeStart = Date.now();
-      // Fiche vérifiée à la main (site ou identifiant) que la fiche rangée ne suit pas encore : revue d'abord.
-      const pinnedOff = (slug: string) => {
-        const s = stores[slug];
-        if (siteOf(slug)) return !s || s.url !== null;
-        return !!APP_STORE_ID[slug] && !(s?.url ?? "").includes(`/id${APP_STORE_ID[slug]}`);
-      };
-      const storeQueue = [...raw.apps].sort((p, q) => Number(pinnedOff(q.slug)) - Number(pinnedOff(p.slug)));
-      for (const a of storeQueue) {
-        if (a.mergedInto || (stores[a.slug]?.v === STORE_RULE && !pinnedOff(a.slug))) continue;
-        if (Date.now() - storeStart > 180_000) break; // 3 min : le reste de l'étape doit tenir dans les 10 min d'une action
-        const id = APP_STORE_ID[a.slug] ?? (a.store?.storeId ? String(a.store.storeId) : null);
-        if (siteOf(a.slug)) { // app web : pas de fiche App Store, son icône vient de son site
-          if (stores[a.slug]?.url) iconsToDrop.push(iconKey(a.slug));
-          stores[a.slug] = { url: null, v: STORE_RULE, art: null };
-          found.push({ slug: a.slug, url: null, v: STORE_RULE, art: null });
-          continue;
-        }
-        let hit: Awaited<ReturnType<typeof appStoreHit>>;
-        try {
-          // Fiche épinglée : son identifiant seul (jamais la recherche par nom, qui trouverait une homonyme).
-          hit = APP_STORE_ID[a.slug] ? await appStoreLookup(APP_STORE_ID[a.slug]) : (id ? await appStoreLookup(id) : null) ?? (await appStoreHit(a.name));
-        } catch {
-          // L'App Store refuse ou ne répond pas : on garde la fiche d'avant, l'app sera revue au prochain passage.
-          if (++storeErrors >= 5) break;
-          continue;
-        }
-        const url = hit?.trackViewUrl ?? null;
-        const art = hit?.artworkUrl512 ?? hit?.artworkUrl100 ?? null;
-        if (stores[a.slug] && stores[a.slug].url !== url) iconsToDrop.push(iconKey(a.slug));
-        stores[a.slug] = { url, v: STORE_RULE, art };
-        found.push({ slug: a.slug, url, v: STORE_RULE, art });
-      }
-      if (found.length) await ctx.runMutation(internal.radarStore.saveAppStore, { items: found });
-      if (iconsToDrop.length) await ctx.runMutation(internal.radarStore.dropMedia, { keys: iconsToDrop });
 
       // Les groupes : apps canoniques, les plus fournies d'abord, GROUP_ACCOUNTS comptes au plus par groupe (une app
       // plus grosse fait son groupe à elle seule). Une app sans compte exporté n'a pas de vidéo : rien à lui demander.
