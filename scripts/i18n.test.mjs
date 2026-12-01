@@ -36,7 +36,7 @@ ok(localPath('/app/apps', 'en') === '/app/apps' && localPath('#produit', 'en') =
 ok(localPath('https://www.tiktok.com/@x', 'en') === 'https://www.tiktok.com/@x' && localPath('//cdn.x/y', 'en') === '//cdn.x/y', 'un autre site ne change pas');
 ok(localPath('/tarifs', 'fr') === '/tarifs' && localPath('/en/pricing', 'en') === '/en/pricing', 'une adresse déjà dans la bonne langue ne change pas');
 // Chaque adresse anglaise a sa page, sauf celles des écrans encore à traduire (PR suivantes).
-const PENDING = new Set(['/en/calculator', '/en/plan']);
+const PENDING = new Set();
 for (const [fr, en] of Object.entries(PATHS)) {
   const file = (p) => [`${p === '/' ? 'index' : p.slice(1)}.html`, path.join('public', `${p.slice(1)}.html`)].some((f) => fs.existsSync(path.join(root, f)));
   ok(file(fr), `${fr} existe`);
@@ -87,7 +87,7 @@ const texts = (html) => [
 ].map((s) => s.replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim()).filter(Boolean);
 setLang('en');
 for (const name of screens.filter((n) => fs.existsSync(path.join(root, 'src/pages', n + '.js')))) {
-  const Page = (await import(path.join(root, 'src/pages', name + '.js'))).default;
+  const Page = (await import(path.join(root, 'src/pages', name + '.js') + '?en')).default;
   const french = texts(renderToString(h(Page, { stats: null }))).filter((t) => FR_MARKS.test(t) && !ALLOW.has(t));
   ok(!french.length, `${name} en anglais : aucun texte français ${french.slice(0, 4).join(' ¦ ')}`);
 }
@@ -95,7 +95,8 @@ setLang('fr');
 
 // ─── Les pages HTML anglaises : même code que leur page française, langue, référencement ───
 const SHELLS = { 'index.html': 'en.html', 'tarifs.html': 'en/pricing.html', 'connexion.html': 'en/login.html', 'inscription.html': 'en/signup.html',
-  'mot-de-passe-oublie.html': 'en/forgot-password.html', 'confirmer-adresse.html': 'en/confirm-email.html' };
+  'mot-de-passe-oublie.html': 'en/forgot-password.html', 'confirmer-adresse.html': 'en/confirm-email.html',
+  'simulateur.html': 'en/calculator.html', 'plan.html': 'en/plan.html' };
 const scripts = (s) => [...s.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1]).join(',');
 for (const [fr, en] of Object.entries(SHELLS)) {
   const a = fs.readFileSync(path.join(root, fr), 'utf8'), b = fs.readFileSync(path.join(root, en), 'utf8');

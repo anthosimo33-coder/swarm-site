@@ -2,7 +2,7 @@ import { Component, h, render } from 'preact';
 import { detectLang, getLang, setLang } from './i18n.js';
 
 // La langue de la page, fixée au chargement, avant tout rendu (src/i18n.js) : les écrans générés lisent $T, $P, $p, $loc.
-export { $T, $P, $p, $loc, $tr } from './i18n.js';
+export { $T, $P, $p, $loc, $tr, $lang, $num } from './i18n.js';
 if (typeof document !== 'undefined') {
   setLang(detectLang(document, typeof navigator !== 'undefined' ? navigator : undefined));
   document.documentElement.lang = getLang();

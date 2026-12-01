@@ -681,54 +681,67 @@ class Component extends DCLogic {
   //   save(état)  le garde ; track(événement, propriétés) l'envoie à la mesure ; onPay(formule) ; onLater()
   // Sur le canevas : ecran, etat, montant, prenom (écrans figés).
   static K = (() => {
-    const DATA = {"releve":"26/11/2026","niches":[{"id":"sante","nom":"Santé et physique","apps":70,"vpv":4598,"liste":[{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6},{"nom":"Musa","logo":"/media/simulateur/musa.jpg","quoi":"Period & Pregnancy","comptes":32,"fr":2,"videos":526,"note":"4,7","prix":{"min":"6,99","max":"34,99"},"cover":"/media/plan/v-7710412757409041694.jpg","vues":"289 k","compte":"marina.pragnancy","formats":3,"reseau":6},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6}]},{"id":"social","nom":"Social et loisirs","apps":111,"vpv":10460,"liste":[{"nom":"MoboReels","logo":"/media/simulateur/moboreels.jpg","quoi":"Short Drama Series","comptes":98,"fr":0,"videos":1252,"note":"4,5","prix":{"min":"6,99","max":"59,99"},"cover":"/media/plan/v-7710617508012756231.jpg","vues":"12,7 k","compte":"austinobest1","formats":3,"reseau":6},{"nom":"SlowRead","logo":"/media/simulateur/slowread.jpg","quoi":"Bibliothèque & PAL","comptes":70,"fr":0,"videos":792,"note":"3,8","prix":{"min":"7,79","max":"129,99"},"cover":"/media/plan/v-7706174306748845334.jpg","vues":"35,8 k","compte":"andrea.booktoker","formats":3,"reseau":6},{"nom":"DramaBox","logo":"/media/simulateur/dramabox.jpg","quoi":"Film et Drame Court","comptes":88,"fr":0,"videos":618,"note":"4,6","prix":{"min":"0,99","max":"14,99"},"cover":"/media/plan/v-7709357476939877646.jpg","vues":"260 k","compte":"j3w3lz.rose","formats":3,"reseau":6}]},{"id":"etudes","nom":"Études","apps":35,"vpv":4542,"liste":[{"nom":"Aistote","logo":"/media/simulateur/aistote.jpg","quoi":"QUIZ IA","comptes":46,"fr":6,"videos":532,"note":"4,5","prix":{"min":"8,99","max":"49,99"},"cover":"/media/plan/v-7711615369651277087.jpg","vues":"206 k","compte":"wow_its_clifford","formats":3,"reseau":6},{"nom":"NurseMind","logo":"/media/simulateur/nursemind.jpg","quoi":"AI Nursing Guide","comptes":112,"fr":0,"videos":435,"note":null,"prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711442404619881742.jpg","vues":"2 k","compte":"learninghacks4u","formats":3,"reseau":6},{"nom":"Diane AI","logo":"/media/simulateur/diane-ai.jpg","quoi":"Flashcards","comptes":53,"fr":49,"videos":403,"note":"4,6","prix":{"min":"19,99","max":"89,99"},"cover":"/media/plan/v-7710371564923014432.jpg","vues":"51,8 k","compte":"el1ott_lapt","formats":3,"reseau":6}]},{"id":"langues","nom":"Langues","apps":36,"vpv":6669,"liste":[{"nom":"Vocabulary","logo":"/media/simulateur/vocabulary.jpg","quoi":"Apprenez mots","comptes":71,"fr":0,"videos":637,"note":"4,7","prix":{"min":"5,99","max":"59,99"},"cover":"/media/plan/v-7710309824344460566.jpg","vues":"4,2 k","compte":"edforyou6","formats":3,"reseau":6},{"nom":"Pingo AI","logo":"/media/simulateur/pingo-ai.jpg","quoi":"Application d'apprentissage des langues par IA qui corrige les phrases et répond aux questions de vocabulaire","comptes":147,"fr":7,"videos":480,"note":"4,6","prix":{"min":"14,99","max":"119,99"},"cover":"/media/plan/v-7711006014425795861.jpg","vues":"78,3 k","compte":"nadiaspeaksgerman","formats":3,"reseau":6},{"nom":"Bunpo","logo":"/media/simulateur/bunpo.jpg","quoi":"Apprendre les langues","comptes":86,"fr":0,"videos":206,"note":"4,8","prix":{"min":"9,99","max":"99,99"},"cover":"/media/plan/v-7709922289172647201.jpg","vues":"18,9 k","compte":"frenchwithlars","formats":3,"reseau":6}]},{"id":"prod","nom":"Productivité","apps":27,"vpv":4020,"liste":[{"nom":"TapCook","logo":"/media/simulateur/tapcook.jpg","quoi":"Budget Meal Plans","comptes":184,"fr":0,"videos":3342,"note":"4,5","prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711485707772054792.jpg","vues":"31,7 k","compte":"mealprepsteve","formats":3,"reseau":6},{"nom":"FocusTown","logo":"/media/simulateur/focustown.jpg","quoi":"Minuteur Pomodoro","comptes":50,"fr":0,"videos":432,"note":"4,7","prix":{"min":"0,99","max":"34,99"},"cover":"/media/plan/v-7707246180899573025.jpg","vues":"165 k","compte":"yellen_forellen","formats":3,"reseau":6},{"nom":"EcoGPT","logo":"/media/simulateur/ecogpt.jpg","quoi":"Application d'IA conversationnelle présentée par les créatrices comme un moyen d'agir pour la planète à travers ses usages quotidiens","comptes":130,"fr":0,"videos":426,"note":"4,7","prix":{"min":"6,99","max":"79,99"},"cover":"/media/plan/v-7710416614897880340.jpg","vues":"901 k","compte":"ecologiacongaby","formats":3,"reseau":6}]},{"id":"side","nom":"Side hustle","apps":50,"vpv":1405,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6},{"nom":"Hub Capture","logo":"/media/simulateur/hub-capture.jpg","quoi":"Plateforme de revenus en ligne par parrainage, avec dropshipping et création de contenu UGC pour TikTok Shop","comptes":54,"fr":0,"videos":180,"note":null,"prix":null,"cover":"/media/plan/v-7711010891512171784.jpg","vues":"79,2 k","compte":"tamiresrrosati","formats":3,"reseau":6},{"nom":"TikAlyzer","logo":"/media/simulateur/tikalyzer.jpg","quoi":"Deviens Viral","comptes":51,"fr":0,"videos":87,"note":"4,2","prix":{"min":"6,99","max":"69,99"},"cover":"/media/plan/v-7711334652664974622.jpg","vues":"1,1 k","compte":"viviana.tikalyzr","formats":0,"reseau":6}]}],"tout":{"id":"tout","nom":"Toutes les niches","apps":653,"vpv":7400,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6},{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6}]}};
+    // Langue (scripts/dc2preact.py) : sur le site, tr('…') devient la phrase de la page, LANG() et NUM() suivent la langue.
+    const tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+    const trd = (s) => s;
+    const LANG = () => 'fr';
+    const NUM = (s) => s;
+    const DATA = {"releve":"26/11/2026","niches":[{"id":"sante","nom":"Santé et physique","apps":70,"vpv":4598,"liste":[{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6,"en":{"quoi":"Meal planner","note":"4.7","prix":{"min":"9.99","max":"59.99"},"us":56}},{"nom":"Musa","logo":"/media/simulateur/musa.jpg","quoi":"Period & Pregnancy","comptes":32,"fr":2,"videos":526,"note":"4,7","prix":{"min":"6,99","max":"34,99"},"cover":"/media/plan/v-7710412757409041694.jpg","vues":"289 k","compte":"marina.pragnancy","formats":3,"reseau":6,"en":{"quoi":"Period & Pregnancy","note":"4.8","prix":{"min":"5.99","max":"39.99"},"us":14}},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6,"en":{"quoi":"Hormonal Balance","note":"4.1","prix":{"min":"8.99","max":"79.99"},"us":2}}]},{"id":"social","nom":"Social et loisirs","apps":111,"vpv":10460,"liste":[{"nom":"MoboReels","logo":"/media/simulateur/moboreels.jpg","quoi":"Short Drama Series","comptes":98,"fr":0,"videos":1252,"note":"4,5","prix":{"min":"6,99","max":"59,99"},"cover":"/media/plan/v-7710617508012756231.jpg","vues":"12,7 k","compte":"austinobest1","formats":3,"reseau":6,"en":{"quoi":"Short Drama Series","note":"4.5","prix":{"min":"1.99","max":"69.99"},"us":129}},{"nom":"SlowRead","logo":"/media/simulateur/slowread.jpg","quoi":"Bibliothèque & PAL","comptes":70,"fr":0,"videos":792,"note":"3,8","prix":{"min":"7,79","max":"129,99"},"cover":"/media/plan/v-7706174306748845334.jpg","vues":"35,8 k","compte":"andrea.booktoker","formats":3,"reseau":6,"en":{"quoi":"Book Tracker & TBR","note":"4.6","prix":{"min":"8.39","max":"149.99"},"us":73}},{"nom":"DramaBox","logo":"/media/simulateur/dramabox.jpg","quoi":"Film et Drame Court","comptes":88,"fr":0,"videos":618,"note":"4,6","prix":{"min":"0,99","max":"14,99"},"cover":"/media/plan/v-7709357476939877646.jpg","vues":"260 k","compte":"j3w3lz.rose","formats":3,"reseau":6,"en":{"quoi":"Stream Drama Shorts","note":"4.8","prix":{"min":"4.99","max":"19.99"},"us":60}}]},{"id":"etudes","nom":"Études","apps":35,"vpv":4542,"liste":[{"nom":"Aistote","logo":"/media/simulateur/aistote.jpg","quoi":"QUIZ IA","comptes":46,"fr":6,"videos":532,"note":"4,5","prix":{"min":"8,99","max":"49,99"},"cover":"/media/plan/v-7711615369651277087.jpg","vues":"206 k","compte":"wow_its_clifford","formats":3,"reseau":6,"en":{"quoi":"AI QUIZ","note":"4.5","prix":{"min":"10.99","max":"69.99"},"us":33}},{"nom":"NurseMind","logo":"/media/simulateur/nursemind.jpg","quoi":"AI Nursing Guide","comptes":112,"fr":0,"videos":435,"note":null,"prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711442404619881742.jpg","vues":"2 k","compte":"learninghacks4u","formats":3,"reseau":6,"en":{"quoi":"AI Nursing Guide","note":"4.3","prix":{"min":"9.99","max":"29.99"},"us":95}},{"nom":"Diane AI","logo":"/media/simulateur/diane-ai.jpg","quoi":"Flashcards","comptes":53,"fr":49,"videos":403,"note":"4,6","prix":{"min":"19,99","max":"89,99"},"cover":"/media/plan/v-7710371564923014432.jpg","vues":"51,8 k","compte":"el1ott_lapt","formats":3,"reseau":6,"en":{"quoi":"Flashcards","note":"4.0","prix":{"min":"17.99","max":"99.99"},"us":2}}]},{"id":"langues","nom":"Langues","apps":36,"vpv":6669,"liste":[{"nom":"Vocabulary","logo":"/media/simulateur/vocabulary.jpg","quoi":"Apprenez mots","comptes":71,"fr":0,"videos":637,"note":"4,7","prix":{"min":"5,99","max":"59,99"},"cover":"/media/plan/v-7710309824344460566.jpg","vues":"4,2 k","compte":"edforyou6","formats":3,"reseau":6,"en":{"quoi":"Learn words daily","note":"4.8","prix":{"min":"9.99","max":"69.99"},"us":62}},{"nom":"Pingo AI","logo":"/media/simulateur/pingo-ai.jpg","quoi":"Application d'apprentissage des langues par IA qui corrige les phrases et répond aux questions de vocabulaire","comptes":147,"fr":7,"videos":480,"note":"4,6","prix":{"min":"14,99","max":"119,99"},"cover":"/media/plan/v-7711006014425795861.jpg","vues":"78,3 k","compte":"nadiaspeaksgerman","formats":3,"reseau":6,"en":{"quoi":"Language Learning","note":"4.6","prix":{"min":"14.99","max":"99.99"},"us":52}},{"nom":"Bunpo","logo":"/media/simulateur/bunpo.jpg","quoi":"Apprendre les langues","comptes":86,"fr":0,"videos":206,"note":"4,8","prix":{"min":"9,99","max":"99,99"},"cover":"/media/plan/v-7709922289172647201.jpg","vues":"18,9 k","compte":"frenchwithlars","formats":3,"reseau":6,"en":{"quoi":"Language Learning","note":"4.9","prix":{"min":"9.99","max":"99.99"},"us":16}}]},{"id":"prod","nom":"Productivité","apps":27,"vpv":4020,"liste":[{"nom":"TapCook","logo":"/media/simulateur/tapcook.jpg","quoi":"Budget Meal Plans","comptes":184,"fr":0,"videos":3342,"note":"4,5","prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711485707772054792.jpg","vues":"31,7 k","compte":"mealprepsteve","formats":3,"reseau":6,"en":{"quoi":"Budget Meal Plans","note":"4.8","prix":{"min":"9.99","max":"29.99"},"us":128}},{"nom":"FocusTown","logo":"/media/simulateur/focustown.jpg","quoi":"Minuteur Pomodoro","comptes":50,"fr":0,"videos":432,"note":"4,7","prix":{"min":"0,99","max":"34,99"},"cover":"/media/plan/v-7707246180899573025.jpg","vues":"165 k","compte":"yellen_forellen","formats":3,"reseau":6,"en":{"quoi":"Pomodoro Timer","note":"4.8","prix":{"min":"0.99","max":"39.99"},"us":16}},{"nom":"EcoGPT","logo":"/media/simulateur/ecogpt.jpg","quoi":"Application d'IA conversationnelle présentée par les créatrices comme un moyen d'agir pour la planète à travers ses usages quotidiens","comptes":130,"fr":0,"videos":426,"note":"4,7","prix":{"min":"6,99","max":"79,99"},"cover":"/media/plan/v-7710416614897880340.jpg","vues":"901 k","compte":"ecologiacongaby","formats":3,"reseau":6,"en":{"quoi":"Conversational AI app that creators pitch as a way to help the planet through everyday use","note":"4.8","prix":{"min":"5.99","max":"59.99"},"us":55}}]},{"id":"side","nom":"Side hustle","apps":50,"vpv":1405,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6,"en":{"quoi":"Earn Money","note":"4.8","prix":{"min":"0.99","max":"79.99"},"us":46}},{"nom":"Hub Capture","logo":"/media/simulateur/hub-capture.jpg","quoi":"Plateforme de revenus en ligne par parrainage, avec dropshipping et création de contenu UGC pour TikTok Shop","comptes":54,"fr":0,"videos":180,"note":null,"prix":null,"cover":"/media/plan/v-7711010891512171784.jpg","vues":"79,2 k","compte":"tamiresrrosati","formats":3,"reseau":6,"en":{"quoi":"Referral-based online income platform, with dropshipping and UGC content for TikTok Shop","note":"4.0","prix":null,"us":2}},{"nom":"TikAlyzer","logo":"/media/simulateur/tikalyzer.jpg","quoi":"Deviens Viral","comptes":51,"fr":0,"videos":87,"note":"4,2","prix":{"min":"6,99","max":"69,99"},"cover":"/media/plan/v-7711334652664974622.jpg","vues":"1,1 k","compte":"viviana.tikalyzr","formats":0,"reseau":6,"en":{"quoi":"Go Viral Faster","note":"4.5","prix":{"min":"6.99","max":"49.99"},"us":42}}]}],"tout":{"id":"tout","nom":"Toutes les niches","apps":653,"vpv":7400,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6,"en":{"quoi":"Earn Money","note":"4.8","prix":{"min":"0.99","max":"79.99"},"us":46}},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6,"en":{"quoi":"Hormonal Balance","note":"4.1","prix":{"min":"8.99","max":"79.99"},"us":2}},{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6,"en":{"quoi":"Meal planner","note":"4.7","prix":{"min":"9.99","max":"59.99"},"us":56}}]},"releveUS":"01/12/2026"};
     const NN = " ", NB = " ";
-    const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NN);
-    const fr = (x, d) => { let s = x.toFixed(d); if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, ""); return s.replace(".", ","); };
-    const big = (n) => n >= 1e6 ? fr(n / 1e6, n >= 1e7 ? 0 : 2).replace(/,(\d)0$/, ",$1") + NN + "M" : n >= 1e3 ? fr(n / 1e3, 0) + NN + "k" : String(Math.round(n));
+    const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, LANG() === "en" ? "," : NN);
+    const fr = (x, d) => { let s = x.toFixed(d); if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, ""); return LANG() === "en" ? s : s.replace(".", ","); };
+    const big = (n) => LANG() === "en"
+      ? (n >= 1e6 ? fr(n / 1e6, n >= 1e7 ? 0 : 2).replace(/\.(\d)0$/, ".$1") + "M" : n >= 1e3 ? fr(n / 1e3, 0) + "K" : String(Math.round(n)))
+      : n >= 1e6 ? fr(n / 1e6, n >= 1e7 ? 0 : 2).replace(/,(\d)0$/, ",$1") + NN + "M" : n >= 1e3 ? fr(n / 1e3, 0) + NN + "k" : String(Math.round(n));
     const parseV = (t) => {
       const m = String(t || "").replace(/\s/g, "").match(/^([\d,]+)([kM]?)$/);
       if (!m) return 0;
       const x = parseFloat(m[1].replace(",", "."));
       return m[2] === "M" ? x * 1e6 : m[2] === "k" ? x * 1e3 : x;
     };
-    const sp = (t) => String(t || "").replace(/\s/g, NN);
+    const sp = (t) => LANG() === "en" ? NUM(String(t || "")).replace(/\s/g, "") : String(t || "").replace(/\s/g, NN);
     const AMOUNTS = [500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
-    const TIMES = [{ v: 30, l: "30" + NB + "min", vids: 1 }, { v: 60, l: "1" + NB + "h", vids: 3 }, { v: 120, l: "2" + NB + "h", vids: 6 }, { v: 180, l: "3" + NB + "h et +", vids: 9 }];
+    const TIMES = [{ v: 30, l: tr("30 min"), vids: 1 }, { v: 60, l: tr("1 h"), vids: 3 }, { v: 120, l: tr("2 h"), vids: 6 }, { v: 180, l: tr("3 h et +"), vids: 9 }];
     const M = "/media/plan/v-";
     const VISAGES = [
-      { id: "face", l: "Oui, face caméra", short: "Face caméra", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
-        r: "Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment.",
-        covers: [{ src: M + "7707745824872156448.jpg", v: "1" + NN + "M", app: "SideShift" }, { src: M + "7708363079444155681.jpg", v: "96,6" + NN + "k", app: "Solaia" }, { src: M + "7710994709463715105.jpg", v: "109" + NN + "k", app: "Diane AI" }] },
-      { id: "sans", l: "Sans montrer mon visage", short: "Sans visage", icon: "M4 5h16v14H4zM8 10h8M8 14h5",
-        r: "Aucun souci. Beaucoup de formats se tournent sans visage : texte à l'écran, voix off, captures. En voici trois qui tournent.",
-        covers: [{ src: M + "7710020762337365268.jpg", v: "492" + NN + "k", app: "Liggo" }, { src: M + "7710313265775054112.jpg", v: "258" + NN + "k", app: "Amorly" }, { src: M + "7708731515743604001.jpg", v: "71,8" + NN + "k", app: "Diane AI" }] },
-      { id: "crea", l: "Je préfère payer des créatrices", short: "Avec des créatrices", icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M16 11a3 3 0 1 0 0-6M18 15.5c1.5.6 2.5 2 3 4.5",
-        r: "Ton plan comptera des créatrices payées à la vidéo, autour de 5 € chacune. Voici ce qu'elles tournent pour ces apps.",
-        covers: [{ src: M + "7709915874399964448.jpg", v: "1,7" + NN + "M", app: "Solaia" }, { src: M + "7710412757409041694.jpg", v: "289" + NN + "k", app: "Musa" }, { src: M + "7711038070874819872.jpg", v: "270" + NN + "k", app: "Finzee" }] }
+      { id: "face", l: tr("Oui, face caméra"), short: tr("Face caméra"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
+        r: tr("Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment."),
+        covers: [{ src: M + "7707745824872156448.jpg", v: NUM("1" + NN + "M"), app: "SideShift" }, { src: M + "7708363079444155681.jpg", v: NUM("96,6" + NN + "k"), app: "Solaia" }, { src: M + "7710994709463715105.jpg", v: NUM("109" + NN + "k"), app: "Diane AI" }] },
+      { id: "sans", l: tr("Sans montrer mon visage"), short: tr("Sans visage"), icon: "M4 5h16v14H4zM8 10h8M8 14h5",
+        r: tr("Aucun souci. Beaucoup de formats se tournent sans visage : texte à l'écran, voix off, captures. En voici trois qui tournent."),
+        covers: [{ src: M + "7710020762337365268.jpg", v: NUM("492" + NN + "k"), app: "Liggo" }, { src: M + "7710313265775054112.jpg", v: NUM("258" + NN + "k"), app: "Amorly" }, { src: M + "7708731515743604001.jpg", v: NUM("71,8" + NN + "k"), app: "Diane AI" }] },
+      { id: "crea", l: tr("Je préfère payer des créatrices"), short: tr("Avec des créatrices"), icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M16 11a3 3 0 1 0 0-6M18 15.5c1.5.6 2.5 2 3 4.5",
+        r: tr("Ton plan comptera des créatrices payées à la vidéo, autour de 5 € chacune. Voici ce qu'elles tournent pour ces apps."),
+        covers: [{ src: M + "7709915874399964448.jpg", v: NUM("1,7" + NN + "M"), app: "Solaia" }, { src: M + "7710412757409041694.jpg", v: NUM("289" + NN + "k"), app: "Musa" }, { src: M + "7711038070874819872.jpg", v: NUM("270" + NN + "k"), app: "Finzee" }] }
     ];
     const BLOCAGES = [
-      { id: "idee", l: "Je n'ai pas trouvé d'idée", r: "C'est la première chose que le Radar te donne : une app qui marche déjà dans ta niche.", manque: "Il te manque une idée qui a déjà fait ses preuves." },
-      { id: "poster", l: "Je ne sais pas quoi poster", r: "Tu n'as rien à inventer : les formats qui font déjà des vues, à refaire tels quels.", manque: "Il te manque des formats qui marchent déjà." },
-      { id: "vues", l: "Mes vidéos ne font pas de vues", r: "Souvent, ce n'est pas toi, c'est le format. On part de ceux qui font déjà des vues.", manque: "Il te manque les formats qui font des vues." },
-      { id: "lache", l: "J'abandonne vite", r: "Un plan court, une vidéo à la fois : tu sais toujours quoi poster demain.", manque: "Il te manque un plan simple, jour après jour." }
+      { id: "idee", l: tr("Je n'ai pas trouvé d'idée"), r: tr("C'est la première chose que le Radar te donne : une app qui marche déjà dans ta niche."), manque: tr("Il te manque une idée qui a déjà fait ses preuves.") },
+      { id: "poster", l: tr("Je ne sais pas quoi poster"), r: tr("Tu n'as rien à inventer : les formats qui font déjà des vues, à refaire tels quels."), manque: tr("Il te manque des formats qui marchent déjà.") },
+      { id: "vues", l: tr("Mes vidéos ne font pas de vues"), r: tr("Souvent, ce n'est pas toi, c'est le format. On part de ceux qui font déjà des vues."), manque: tr("Il te manque les formats qui font des vues.") },
+      { id: "lache", l: tr("J'abandonne vite"), r: tr("Un plan court, une vidéo à la fois : tu sais toujours quoi poster demain."), manque: tr("Il te manque un plan simple, jour après jour.") }
     ];
     const POPS = [
-      { at: 30, key: "engage", q: "Prêt à poster chaque jour pendant 30 jours ?", t: "On règle ton plan sur ta réponse.", no: "Pas encore", yes: "Oui" },
-      { at: 70, key: "marche", q: "Tu vises la France ou partout ?", t: "Le Radar suit les comptes de chaque marché.", no: "Partout", yes: "La France" }
+      { at: 30, key: "engage", q: tr("Prêt à poster chaque jour pendant 30 jours ?"), t: tr("On règle ton plan sur ta réponse."), no: tr("Pas encore"), yes: tr("Oui") },
+      { at: 70, key: "marche", q: tr("Tu vises la France ou partout ?"), t: tr("Le Radar suit les comptes de chaque marché."), no: tr("Partout"), yes: tr("La France") }
     ];
     const ORDER = ["accueil", "objectif", "niche", "temps", "visage", "blocage", "preuve", "calcul", "plan", "manque", "inscription", "app", "engagement", "paywall"];
     const QUESTIONS = { niche: 1, temps: 1, visage: 1, blocage: 1 };
     // Le top de la niche, l'app à copier selon le marché (France : la plus poussée par des comptes français), les autres.
     const niche = (id) => (id === "tout" ? DATA.tout : DATA.niches.find((n) => n.id === id) || DATA.niches[0]);
+    // Marché « fr » : les comptes français ; « us » (site anglais) : les comptes américains (relevé du 01/12/2026).
+    const local = (a, marche) => (marche === "us" ? (a.en ? a.en.us : 0) : a.fr);
     const pick = (n, marche) => {
       const L = n.liste.slice();
-      if (marche !== "tout" && L.some((a) => a.fr > 0)) L.sort((a, b) => b.fr - a.fr || b.comptes - a.comptes);
+      if (marche !== "tout" && L.some((a) => local(a, marche) > 0)) L.sort((a, b) => local(b, marche) - local(a, marche) || b.comptes - a.comptes);
       else L.sort((a, b) => b.comptes - a.comptes);
       return { app: L[0], others: L.slice(1) };
     };
-    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick };
+    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick, tr, trd, LANG, NUM };
   })();
+
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') par la phrase dans la langue de la page.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  lang = 'fr';
 
   constructor(p) {
     super(p);
@@ -743,7 +756,7 @@ class Component extends DCLogic {
       step: ecran === "calcul" && s ? "calcul" : ecran, answered, picked: null,
       amountIdx: s && s.amountIdx >= 0 && s.amountIdx <= 10 ? s.amountIdx : amt >= 0 ? amt : 4,
       niche: s && s.niche ? s.niche : "sante", time: s && s.time ? s.time : 120, visage: s && s.visage ? s.visage : "sans",
-      blocage: s && s.blocage ? s.blocage : "poster", marche: s && s.marche ? s.marche : "fr", engage: s ? s.engage : null,
+      blocage: s && s.blocage ? s.blocage : "poster", marche: s && s.marche ? s.marche : this.lang === "en" ? "us" : "fr", engage: s ? s.engage : null,
       pct: etat === "popup" ? 30 : etat === "popup2" ? 70 : etat === "encours" ? 52 : 0, popup: etat === "popup" ? 1 : etat === "popup2" ? 2 : 0,
       popDone: etat === "popup2" ? { 0: true } : {},
       hold: etat === "appui" ? 62 : etat === "signe" ? 100 : 0, holding: false, signed: etat === "signe" || !!(s && s.signed),
@@ -783,7 +796,7 @@ class Component extends DCLogic {
       const st = this.state; const pop = K.POPS[st.popup - 1]; const d = Object.assign({}, st.popDone); d[st.popup - 1] = true;
       const patch = { popup: 0, popDone: d };
       if (pop.key === "engage") patch.engage = yes;
-      else patch.marche = yes ? "fr" : "tout";
+      else patch.marche = yes ? (this.lang === "en" ? "us" : "fr") : "tout";
       this.track("onboarding_reponse", { question: pop.key, reponse: pop.key === "engage" ? (yes ? "oui" : "pas encore") : patch.marche });
       this.auto = true; this.setState(patch, () => this.runCalc());
     };
@@ -876,6 +889,8 @@ class Component extends DCLogic {
 
   renderVals() {
     const K = this.constructor.K, st = this.state;
+    const tr = this.tr, en = this.lang === "en";
+    const vpd = (n) => ((en ? n !== 1 : n > 1) ? tr("{n} vidéos par jour", { n: n }) : tr("{n} vidéo par jour", { n: n }));
     const s = {}; K.ORDER.forEach((k) => { s[k] = st.step === k; });
     const idx = K.ORDER.indexOf(st.step);
     const pct = Math.round(((idx + 1) / K.ORDER.length) * 100);
@@ -884,52 +899,57 @@ class Component extends DCLogic {
     const vMin = amount / 3.5 * 1000, vMax = amount / 2.5 * 1000;
     const vidMin = Math.max(1, Math.round(vMin / N.vpv / 30)), vidMax = Math.max(1, Math.round(vMax / N.vpv / 30));
     const comptes = Math.max(1, Math.ceil(vidMax / 3));
-    const vidTxt = vidMin === vidMax ? String(vidMin) : vidMin + " à " + vidMax;
-    const vidUnit = vidMax > 1 ? "vidéos" : "vidéo";
-    const comptesTxt = comptes > 1 ? comptes + " comptes" : "1 compte";
+    const vidTxt = vidMin === vidMax ? String(vidMin) : tr("{a} à {b}", { a: vidMin, b: vidMax });
+    const vidUnit = (en ? vidMax !== 1 : vidMax > 1) ? tr("vidéos") : tr("vidéo");
+    const comptesTxt = comptes > 1 ? tr("{n} comptes", { n: comptes }) : tr("1 compte");
     const timeD = K.TIMES.find((t) => t.v === st.time) || K.TIMES[2];
     const cap = timeD.vids;
     const crea = Math.max(0, Math.ceil((vidMin - cap) / 2));
-    const verdict = cap >= vidMin ? "Faisable avec ton temps" : "Avec " + crea + " créatrice" + (crea > 1 ? "s" : "") + " en plus";
-    const tier = amount <= 1500 ? { badge: "RÉALISTE", text: "Un compte bien tenu, une app qui marche déjà : c'est un bon premier objectif." }
-      : amount <= 5000 ? { badge: "ACCESSIBLE", text: "Deux ou trois comptes qui copient une app qui marche déjà dans ta niche." }
-      : amount <= 15000 ? { badge: "AMBITIEUX", text: "Plusieurs comptes et des créatrices dès le premier mois." }
-      : { badge: "TRÈS AMBITIEUX", text: "Une équipe de comptes. Vise une première marche, puis monte." };
+    const verdict = cap >= vidMin ? tr("Faisable avec ton temps") : crea > 1 ? tr("Avec {n} créatrices en plus", { n: crea }) : tr("Avec {n} créatrice en plus", { n: crea });
+    const tier = amount <= 1500 ? { badge: tr("RÉALISTE"), text: tr("Un compte bien tenu, une app qui marche déjà : c'est un bon premier objectif.") }
+      : amount <= 5000 ? { badge: tr("ACCESSIBLE"), text: tr("Deux ou trois comptes qui copient une app qui marche déjà dans ta niche.") }
+      : amount <= 15000 ? { badge: tr("AMBITIEUX"), text: tr("Plusieurs comptes et des créatrices dès le premier mois.") }
+      : { badge: tr("TRÈS AMBITIEUX"), text: tr("Une équipe de comptes. Vise une première marche, puis monte.") };
     const answered = !!st.answered[st.step];
     const isQ = !!K.QUESTIONS[st.step];
     const optCls = (base, sel) => base + (sel ? " is-sel" : "") + " pd-in";
-    const niches = K.DATA.niches.map((n, i) => ({ id: n.id, nom: n.nom, apps: n.apps, aria: n.nom + ", " + n.apps + " apps suivies", logos: n.liste.map((a) => a.logo), i: i + 1, sel: st.niche === n.id && answered, cls: optCls("pd-tile", st.picked === n.id), pick: () => this.answer("niche", n.id) }));
-    const times = K.TIMES.map((t, i) => ({ l: t.l, aria: t.l.replace(/\u00A0/g, " ") + ", " + t.vids + " vidéo" + (t.vids > 1 ? "s" : "") + " par jour", i: i + 1, sel: st.time === t.v, cls: optCls("pd-tcard", st.picked === t.v), sub: t.vids + " vidéo" + (t.vids > 1 ? "s" : "") + " par jour", bars: [1, 2, 3, 4].map((b) => "pd-bar" + (b <= i + 1 ? " on" : "")), pick: () => this.answer("time", t.v) }));
+    const niches = K.DATA.niches.map((n, i) => ({ id: n.id, nom: K.trd(n.nom), apps: n.apps, aria: tr("{n}, {a} apps suivies", { n: K.trd(n.nom), a: n.apps }), logos: n.liste.map((a) => a.logo), i: i + 1, sel: st.niche === n.id && answered, cls: optCls("pd-tile", st.picked === n.id), pick: () => this.answer("niche", n.id) }));
+    const times = K.TIMES.map((t, i) => ({ l: t.l, aria: t.l.replace(/\u00A0/g, " ") + ", " + vpd(t.vids), i: i + 1, sel: st.time === t.v, cls: optCls("pd-tcard", st.picked === t.v), sub: vpd(t.vids), bars: [1, 2, 3, 4].map((b) => "pd-bar" + (b <= i + 1 ? " on" : "")), pick: () => this.answer("time", t.v) }));
     const visages = K.VISAGES.map((o, i) => ({ l: o.l, icon: o.icon, i: i + 1, sel: st.visage === o.id && answered, cls: optCls("pd-opt", st.picked === o.id), pick: () => this.answer("visage", o.id) }));
     const blocages = K.BLOCAGES.map((o, i) => ({ l: o.l, i: i + 1, sel: st.blocage === o.id, cls: optCls("pd-opt", st.picked === o.id), pick: () => this.answer("blocage", o.id) }));
     const visageD = K.VISAGES.find((o) => o.id === st.visage) || K.VISAGES[1];
     const blocD = K.BLOCAGES.find((o) => o.id === st.blocage) || K.BLOCAGES[1];
-    const timeReact = timeD.vids + " vidéo" + (timeD.vids > 1 ? "s" : "") + " par jour, à 20 minutes chacune. Pour " + K.grp(amount) + " €, il en faut " + vidTxt + (cap >= vidMin ? " : ça passe." : " : on comblera avec des créatrices.");
+    const timeReact = cap >= vidMin
+      ? tr("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : ça passe.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt })
+      : tr("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créatrices.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt });
     const top = N.liste.slice().sort((a, b) => b.videos - a.videos)[0];
-    const nicheD = { nom: N.id === "tout" ? "Toutes les niches" : N.nom, apps: N.apps, logos: N.liste.map((a) => a.logo), top: { nom: top.nom, logo: top.logo, vid: K.grp(top.videos) } };
+    const nicheD = { nom: N.id === "tout" ? tr("Toutes les niches") : K.trd(N.nom), apps: N.apps, logos: N.liste.map((a) => a.logo), top: { nom: top.nom, logo: top.logo, vid: K.grp(top.videos) } };
     const byViews = N.liste.filter((a) => a.cover).sort((a, b) => K.parseV(b.vues) - K.parseV(a.vues));
     const fanOf = (a, cls) => ({ cls, src: a.cover, logo: a.logo, app: a.nom, v: K.sp(a.vues), h: a.compte });
     const fan = [byViews[1] && fanOf(byViews[1], "pd-card pd-c2"), byViews[2] && fanOf(byViews[2], "pd-card pd-c3"), byViews[0] && fanOf(byViews[0], "pd-card pd-c1")].filter(Boolean);
     const pctC = Math.min(100, st.pct);
     const checks = [
-      { t: "Tes réponses lues", at: 15 },
-      { t: K.grp(N.apps) + " apps de " + (N.id === "tout" ? "toutes les niches" : N.nom) + " passées au crible", at: 60 },
-      { t: "Les comptes qui marchent sur ton marché", at: 95 }
+      { t: tr("Tes réponses lues"), at: 15 },
+      { t: tr("{n} apps de {x} passées au crible", { n: K.grp(N.apps), x: N.id === "tout" ? tr("toutes les niches") : K.trd(N.nom) }), at: 60 },
+      { t: tr("Les comptes qui marchent sur ton marché"), at: 95 }
     ].map((c, i, arr) => ({ t: c.t, cls: "pd-ck" + (pctC >= c.at ? " done" : (i === 0 || pctC >= arr[i - 1].at) ? " run" : "") }));
     const shown = Math.min(comptes, 3);
     const accts = Array.from({ length: shown }, (_, i) => {
       const per = Math.min(3, Math.ceil(vidMax / comptes));
       const minPer = Math.min(per, Math.max(1, Math.floor(vidMin / comptes)));
-      return { n: i + 1, lbl: "Compte" + K.NB + (i + 1), vids: Array.from({ length: per }, (_, j) => ({ cls: "pd-vid" + (j < minPer ? "" : " opt"), d: (300 + i * 120 + j * 70) + "ms" })) };
+      return { n: i + 1, lbl: tr("Compte {n}", { n: i + 1 }), vids: Array.from({ length: per }, (_, j) => ({ cls: "pd-vid" + (j < minPer ? "" : " opt"), d: (300 + i * 120 + j * 70) + "ms" })) };
     });
     const pop = st.popup ? K.POPS[st.popup - 1] : K.POPS[0];
     const chosen = K.pick(N, st.marche);
-    const A = chosen.app;
-    const prix = A.prix && A.prix.min && A.prix.max ? A.prix.min + " à " + A.prix.max + " €" : "";
+    // Sur le site anglais, la fiche App Store américaine de l'app (sous-titre, note, prix en dollars).
+    const A = en && chosen.app.en ? Object.assign({}, chosen.app, { quoi: chosen.app.en.quoi, note: chosen.app.en.note, prix: chosen.app.en.prix }) : chosen.app;
+    const prix = A.prix && A.prix.min && A.prix.max ? (en ? tr("${a} à ${b}", { a: A.prix.min, b: A.prix.max }) : A.prix.min + " à " + A.prix.max + " €") : "";
     const app = {
       nom: A.nom, logo: A.logo, cover: A.cover, vues: K.sp(A.vues), quoi: A.note ? A.quoi + " · App Store " + A.note : A.quoi,
-      titre: A.nom + (N.id === "tout" ? " cartonne en ce moment." : " cartonne dans ta niche."),
-      comptes: K.grp(A.comptes), comptesL: "comptes la poussent" + (A.fr > 0 ? ", dont " + K.grp(A.fr) + " en France" : ""),
+      titre: N.id === "tout" ? tr("{a} cartonne en ce moment.", { a: A.nom }) : tr("{a} cartonne dans ta niche.", { a: A.nom }),
+      comptes: K.grp(A.comptes), comptesL: en
+        ? ((A.en && A.en.us) > 0 ? tr("comptes la poussent, dont {n} aux États-Unis", { n: K.grp(A.en.us) }) : tr("comptes la poussent"))
+        : (A.fr > 0 ? tr("comptes la poussent, dont {n} en France", { n: K.grp(A.fr) }) : tr("comptes la poussent")),
       videos: K.grp(A.videos), prix, hasPrix: !!prix
     };
     const others = chosen.others.map((a, i) => ({ logo: a.logo, w1: (42 - i * 6) + "%", w2: (70 - i * 8) + "%" }));
@@ -944,14 +964,14 @@ class Component extends DCLogic {
         asking: isQ ? !answered : false, answered: isQ ? answered : false,
         amountIdx: st.amountIdx, amountP: (st.amountIdx / 10).toFixed(3), amountTxt: K.grp(amount), tier,
         amtCls: "pd-amt pd-pop-in" + (amount >= 10000 ? " is-long" : ""),
-        vuesTxt: K.big(vMin).replace(/ M$/, "") + " à " + K.big(vMax), vpvTxt: K.grp(N.vpv),
+        vuesTxt: en ? ((/M$/.test(K.big(vMin)) && /M$/.test(K.big(vMax)) ? K.big(vMin).slice(0, -1) : K.big(vMin)) + "–" + K.big(vMax)) : K.big(vMin).replace(/ M$/, "") + " à " + K.big(vMax), vpvTxt: K.grp(N.vpv),
         vidMin, vidMax, vidTxt, vidUnit, comptes, comptesTxt, verdict, accts, moreAccts: comptes > 3, moreN: comptes - 3,
         niches, nicheD, times, timeD, timeReact, visages, visageD, blocages, blocD,
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pd-fp pd-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
-        holdLbl: st.signed ? "Signé. On prépare ton plan." : "Maintiens appuyé pour signer",
+        holdLbl: st.signed ? tr("Signé. On prépare ton plan.") : tr("Maintiens appuyé pour signer"),
         app, others, counts, strip, planA, planM,
-        payTitle: prenom ? "Débloque ton plan, " + prenom + "." : "Débloque ton plan.",
+        payTitle: prenom ? tr("Débloque ton plan, {p}.", { p: prenom }) : tr("Débloque ton plan."),
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
       rootCls: (this.props.nu ? "pd pd-nu" : "pd") + (st.calme ? " pd-calme" : ""),

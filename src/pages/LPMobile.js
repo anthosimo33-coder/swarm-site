@@ -255,7 +255,7 @@ export default class LPMobile extends DCLogic {
                 ),
                 $h("span", { "style": "color: #C9CED8;" },
                   $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                    "−50 %"
+                    $T("−50 %", "−50%")
                   ),
                   " ", $T("sur l’annuel", "off yearly")
                 ),

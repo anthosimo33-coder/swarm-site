@@ -1,6 +1,6 @@
 // Généré par scripts/dc2preact.py depuis design/PlanMobile.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $p, $tr, $lang, $num } from '../runtime.js';
 
 export default class PlanMobile extends DCLogic {
   // L'onboarding B du test A/B (26/11/2026), parcours B1 retenu par le fondateur : 5 questions, le calcul, le plan, puis
@@ -14,54 +14,67 @@ export default class PlanMobile extends DCLogic {
   //   save(état)  le garde ; track(événement, propriétés) l'envoie à la mesure ; onPay(formule) ; onLater()
   // Sur le canevas : ecran, etat, montant, prenom (écrans figés).
   static K = (() => {
-    const DATA = {"releve":"26/11/2026","niches":[{"id":"sante","nom":"Santé et physique","apps":70,"vpv":4598,"liste":[{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6},{"nom":"Musa","logo":"/media/simulateur/musa.jpg","quoi":"Period & Pregnancy","comptes":32,"fr":2,"videos":526,"note":"4,7","prix":{"min":"6,99","max":"34,99"},"cover":"/media/plan/v-7710412757409041694.jpg","vues":"289 k","compte":"marina.pragnancy","formats":3,"reseau":6},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6}]},{"id":"social","nom":"Social et loisirs","apps":111,"vpv":10460,"liste":[{"nom":"MoboReels","logo":"/media/simulateur/moboreels.jpg","quoi":"Short Drama Series","comptes":98,"fr":0,"videos":1252,"note":"4,5","prix":{"min":"6,99","max":"59,99"},"cover":"/media/plan/v-7710617508012756231.jpg","vues":"12,7 k","compte":"austinobest1","formats":3,"reseau":6},{"nom":"SlowRead","logo":"/media/simulateur/slowread.jpg","quoi":"Bibliothèque & PAL","comptes":70,"fr":0,"videos":792,"note":"3,8","prix":{"min":"7,79","max":"129,99"},"cover":"/media/plan/v-7706174306748845334.jpg","vues":"35,8 k","compte":"andrea.booktoker","formats":3,"reseau":6},{"nom":"DramaBox","logo":"/media/simulateur/dramabox.jpg","quoi":"Film et Drame Court","comptes":88,"fr":0,"videos":618,"note":"4,6","prix":{"min":"0,99","max":"14,99"},"cover":"/media/plan/v-7709357476939877646.jpg","vues":"260 k","compte":"j3w3lz.rose","formats":3,"reseau":6}]},{"id":"etudes","nom":"Études","apps":35,"vpv":4542,"liste":[{"nom":"Aistote","logo":"/media/simulateur/aistote.jpg","quoi":"QUIZ IA","comptes":46,"fr":6,"videos":532,"note":"4,5","prix":{"min":"8,99","max":"49,99"},"cover":"/media/plan/v-7711615369651277087.jpg","vues":"206 k","compte":"wow_its_clifford","formats":3,"reseau":6},{"nom":"NurseMind","logo":"/media/simulateur/nursemind.jpg","quoi":"AI Nursing Guide","comptes":112,"fr":0,"videos":435,"note":null,"prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711442404619881742.jpg","vues":"2 k","compte":"learninghacks4u","formats":3,"reseau":6},{"nom":"Diane AI","logo":"/media/simulateur/diane-ai.jpg","quoi":"Flashcards","comptes":53,"fr":49,"videos":403,"note":"4,6","prix":{"min":"19,99","max":"89,99"},"cover":"/media/plan/v-7710371564923014432.jpg","vues":"51,8 k","compte":"el1ott_lapt","formats":3,"reseau":6}]},{"id":"langues","nom":"Langues","apps":36,"vpv":6669,"liste":[{"nom":"Vocabulary","logo":"/media/simulateur/vocabulary.jpg","quoi":"Apprenez mots","comptes":71,"fr":0,"videos":637,"note":"4,7","prix":{"min":"5,99","max":"59,99"},"cover":"/media/plan/v-7710309824344460566.jpg","vues":"4,2 k","compte":"edforyou6","formats":3,"reseau":6},{"nom":"Pingo AI","logo":"/media/simulateur/pingo-ai.jpg","quoi":"Application d'apprentissage des langues par IA qui corrige les phrases et répond aux questions de vocabulaire","comptes":147,"fr":7,"videos":480,"note":"4,6","prix":{"min":"14,99","max":"119,99"},"cover":"/media/plan/v-7711006014425795861.jpg","vues":"78,3 k","compte":"nadiaspeaksgerman","formats":3,"reseau":6},{"nom":"Bunpo","logo":"/media/simulateur/bunpo.jpg","quoi":"Apprendre les langues","comptes":86,"fr":0,"videos":206,"note":"4,8","prix":{"min":"9,99","max":"99,99"},"cover":"/media/plan/v-7709922289172647201.jpg","vues":"18,9 k","compte":"frenchwithlars","formats":3,"reseau":6}]},{"id":"prod","nom":"Productivité","apps":27,"vpv":4020,"liste":[{"nom":"TapCook","logo":"/media/simulateur/tapcook.jpg","quoi":"Budget Meal Plans","comptes":184,"fr":0,"videos":3342,"note":"4,5","prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711485707772054792.jpg","vues":"31,7 k","compte":"mealprepsteve","formats":3,"reseau":6},{"nom":"FocusTown","logo":"/media/simulateur/focustown.jpg","quoi":"Minuteur Pomodoro","comptes":50,"fr":0,"videos":432,"note":"4,7","prix":{"min":"0,99","max":"34,99"},"cover":"/media/plan/v-7707246180899573025.jpg","vues":"165 k","compte":"yellen_forellen","formats":3,"reseau":6},{"nom":"EcoGPT","logo":"/media/simulateur/ecogpt.jpg","quoi":"Application d'IA conversationnelle présentée par les créatrices comme un moyen d'agir pour la planète à travers ses usages quotidiens","comptes":130,"fr":0,"videos":426,"note":"4,7","prix":{"min":"6,99","max":"79,99"},"cover":"/media/plan/v-7710416614897880340.jpg","vues":"901 k","compte":"ecologiacongaby","formats":3,"reseau":6}]},{"id":"side","nom":"Side hustle","apps":50,"vpv":1405,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6},{"nom":"Hub Capture","logo":"/media/simulateur/hub-capture.jpg","quoi":"Plateforme de revenus en ligne par parrainage, avec dropshipping et création de contenu UGC pour TikTok Shop","comptes":54,"fr":0,"videos":180,"note":null,"prix":null,"cover":"/media/plan/v-7711010891512171784.jpg","vues":"79,2 k","compte":"tamiresrrosati","formats":3,"reseau":6},{"nom":"TikAlyzer","logo":"/media/simulateur/tikalyzer.jpg","quoi":"Deviens Viral","comptes":51,"fr":0,"videos":87,"note":"4,2","prix":{"min":"6,99","max":"69,99"},"cover":"/media/plan/v-7711334652664974622.jpg","vues":"1,1 k","compte":"viviana.tikalyzr","formats":0,"reseau":6}]}],"tout":{"id":"tout","nom":"Toutes les niches","apps":653,"vpv":7400,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6},{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6}]}};
+    // Langue (scripts/dc2preact.py) : sur le site, $T('…', "…") devient la phrase de la page, LANG() et NUM() suivent la langue.
+    const tr = $tr;
+    const trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
+    const LANG = $lang; // la langue de la page, lue à chaque appel (src/i18n.js)
+    const NUM = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+    const DATA = {"releve":"26/11/2026","niches":[{"id":"sante","nom":"Santé et physique","apps":70,"vpv":4598,"liste":[{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6,"en":{"quoi":"Meal planner","note":"4.7","prix":{"min":"9.99","max":"59.99"},"us":56}},{"nom":"Musa","logo":"/media/simulateur/musa.jpg","quoi":"Period & Pregnancy","comptes":32,"fr":2,"videos":526,"note":"4,7","prix":{"min":"6,99","max":"34,99"},"cover":"/media/plan/v-7710412757409041694.jpg","vues":"289 k","compte":"marina.pragnancy","formats":3,"reseau":6,"en":{"quoi":"Period & Pregnancy","note":"4.8","prix":{"min":"5.99","max":"39.99"},"us":14}},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6,"en":{"quoi":"Hormonal Balance","note":"4.1","prix":{"min":"8.99","max":"79.99"},"us":2}}]},{"id":"social","nom":"Social et loisirs","apps":111,"vpv":10460,"liste":[{"nom":"MoboReels","logo":"/media/simulateur/moboreels.jpg","quoi":"Short Drama Series","comptes":98,"fr":0,"videos":1252,"note":"4,5","prix":{"min":"6,99","max":"59,99"},"cover":"/media/plan/v-7710617508012756231.jpg","vues":"12,7 k","compte":"austinobest1","formats":3,"reseau":6,"en":{"quoi":"Short Drama Series","note":"4.5","prix":{"min":"1.99","max":"69.99"},"us":129}},{"nom":"SlowRead","logo":"/media/simulateur/slowread.jpg","quoi":"Bibliothèque & PAL","comptes":70,"fr":0,"videos":792,"note":"3,8","prix":{"min":"7,79","max":"129,99"},"cover":"/media/plan/v-7706174306748845334.jpg","vues":"35,8 k","compte":"andrea.booktoker","formats":3,"reseau":6,"en":{"quoi":"Book Tracker & TBR","note":"4.6","prix":{"min":"8.39","max":"149.99"},"us":73}},{"nom":"DramaBox","logo":"/media/simulateur/dramabox.jpg","quoi":"Film et Drame Court","comptes":88,"fr":0,"videos":618,"note":"4,6","prix":{"min":"0,99","max":"14,99"},"cover":"/media/plan/v-7709357476939877646.jpg","vues":"260 k","compte":"j3w3lz.rose","formats":3,"reseau":6,"en":{"quoi":"Stream Drama Shorts","note":"4.8","prix":{"min":"4.99","max":"19.99"},"us":60}}]},{"id":"etudes","nom":"Études","apps":35,"vpv":4542,"liste":[{"nom":"Aistote","logo":"/media/simulateur/aistote.jpg","quoi":"QUIZ IA","comptes":46,"fr":6,"videos":532,"note":"4,5","prix":{"min":"8,99","max":"49,99"},"cover":"/media/plan/v-7711615369651277087.jpg","vues":"206 k","compte":"wow_its_clifford","formats":3,"reseau":6,"en":{"quoi":"AI QUIZ","note":"4.5","prix":{"min":"10.99","max":"69.99"},"us":33}},{"nom":"NurseMind","logo":"/media/simulateur/nursemind.jpg","quoi":"AI Nursing Guide","comptes":112,"fr":0,"videos":435,"note":null,"prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711442404619881742.jpg","vues":"2 k","compte":"learninghacks4u","formats":3,"reseau":6,"en":{"quoi":"AI Nursing Guide","note":"4.3","prix":{"min":"9.99","max":"29.99"},"us":95}},{"nom":"Diane AI","logo":"/media/simulateur/diane-ai.jpg","quoi":"Flashcards","comptes":53,"fr":49,"videos":403,"note":"4,6","prix":{"min":"19,99","max":"89,99"},"cover":"/media/plan/v-7710371564923014432.jpg","vues":"51,8 k","compte":"el1ott_lapt","formats":3,"reseau":6,"en":{"quoi":"Flashcards","note":"4.0","prix":{"min":"17.99","max":"99.99"},"us":2}}]},{"id":"langues","nom":"Langues","apps":36,"vpv":6669,"liste":[{"nom":"Vocabulary","logo":"/media/simulateur/vocabulary.jpg","quoi":"Apprenez mots","comptes":71,"fr":0,"videos":637,"note":"4,7","prix":{"min":"5,99","max":"59,99"},"cover":"/media/plan/v-7710309824344460566.jpg","vues":"4,2 k","compte":"edforyou6","formats":3,"reseau":6,"en":{"quoi":"Learn words daily","note":"4.8","prix":{"min":"9.99","max":"69.99"},"us":62}},{"nom":"Pingo AI","logo":"/media/simulateur/pingo-ai.jpg","quoi":"Application d'apprentissage des langues par IA qui corrige les phrases et répond aux questions de vocabulaire","comptes":147,"fr":7,"videos":480,"note":"4,6","prix":{"min":"14,99","max":"119,99"},"cover":"/media/plan/v-7711006014425795861.jpg","vues":"78,3 k","compte":"nadiaspeaksgerman","formats":3,"reseau":6,"en":{"quoi":"Language Learning","note":"4.6","prix":{"min":"14.99","max":"99.99"},"us":52}},{"nom":"Bunpo","logo":"/media/simulateur/bunpo.jpg","quoi":"Apprendre les langues","comptes":86,"fr":0,"videos":206,"note":"4,8","prix":{"min":"9,99","max":"99,99"},"cover":"/media/plan/v-7709922289172647201.jpg","vues":"18,9 k","compte":"frenchwithlars","formats":3,"reseau":6,"en":{"quoi":"Language Learning","note":"4.9","prix":{"min":"9.99","max":"99.99"},"us":16}}]},{"id":"prod","nom":"Productivité","apps":27,"vpv":4020,"liste":[{"nom":"TapCook","logo":"/media/simulateur/tapcook.jpg","quoi":"Budget Meal Plans","comptes":184,"fr":0,"videos":3342,"note":"4,5","prix":{"min":"9,99","max":"34,99"},"cover":"/media/plan/v-7711485707772054792.jpg","vues":"31,7 k","compte":"mealprepsteve","formats":3,"reseau":6,"en":{"quoi":"Budget Meal Plans","note":"4.8","prix":{"min":"9.99","max":"29.99"},"us":128}},{"nom":"FocusTown","logo":"/media/simulateur/focustown.jpg","quoi":"Minuteur Pomodoro","comptes":50,"fr":0,"videos":432,"note":"4,7","prix":{"min":"0,99","max":"34,99"},"cover":"/media/plan/v-7707246180899573025.jpg","vues":"165 k","compte":"yellen_forellen","formats":3,"reseau":6,"en":{"quoi":"Pomodoro Timer","note":"4.8","prix":{"min":"0.99","max":"39.99"},"us":16}},{"nom":"EcoGPT","logo":"/media/simulateur/ecogpt.jpg","quoi":"Application d'IA conversationnelle présentée par les créatrices comme un moyen d'agir pour la planète à travers ses usages quotidiens","comptes":130,"fr":0,"videos":426,"note":"4,7","prix":{"min":"6,99","max":"79,99"},"cover":"/media/plan/v-7710416614897880340.jpg","vues":"901 k","compte":"ecologiacongaby","formats":3,"reseau":6,"en":{"quoi":"Conversational AI app that creators pitch as a way to help the planet through everyday use","note":"4.8","prix":{"min":"5.99","max":"59.99"},"us":55}}]},{"id":"side","nom":"Side hustle","apps":50,"vpv":1405,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6,"en":{"quoi":"Earn Money","note":"4.8","prix":{"min":"0.99","max":"79.99"},"us":46}},{"nom":"Hub Capture","logo":"/media/simulateur/hub-capture.jpg","quoi":"Plateforme de revenus en ligne par parrainage, avec dropshipping et création de contenu UGC pour TikTok Shop","comptes":54,"fr":0,"videos":180,"note":null,"prix":null,"cover":"/media/plan/v-7711010891512171784.jpg","vues":"79,2 k","compte":"tamiresrrosati","formats":3,"reseau":6,"en":{"quoi":"Referral-based online income platform, with dropshipping and UGC content for TikTok Shop","note":"4.0","prix":null,"us":2}},{"nom":"TikAlyzer","logo":"/media/simulateur/tikalyzer.jpg","quoi":"Deviens Viral","comptes":51,"fr":0,"videos":87,"note":"4,2","prix":{"min":"6,99","max":"69,99"},"cover":"/media/plan/v-7711334652664974622.jpg","vues":"1,1 k","compte":"viviana.tikalyzr","formats":0,"reseau":6,"en":{"quoi":"Go Viral Faster","note":"4.5","prix":{"min":"6.99","max":"49.99"},"us":42}}]}],"tout":{"id":"tout","nom":"Toutes les niches","apps":653,"vpv":7400,"liste":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Earn Money","comptes":158,"fr":19,"videos":1339,"note":"4,8","prix":{"min":"0,99","max":"89,99"},"cover":"/media/plan/v-7710695480325311765.jpg","vues":"4,3 M","compte":"prankswithgenn_","formats":3,"reseau":6,"en":{"quoi":"Earn Money","note":"4.8","prix":{"min":"0.99","max":"79.99"},"us":46}},{"nom":"Solaia","logo":"/media/simulateur/solaia.jpg","quoi":"Équilibre hormonal","comptes":64,"fr":52,"videos":453,"note":"4,6","prix":{"min":"8,99","max":"79,99"},"cover":"/media/plan/v-7709915874399964448.jpg","vues":"1,7 M","compte":"byelizen","formats":3,"reseau":6,"en":{"quoi":"Hormonal Balance","note":"4.1","prix":{"min":"8.99","max":"79.99"},"us":2}},{"nom":"Mise","logo":"/media/simulateur/mise.jpg","quoi":"Meal planner","comptes":130,"fr":7,"videos":1353,"note":"4,5","prix":{"min":"9,99","max":"59,99"},"cover":"/media/plan/v-7710492306742283528.jpg","vues":"1,3 M","compte":"paula.eatss","formats":3,"reseau":6,"en":{"quoi":"Meal planner","note":"4.7","prix":{"min":"9.99","max":"59.99"},"us":56}}]},"releveUS":"01/12/2026"};
     const NN = " ", NB = " ";
-    const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NN);
-    const fr = (x, d) => { let s = x.toFixed(d); if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, ""); return s.replace(".", ","); };
-    const big = (n) => n >= 1e6 ? fr(n / 1e6, n >= 1e7 ? 0 : 2).replace(/,(\d)0$/, ",$1") + NN + "M" : n >= 1e3 ? fr(n / 1e3, 0) + NN + "k" : String(Math.round(n));
+    const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, LANG() === "en" ? "," : NN);
+    const fr = (x, d) => { let s = x.toFixed(d); if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, ""); return LANG() === "en" ? s : s.replace(".", ","); };
+    const big = (n) => LANG() === "en"
+      ? (n >= 1e6 ? fr(n / 1e6, n >= 1e7 ? 0 : 2).replace(/\.(\d)0$/, ".$1") + "M" : n >= 1e3 ? fr(n / 1e3, 0) + "K" : String(Math.round(n)))
+      : n >= 1e6 ? fr(n / 1e6, n >= 1e7 ? 0 : 2).replace(/,(\d)0$/, ",$1") + NN + "M" : n >= 1e3 ? fr(n / 1e3, 0) + NN + "k" : String(Math.round(n));
     const parseV = (t) => {
       const m = String(t || "").replace(/\s/g, "").match(/^([\d,]+)([kM]?)$/);
       if (!m) return 0;
       const x = parseFloat(m[1].replace(",", "."));
       return m[2] === "M" ? x * 1e6 : m[2] === "k" ? x * 1e3 : x;
     };
-    const sp = (t) => String(t || "").replace(/\s/g, NN);
+    const sp = (t) => LANG() === "en" ? NUM(String(t || "")).replace(/\s/g, "") : String(t || "").replace(/\s/g, NN);
     const AMOUNTS = [500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
-    const TIMES = [{ v: 30, l: "30" + NB + "min", vids: 1 }, { v: 60, l: "1" + NB + "h", vids: 3 }, { v: 120, l: "2" + NB + "h", vids: 6 }, { v: 180, l: "3" + NB + "h et +", vids: 9 }];
+    const TIMES = [{ v: 30, l: $T("30 min", "30 min"), vids: 1 }, { v: 60, l: $T("1 h", "1 hr"), vids: 3 }, { v: 120, l: $T("2 h", "2 hrs"), vids: 6 }, { v: 180, l: $T("3 h et +", "3+ hrs"), vids: 9 }];
     const M = "/media/plan/v-";
     const VISAGES = [
-      { id: "face", l: "Oui, face caméra", short: "Face caméra", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
-        r: "Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment.",
-        covers: [{ src: M + "7707745824872156448.jpg", v: "1" + NN + "M", app: "SideShift" }, { src: M + "7708363079444155681.jpg", v: "96,6" + NN + "k", app: "Solaia" }, { src: M + "7710994709463715105.jpg", v: "109" + NN + "k", app: "Diane AI" }] },
-      { id: "sans", l: "Sans montrer mon visage", short: "Sans visage", icon: "M4 5h16v14H4zM8 10h8M8 14h5",
-        r: "Aucun souci. Beaucoup de formats se tournent sans visage : texte à l'écran, voix off, captures. En voici trois qui tournent.",
-        covers: [{ src: M + "7710020762337365268.jpg", v: "492" + NN + "k", app: "Liggo" }, { src: M + "7710313265775054112.jpg", v: "258" + NN + "k", app: "Amorly" }, { src: M + "7708731515743604001.jpg", v: "71,8" + NN + "k", app: "Diane AI" }] },
-      { id: "crea", l: "Je préfère payer des créatrices", short: "Avec des créatrices", icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M16 11a3 3 0 1 0 0-6M18 15.5c1.5.6 2.5 2 3 4.5",
-        r: "Ton plan comptera des créatrices payées à la vidéo, autour de 5 € chacune. Voici ce qu'elles tournent pour ces apps.",
-        covers: [{ src: M + "7709915874399964448.jpg", v: "1,7" + NN + "M", app: "Solaia" }, { src: M + "7710412757409041694.jpg", v: "289" + NN + "k", app: "Musa" }, { src: M + "7711038070874819872.jpg", v: "270" + NN + "k", app: "Finzee" }] }
+      { id: "face", l: $T("Oui, face caméra", "Yes, on camera"), short: $T("Face caméra", "On camera"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
+        r: $T("Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment.", "Being on camera builds the strongest connection. Here are talking hooks that are working right now."),
+        covers: [{ src: M + "7707745824872156448.jpg", v: NUM("1" + NN + "M"), app: "SideShift" }, { src: M + "7708363079444155681.jpg", v: NUM("96,6" + NN + "k"), app: "Solaia" }, { src: M + "7710994709463715105.jpg", v: NUM("109" + NN + "k"), app: "Diane AI" }] },
+      { id: "sans", l: $T("Sans montrer mon visage", "Without showing my face"), short: $T("Sans visage", "No face"), icon: "M4 5h16v14H4zM8 10h8M8 14h5",
+        r: $T("Aucun souci. Beaucoup de formats se tournent sans visage : texte à l'écran, voix off, captures. En voici trois qui tournent.", "No problem. Lots of formats work without showing your face: on-screen text, voiceover, screen recordings. Here are three that are working."),
+        covers: [{ src: M + "7710020762337365268.jpg", v: NUM("492" + NN + "k"), app: "Liggo" }, { src: M + "7710313265775054112.jpg", v: NUM("258" + NN + "k"), app: "Amorly" }, { src: M + "7708731515743604001.jpg", v: NUM("71,8" + NN + "k"), app: "Diane AI" }] },
+      { id: "crea", l: $T("Je préfère payer des créatrices", "I’d rather pay creators"), short: $T("Avec des créatrices", "With creators"), icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M16 11a3 3 0 1 0 0-6M18 15.5c1.5.6 2.5 2 3 4.5",
+        r: $T("Ton plan comptera des créatrices payées à la vidéo, autour de 5 € chacune. Voici ce qu'elles tournent pour ces apps.", "Your plan will include creators paid per video, around $5 each. Here’s what they film for these apps."),
+        covers: [{ src: M + "7709915874399964448.jpg", v: NUM("1,7" + NN + "M"), app: "Solaia" }, { src: M + "7710412757409041694.jpg", v: NUM("289" + NN + "k"), app: "Musa" }, { src: M + "7711038070874819872.jpg", v: NUM("270" + NN + "k"), app: "Finzee" }] }
     ];
     const BLOCAGES = [
-      { id: "idee", l: "Je n'ai pas trouvé d'idée", r: "C'est la première chose que le Radar te donne : une app qui marche déjà dans ta niche.", manque: "Il te manque une idée qui a déjà fait ses preuves." },
-      { id: "poster", l: "Je ne sais pas quoi poster", r: "Tu n'as rien à inventer : les formats qui font déjà des vues, à refaire tels quels.", manque: "Il te manque des formats qui marchent déjà." },
-      { id: "vues", l: "Mes vidéos ne font pas de vues", r: "Souvent, ce n'est pas toi, c'est le format. On part de ceux qui font déjà des vues.", manque: "Il te manque les formats qui font des vues." },
-      { id: "lache", l: "J'abandonne vite", r: "Un plan court, une vidéo à la fois : tu sais toujours quoi poster demain.", manque: "Il te manque un plan simple, jour après jour." }
+      { id: "idee", l: $T("Je n'ai pas trouvé d'idée", "I haven’t found an idea"), r: $T("C'est la première chose que le Radar te donne : une app qui marche déjà dans ta niche.", "That’s the first thing the Radar gives you: an app that’s already working in your niche."), manque: $T("Il te manque une idée qui a déjà fait ses preuves.", "You’re missing an idea that’s already proven.") },
+      { id: "poster", l: $T("Je ne sais pas quoi poster", "I don’t know what to post"), r: $T("Tu n'as rien à inventer : les formats qui font déjà des vues, à refaire tels quels.", "Nothing to invent: the formats already getting views, to remake as is."), manque: $T("Il te manque des formats qui marchent déjà.", "You’re missing formats that already work.") },
+      { id: "vues", l: $T("Mes vidéos ne font pas de vues", "My videos don’t get views"), r: $T("Souvent, ce n'est pas toi, c'est le format. On part de ceux qui font déjà des vues.", "Often it’s not you, it’s the format. We start from the ones already getting views."), manque: $T("Il te manque les formats qui font des vues.", "You’re missing the formats that get views.") },
+      { id: "lache", l: $T("J'abandonne vite", "I give up fast"), r: $T("Un plan court, une vidéo à la fois : tu sais toujours quoi poster demain.", "A short plan, one video at a time: you always know what to post tomorrow."), manque: $T("Il te manque un plan simple, jour après jour.", "You’re missing a simple plan, day by day.") }
     ];
     const POPS = [
-      { at: 30, key: "engage", q: "Prêt à poster chaque jour pendant 30 jours ?", t: "On règle ton plan sur ta réponse.", no: "Pas encore", yes: "Oui" },
-      { at: 70, key: "marche", q: "Tu vises la France ou partout ?", t: "Le Radar suit les comptes de chaque marché.", no: "Partout", yes: "La France" }
+      { at: 30, key: "engage", q: $T("Prêt à poster chaque jour pendant 30 jours ?", "Ready to post every day for 30 days?"), t: $T("On règle ton plan sur ta réponse.", "We’ll set your plan to your answer."), no: $T("Pas encore", "Not yet"), yes: $T("Oui", "Yes") },
+      { at: 70, key: "marche", q: $T("Tu vises la France ou partout ?", "Are you targeting the US or everywhere?"), t: $T("Le Radar suit les comptes de chaque marché.", "The Radar tracks accounts in every market."), no: $T("Partout", "Everywhere"), yes: $T("La France", "The US") }
     ];
     const ORDER = ["accueil", "objectif", "niche", "temps", "visage", "blocage", "preuve", "calcul", "plan", "manque", "inscription", "app", "engagement", "paywall"];
     const QUESTIONS = { niche: 1, temps: 1, visage: 1, blocage: 1 };
     // Le top de la niche, l'app à copier selon le marché (France : la plus poussée par des comptes français), les autres.
     const niche = (id) => (id === "tout" ? DATA.tout : DATA.niches.find((n) => n.id === id) || DATA.niches[0]);
+    // Marché « fr » : les comptes français ; « us » (site anglais) : les comptes américains (relevé du 01/12/2026).
+    const local = (a, marche) => (marche === "us" ? (a.en ? a.en.us : 0) : a.fr);
     const pick = (n, marche) => {
       const L = n.liste.slice();
-      if (marche !== "tout" && L.some((a) => a.fr > 0)) L.sort((a, b) => b.fr - a.fr || b.comptes - a.comptes);
+      if (marche !== "tout" && L.some((a) => local(a, marche) > 0)) L.sort((a, b) => local(b, marche) - local(a, marche) || b.comptes - a.comptes);
       else L.sort((a, b) => b.comptes - a.comptes);
       return { app: L[0], others: L.slice(1) };
     };
-    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick };
+    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick, tr, trd, LANG, NUM };
   })();
+
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") par la phrase dans la langue de la page.
+  tr = $tr;
+  lang = $lang(); // la langue de la page (src/i18n.js)
 
   constructor(p) {
     super(p);
@@ -76,7 +89,7 @@ export default class PlanMobile extends DCLogic {
       step: ecran === "calcul" && s ? "calcul" : ecran, answered, picked: null,
       amountIdx: s && s.amountIdx >= 0 && s.amountIdx <= 10 ? s.amountIdx : amt >= 0 ? amt : 4,
       niche: s && s.niche ? s.niche : "sante", time: s && s.time ? s.time : 120, visage: s && s.visage ? s.visage : "sans",
-      blocage: s && s.blocage ? s.blocage : "poster", marche: s && s.marche ? s.marche : "fr", engage: s ? s.engage : null,
+      blocage: s && s.blocage ? s.blocage : "poster", marche: s && s.marche ? s.marche : this.lang === "en" ? "us" : "fr", engage: s ? s.engage : null,
       pct: etat === "popup" ? 30 : etat === "popup2" ? 70 : etat === "encours" ? 52 : 0, popup: etat === "popup" ? 1 : etat === "popup2" ? 2 : 0,
       popDone: etat === "popup2" ? { 0: true } : {},
       hold: etat === "appui" ? 62 : etat === "signe" ? 100 : 0, holding: false, signed: etat === "signe" || !!(s && s.signed),
@@ -116,7 +129,7 @@ export default class PlanMobile extends DCLogic {
       const st = this.state; const pop = K.POPS[st.popup - 1]; const d = Object.assign({}, st.popDone); d[st.popup - 1] = true;
       const patch = { popup: 0, popDone: d };
       if (pop.key === "engage") patch.engage = yes;
-      else patch.marche = yes ? "fr" : "tout";
+      else patch.marche = yes ? (this.lang === "en" ? "us" : "fr") : "tout";
       this.track("onboarding_reponse", { question: pop.key, reponse: pop.key === "engage" ? (yes ? "oui" : "pas encore") : patch.marche });
       this.auto = true; this.setState(patch, () => this.runCalc());
     };
@@ -209,6 +222,8 @@ export default class PlanMobile extends DCLogic {
 
   renderVals() {
     const K = this.constructor.K, st = this.state;
+    const tr = this.tr, en = this.lang === "en";
+    const vpd = (n) => ((en ? n !== 1 : n > 1) ? $T("{n} vidéos par jour", "{n} videos a day", { n: n }) : $T("{n} vidéo par jour", "{n} video a day", { n: n }));
     const s = {}; K.ORDER.forEach((k) => { s[k] = st.step === k; });
     const idx = K.ORDER.indexOf(st.step);
     const pct = Math.round(((idx + 1) / K.ORDER.length) * 100);
@@ -217,52 +232,57 @@ export default class PlanMobile extends DCLogic {
     const vMin = amount / 3.5 * 1000, vMax = amount / 2.5 * 1000;
     const vidMin = Math.max(1, Math.round(vMin / N.vpv / 30)), vidMax = Math.max(1, Math.round(vMax / N.vpv / 30));
     const comptes = Math.max(1, Math.ceil(vidMax / 3));
-    const vidTxt = vidMin === vidMax ? String(vidMin) : vidMin + " à " + vidMax;
-    const vidUnit = vidMax > 1 ? "vidéos" : "vidéo";
-    const comptesTxt = comptes > 1 ? comptes + " comptes" : "1 compte";
+    const vidTxt = vidMin === vidMax ? String(vidMin) : $T("{a} à {b}", "{a} to {b}", { a: vidMin, b: vidMax });
+    const vidUnit = (en ? vidMax !== 1 : vidMax > 1) ? $T("vidéos", "videos") : $T("vidéo", "video");
+    const comptesTxt = comptes > 1 ? $T("{n} comptes", "{n} accounts", { n: comptes }) : $T("1 compte", "1 account");
     const timeD = K.TIMES.find((t) => t.v === st.time) || K.TIMES[2];
     const cap = timeD.vids;
     const crea = Math.max(0, Math.ceil((vidMin - cap) / 2));
-    const verdict = cap >= vidMin ? "Faisable avec ton temps" : "Avec " + crea + " créatrice" + (crea > 1 ? "s" : "") + " en plus";
-    const tier = amount <= 1500 ? { badge: "RÉALISTE", text: "Un compte bien tenu, une app qui marche déjà : c'est un bon premier objectif." }
-      : amount <= 5000 ? { badge: "ACCESSIBLE", text: "Deux ou trois comptes qui copient une app qui marche déjà dans ta niche." }
-      : amount <= 15000 ? { badge: "AMBITIEUX", text: "Plusieurs comptes et des créatrices dès le premier mois." }
-      : { badge: "TRÈS AMBITIEUX", text: "Une équipe de comptes. Vise une première marche, puis monte." };
+    const verdict = cap >= vidMin ? $T("Faisable avec ton temps", "Doable with your time") : crea > 1 ? $T("Avec {n} créatrices en plus", "With {n} extra creators", { n: crea }) : $T("Avec {n} créatrice en plus", "With {n} extra creator", { n: crea });
+    const tier = amount <= 1500 ? { badge: $T("RÉALISTE", "REALISTIC"), text: $T("Un compte bien tenu, une app qui marche déjà : c'est un bon premier objectif.", "One well-run account, an app that already works: a solid first goal.") }
+      : amount <= 5000 ? { badge: $T("ACCESSIBLE", "DOABLE"), text: $T("Deux ou trois comptes qui copient une app qui marche déjà dans ta niche.", "Two or three accounts copying an app that’s already working in your niche.") }
+      : amount <= 15000 ? { badge: $T("AMBITIEUX", "AMBITIOUS"), text: $T("Plusieurs comptes et des créatrices dès le premier mois.", "Several accounts and creators from the first month.") }
+      : { badge: $T("TRÈS AMBITIEUX", "VERY AMBITIOUS"), text: $T("Une équipe de comptes. Vise une première marche, puis monte.", "A team of accounts. Aim for a first step, then climb.") };
     const answered = !!st.answered[st.step];
     const isQ = !!K.QUESTIONS[st.step];
     const optCls = (base, sel) => base + (sel ? " is-sel" : "") + " pm-in";
-    const niches = K.DATA.niches.map((n, i) => ({ id: n.id, nom: n.nom, apps: n.apps, aria: n.nom + ", " + n.apps + " apps suivies", logos: n.liste.map((a) => a.logo), i: i + 1, sel: st.niche === n.id && answered, cls: optCls("pm-tile", st.picked === n.id), pick: () => this.answer("niche", n.id) }));
-    const times = K.TIMES.map((t, i) => ({ l: t.l, aria: t.l.replace(/\u00A0/g, " ") + ", " + t.vids + " vidéo" + (t.vids > 1 ? "s" : "") + " par jour", i: i + 1, sel: st.time === t.v, cls: optCls("pm-tcard", st.picked === t.v), sub: t.vids + " vidéo" + (t.vids > 1 ? "s" : "") + " par jour", bars: [1, 2, 3, 4].map((b) => "pm-bar" + (b <= i + 1 ? " on" : "")), pick: () => this.answer("time", t.v) }));
+    const niches = K.DATA.niches.map((n, i) => ({ id: n.id, nom: K.trd(n.nom), apps: n.apps, aria: $T("{n}, {a} apps suivies", "{n}, {a} apps tracked", { n: K.trd(n.nom), a: n.apps }), logos: n.liste.map((a) => a.logo), i: i + 1, sel: st.niche === n.id && answered, cls: optCls("pm-tile", st.picked === n.id), pick: () => this.answer("niche", n.id) }));
+    const times = K.TIMES.map((t, i) => ({ l: t.l, aria: t.l.replace(/\u00A0/g, " ") + ", " + vpd(t.vids), i: i + 1, sel: st.time === t.v, cls: optCls("pm-tcard", st.picked === t.v), sub: vpd(t.vids), bars: [1, 2, 3, 4].map((b) => "pm-bar" + (b <= i + 1 ? " on" : "")), pick: () => this.answer("time", t.v) }));
     const visages = K.VISAGES.map((o, i) => ({ l: o.l, icon: o.icon, i: i + 1, sel: st.visage === o.id && answered, cls: optCls("pm-opt", st.picked === o.id), pick: () => this.answer("visage", o.id) }));
     const blocages = K.BLOCAGES.map((o, i) => ({ l: o.l, i: i + 1, sel: st.blocage === o.id, cls: optCls("pm-opt", st.picked === o.id), pick: () => this.answer("blocage", o.id) }));
     const visageD = K.VISAGES.find((o) => o.id === st.visage) || K.VISAGES[1];
     const blocD = K.BLOCAGES.find((o) => o.id === st.blocage) || K.BLOCAGES[1];
-    const timeReact = timeD.vids + " vidéo" + (timeD.vids > 1 ? "s" : "") + " par jour, à 20 minutes chacune. Pour " + K.grp(amount) + " €, il en faut " + vidTxt + (cap >= vidMin ? " : ça passe." : " : on comblera avec des créatrices.");
+    const timeReact = cap >= vidMin
+      ? $T("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : ça passe.", "{v}, at 20 minutes each. For ${m}, you need {r}: that works.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt })
+      : $T("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créatrices.", "{v}, at 20 minutes each. For ${m}, you need {r}: creators will fill the gap.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt });
     const top = N.liste.slice().sort((a, b) => b.videos - a.videos)[0];
-    const nicheD = { nom: N.id === "tout" ? "Toutes les niches" : N.nom, apps: N.apps, logos: N.liste.map((a) => a.logo), top: { nom: top.nom, logo: top.logo, vid: K.grp(top.videos) } };
+    const nicheD = { nom: N.id === "tout" ? $T("Toutes les niches", "All niches") : K.trd(N.nom), apps: N.apps, logos: N.liste.map((a) => a.logo), top: { nom: top.nom, logo: top.logo, vid: K.grp(top.videos) } };
     const byViews = N.liste.filter((a) => a.cover).sort((a, b) => K.parseV(b.vues) - K.parseV(a.vues));
     const fanOf = (a, cls) => ({ cls, src: a.cover, logo: a.logo, app: a.nom, v: K.sp(a.vues), h: a.compte });
     const fan = [byViews[1] && fanOf(byViews[1], "pm-card pm-c2"), byViews[2] && fanOf(byViews[2], "pm-card pm-c3"), byViews[0] && fanOf(byViews[0], "pm-card pm-c1")].filter(Boolean);
     const pctC = Math.min(100, st.pct);
     const checks = [
-      { t: "Tes réponses lues", at: 15 },
-      { t: K.grp(N.apps) + " apps de " + (N.id === "tout" ? "toutes les niches" : N.nom) + " passées au crible", at: 60 },
-      { t: "Les comptes qui marchent sur ton marché", at: 95 }
+      { t: $T("Tes réponses lues", "Your answers, read"), at: 15 },
+      { t: $T("{n} apps de {x} passées au crible", "{n} apps in {x} screened", { n: K.grp(N.apps), x: N.id === "tout" ? $T("toutes les niches", "all niches") : K.trd(N.nom) }), at: 60 },
+      { t: $T("Les comptes qui marchent sur ton marché", "The accounts that work in your market"), at: 95 }
     ].map((c, i, arr) => ({ t: c.t, cls: "pm-ck" + (pctC >= c.at ? " done" : (i === 0 || pctC >= arr[i - 1].at) ? " run" : "") }));
     const shown = Math.min(comptes, 3);
     const accts = Array.from({ length: shown }, (_, i) => {
       const per = Math.min(3, Math.ceil(vidMax / comptes));
       const minPer = Math.min(per, Math.max(1, Math.floor(vidMin / comptes)));
-      return { n: i + 1, lbl: "Compte" + K.NB + (i + 1), vids: Array.from({ length: per }, (_, j) => ({ cls: "pm-vid" + (j < minPer ? "" : " opt"), d: (300 + i * 120 + j * 70) + "ms" })) };
+      return { n: i + 1, lbl: $T("Compte {n}", "Account {n}", { n: i + 1 }), vids: Array.from({ length: per }, (_, j) => ({ cls: "pm-vid" + (j < minPer ? "" : " opt"), d: (300 + i * 120 + j * 70) + "ms" })) };
     });
     const pop = st.popup ? K.POPS[st.popup - 1] : K.POPS[0];
     const chosen = K.pick(N, st.marche);
-    const A = chosen.app;
-    const prix = A.prix && A.prix.min && A.prix.max ? A.prix.min + " à " + A.prix.max + " €" : "";
+    // Sur le site anglais, la fiche App Store américaine de l'app (sous-titre, note, prix en dollars).
+    const A = en && chosen.app.en ? Object.assign({}, chosen.app, { quoi: chosen.app.en.quoi, note: chosen.app.en.note, prix: chosen.app.en.prix }) : chosen.app;
+    const prix = A.prix && A.prix.min && A.prix.max ? (en ? $T("${a} à ${b}", "${a} to ${b}", { a: A.prix.min, b: A.prix.max }) : A.prix.min + " à " + A.prix.max + " €") : "";
     const app = {
       nom: A.nom, logo: A.logo, cover: A.cover, vues: K.sp(A.vues), quoi: A.note ? A.quoi + " · App Store " + A.note : A.quoi,
-      titre: A.nom + (N.id === "tout" ? " cartonne en ce moment." : " cartonne dans ta niche."),
-      comptes: K.grp(A.comptes), comptesL: "comptes la poussent" + (A.fr > 0 ? ", dont " + K.grp(A.fr) + " en France" : ""),
+      titre: N.id === "tout" ? $T("{a} cartonne en ce moment.", "{a} is blowing up right now.", { a: A.nom }) : $T("{a} cartonne dans ta niche.", "{a} is blowing up in your niche.", { a: A.nom }),
+      comptes: K.grp(A.comptes), comptesL: en
+        ? ((A.en && A.en.us) > 0 ? $T("comptes la poussent, dont {n} aux États-Unis", "accounts pushing it, including {n} in the US", { n: K.grp(A.en.us) }) : $T("comptes la poussent", "accounts pushing it"))
+        : (A.fr > 0 ? $T("comptes la poussent, dont {n} en France", "accounts pushing it, including {n} in France", { n: K.grp(A.fr) }) : $T("comptes la poussent", "accounts pushing it")),
       videos: K.grp(A.videos), prix, hasPrix: !!prix
     };
     const others = chosen.others.map((a, i) => ({ logo: a.logo, w1: (42 - i * 6) + "%", w2: (70 - i * 8) + "%" }));
@@ -277,14 +297,14 @@ export default class PlanMobile extends DCLogic {
         asking: isQ ? !answered : false, answered: isQ ? answered : false,
         amountIdx: st.amountIdx, amountP: (st.amountIdx / 10).toFixed(3), amountTxt: K.grp(amount), tier,
         amtCls: "pm-amt pm-pop-in" + (amount >= 10000 ? " is-long" : ""),
-        vuesTxt: K.big(vMin).replace(/ M$/, "") + " à " + K.big(vMax), vpvTxt: K.grp(N.vpv),
+        vuesTxt: en ? ((/M$/.test(K.big(vMin)) && /M$/.test(K.big(vMax)) ? K.big(vMin).slice(0, -1) : K.big(vMin)) + "–" + K.big(vMax)) : K.big(vMin).replace(/ M$/, "") + " à " + K.big(vMax), vpvTxt: K.grp(N.vpv),
         vidMin, vidMax, vidTxt, vidUnit, comptes, comptesTxt, verdict, accts, moreAccts: comptes > 3, moreN: comptes - 3,
         niches, nicheD, times, timeD, timeReact, visages, visageD, blocages, blocD,
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
-        holdLbl: st.signed ? "Signé. On prépare ton plan." : "Maintiens appuyé pour signer",
+        holdLbl: st.signed ? $T("Signé. On prépare ton plan.", "Signed. Getting your plan ready.") : $T("Maintiens appuyé pour signer", "Press and hold to sign"),
         app, others, counts, strip, planA, planM,
-        payTitle: prenom ? "Débloque ton plan, " + prenom + "." : "Débloque ton plan.",
+        payTitle: prenom ? $T("Débloque ton plan, {p}.", "Unlock your plan, {p}.", { p: prenom }) : $T("Débloque ton plan.", "Unlock your plan."),
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
       rootCls: (this.props.nu ? "pm pm-nu" : "pm") + (st.calme ? " pm-calme" : ""),
@@ -304,7 +324,7 @@ export default class PlanMobile extends DCLogic {
         $h("div", { "class": "pm-blob pm-b1", "aria-hidden": "true" }),
         $h("div", { "class": "pm-blob pm-b2", "aria-hidden": "true" }),
         $h("header", { "class": "pm-head" },
-          $h("button", { "type": "button", "class": "pm-back", "aria-label": "Retour", "onClick": $v.back },
+          $h("button", { "type": "button", "class": "pm-back", "aria-label": $T("Retour", "Back"), "onClick": $v.back },
             $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M19 12H5M11 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })
             )
@@ -320,10 +340,10 @@ export default class PlanMobile extends DCLogic {
               $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#FFFFFF" })
             ),
             $h("span", { "class": "pm-word" },
-              "kopycat"
+              $T("kopycat", "kopycat")
             )
           ),
-          $h("div", { "class": "pm-prog", "role": "progressbar", "aria-label": "Avancement", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": $v.v?.pct },
+          $h("div", { "class": "pm-prog", "role": "progressbar", "aria-label": $T("Avancement", "Progress"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": $v.v?.pct },
             $h("div", { "class": "pm-progf", "style": `width: ${$t($v.v?.progW)}` })
           )
         ),
@@ -334,16 +354,16 @@ export default class PlanMobile extends DCLogic {
                 $h("b", null,
                   "["
                 ),
-                " BIENVENUE ",
+                "\u00a0", $T("BIENVENUE", "WELCOME"), "\u00a0",
                 $h("b", null,
                   "]"
                 )
               ),
               $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 1; font-size: 38px" },
-                "Trouve l'app à copier dans ta niche."
+                $T("Trouve l'app à copier dans ta niche.", "Find the app to copy in your niche.")
               ),
               $h("p", { "class": "pm-lead pm-in", "style": "--i: 2" },
-                "Cinq questions, et le Radar te sort ton plan : l'app qui marche, ses formats et ton rythme."
+                $T("Cinq questions, et le Radar te sort ton plan : l'app qui marche, ses formats et ton rythme.", "Five questions, and the Radar builds your plan: the app that works, its formats and your pace.")
               ),
               $h("div", { "class": "pm-in pm-journey-gap", "style": "--i: 3; display: flex; align-items: flex-start; justify-content: space-between; margin-top: 18px; position: relative" },
                 $h("div", { "style": "position: absolute; left: 34px; right: 34px; top: 27px; height: 2px; background: rgba(255,255,255,0.10)" }),
@@ -355,7 +375,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("span", { "style": "font-size: 14px; font-weight: 600" },
-                    "Toi"
+                    $T("Toi", "You")
                   )
                 ),
                 $h("div", { "style": "position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 92px" },
@@ -365,7 +385,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("span", { "style": "font-size: 14px; color: #8A93A3" },
-                    "Ta niche"
+                    $T("Ta niche", "Your niche")
                   )
                 ),
                 $h("div", { "style": "position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 92px" },
@@ -375,7 +395,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("span", { "style": "font-size: 14px; color: #8A93A3" },
-                    "Ton plan"
+                    $T("Ton plan", "Your plan")
                   )
                 )
               ),
@@ -383,7 +403,7 @@ export default class PlanMobile extends DCLogic {
                 $h("div", { "style": "display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08)" },
                   $h("img", { "loading": "lazy", "decoding": "async", "class": "pm-logo-s", "src": "/media/simulateur/solaia.jpg", "alt": "" }),
                   $h("span", { "style": "font-size: 15px; color: #E6E9EF" },
-                    "L'app qui marche déjà dans ta niche"
+                    $T("L'app qui marche déjà dans ta niche", "The app already working in your niche")
                   )
                 ),
                 $h("div", { "style": "display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08)" },
@@ -393,7 +413,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("span", { "style": "font-size: 15px; color: #E6E9EF" },
-                    "Ses formats, à refaire tels quels"
+                    $T("Ses formats, à refaire tels quels", "Its formats, to remake as is")
                   )
                 ),
                 $h("div", { "style": "display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08)" },
@@ -403,7 +423,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("span", { "style": "font-size: 15px; color: #E6E9EF" },
-                    "Combien de vidéos par jour pour ton objectif"
+                    $T("Combien de vidéos par jour pour ton objectif", "How many videos a day for your goal")
                   )
                 )
               )
@@ -411,7 +431,7 @@ export default class PlanMobile extends DCLogic {
             $h("div", { "class": "pm-foot pm-in", "style": "--i: 5" },
               $h("span", { "class": "pm-cta" },
                 $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                  "Construire mon plan",
+                  $T("Construire mon plan", "Build my plan"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -425,32 +445,32 @@ export default class PlanMobile extends DCLogic {
         ($v.v?.s?.objectif) ? [
           $h("section", { "class": "pm-scr" },
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 0" },
-              "Combien tu veux gagner par mois ?"
+              $T("Combien tu veux gagner par mois ?", "How much do you want to make a month?")
             ),
             $h("div", { "class": "pm-mid", "style": "gap: 18px" },
               $h("div", { "class": $v.v?.amtCls, "style": "--i: 1" },
-                $t($v.v?.amountTxt), " €"
+                $T("{0} €", "${0}", [$t($v.v?.amountTxt)])
               ),
               $h("div", { "class": "pm-badge pm-in", "style": "--i: 2" },
                 $t($v.v?.tier?.badge)
               ),
               $h("div", { "class": "pm-in", "style": "--i: 3; margin-top: 10px" },
-                $h("input", { "class": "pm-range", "type": "range", "min": "0", "max": "10", "step": "1", "value": $v.v?.amountIdx, "onInput": $v.onAmount, "aria-label": "Montant visé par mois", "style": `--p: ${$t($v.v?.amountP)}` }),
+                $h("input", { "class": "pm-range", "type": "range", "min": "0", "max": "10", "step": "1", "value": $v.v?.amountIdx, "onInput": $v.onAmount, "aria-label": $T("Montant visé par mois", "Monthly goal"), "style": `--p: ${$t($v.v?.amountP)}` }),
                 $h("div", { "class": "pm-scale" },
                   $h("span", null,
-                    "500 €"
+                    $T("500 €", "$500")
                   ),
                   $h("span", null,
-                    "30 000 €"
+                    $T("30 000 €", "$30,000")
                   )
                 )
               ),
               $h("div", { "class": "pm-live pm-in", "style": "--i: 4" },
                 $h("span", { "style": "font-size: 13px; color: #9AA3B2" },
-                  "Il te faut"
+                  $T("Il te faut", "You need")
                 ),
                 $h("b", null,
-                  $t($v.v?.vuesTxt), " de vues par mois"
+                  $T("{0} de vues par mois", "{0} views a month", [$t($v.v?.vuesTxt)])
                 )
               ),
               $h("p", { "class": "pm-in", "style": "--i: 5; margin: 0; font-size: 15px; line-height: 1.5; color: #C7CDD8" },
@@ -460,7 +480,7 @@ export default class PlanMobile extends DCLogic {
             $h("div", { "class": "pm-foot pm-in", "style": "--i: 6" },
               $h("span", { "class": "pm-cta" },
                 $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                  "Continuer",
+                  $T("Continuer", "Continue"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -474,7 +494,7 @@ export default class PlanMobile extends DCLogic {
         ($v.v?.s?.niche) ? [
           $h("section", { "class": "pm-scr" },
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 0" },
-              "Quelle niche te parle ?"
+              $T("Quelle niche te parle ?", "Which niche speaks to you?")
             ),
             ($v.v?.asking) ? [
               $h("div", { "class": "pm-mid pm-top", "style": "gap: 12px" },
@@ -491,14 +511,14 @@ export default class PlanMobile extends DCLogic {
                           $t(n?.nom)
                         ),
                         $h("div", { "class": "pm-ts" },
-                          $t(n?.apps), " apps suivies"
+                          $T("{0} apps suivies", "{0} apps tracked", [$t(n?.apps)])
                         )
                       )
                     )
                   ])
                 ),
                 $h("button", { "type": "button", "class": "pm-quiet pm-in", "style": "--i: 8", "onClick": $v.pickNicheAll },
-                  "Je ne sais pas encore"
+                  $T("Je ne sais pas encore", "I don’t know yet")
                 )
               )
             ] : null,
@@ -521,22 +541,22 @@ export default class PlanMobile extends DCLogic {
                   $h("div", { "style": "position: relative; margin-top: 18px; font-family: var(--font-display); font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -0.05em" },
                     $t($v.v?.nicheD?.apps),
                     $h("span", { "style": "font-size: 26px; letter-spacing: -0.02em; color: #9AA3B2" },
-                      " apps"
+                      " ", $T("apps", "apps")
                     )
                   ),
                   $h("p", { "class": "pm-rtxt", "style": "margin-top: 10px" },
-                    "poussées par des comptes en ce moment, dans ta niche."
+                    $T("poussées par des comptes en ce moment, dans ta niche.", "pushed by accounts right now, in your niche.")
                   ),
                   $h("div", { "class": "pm-sep" }),
                   $h("div", { "style": "position: relative; display: flex; align-items: center; gap: 12px" },
                     $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.nicheD?.top?.logo), "alt": "", "style": "width: 36px; height: 36px; border-radius: 10px; background: #FFFFFF" }),
                     $h("div", { "style": "font-size: 14px; line-height: 1.4; color: #C7CDD8" },
-                      "La plus copiée : ",
+                      $T("La plus copiée :", "Most copied:"), " ",
                       $h("b", { "style": "color: #FFFFFF" },
                         $t($v.v?.nicheD?.top?.nom)
                       ),
                       $h("br", null),
-                      $t($v.v?.nicheD?.top?.vid), " vidéos cette semaine"
+                      $T("{0} vidéos cette semaine", "{0} videos this week", [$t($v.v?.nicheD?.top?.vid)])
                     )
                   )
                 )
@@ -544,7 +564,7 @@ export default class PlanMobile extends DCLogic {
               $h("div", { "class": "pm-foot pm-in", "style": "--i: 3" },
                 $h("span", { "class": "pm-cta" },
                   $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                    "Continuer",
+                    $T("Continuer", "Continue"),
                     $h("span", { "class": "sw-btn-tile" },
                       $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -559,7 +579,7 @@ export default class PlanMobile extends DCLogic {
         ($v.v?.s?.temps) ? [
           $h("section", { "class": "pm-scr" },
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 0" },
-              "Combien de temps par jour ?"
+              $T("Combien de temps par jour ?", "How much time per day?")
             ),
             ($v.v?.asking) ? [
               $h("div", { "class": "pm-mid pm-top" },
@@ -593,7 +613,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("span", null,
-                    $t($v.v?.timeD?.l), " par jour"
+                    $T("{0} par jour", "{0} a day", [$t($v.v?.timeD?.l)])
                   )
                 ),
                 $h("div", { "class": "pm-react pm-in", "style": "--i: 1" },
@@ -608,7 +628,7 @@ export default class PlanMobile extends DCLogic {
               $h("div", { "class": "pm-foot pm-in", "style": "--i: 2" },
                 $h("span", { "class": "pm-cta" },
                   $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                    "Continuer",
+                    $T("Continuer", "Continue"),
                     $h("span", { "class": "sw-btn-tile" },
                       $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -623,7 +643,7 @@ export default class PlanMobile extends DCLogic {
         ($v.v?.s?.visage) ? [
           $h("section", { "class": "pm-scr" },
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 0" },
-              "Tu es prêt à te montrer en vidéo ?"
+              $T("Tu es prêt à te montrer en vidéo ?", "Ready to show yourself on video?")
             ),
             ($v.v?.asking) ? [
               $h("div", { "class": "pm-mid pm-top" },
@@ -677,7 +697,7 @@ export default class PlanMobile extends DCLogic {
               $h("div", { "class": "pm-foot pm-in", "style": "--i: 2" },
                 $h("span", { "class": "pm-cta" },
                   $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                    "Continuer",
+                    $T("Continuer", "Continue"),
                     $h("span", { "class": "sw-btn-tile" },
                       $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -692,7 +712,7 @@ export default class PlanMobile extends DCLogic {
         ($v.v?.s?.blocage) ? [
           $h("section", { "class": "pm-scr" },
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 0" },
-              "Qu'est-ce qui t'a bloqué jusqu'ici ?"
+              $T("Qu'est-ce qui t'a bloqué jusqu'ici ?", "What’s held you back so far?")
             ),
             ($v.v?.asking) ? [
               $h("div", { "class": "pm-mid pm-top" },
@@ -727,7 +747,7 @@ export default class PlanMobile extends DCLogic {
               $h("div", { "class": "pm-foot pm-in", "style": "--i: 2" },
                 $h("span", { "class": "pm-cta" },
                   $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                    "Continuer",
+                    $T("Continuer", "Continue"),
                     $h("span", { "class": "sw-btn-tile" },
                       $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -745,13 +765,13 @@ export default class PlanMobile extends DCLogic {
               $h("b", null,
                 "["
               ),
-              " CETTE SEMAINE DANS TA NICHE ",
+              "\u00a0", $T("CETTE SEMAINE DANS TA NICHE", "THIS WEEK IN YOUR NICHE"), "\u00a0",
               $h("b", null,
                 "]"
               )
             ),
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 1; margin-top: 10px" },
-              "Ça poste déjà. Et ça fait des vues."
+              $T("Ça poste déjà. Et ça fait des vues.", "They’re already posting. And getting views.")
             ),
             $h("div", { "class": "pm-mid" },
               $h("div", { "class": "pm-fan" },
@@ -779,13 +799,13 @@ export default class PlanMobile extends DCLogic {
                 ])
               ),
               $h("p", { "class": "pm-lead pm-in", "style": "--i: 5; margin-top: 8px; text-align: center" },
-                "Des petits comptes, une app derrière chaque vidéo. Le Radar les suit tous."
+                $T("Des petits comptes, une app derrière chaque vidéo. Le Radar les suit tous.", "Small accounts, an app behind every video. The Radar tracks them all.")
               )
             ),
             $h("div", { "class": "pm-foot pm-in", "style": "--i: 6" },
               $h("span", { "class": "pm-cta" },
                 $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                  "Continuer",
+                  $T("Continuer", "Continue"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -802,13 +822,13 @@ export default class PlanMobile extends DCLogic {
               $h("b", null,
                 "["
               ),
-              " RADAR ",
+              "\u00a0", $T("RADAR", "RADAR"), "\u00a0",
               $h("b", null,
                 "]"
               )
             ),
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 1; margin-top: 10px" },
-              "On fouille ta niche."
+              $T("On fouille ta niche.", "Searching your niche.")
             ),
             $h("div", { "class": "pm-mid", "style": "gap: 34px" },
               $h("div", { "class": "pm-gauge pm-pop-in", "style": "--i: 2" },
@@ -852,7 +872,7 @@ export default class PlanMobile extends DCLogic {
                   $h("b", null,
                     "["
                   ),
-                  " PENDANT QUE ÇA TOURNE ",
+                  "\u00a0", $T("PENDANT QUE ÇA TOURNE", "WHILE IT RUNS"), "\u00a0",
                   $h("b", null,
                     "]"
                   )
@@ -881,7 +901,7 @@ export default class PlanMobile extends DCLogic {
               $h("b", null,
                 "["
               ),
-              " TON PLAN · CALCULÉ SUR TES RÉPONSES ",
+              "\u00a0", $T("TON PLAN · CALCULÉ SUR TES RÉPONSES", "YOUR PLAN · BUILT FROM YOUR ANSWERS"), "\u00a0",
               $h("b", null,
                 "]"
               )
@@ -889,13 +909,13 @@ export default class PlanMobile extends DCLogic {
             $h("div", { "class": "pm-mid", "style": "gap: 14px" },
               $h("div", { "class": "pm-plancard pm-in", "style": "--i: 1" },
                 $h("div", { "class": "pm-lbl", "style": "position: relative" },
-                  "POUR VISER ", $t($v.v?.amountTxt), " € PAR MOIS"
+                  $T("POUR VISER {0} € PAR MOIS", "TO HIT ${0} A MONTH", [$t($v.v?.amountTxt)])
                 ),
                 $h("div", { "class": "pm-big", "style": "position: relative" },
                   $t($v.v?.vidTxt), " ", $t($v.v?.vidUnit)
                 ),
                 $h("div", { "class": "pm-sub", "style": "position: relative" },
-                  "par jour, sur ", $t($v.v?.comptesTxt)
+                  $T("par jour, sur {0}", "a day, across {0}", [$t($v.v?.comptesTxt)])
                 ),
                 $h("div", { "class": "pm-accts", "style": "position: relative" },
                   ($l($v.v?.accts)).map((a) => [
@@ -913,14 +933,14 @@ export default class PlanMobile extends DCLogic {
                 ),
                 ($v.v?.moreAccts) ? [
                   $h("div", { "class": "pm-sub", "style": "position: relative; margin-top: 10px; font-size: 13px; color: #9AA3B2" },
-                    "et ", $t($v.v?.moreN), " autres comptes au même rythme"
+                    $T("et {0} autres comptes au même rythme", "and {0} more accounts at the same pace", [$t($v.v?.moreN)])
                   )
                 ] : null
               ),
               $h("div", { "class": "pm-rows pm-in", "style": "--i: 2" },
                 $h("div", { "class": "pm-row" },
                   $h("span", null,
-                    "Vues à faire par mois"
+                    $T("Vues à faire par mois", "Views needed per month")
                   ),
                   $h("b", null,
                     $t($v.v?.vuesTxt)
@@ -928,7 +948,7 @@ export default class PlanMobile extends DCLogic {
                 ),
                 $h("div", { "class": "pm-row" },
                   $h("span", null,
-                    "Vues par vidéo dans ta niche"
+                    $T("Vues par vidéo dans ta niche", "Views per video in your niche")
                   ),
                   $h("b", null,
                     $t($v.v?.vpvTxt)
@@ -936,7 +956,7 @@ export default class PlanMobile extends DCLogic {
                 ),
                 $h("div", { "class": "pm-row", "style": "align-items: center" },
                   $h("span", null,
-                    "Avec ", $t($v.v?.timeD?.l), " par jour"
+                    $T("Avec {0} par jour", "With {0} a day", [$t($v.v?.timeD?.l)])
                   ),
                   $h("span", { "class": "pm-ok" },
                     $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -948,15 +968,15 @@ export default class PlanMobile extends DCLogic {
               ),
               $h("div", { "class": "pm-in", "style": "--i: 3" },
                 $h("button", { "type": "button", "class": "pm-calcbtn", "onClick": $v.toggleCalc, "aria-expanded": $v.v?.calcOpen },
-                  "Voir le calcul"
+                  $T("Voir le calcul", "See the math")
                 ),
                 ($v.v?.calcOpen) ? [
                   $h("div", { "class": "pm-calc" },
-                    $t($v.v?.amountTxt), " € ÷ 2,50 à 3,50 € les 1 000 vues = ", $t($v.v?.vuesTxt), " de vues",
+                    $T("{0} € ÷ 2,50 à 3,50 € les 1 000 vues = {1} de vues", "${0} ÷ $2.50–3.50 per 1,000 views = {1} views", [$t($v.v?.amountTxt), $t($v.v?.vuesTxt)]),
                     $h("br", null),
-                    "÷ ", $t($v.v?.vpvTxt), " vues par vidéo ÷ 30 jours = ", $t($v.v?.vidTxt), " ", $t($v.v?.vidUnit), " par jour",
+                    $T("÷ {0} vues par vidéo ÷ 30 jours = {1} {2} par jour", "÷ {0} views per video ÷ 30 days = {1} {2} a day", [$t($v.v?.vpvTxt), $t($v.v?.vidTxt), $t($v.v?.vidUnit)]),
                     $h("br", null),
-                    "÷ 3 vidéos par compte = ", $t($v.v?.comptesTxt)
+                    $T("÷ 3 vidéos par compte = {0}", "÷ 3 videos per account = {0}", [$t($v.v?.comptesTxt)])
                   )
                 ] : null
               )
@@ -964,7 +984,7 @@ export default class PlanMobile extends DCLogic {
             $h("div", { "class": "pm-foot pm-in", "style": "--i: 4" },
               $h("span", { "class": "pm-cta" },
                 $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                  "Continuer",
+                  $T("Continuer", "Continue"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -984,48 +1004,48 @@ export default class PlanMobile extends DCLogic {
               $h("div", { "class": "pm-cmp" },
                 $h("div", { "class": "pm-col pm-in", "style": "--i: 1" },
                   $h("div", { "class": "pm-colh", "style": "color: #9AA3B2" },
-                    "Seul"
+                    $T("Seul", "On your own")
                   ),
                   $h("div", { "class": "pm-li" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M7 7l10 10M17 7L7 17", "fill": "none", "stroke": "#8A93A3", "stroke-width": "2.2", "stroke-linecap": "round" })
                     ),
-                    "Tu postes au hasard"
+                    $T("Tu postes au hasard", "You post at random")
                   ),
                   $h("div", { "class": "pm-li" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M7 7l10 10M17 7L7 17", "fill": "none", "stroke": "#8A93A3", "stroke-width": "2.2", "stroke-linecap": "round" })
                     ),
-                    "200 vues, tu lâches"
+                    $T("200 vues, tu lâches", "200 views, you quit")
                   ),
                   $h("div", { "class": "pm-li" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M7 7l10 10M17 7L7 17", "fill": "none", "stroke": "#8A93A3", "stroke-width": "2.2", "stroke-linecap": "round" })
                     ),
-                    "Tu ne sais pas quoi copier"
+                    $T("Tu ne sais pas quoi copier", "You don’t know what to copy")
                   )
                 ),
                 $h("div", { "class": "pm-col win pm-in", "style": "--i: 2" },
                   $h("div", { "class": "pm-colh" },
-                    "Avec Kopycat"
+                    $T("Avec Kopycat", "With Kopycat")
                   ),
                   $h("div", { "class": "pm-li", "style": "color: #FFFFFF" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "L'app qui marche dans ta niche"
+                    $T("L'app qui marche dans ta niche", "The app that works in your niche")
                   ),
                   $h("div", { "class": "pm-li", "style": "color: #FFFFFF" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Ses formats, à refaire"
+                    $T("Ses formats, à refaire", "Its formats, to remake")
                   ),
                   $h("div", { "class": "pm-li", "style": "color: #FFFFFF" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Les comptes derrière, à suivre"
+                    $T("Les comptes derrière, à suivre", "The accounts behind it, to follow")
                   )
                 )
               ),
@@ -1033,13 +1053,13 @@ export default class PlanMobile extends DCLogic {
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: #7DB5FF" },
                   $h("path", { "d": "M12 4a8 8 0 1 0 8 8M12 8a4 4 0 1 0 4 4M12 12l6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                "C'est exactement ce que le Radar te donne."
+                $T("C'est exactement ce que le Radar te donne.", "That’s exactly what the Radar gives you.")
               )
             ),
             $h("div", { "class": "pm-foot pm-in", "style": "--i: 4" },
               $h("span", { "class": "pm-cta" },
                 $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                  "Continuer",
+                  $T("Continuer", "Continue"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -1056,7 +1076,7 @@ export default class PlanMobile extends DCLogic {
               $h("b", null,
                 "["
               ),
-              " L'APP À COPIER ",
+              "\u00a0", $T("L'APP À COPIER", "THE APP TO COPY"), "\u00a0",
               $h("b", null,
                 "]"
               )
@@ -1086,7 +1106,7 @@ export default class PlanMobile extends DCLogic {
                       $t($v.v?.app?.comptes)
                     ),
                     $h("span", { "class": "pm-statl" },
-                      "comptes"
+                      $T("comptes", "accounts")
                     )
                   ),
                   $h("div", { "class": "pm-stat" },
@@ -1094,7 +1114,7 @@ export default class PlanMobile extends DCLogic {
                       $t($v.v?.app?.videos)
                     ),
                     $h("span", { "class": "pm-statl" },
-                      "vidéos"
+                      $T("vidéos", "videos")
                     )
                   )
                 )
@@ -1102,11 +1122,11 @@ export default class PlanMobile extends DCLogic {
             )
           ),
           $h("div", { "class": "pm-veil", "style": "background: rgba(5,7,12,0.35)", "aria-hidden": "true" }),
-          $h("div", { "class": "pm-sheet", "role": "dialog", "aria-modal": "true", "aria-label": "Créer ton compte" },
+          $h("div", { "class": "pm-sheet", "role": "dialog", "aria-modal": "true", "aria-label": $T("Créer ton compte", "Create your account") },
             $h("span", { "class": "pm-grab", "aria-hidden": "true" }),
             $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px" },
               $h("h2", { "style": "margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance" },
-                "Dernière étape avant ton app."
+                $T("Dernière étape avant ton app.", "Last step before your app.")
               ),
               $h("span", { "class": "pm-lock", "style": "width: 40px; height: 40px; flex-shrink: 0; color: #9AC4FF" },
                 $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -1121,25 +1141,25 @@ export default class PlanMobile extends DCLogic {
                 $h("path", { "d": "M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z", "fill": "#FBBC05" }),
                 $h("path", { "d": "M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z", "fill": "#EA4335" })
               ),
-              "Continuer avec Google"
+              $T("Continuer avec Google", "Continue with Google")
             ),
             $h("div", { "class": "pm-or" },
               $h("span", null,
-                "ou"
+                $T("ou", "or")
               )
             ),
             $h("form", { "class": "pm-form", "onSubmit": $v.submit, "novalidate": "novalidate" },
               $h("label", { "class": "pm-field" },
                 $h("span", { "class": "pm-flbl" },
-                  "E-mail"
+                  $T("E-mail", "Email")
                 ),
-                $h("input", { "class": "pm-input", "name": "email", "type": "email", "placeholder": "toi@exemple.fr", "autocomplete": "email" })
+                $h("input", { "class": "pm-input", "name": "email", "type": "email", "placeholder": $T("toi@exemple.fr", "you@example.com"), "autocomplete": "email" })
               ),
               $h("label", { "class": "pm-field" },
                 $h("span", { "class": "pm-flbl" },
-                  "Mot de passe"
+                  $T("Mot de passe", "Password")
                 ),
-                $h("input", { "class": "pm-input", "name": "password", "type": "password", "placeholder": "8 caractères minimum", "autocomplete": "new-password" })
+                $h("input", { "class": "pm-input", "name": "password", "type": "password", "placeholder": $T("8 caractères minimum", "At least 8 characters"), "autocomplete": "new-password" })
               ),
               ($v.v?.hasError) ? [
                 $h("p", { "class": "pm-err", "role": "alert" },
@@ -1147,19 +1167,19 @@ export default class PlanMobile extends DCLogic {
                 )
               ] : null,
               $h("p", { "class": "pm-legal" },
-                "En continuant, tu acceptes nos ",
-                $h("a", { "href": "/cgv" },
-                  "CGV"
+                $T("En continuant, tu acceptes nos", "By continuing, you agree to our"), " ",
+                $h("a", { "href": $p("/cgv") },
+                  $T("CGV", "Terms")
                 ),
-                " et notre ",
-                $h("a", { "href": "/confidentialite" },
-                  "politique de confidentialité"
+                " ", $T("et notre", "and our"), " ",
+                $h("a", { "href": $p("/confidentialite") },
+                  $T("politique de confidentialité", "Privacy Policy")
                 ),
                 "."
               ),
               $h("span", { "class": "pm-cta", "style": "align-self: center" },
                 $h("button", { "type": "submit", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "disabled": $v.v?.busy },
-                  "Débloquer mon app",
+                  $T("Débloquer mon app", "Unlock my app"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -1168,8 +1188,8 @@ export default class PlanMobile extends DCLogic {
                 )
               )
             ),
-            $h("a", { "href": "/connexion", "class": "pm-link", "style": "align-self: center" },
-              "J'ai déjà un compte"
+            $h("a", { "href": $p("/connexion"), "class": "pm-link", "style": "align-self: center" },
+              $T("J'ai déjà un compte", "I already have an account")
             )
           )
         ] : null,
@@ -1179,7 +1199,7 @@ export default class PlanMobile extends DCLogic {
               $h("b", null,
                 "["
               ),
-              " L'APP À COPIER ",
+              "\u00a0", $T("L'APP À COPIER", "THE APP TO COPY"), "\u00a0",
               $h("b", null,
                 "]"
               )
@@ -1202,7 +1222,7 @@ export default class PlanMobile extends DCLogic {
                 ),
                 $h("div", { "class": "pm-appb" },
                   $h("div", { "class": "pm-mini" },
-                    $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.app?.cover), "alt": "Sa meilleure vidéo" }),
+                    $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.app?.cover), "alt": $T("Sa meilleure vidéo", "Its top video") }),
                     $h("span", { "class": "pm-play", "aria-hidden": "true" },
                       $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24" },
                         $h("path", { "d": "M8 5l11 7-11 7z", "fill": "#FFFFFF" })
@@ -1226,7 +1246,7 @@ export default class PlanMobile extends DCLogic {
                         $t($v.v?.app?.videos)
                       ),
                       $h("span", { "class": "pm-statl" },
-                        "vidéos cette semaine"
+                        $T("vidéos cette semaine", "videos this week")
                       )
                     ),
                     ($v.v?.app?.hasPrix) ? [
@@ -1235,7 +1255,7 @@ export default class PlanMobile extends DCLogic {
                           $t($v.v?.app?.prix)
                         ),
                         $h("span", { "class": "pm-statl" },
-                          "dans l'app"
+                          $T("dans l'app", "in-app")
                         )
                       )
                     ] : null
@@ -1244,7 +1264,7 @@ export default class PlanMobile extends DCLogic {
               ),
               $h("div", { "class": "pm-in", "style": "--i: 3; display: flex; flex-direction: column; gap: 8px" },
                 $h("div", { "class": "pm-lbl" },
-                  "ET 2 AUTRES APPS POUR TOI"
+                  $T("ET 2 AUTRES APPS POUR TOI", "AND 2 MORE APPS FOR YOU")
                 ),
                 ($l($v.v?.others)).map((o) => [
                   $h("div", { "class": "pm-locked" },
@@ -1265,7 +1285,7 @@ export default class PlanMobile extends DCLogic {
             $h("div", { "class": "pm-foot pm-in", "style": "--i: 4" },
               $h("span", { "class": "pm-cta" },
                 $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.next },
-                  "Voir mon plan",
+                  $T("Voir mon plan", "See my plan"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -1282,19 +1302,19 @@ export default class PlanMobile extends DCLogic {
               $h("b", null,
                 "["
               ),
-              " DERNIÈRE ÉTAPE ",
+              "\u00a0", $T("DERNIÈRE ÉTAPE", "LAST STEP"), "\u00a0",
               $h("b", null,
                 "]"
               )
             ),
             $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 1; margin-top: 10px" },
-              "Avant ton plan, engage-toi."
+              $T("Avant ton plan, engage-toi.", "Before your plan, commit.")
             ),
             $h("div", { "class": "pm-mid", "style": "gap: 36px" },
               $h("div", { "class": "pm-quote pm-in", "style": "--i: 2" },
-                "« Je poste chaque jour pendant 30 jours. Même quand une vidéo fait 200 vues. »"
+                $T("« Je poste chaque jour pendant 30 jours. Même quand une vidéo fait 200 vues. »", "“I’ll post every day for 30 days. Even when a video gets 200 views.”")
               ),
-              $h("button", { "type": "button", "class": $v.v?.fpCls, "onPointerDown": $v.holdStart, "onpointerup": $v.holdEnd, "onpointerleave": $v.holdEnd, "onpointercancel": $v.holdEnd, "onKeyDown": $v.holdKey, "aria-label": "Maintenir appuyé pour signer" },
+              $h("button", { "type": "button", "class": $v.v?.fpCls, "onPointerDown": $v.holdStart, "onpointerup": $v.holdEnd, "onpointerleave": $v.holdEnd, "onpointercancel": $v.holdEnd, "onKeyDown": $v.holdKey, "aria-label": $T("Maintenir appuyé pour signer", "Press and hold to sign") },
                 $h("svg", { "class": "pm-ring", "width": "148", "height": "148", "viewBox": "0 0 148 148", "aria-hidden": "true" },
                   $h("circle", { "cx": "74", "cy": "74", "r": "68", "fill": "none", "stroke": "rgba(255,255,255,0.12)", "stroke-width": "4" }),
                   $h("circle", { "cx": "74", "cy": "74", "r": "68", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "4", "stroke-linecap": "round", "stroke-dasharray": "427.3", "style": `stroke-dashoffset: ${$t($v.v?.holdOff)}` })
@@ -1319,7 +1339,7 @@ export default class PlanMobile extends DCLogic {
               $h("b", null,
                 "["
               ),
-              " TON PLAN EST PRÊT ",
+              "\u00a0", $T("TON PLAN EST PRÊT", "YOUR PLAN IS READY"), "\u00a0",
               $h("b", null,
                 "]"
               )
@@ -1333,12 +1353,12 @@ export default class PlanMobile extends DCLogic {
               ),
               $h("span", { "class": "pm-pill" },
                 $h("span", null,
-                  $t($v.v?.amountTxt), " € / mois"
+                  $T("{0} € / mois", "${0} / month", [$t($v.v?.amountTxt)])
                 )
               ),
               $h("span", { "class": "pm-pill" },
                 $h("span", null,
-                  $t($v.v?.timeD?.l), " / jour"
+                  $T("{0} / jour", "{0} / day", [$t($v.v?.timeD?.l)])
                 )
               ),
               $h("span", { "class": "pm-pill" },
@@ -1352,7 +1372,7 @@ export default class PlanMobile extends DCLogic {
                     $t($v.v?.counts?.apps)
                   ),
                   $h("span", null,
-                    "apps à copier"
+                    $T("apps à copier", "apps to copy")
                   ),
                   $h("span", { "class": "pm-stack", "style": "margin-left: auto" },
                     $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.app?.logo), "alt": "" }),
@@ -1366,7 +1386,7 @@ export default class PlanMobile extends DCLogic {
                     $t($v.v?.counts?.formats)
                   ),
                   $h("span", null,
-                    "formats qui font des vues"
+                    $T("formats qui font des vues", "formats that get views")
                   ),
                   $h("span", { "class": "pm-strip" },
                     ($l($v.v?.strip)).map((c) => [
@@ -1379,7 +1399,7 @@ export default class PlanMobile extends DCLogic {
                     $t($v.v?.counts?.comptes)
                   ),
                   $h("span", null,
-                    "comptes à suivre"
+                    $T("comptes à suivre", "accounts to follow")
                   ),
                   $h("span", { "class": "pm-lock", "style": "margin-left: auto; width: 26px; height: 26px" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -1392,7 +1412,7 @@ export default class PlanMobile extends DCLogic {
                     "4"
                   ),
                   $h("span", null,
-                    "semaines de plan, jour par jour"
+                    $T("semaines de plan, jour par jour", "weeks of plan, day by day")
                   ),
                   $h("span", { "class": "pm-lock", "style": "margin-left: auto; width: 26px; height: 26px" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -1404,21 +1424,21 @@ export default class PlanMobile extends DCLogic {
               $h("div", { "class": "pm-plans pm-in", "style": "--i: 4" },
                 $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
                   $h("span", { "class": "pm-save" },
-                    "−50 %"
+                    $T("−50 %", "−50%")
                   ),
                   $h("span", { "class": "pm-radio" }),
                   $h("div", null,
                     $h("div", { "class": "pm-pn" },
-                      "Annuel"
+                      $T("Annuel", "Yearly")
                     ),
                     $h("div", { "class": "pm-ps" },
-                      "179,88 € par an"
+                      $T("179,88 € par an", "$179.88 a year")
                     )
                   ),
                   $h("div", { "class": "pm-pp" },
-                    "14,99 €",
+                    $T("14,99 €", "$14.99"),
                     $h("small", null,
-                      "par mois"
+                      $T("par mois", "a month")
                     )
                   )
                 ),
@@ -1426,16 +1446,16 @@ export default class PlanMobile extends DCLogic {
                   $h("span", { "class": "pm-radio" }),
                   $h("div", null,
                     $h("div", { "class": "pm-pn" },
-                      "Mensuel"
+                      $T("Mensuel", "Monthly")
                     ),
                     $h("div", { "class": "pm-ps" },
-                      "Sans engagement"
+                      $T("Sans engagement", "No commitment")
                     )
                   ),
                   $h("div", { "class": "pm-pp" },
-                    "29,99 €",
+                    $T("29,99 €", "$29.99"),
                     $h("small", null,
-                      "par mois"
+                      $T("par mois", "a month")
                     )
                   )
                 )
@@ -1444,7 +1464,7 @@ export default class PlanMobile extends DCLogic {
             $h("div", { "class": "pm-foot pm-in", "style": "--i: 5; gap: 8px" },
               $h("span", { "class": "pm-cta" },
                 $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.pay },
-                  "Tout débloquer",
+                  $T("Tout débloquer", "Unlock everything"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -1453,7 +1473,7 @@ export default class PlanMobile extends DCLogic {
                 )
               ),
               $h("button", { "type": "button", "class": "pm-quiet", "style": "height: 36px; font-size: 14px", "onClick": $v.later },
-                "Plus tard"
+                $T("Plus tard", "Later")
               )
             )
           )

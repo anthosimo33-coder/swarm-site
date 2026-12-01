@@ -308,7 +308,7 @@ export default class LP extends DCLogic {
               $h("span", { "style": "color: #C9CED8;" },
                 $T("Jusqu’à", "Up to"), " ",
                 $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                  "−50 %"
+                  $T("−50 %", "−50%")
                 ),
                 " ", $T("sur l’abonnement annuel", "off the yearly plan")
               ),
