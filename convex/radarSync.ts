@@ -719,7 +719,8 @@ export const run = internalAction({
  * toutes les 5 minutes). Elle fait elle-même le passage, comme une synchro lancée à la main : rien d'autre que le cron
  * de nuit ne planifie `run` (test:sync). À retirer après le 02/12/2026.
  */
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T09:30:00Z");
+// Relevé à 10 h 05 UTC : le passage de 09 h 56 UTC est tombé sur des noms de champ accentués (« clés des images »).
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T10:05:00Z");
 export const syncOnce = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
@@ -741,7 +742,8 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
   const runStart = Date.now();
   let st: Stage | null = null;
   const written: Id<"_storage">[] = []; // fichiers rangés par cette préparation (audit Q55)
-  // La durée de chaque phase (01/12/2026) : rangée avec l'étape, et dite dans l'erreur si le temps manque.
+  // La durée de chaque phase (01/12/2026) : rangée avec l'étape, et dite dans l'erreur si le temps manque. Les clés sont
+  // des noms de champ Convex : ASCII seulement, sans accent (le 01/12, « clés des images » a fait tomber la synchro).
   const timings: Record<string, number> = {};
   const lap = (key: string, from: number) => { timings[key] = Date.now() - from; return Date.now(); };
   const spent = () => Object.entries(timings).map(([k, ms]) => `${k} ${Math.round(ms / 1000)} s`).join(", ");
@@ -762,9 +764,9 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     const raw = {} as Omit<Raw, "trackedVideos">;
     // Les apps d'abord (leurs ids découpent la lecture des comptes) ; puis comptes, formats et signaux en même temps
     // (01/12/2026). Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant.
-    let t0 = lap("ménage", runStart);
+    let t0 = lap("menage", runStart);
     raw.apps = (await fetchTable(src, "apps", slim)) as Raw["apps"];
-    t0 = lap("export apps", t0);
+    t0 = lap("exportApps", t0);
     const local = process.env.RADAR_LOCAL === "1";
     const [tracked, formats, signals] = await Promise.all([
       local ? fetchTrackedByApps(src, slim, raw.apps.map((a) => a.id)) : fetchTable(src, "tracked", slim),
@@ -772,7 +774,7 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
       fetchTable(src, "signals", slim),
     ]);
     Object.assign(raw, { tracked, formats, signals });
-    t0 = lap("export comptes, formats, signaux", t0);
+    t0 = lap("exportComptesFormatsSignaux", t0);
     gc(); MEMLOG('export'); deadline("export");
     pool.clear();
     // Les formats tels que toutes les étapes les liront (radarModels.prepareFormats) : sans les accroches qu'une idée
@@ -787,7 +789,7 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     // neuves prenait ses 3 minutes chaque nuit et la préparation dépassait STEP_DEADLINE_MS).
     const stores: Stores = {};
     await readPages<[string, string | null, number, string | null]>(ctx, internal.radarStore.appStorePage, ([slug, url, v, art]) => { stores[slug] = { url, v, art }; });
-    t0 = lap("fiches App Store lues", t0);
+    t0 = lap("fichesAppStore", t0);
 
     // Les groupes : apps canoniques, les plus fournies d'abord, GROUP_ACCOUNTS comptes au plus par groupe (une app
     // plus grosse fait son groupe à elle seule). Une app sans compte exporté n'a pas de vidéo : rien à lui demander.
@@ -825,12 +827,12 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
       cursor = page.cursor;
       done = page.done;
     }
-    t0 = lap("clés des images", t0);
+    t0 = lap("clesImages", t0);
     const globals = {
       apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
       signals: await stageWrite(ctx, raw.signals, 2000, note), stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
     };
-    lap("fichiers d'étape", t0);
+    lap("fichiersEtape", t0);
     st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings };
     MEMLOG(`préparation : ${groups.length} groupes`);
     st.heapPrep = heapPeak;
