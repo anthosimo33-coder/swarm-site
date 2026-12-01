@@ -79,6 +79,8 @@ type Variant = { id: string; title?: string | null; billing_period?: number | nu
  * pris : l'annuel serait resté vendu 179,88 € après la fin annoncée.
  */
 export const BF_END = Date.parse("2026-12-01T00:00:00+01:00");
+/** Les tarifs en dollars (site anglais, 01/12/2026) : mêmes chiffres qu'en euros. */
+export const USD_PRICES = { mensuel: { price: 29.99, days: 30 }, annuel: { price: 359.88, days: 365 } } as const;
 
 /**
  * Les tarifs Whop de Kopycat Pro, fixés (audit Q26) : jamais choisis par une recherche (« le premier tarif visible
@@ -87,16 +89,23 @@ export const BF_END = Date.parse("2026-12-01T00:00:00+01:00");
  * masqué : la liste publique des tarifs ne le montre pas, d'où les ids fixés.
  */
 export const PLANS = {
-  mensuel: { id: "plan_ilOWoZwgoZGwK", price: 29.99, days: 30 },
-  annuelBlackFriday: { id: "plan_ZxcFeAaIiBMk1", price: 179.88, days: 365 },
-  annuel: { id: "plan_e3kvvjsKXFANv", price: 359.88, days: 365 },
+  mensuel: { id: "plan_ilOWoZwgoZGwK", price: 29.99, days: 30, currency: "eur" },
+  annuelBlackFriday: { id: "plan_ZxcFeAaIiBMk1", price: 179.88, days: 365, currency: "eur" },
+  annuel: { id: "plan_e3kvvjsKXFANv", price: 359.88, days: 365, currency: "eur" },
+  // Le site anglais (décision du 01/12/2026) : les mêmes chiffres en dollars, créés le 01/12 par creerTarifsDollar
+  // (masqués, taxe incluse et prix initial recopiés des tarifs en euros, relus après création).
+  mensuelUsd: { id: "plan_dufL2sMMZiLe9", price: USD_PRICES.mensuel.price, days: USD_PRICES.mensuel.days, currency: "usd" },
+  annuelUsd: { id: "plan_1PNPDY6FCTWuU", price: USD_PRICES.annuel.price, days: USD_PRICES.annuel.days, currency: "usd" },
 } as const;
 type Plan = (typeof PLANS)[keyof typeof PLANS];
+export type Devise = "eur" | "usd";
 export const KNOWN_PLANS: ReadonlyMap<string, Plan> = new Map(Object.values(PLANS).map((p) => [p.id, p]));
 export const PRICES = { mensuel: PLANS.mensuel.price, annuelBlackFriday: PLANS.annuelBlackFriday.price, annuel: PLANS.annuel.price };
-export const planFor = (formule: "mensuel" | "annuel", now: number): Plan =>
-  formule === "mensuel" ? PLANS.mensuel : now < BF_END ? PLANS.annuelBlackFriday : PLANS.annuel;
-export const priceFor = (formule: "mensuel" | "annuel", now: number) => planFor(formule, now).price;
+/** Le tarif d'une formule à cette date, dans la devise de la page (le dollar n'a pas eu de Black Friday). */
+export const planFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur"): Plan =>
+  devise === "usd" ? (formule === "mensuel" ? PLANS.mensuelUsd : PLANS.annuelUsd)
+    : formule === "mensuel" ? PLANS.mensuel : now < BF_END ? PLANS.annuelBlackFriday : PLANS.annuel;
+export const priceFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur") => planFor(formule, now, devise).price;
 const cents = (x: unknown) => Math.round(Number(x) * 100);
 
 /** Les tarifs du produit, masqués compris (par account_id : la liste par product_ids seul ne rend que les visibles). */
@@ -116,7 +125,7 @@ async function checkedVariant(plan: Plan): Promise<Variant | null> {
   }
   const product = x.product?.id ?? x.product_id ?? null;
   const fine = (!product || product === PRODUCT) && (x.billing_type ?? "renewal") === "renewal" && x.visibility !== "archived"
-    && cents(x.renewal_price) === cents(plan.price) && Math.abs((x.billing_period ?? 0) - plan.days) <= 1 && String(x.currency ?? "eur").toLowerCase() === "eur";
+    && cents(x.renewal_price) === cents(plan.price) && Math.abs((x.billing_period ?? 0) - plan.days) <= 1 && String(x.currency ?? "eur").toLowerCase() === plan.currency;
   if (!fine) console.error(`[whop] tarif ${plan.id} ne correspond plus : ${JSON.stringify({ product, prix: x.renewal_price, jours: x.billing_period, devise: x.currency, visibilite: x.visibility })}`);
   return fine ? x : null;
 }
@@ -125,8 +134,8 @@ async function checkedVariant(plan: Plan): Promise<Variant | null> {
  * Le tarif Whop de la formule, au prix affiché à cette date (planFor) : un tarif à un autre prix n'est jamais pris
  * (audit Q14 / Q26). Introuvable ou changé : ConvexError TARIF_INDISPONIBLE, plutôt que de vendre à un prix non affiché.
  */
-async function variantFor(formule: "mensuel" | "annuel", now: number): Promise<Variant> {
-  const found = await checkedVariant(planFor(formule, now));
+async function variantFor(formule: "mensuel" | "annuel", now: number, devise: Devise): Promise<Variant> {
+  const found = await checkedVariant(planFor(formule, now, devise));
   if (!found) throw new ConvexError({ code: "TARIF_INDISPONIBLE" });
   return found;
 }
@@ -159,7 +168,7 @@ export const creerAnnuelNormal = internalAction({
  * Le site anglais (décision du fondateur, 01/12/2026) : Kopycat Pro en dollars, aux mêmes chiffres qu'en euros (29,99 $
  * par mois, 359,88 $ par an), la devise suivant la langue de la page. Les deux tarifs n'existent pas encore chez Whop.
  */
-export const USD_PLANS = { mensuel: { price: 29.99, days: 30 }, annuel: { price: 359.88, days: 365 } } as const;
+export const USD_PLANS = USD_PRICES;
 
 /**
  * Crée chez Whop les deux tarifs en dollars, masqués (vendus seulement par l'app, comme les autres : audit Q29), en
@@ -318,8 +327,9 @@ export const alreadyPro = internalQuery({
  * Ne voit que les adhésions déjà reçues par webhook : deux paiements ouverts avant le premier webhook restent possibles.
  */
 export const checkout = action({
-  args: { formule: v.union(v.literal("mensuel"), v.literal("annuel")), origin: v.string() },
-  handler: async (ctx, { formule, origin }): Promise<{ url: string }> => {
+  // devise : celle de la page (src/app/main.js : le dollar sur le site anglais) ; absente, l'euro.
+  args: { formule: v.union(v.literal("mensuel"), v.literal("annuel")), origin: v.string(), devise: v.optional(v.union(v.literal("eur"), v.literal("usd"))) },
+  handler: async (ctx, { formule, origin, devise = "eur" }): Promise<{ url: string }> => {
     const userId = await liveUserIdInAction(ctx);
     if (userId === null) throw new Error("Non connecté");
     const pro: boolean | null = await ctx.runQuery(internal.whop.alreadyPro, { userId });
@@ -330,13 +340,13 @@ export const checkout = action({
     // compte, même tarif, donc jamais un lien Black Friday après la fin, même site de retour) ; au-delà de 10 liens
     // neufs par heure, TROP_DE_DEMANDES.
     const now = Date.now();
-    const key = `${planFor(formule, now).id}|${returnSite(origin)}`;
+    const key = `${planFor(formule, now, devise).id}|${returnSite(origin)}`;
     const reuse: string | null = await ctx.runQuery(internal.whop.linkFor, { userId, key, now });
     if (reuse) return { url: reuse };
     if (!(await ctx.runMutation(internal.authLimits.hit, { key: `checkout:${userId}`, max: LINKS_PER_HOUR, windowMs: 3_600_000 }))) {
       throw new ConvexError({ code: "TROP_DE_DEMANDES" });
     }
-    const variant = await variantFor(formule, now);
+    const variant = await variantFor(formule, now, devise);
     const site = returnSite(origin);
     const conf = await whopApi("/checkout_configurations", {
       method: "POST",
@@ -579,7 +589,7 @@ async function syncMembership(ctx: ActionCtx, membershipId: string, fallback: Js
     status: String(m.status ?? "unresolved"),
     periodDays: typeof m.billing_period_days === "number" ? m.billing_period_days : plan?.days ?? null,
     price: money(m.renewal_price) ?? (plan ? plan.price.toFixed(2) : null),
-    currency: moneyCurrency(m.renewal_price, m.currency) ?? (plan ? "eur" : null),
+    currency: moneyCurrency(m.renewal_price, m.currency) ?? (plan ? plan.currency : null),
     periodEnd: toMs(m.current_period_end ?? m.renewal_period_end ?? m.expires_at),
     cancelAtPeriodEnd: m.cancel_at_period_end === true,
     manageUrl: typeof m.manage_url === "string" ? m.manage_url : null,
