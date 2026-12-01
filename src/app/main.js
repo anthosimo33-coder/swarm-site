@@ -43,6 +43,7 @@ import { api } from '../../convex/_generated/api.js';
 import { client, mount } from '../auth.js';
 import { track } from '../ab.js';
 import { MOBILE_QUERY, $T, $lang, $p } from '../runtime.js';
+import { goLang } from '../i18n.js';
 import { ROUTES } from './routes.js';
 import { createWatcher } from './watcher.js';
 import { createBoards, untilText } from './passes.js';
@@ -633,6 +634,8 @@ function App() {
     user, sessions, abo, total: (!user.pro && (board('apps').value || {}).total) || undefined, checkout: CHECKOUT,
     onCancel: (cancel, reason) => client.action(api.whop.setCancel, reason ? { cancel, reason } : { cancel }),
     onSaveName: (name) => client.mutation(api.users.setName, { name }),
+    // Réglages › Profil › Langue : la langue du compte (ses e-mails), puis l'app rechargée dans cette langue (src/i18n.js).
+    onLang: (lang) => client.mutation(api.users.setLang, { lang }).catch(() => {}).then(() => goLang(lang)),
     onChangePassword: (current, next) => client.action(api.users.changePassword, { current, next }),
     onChangeEmail: (email, password) => client.action(api.users.changeEmail, { email, password }),
     pendingEmail,

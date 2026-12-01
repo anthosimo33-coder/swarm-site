@@ -16,8 +16,47 @@ FRAME = {
 }
 
 
+# Le sélecteur de langue (maquettes « Langue · A ») : sur les pages anglaises dès maintenant ; sur les françaises une fois
+# l'anglais ouvert au public (la PR de mise en ligne passe EN_OUVERT à True). public/lang-menu.js le fait marcher.
+EN_OUVERT = False
+PAIRES = {'mentions-legales': 'legal', 'cgv': 'terms', 'confidentialite': 'privacy'}
+GLOBE = '''<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg>'''
+CHEV = '''<svg class="lg-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>'''
+CHECK = '''<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>'''
+
+
+def selecteur(slug, lang):
+    """Le bouton « Français ⌄ » et son menu de deux lignes, ouvert vers le haut (pied de page)."""
+    if lang == 'fr' and not EN_OUVERT:
+        return ''
+    fr_slug = slug if lang == 'fr' else {v: k for k, v in PAIRES.items()}[slug]
+    hrefs = {'fr': f'/{fr_slug}', 'en': f'/en/{PAIRES[fr_slug]}'}
+    noms = {'fr': 'Français', 'en': 'English'}
+    item = lambda k: (f'<button type="button" role="menuitemradio" aria-checked="{"true" if k == lang else "false"}" lang="{k}" data-go="{k}" data-href="{hrefs[k]}">'
+                      f'{noms[k]}{"<span class=lg-ok>" + CHECK + "</span>" if k == lang else ""}</button>')
+    aria = 'Langue' if lang == 'fr' else 'Language'
+    return (f'<span class="lg" data-lang-menu><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="{aria}{" :" if lang == "fr" else ":"} {noms[lang]}">'
+            f'{GLOBE}<span>{noms[lang]}</span>{CHEV}</button><span role="menu" aria-label="{aria}" hidden>{item("fr")}{item("en")}</span></span>')
+
+
+SEL_CSS = '''  .lg { position: relative; display: inline-flex; }
+  .lg > button { appearance: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #C9CED8; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .lg[data-open] > button { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #FFFFFF; }
+  .lg-chev { transition: transform 0.2s ease; }
+  .lg[data-open] .lg-chev { transform: rotate(180deg); }
+  .lg [role="menu"] { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 5; width: 208px; padding: 6px; border-radius: 14px; background: #121722; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 2px; }
+  .lg [role="menu"][hidden] { display: none; }
+  .lg [role="menuitemradio"] { appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; font-weight: 500; color: #C9CED8; background: transparent; cursor: pointer; text-align: left; }
+  .lg [aria-checked="true"] { font-weight: 600; color: #FFFFFF; background: rgba(255,255,255,0.07); }
+  .lg-ok { display: flex; color: #4C9AFF; }
+  footer { align-items: center; }
+'''
+
+
 def page(slug, title, intro, body, maj=MAJ, lang='fr'):
     f = FRAME[lang]
+    sel = selecteur(slug, lang)
+    sel_css = SEL_CSS if sel else ''
     # Le site anglais n'entre dans les moteurs qu'à sa mise en ligne (la PR qui l'ouvre retire cette ligne).
     robots = '<meta name="robots" content="noindex">\n' if lang == 'en' else ''
     return f"""<!doctype html>
@@ -54,7 +93,7 @@ def page(slug, title, intro, body, maj=MAJ, lang='fr'):
   footer {{ border-top: 1px solid rgba(255,255,255,0.08); padding-top: 22px; padding-bottom: 40px; font-size: 14px; color: #8A93A3; display: flex; flex-wrap: wrap; gap: 8px 20px; }}
   footer a {{ color: #9AA3B2; text-decoration: none; }}
   footer a:hover {{ color: #FFFFFF; }}
-</style>
+{sel_css}</style>
 </head>
 <body>
 <header>
@@ -70,8 +109,8 @@ def page(slug, title, intro, body, maj=MAJ, lang='fr'):
 <footer>
   <span>© 2026 JARVIA STUDIO · Kopycat</span>
   {"".join(f'<a href="{h}">{t}</a>' for h, t in f['foot'])}
-</footer>
-</body>
+{('  ' + sel + chr(10)) if sel else ''}</footer>
+{('<script src="/lang-menu.js" defer></script>' + chr(10)) if sel else ''}</body>
 </html>
 """
 
@@ -178,12 +217,13 @@ conf = page("confidentialite", "Politique de confidentialité",
 
 <h2>Cookies et stockage</h2>
 <p>Kopycat garde votre connexion dans le stockage de votre navigateur, ce qui est indispensable au fonctionnement du service. Kopycat ne dépose aucun cookie publicitaire.</p>
+<p>Quand vous choisissez la langue du site (français ou anglais), ce choix est gardé un an dans un cookie, <code>kp_lang</code>, qui ne contient que la langue : il sert à vous montrer le site dans cette langue à votre prochaine visite.</p>
 <p>Pour compter ses visites, le site ajoute 1 à un compteur par heure quand vous ouvrez l’accueil ou les tarifs. Ce compteur ne contient ni cookie, ni identifiant, ni adresse IP : il ne permet pas de vous reconnaître. Un simple repère, effacé à la fermeture de l’onglet, évite de compter deux fois la même visite.</p>
 <p>Nous mesurons l’usage du parcours d’inscription (écrans vus, réponses, paiements) avec PostHog, hébergé dans l’Union européenne, sous un identifiant aléatoire gardé dans votre navigateur, sans cookie publicitaire.</p>
 
 <h2>Vos droits</h2>
 <p>Vous pouvez à tout moment accéder à vos données, les faire rectifier ou supprimer, en limiter le traitement, vous y opposer et en demander la portabilité, en écrivant à l’adresse de contact. Vous pouvez aussi adresser une réclamation à la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
-""", maj="27 novembre 2026")
+""", maj="1er décembre 2026")  # cookie de langue (kp_lang)
 
 for name, html in [("mentions-legales.html", mentions), ("cgv.html", cgv), ("confidentialite.html", conf)]:
     open(f"{OUT}/{name}", "w").write(html)
@@ -297,12 +337,13 @@ privacy_en = page("privacy", "Privacy policy",
 
 <h2>Cookies and storage</h2>
 <p>Kopycat keeps you logged in using your browser’s storage, which the service needs to work. Kopycat sets no advertising cookies.</p>
+<p>When you choose the website’s language (English or French), that choice is kept for one year in a cookie, <code>kp_lang</code>, which contains only the language: it is used to show you the website in that language on your next visit.</p>
 <p>To count its visits, the website adds 1 to an hourly counter when you open the home page or the pricing page. This counter contains no cookie, no identifier and no IP address: it cannot recognize you. A simple marker, deleted when you close the tab, prevents the same visit from being counted twice.</p>
 <p>We measure how the sign-up flow is used (screens viewed, answers, payments) with PostHog, hosted in the European Union, under a random identifier kept in your browser, without any advertising cookie.</p>
 
 <h2>Your rights</h2>
 <p>You can at any time access your data, have it corrected or deleted, restrict its processing, object to it and ask for its portability, by writing to the contact address. You can also file a complaint with the CNIL, the French data protection authority (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
-""", maj="November 27, 2026", lang='en')
+""", maj="December 1, 2026", lang='en')  # language cookie (kp_lang)
 
 import os
 os.makedirs(f"{OUT}/en", exist_ok=True)

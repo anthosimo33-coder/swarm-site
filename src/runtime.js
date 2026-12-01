@@ -1,6 +1,8 @@
 import { Component, h, render } from 'preact';
 // La langue de la page est fixée au chargement de src/i18n.js, avant tout rendu : les écrans générés lisent $T, $P, $p, $loc.
 export { $T, $P, $p, $loc, $tr, $lang, $num } from './i18n.js';
+// Le sélecteur de langue des écrans générés (champs langOn / goLang des maquettes, scripts/dc2preact.py).
+export { langOn as $langOn, goLang as $goLang } from './i18n.js';
 
 // Équivalent de DCLogic (le moteur des maquettes du canevas) : un composant à état
 // dont setState fusionne l'état, comme dans le canevas.

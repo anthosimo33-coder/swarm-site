@@ -32,6 +32,7 @@ ok(detectLang(doc('en'), { languages: ['fr-FR'] }, false) === 'en', 'une page an
 // ─── Les adresses ───
 ok(localPath('/tarifs', 'en') === '/en/pricing' && localPath('/en/pricing', 'fr') === '/tarifs', '/tarifs ⇄ /en/pricing');
 ok(localPath('/', 'en') === '/en' && localPath('/en', 'fr') === '/', '/ ⇄ /en');
+ok(localPath('/tarifs.html', 'en') === '/en/pricing' && localPath('/en.html', 'fr') === '/' && localPath('/index.html', 'en') === '/en', 'une adresse de fichier (.html) se lit comme son adresse propre');
 ok(localPath('/#faq', 'en') === '/en#faq' && localPath('/en#faq', 'fr') === '/#faq', 'l’ancre suit');
 ok(localPath('/inscription?q=sport', 'en') === '/en/signup?q=sport', 'la requête suit');
 ok(localPath('/mentions-legales#contact', 'en') === '/en/legal#contact', 'les pages légales ont leur adresse anglaise');
@@ -44,6 +45,29 @@ for (const [fr, en] of Object.entries(PATHS)) {
   const file = (p) => [`${p === '/' ? 'index' : p.slice(1)}.html`, path.join('public', `${p.slice(1)}.html`)].some((f) => fs.existsSync(path.join(root, f)));
   ok(file(fr), `${fr} existe`);
   if (!PENDING.has(en)) ok(file(en), `${en} existe`);
+}
+
+// ─── Le sélecteur de langue (maquettes « Langue · A ») : choisir garde le choix et ouvre la page dans l'autre langue ───
+{
+  const jar = { cookie: '' };
+  const fakeDoc = (lang) => ({ documentElement: { dataset: lang ? { lang } : {} }, set cookie(v) { jar.cookie = v; }, get cookie() { return jar.cookie; } });
+  const fakeLoc = (pathname, search = '', hash = '') => { const l = { pathname, search, hash, protocol: 'https:', went: null, reloaded: false }; l.assign = (u) => { l.went = u; }; l.reload = () => { l.reloaded = true; }; return l; };
+  let loc = fakeLoc('/tarifs', '?q=1', '#faq');
+  i18n.goLang('en', fakeDoc('fr'), loc);
+  ok(loc.went === '/en/pricing?q=1#faq' && /^kp_lang=en; Path=\/; Max-Age=31536000; SameSite=Lax/.test(jar.cookie), `choisir English sur /tarifs : gardé, puis /en/pricing (${loc.went})`);
+  loc = fakeLoc('/en/terms');
+  i18n.goLang('fr', fakeDoc('en'), loc);
+  ok(loc.went === '/cgv' && jar.cookie.startsWith('kp_lang=fr'), 'choisir Français sur /en/terms : /cgv');
+  loc = fakeLoc('/app/apps');
+  i18n.goLang('en', fakeDoc(null), loc);
+  ok(loc.reloaded && !loc.went, 'dans l’app (une seule adresse) : la page se recharge');
+  loc = fakeLoc('/tarifs'); jar.cookie = '';
+  i18n.goLang('de', fakeDoc('fr'), loc);
+  ok(!loc.went && !loc.reloaded && jar.cookie === '', 'une langue inconnue ne fait rien');
+  ok(i18n.langOn() === false, 'hors navigateur, en français : sélecteur caché (le français pré-rendu ne change pas)');
+  setLang('en');
+  ok(i18n.langOn() === true, 'en anglais : sélecteur montré');
+  setLang('fr');
 }
 
 // ─── Les phrases et les pluriels ───
@@ -92,11 +116,19 @@ const texts = (html) => [
   ...[...html.replace(/<style[\s\S]*?<\/style>/g, '').matchAll(/>([^<]+)</g)].map((m) => m[1]),
   ...[...html.matchAll(/\s(?:aria-label|placeholder|title|alt)="([^"]*)"/g)].map((m) => m[1]),
 ].map((s) => s.replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').trim()).filter(Boolean);
+// Le sélecteur de langue : sur ces écrans ; en français, caché tant que l'anglais n'est pas ouvert (rien ne change).
+const SELECTOR = new Set(['LP', 'LPMobile', 'Tarifs', 'TarifsMobile', 'Connexion', 'Inscription', 'MotDePasse', 'Adresse']);
+for (const name of SELECTOR) {
+  const Page = (await import(path.join(root, 'src/pages', name + '.js'))).default;
+  ok(!renderToString(h(Page, { stats: null })).includes('aria-haspopup="menu"'), `${name} en français : pas de sélecteur avant l’ouverture`);
+}
 setLang('en');
 for (const name of screens.filter((n) => fs.existsSync(path.join(root, 'src/pages', n + '.js')))) {
   const Page = (await import(path.join(root, 'src/pages', name + '.js') + '?en')).default;
-  const french = texts(renderToString(h(Page, { stats: null }))).filter((t) => FR_MARKS.test(t) && !ALLOW.has(t));
+  const enHtml = renderToString(h(Page, { stats: null }));
+  const french = texts(enHtml).filter((t) => FR_MARKS.test(t) && !ALLOW.has(t));
   ok(!french.length, `${name} en anglais : aucun texte français ${french.slice(0, 4).join(' ¦ ')}`);
+  if (SELECTOR.has(name)) ok(enHtml.includes('aria-label="Language: English"') && enHtml.includes('aria-haspopup="menu"'), `${name} en anglais : le sélecteur de langue est là`);
 }
 setLang('fr');
 
@@ -114,6 +146,14 @@ for (const [fr, en] of Object.entries(SHELLS)) {
   ok(!meta.some((m) => FR_MARKS.test(m)) && !b.includes('fr_FR'), `${en} : titre et descriptions en anglais`);
   ok(b.includes('<meta name="robots" content="noindex">'), `${en} hors des moteurs tant que l’anglais n’est pas ouvert`);
 }
+
+// ─── Les pages légales : le sélecteur sur les anglaises (script externe, CSP), rien sur les françaises avant l'ouverture ───
+for (const [fr, en] of [['cgv', 'terms'], ['confidentialite', 'privacy'], ['mentions-legales', 'legal']]) {
+  const f = fs.readFileSync(path.join(root, 'public', fr + '.html'), 'utf8'), e = fs.readFileSync(path.join(root, 'public/en', en + '.html'), 'utf8');
+  ok(!f.includes('data-lang-menu') && e.includes('data-lang-menu') && e.includes('<script src="/lang-menu.js" defer></script>') && e.includes(`data-href="/${fr}"`),
+    `/en/${en} : sélecteur vers /${fr} ; /${fr} : aucun avant l’ouverture`);
+}
+ok(fs.existsSync(path.join(root, 'public/lang-menu.js')), 'public/lang-menu.js existe');
 
 // ─── Les phrases écrites à la main ($T('français', 'anglais') dans src/) ───
 for (const file of ['src/auth.js', 'src/app/main.js', 'src/app/drag.js', 'src/app/skeleton.js', 'src/app/tabbar.js']) {

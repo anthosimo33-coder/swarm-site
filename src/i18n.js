@@ -117,9 +117,11 @@ export const PATHS = {
 };
 const FR_OF = Object.fromEntries(Object.entries(PATHS).map(([fr, en]) => [en, fr]));
 
+// Une adresse de fichier (« /tarifs.html », « /index.html » : serveur local, ancien lien) se lit comme son adresse propre.
+const clean = (p) => (p === '/index.html' ? '/' : p.replace(/\.html$/, ''));
 const split = (href) => {
   const m = /^([^?#]*)([?#].*)?$/.exec(href);
-  return [m[1] || '/', m[2] || ''];
+  return [clean(m[1] || '/'), m[2] || ''];
 };
 
 /** L'adresse `href` (française) dans la langue `to` ; une adresse inconnue (app, ancre, site externe) ne change pas. */
@@ -136,11 +138,34 @@ export const $p = (href) => localPath(href, lang);
 /** L'adresse de cette page dans l'autre langue (le sélecteur de langue). */
 export const otherPath = (pathname, search = '', hash = '') => localPath(pathname, lang === 'en' ? 'fr' : 'en') + search + hash;
 
+/** L'anglais ouvert au public (VITE_EN_PUBLIC=1 au build, la PR de mise en ligne). */
+const OPEN = import.meta.env?.VITE_EN_PUBLIC === '1';
+
+/**
+ * Le sélecteur de langue se montre (maquettes « Langue · A », validées le 01/12/2026) : une fois l'anglais ouvert au
+ * public, ou sur une page anglaise, ou quand un choix est déjà gardé (essais avant l'ouverture). Hors navigateur (pré-rendu,
+ * tests) : seulement sur une page anglaise, pour que le français pré-rendu reste celui d'avant.
+ */
+export const langOn = () => OPEN || lang === 'en' || (typeof document !== 'undefined' && cookieLang(document.cookie || '') !== null);
+
+/**
+ * Choisir une langue (le sélecteur) : le choix est gardé (cookie kp_lang), puis la même page s'ouvre dans cette langue
+ * (/tarifs -> /en/pricing). Une page sans autre adresse (l'app) se recharge : la langue se relit au chargement.
+ */
+export function goLang(l, doc = globalThis.document, loc = globalThis.location) {
+  if (!LANGS.includes(l)) return;
+  rememberLang(l, doc);
+  if (!loc) return;
+  const fixed = doc?.documentElement?.dataset?.lang;
+  if (fixed && fixed !== l) loc.assign(localPath(loc.pathname, l) + loc.search + loc.hash);
+  else loc.reload();
+}
+
 // La langue de la page, fixée dès le chargement de ce module : avant tout module qui lit $T au chargement (les noms des
 // onglets de src/app/tabbar.js, src/app/skeleton.js), quel que soit l'ordre des imports. L'anglais n'est proposé
 // d'office (langue du navigateur) qu'une fois ouvert au public : VITE_EN_PUBLIC=1 au build. Hors navigateur (tests,
 // pré-rendu), la langue se fixe à la main (setLang).
 if (typeof document !== 'undefined') {
-  setLang(detectLang(document, typeof navigator !== 'undefined' ? navigator : undefined, import.meta.env?.VITE_EN_PUBLIC === '1'));
+  setLang(detectLang(document, typeof navigator !== 'undefined' ? navigator : undefined, OPEN));
   document.documentElement.lang = lang;
 }

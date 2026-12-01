@@ -1,11 +1,34 @@
 // Généré par scripts/dc2preact.py depuis design/Inscription.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $T, $p, $tr } from '../runtime.js';
+import { DCLogic, $t, $l, $T, $p, $tr, $lang, $langOn, $goLang } from '../runtime.js';
 
 export default class Inscription extends DCLogic {
+  // Le sélecteur de langue (maquettes « Langue · A », validées le 01/12/2026). Sur le canevas : montré et inerte ; sur le
+  // site, langOn (montré ou non) et goLang (choisir) viennent de src/i18n.js (scripts/dc2preact.py).
+  langOn = $langOn(); // le sélecteur de langue se montre-t-il (src/i18n.js)
+  goLang = $goLang; // choisir une langue : gardée, puis la page dans cette langue
+  lang = $lang(); // la langue de la page (src/i18n.js)
+  langVals() {
+    const open = !!(this.state || {}).lgOpen;
+    const en = this.lang === 'en';
+    const close = (focus) => { this.setState({ lgOpen: false }); if (focus && this.lgBtn) this.lgBtn.focus(); };
+    const pick = (l) => { close(true); if (l !== (en ? 'en' : 'fr')) this.goLang(l); };
+    const item = (on) => (on ? 'font-weight: 600; color: #FFFFFF; background: rgba(255,255,255,0.07);' : 'font-weight: 500; color: #C9CED8; background: transparent;');
+    return {
+      on: this.langOn, off: !this.langOn, open, expanded: open ? 'true' : 'false', label: en ? 'English' : 'Français', rot: open ? 180 : 0,
+      btnStyle: open ? 'box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #FFFFFF;'
+        : 'box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #C9CED8;',
+      toggle: () => this.setState({ lgOpen: !open }), close: () => close(false),
+      key: (e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true); } },
+      setBtn: (el) => { this.lgBtn = el; },
+      frOn: en ? 'false' : 'true', enOn: en ? 'true' : 'false', isFr: !en, isEn: en, frStyle: item(!en), enStyle: item(en),
+      pickFr: () => pick('fr'), pickEn: () => pick('en'),
+    };
+  }
+  renderVals() { return Object.assign(this.pageVals(), { lg: this.langVals() }); }
   // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
   tr = $tr;
-  renderVals() {
+  pageVals() {
     // Avis : pris tels quels dans le mur d'avis de la landing (la page LP, liste « briefs ») — scripts/check.mjs refuse
     // tout avis qui n'y est pas mot pour mot.
     const avis = [
@@ -54,20 +77,83 @@ export default class Inscription extends DCLogic {
           $h("div", { "style": "position: absolute; right: -170px; top: -190px; width: 540px; height: 540px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.40), transparent); animation: sw-drift 16s ease-in-out infinite;" }),
           $h("div", { "style": "position: absolute; left: -220px; bottom: -240px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.18), transparent);" })
         ),
-        $h("a", { "class": "sw-logo", "href": $p("/"), "aria-label": $T("Kopycat, page d'accueil", "Kopycat home"), "style": "flex-shrink: 0;" },
-          $h("svg", { "class": "sw-logo-mark on-dark", "width": "28", "height": "28", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "width: 28px; height: 28px;" },
-            $h("circle", { "class": "d-a", "cx": "5", "cy": "8", "r": "2.3" }),
-            $h("circle", { "class": "d-a", "cx": "11", "cy": "5", "r": "2.3" }),
-            $h("circle", { "class": "d-a", "cx": "17", "cy": "8", "r": "2.3" }),
-            $h("circle", { "class": "d-b", "cx": "8", "cy": "14", "r": "2.3" }),
-            $h("circle", { "class": "d-b", "cx": "14", "cy": "13", "r": "2.3" }),
-            $h("circle", { "class": "d-b", "cx": "19", "cy": "17", "r": "2.3" }),
-            $h("circle", { "class": "d-b", "cx": "11", "cy": "20", "r": "2.3" })
-          ),
-          $h("span", { "class": "sw-wordmark", "style": "font-size: 24px;" },
-            $T("kopycat", "kopycat")
+        ($v.lg?.on) ? [
+          $h("div", { "style": "position: relative; z-index: 6; width: 100%; max-width: 1240px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;" },
+            $h("a", { "class": "sw-logo", "href": $p("/"), "aria-label": $T("Kopycat, page d'accueil", "Kopycat home"), "style": "flex-shrink: 0;" },
+              $h("svg", { "class": "sw-logo-mark on-dark", "width": "28", "height": "28", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "width: 28px; height: 28px;" },
+                $h("circle", { "class": "d-a", "cx": "5", "cy": "8", "r": "2.3" }),
+                $h("circle", { "class": "d-a", "cx": "11", "cy": "5", "r": "2.3" }),
+                $h("circle", { "class": "d-a", "cx": "17", "cy": "8", "r": "2.3" }),
+                $h("circle", { "class": "d-b", "cx": "8", "cy": "14", "r": "2.3" }),
+                $h("circle", { "class": "d-b", "cx": "14", "cy": "13", "r": "2.3" }),
+                $h("circle", { "class": "d-b", "cx": "19", "cy": "17", "r": "2.3" }),
+                $h("circle", { "class": "d-b", "cx": "11", "cy": "20", "r": "2.3" })
+              ),
+              $h("span", { "class": "sw-wordmark", "style": "font-size: 24px;" },
+                $T("kopycat", "kopycat")
+              )
+            ),
+            $h("span", { "style": "position: relative; display: inline-flex;", "onKeyDown": $v.lg?.key },
+              ($v.lg?.open) ? [
+                $h("span", { "aria-hidden": "true", "onClick": $v.lg?.close, "style": "position: fixed; inset: 0; z-index: 4;" })
+              ] : null,
+              $h("button", { "type": "button", "ref": $v.lg?.setBtn, "aria-haspopup": "menu", "aria-expanded": $v.lg?.expanded, "aria-label": $T("Langue : {0}", "Language: {0}", [$t($v.lg?.label)]), "onClick": $v.lg?.toggle, "style": `position: relative; z-index: 5; appearance: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 999px; border: 0; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; ${$t($v.lg?.btnStyle)}` },
+                $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                  $h("circle", { "cx": "12", "cy": "12", "r": "9", "fill": "none", "stroke": "currentColor", "stroke-width": "1.7" }),
+                  $h("path", { "d": "M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round" })
+                ),
+                $h("span", null,
+                  $t($v.lg?.label)
+                ),
+                $h("span", { "style": `display: flex; transition: transform 0.2s ease; transform: rotate(${$t($v.lg?.rot)}deg);` },
+                  $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                    $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                  )
+                )
+              ),
+              ($v.lg?.open) ? [
+                $h("div", { "role": "menu", "aria-label": $T("Langue", "Language"), "style": "position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: 208px; box-sizing: border-box; padding: 6px; border-radius: 14px; background: #121722; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 2px;" },
+                  $h("button", { "type": "button", "role": "menuitemradio", "aria-checked": $v.lg?.frOn, "lang": "fr", "onClick": $v.lg?.pickFr, "style": `appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; ${$t($v.lg?.frStyle)}` },
+                    $T("Français", "Français"),
+                    ($v.lg?.isFr) ? [
+                      $h("span", { "style": "display: flex; color: #4C9AFF;" },
+                        $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                          $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                        )
+                      )
+                    ] : null
+                  ),
+                  $h("button", { "type": "button", "role": "menuitemradio", "aria-checked": $v.lg?.enOn, "lang": "en", "onClick": $v.lg?.pickEn, "style": `appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; ${$t($v.lg?.enStyle)}` },
+                    $T("English", "English"),
+                    ($v.lg?.isEn) ? [
+                      $h("span", { "style": "display: flex; color: #4C9AFF;" },
+                        $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                          $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                        )
+                      )
+                    ] : null
+                  )
+                )
+              ] : null
+            )
           )
-        ),
+        ] : null,
+        ($v.lg?.off) ? [
+          $h("a", { "class": "sw-logo", "href": $p("/"), "aria-label": $T("Kopycat, page d'accueil", "Kopycat home"), "style": "flex-shrink: 0;" },
+            $h("svg", { "class": "sw-logo-mark on-dark", "width": "28", "height": "28", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "width: 28px; height: 28px;" },
+              $h("circle", { "class": "d-a", "cx": "5", "cy": "8", "r": "2.3" }),
+              $h("circle", { "class": "d-a", "cx": "11", "cy": "5", "r": "2.3" }),
+              $h("circle", { "class": "d-a", "cx": "17", "cy": "8", "r": "2.3" }),
+              $h("circle", { "class": "d-b", "cx": "8", "cy": "14", "r": "2.3" }),
+              $h("circle", { "class": "d-b", "cx": "14", "cy": "13", "r": "2.3" }),
+              $h("circle", { "class": "d-b", "cx": "19", "cy": "17", "r": "2.3" }),
+              $h("circle", { "class": "d-b", "cx": "11", "cy": "20", "r": "2.3" })
+            ),
+            $h("span", { "class": "sw-wordmark", "style": "font-size: 24px;" },
+              $T("kopycat", "kopycat")
+            )
+          )
+        ] : null,
         $h("div", { "class": "auth-card", "style": "flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; box-sizing: border-box; padding: 16px; border-radius: 32px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;" },
           $h("section", { "class": "auth-form", "style": "min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4vh, 48px) 40px;" },
             $h("form", { "onSubmit": $v.submit, "aria-labelledby": "t-signup", "style": "width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);" },
