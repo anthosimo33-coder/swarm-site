@@ -299,7 +299,11 @@ export async function exportPage(ctx: QueryCtx, table: ExportTable, cursor: stri
           const byVideos = await videoLink(ctx, t, app, now);
           linked = byVideos === "proven" || (byVideos === "none" && (await reviewed(app)));
         }
-        rows.push(linked ? projectTracked(t) : { ...projectTracked(t), status: "paused" as const });
+        // Lue par apps (la synchro les lit en parallèle depuis le 01/12/2026) : sa date de création, pour que la synchro
+        // remette les comptes dans l'ordre de la lecture de toute la table (un pseudo suivi pour deux apps : la ligne
+        // la plus récente l'emporte, radarModels.buildBoards). La synchro la retire aussitôt.
+        const at = appIds ? { at: t._creationTime } : {};
+        rows.push(linked ? { ...projectTracked(t), ...at } : { ...projectTracked(t), status: "paused" as const, ...at });
       }
       return { rows, ...after(r) };
     }
