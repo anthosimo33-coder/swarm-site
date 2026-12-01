@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/ApercuA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $lang, $num } from '../../runtime.js';
 
 export default class Apercu extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
   }
@@ -21,7 +27,7 @@ export default class Apercu extends DCLogic {
     ] };
     const u = p.user;
     const me = { initiale: (Array.from(String((u && (u.initiale || u.prenom || u.email)) || '?'))[0] || '?').toUpperCase() };
-    const nf = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0)));
+    const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
     const int = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
     const apps = (d.apps || []).slice(0, 3);
     const top = apps.map((a, i) => {
@@ -61,7 +67,7 @@ export default class Apercu extends DCLogic {
     return [
       $h("div", { "class": `sw ${$t($v.rootCls)}`, "style": "display: flex; flex-direction: column; min-height: 100vh; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
         ($v.bfOn) ? [
-          $h("button", { "class": "apr-bf", "type": "button", "onClick": $v.openPlans, "aria-label": `Black Friday : jusqu’à −50 % sur l’abonnement annuel, fin dans ${$t($v.bfTime)}`, "style": "display: flex; align-items: center; justify-content: center; gap: 12px; height: 42px; padding: 0 16px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden;" },
+          $h("button", { "class": "apr-bf", "type": "button", "onClick": $v.openPlans, "aria-label": $T("Black Friday : jusqu’à −50 % sur l’abonnement annuel, fin dans {0}", "Black Friday : jusqu’à −50 % sur l’abonnement annuel, fin dans {0}", [$t($v.bfTime)]), "style": "display: flex; align-items: center; justify-content: center; gap: 12px; height: 42px; padding: 0 16px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden;" },
             $h("svg", { "width": "16", "height": "18", "viewBox": "0 0 20 23", "aria-hidden": "true", "style": "flex-shrink: 0;" },
               $h("defs", null,
                 $h("linearGradient", { "id": "aprFlame", "x1": "0", "y1": "0", "x2": "0", "y2": "1" },
@@ -74,23 +80,23 @@ export default class Apercu extends DCLogic {
               $h("path", { "d": "M10.3 22.2c-2 0-3.5-1.5-3.5-3.6 0-2 1.3-3.2 2.6-4.5.3 1.3 1.1 2 2.1 2.3-.1-1.1.3-2.4.9-3.2 1.4 1.4 2.4 3 2.4 5 0 2.4-1.8 4-4.5 4z", "fill": "#FFE7B3", "opacity": "0.9" })
             ),
             $h("span", { "style": "color: #FFFFFF; font-weight: 700;" },
-              "Black Friday"
+              $T("Black Friday", "Black Friday")
             ),
             $h("span", { "aria-hidden": "true", "style": "color: #3A4150;" },
               "•"
             ),
             $h("span", null,
-              "Jusqu’à ",
+              $T("Jusqu’à", "Jusqu’à"), " ",
               $h("span", { "style": "color: #FF8A4C; font-weight: 700;" },
-                "−50 %"
+                $T("−50 %", "−50%")
               ),
-              " sur l’abonnement annuel"
+              " ", $T("sur l’abonnement annuel", "sur l’abonnement annuel")
             ),
             $h("span", { "aria-hidden": "true", "style": "color: #3A4150;" },
               "•"
             ),
             $h("span", { "style": "color: #8A93A3;" },
-              "Fin dans ",
+              $T("Fin dans", "Fin dans"), " ",
               $h("span", { "style": "color: #E6E9EF; font-variant-numeric: tabular-nums;" },
                 $t($v.bfTime)
               )
@@ -99,13 +105,13 @@ export default class Apercu extends DCLogic {
               "•"
             ),
             $h("span", { "class": "apr-go", "style": "color: #FFFFFF; font-weight: 700;" },
-              "J’en profite →"
+              $T("J’en profite →", "J’en profite →")
             )
           )
         ] : null,
         $h("div", { "style": "flex: 1 1 auto; display: flex; flex-wrap: wrap;" },
-          $h("nav", { "class": "sw-sidebar", "aria-label": "Navigation principale" },
-            $h("a", { "class": "sw-side-logo", "href": "/app/apps", "aria-label": "Kopycat, apps" },
+          $h("nav", { "class": "sw-sidebar", "aria-label": $T("Navigation principale", "Main navigation") },
+            $h("a", { "class": "sw-side-logo", "href": $p("/app/apps"), "aria-label": $T("Kopycat, apps", "Kopycat, apps") },
               $h("span", { "class": "sw-app-tile" },
                 $h("svg", { "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
@@ -118,16 +124,16 @@ export default class Apercu extends DCLogic {
                 )
               )
             ),
-            $h("a", { "class": "sw-side-item", "href": "/app/apps", "aria-current": "page" },
+            $h("a", { "class": "sw-side-item", "href": $p("/app/apps"), "aria-current": "page" },
               $h("span", { "class": "sw-side-ico" },
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
-              "Apps"
+              $T("Apps", "Apps")
             ),
             ($l($v.locked)).map((n) => [
-              $h("a", { "class": "sw-side-item apr-lock", "href": $u(n?.href), "aria-current": "false", "aria-label": `${$t(n?.label)}, avec Kopycat Pro` },
+              $h("a", { "class": "sw-side-item apr-lock", "href": $p($u(n?.href)), "aria-current": "false", "aria-label": $T("{0}, avec Kopycat Pro", "{0}, avec Kopycat Pro", [$t(n?.label)]) },
                 $h("span", { "class": "sw-side-ico" },
                   $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -137,7 +143,7 @@ export default class Apercu extends DCLogic {
               )
             ]),
             $h("div", { "class": "sw-side-foot" },
-              $h("a", { "class": "sw-avatar", "href": "/app/compte", "aria-label": "Mon compte", "style": "text-decoration: none;" },
+              $h("a", { "class": "sw-avatar", "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "text-decoration: none;" },
                 $t($v.me?.initiale)
               )
             )
@@ -149,22 +155,22 @@ export default class Apercu extends DCLogic {
                   $h("span", { "style": "color: var(--accent);" },
                     "["
                   ),
-                  " APPS ",
+                  " ", $T("APPS", "APPS"), " ",
                   $h("span", { "style": "color: var(--accent);" },
                     "]"
                   )
                 ),
                 $h("h1", { "class": "headline", "style": "margin: 0;" },
-                  "Les apps qui explosent"
+                  $T("Les apps qui explosent", "Les apps qui explosent")
                 )
               ),
               $h("span", { "style": "font-size: 14px; color: var(--ink-faint);" },
-                $t($v.totalTxt), " apps suivies · classées par vues sur 30 jours"
+                $T("{0} apps suivies · classées par vues sur 30 jours", "{0} apps suivies · classées par vues sur 30 jours", [$t($v.totalTxt)])
               )
             ),
-            $h("section", { "class": "apr-grid", "aria-label": "Le top 3, ouvert", "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;" },
+            $h("section", { "class": "apr-grid", "aria-label": $T("Le top 3, ouvert", "Le top 3, ouvert"), "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;" },
               ($l($v.top)).map((a) => [
-                $h("a", { "class": "apr-top", "href": $u(a?.href), "aria-label": a?.aria, "style": "display: flex; flex-direction: column; gap: 16px; min-width: 0; color: inherit; text-decoration: none;" },
+                $h("a", { "class": "apr-top", "href": $p($u(a?.href)), "aria-label": a?.aria, "style": "display: flex; flex-direction: column; gap: 16px; min-width: 0; color: inherit; text-decoration: none;" },
                   $h("span", { "class": "apr-cover", "style": "position: relative; display: block; height: 172px; border-radius: 20px; overflow: hidden; background: var(--thumb-navy);" },
                     (a?.cover) ? [
                       $h("img", { "src": $u(a?.cover), "alt": "", "style": "width: 100%; height: 100%; object-fit: cover; display: block;", "loading": "lazy", "decoding": "async" })
@@ -193,7 +199,7 @@ export default class Apercu extends DCLogic {
                         $t(a?.views)
                       ),
                       $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
-                        "vues · 30 j"
+                        $T("vues · 30 j", "vues · 30 j")
                       )
                     ),
                     $h("span", { "style": `font-size: 13px; font-weight: 600; color: ${$t(a?.deltaInk)};` },
@@ -211,7 +217,7 @@ export default class Apercu extends DCLogic {
                 )
               ])
             ),
-            $h("section", { "aria-label": "Le reste du classement", "style": "position: relative; min-height: 340px;" },
+            $h("section", { "aria-label": $T("Le reste du classement", "Le reste du classement"), "style": "position: relative; min-height: 340px;" },
               $h("div", { "aria-hidden": "true", "style": "position: absolute; inset: 0; overflow: hidden; pointer-events: none;" },
                 ($l($v.ghosts)).map((g) => [
                   $h("div", { "style": `display: grid; grid-template-columns: 40px minmax(0, 1fr) 160px 120px; align-items: center; gap: 16px; height: 68px; border-top: 1px solid var(--line); opacity: ${$t(g?.op)}; filter: blur(${$t(g?.blur)});` },
@@ -237,27 +243,27 @@ export default class Apercu extends DCLogic {
                   ),
                   $h("span", { "style": "display: flex; flex-direction: column; gap: 6px; min-width: 0;" },
                     $h("h2", { "style": "margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15;" },
-                      $t($v.moreTxt), " autres apps t’attendent"
+                      $T("{0} autres apps t’attendent", "{0} autres apps t’attendent", [$t($v.moreTxt)])
                     ),
                     $h("span", { "style": "font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
-                      "Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés."
+                      $T("Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés.", "Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés.")
                     )
                   ),
                   $h("span", { "class": "apr-price", "style": "display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-left: 32px; border-left: 1px solid var(--line);" },
                     $h("span", { "style": "display: flex; align-items: baseline; gap: 6px; white-space: nowrap;" },
                       $h("span", { "class": "stat-xl", "style": "font-size: 32px; font-variant-numeric: tabular-nums;" },
-                        "29,99 €"
+                        $T("29,99 €", "$29.99")
                       ),
                       $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
-                        "/ mois"
+                        $T("/ mois", "/ month")
                       )
                     ),
                     $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
-                      "Sans engagement"
+                      $T("Sans engagement", "Sans engagement")
                     )
                   ),
-                  $h("a", { "href": $u($v.monthly), "class": "sw-btn sw-btn-primary sw-btn-lg", "style": "text-decoration: none; white-space: nowrap;" },
-                    "Tout débloquer",
+                  $h("a", { "href": $p($u($v.monthly)), "class": "sw-btn sw-btn-primary sw-btn-lg", "style": "text-decoration: none; white-space: nowrap;" },
+                    $T("Tout débloquer", "Tout débloquer"),
                     $h("span", { "class": "sw-btn-tile" },
                       $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -272,12 +278,12 @@ export default class Apercu extends DCLogic {
                     ),
                     $h("span", null,
                       $h("span", { "style": "color: #FFFFFF; font-weight: 700;" },
-                        "Black Friday"
+                        $T("Black Friday", "Black Friday")
                       ),
-                      " · l’annuel à 14,99 € / mois au lieu de 29,99 €"
+                      " ", $T("· l’annuel à 14,99 € / mois au lieu de 29,99 €", "· l’annuel à 14,99 € / mois au lieu de 29,99 €")
                     ),
                     $h("span", { "class": "apr-go", "style": "margin-left: auto; color: #FF8A4C; font-weight: 700;" },
-                      "J’en profite →"
+                      $T("J’en profite →", "J’en profite →")
                     )
                   )
                 ] : null

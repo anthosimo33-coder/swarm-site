@@ -25,6 +25,7 @@ Usage : python3 scripts/dc2preact.py   (ou npm run gen)
 from html.parser import HTMLParser
 from pathlib import Path
 import json
+import os
 import re
 import subprocess
 
@@ -554,6 +555,9 @@ def translate_script(body):
         return f'$P({m.group(1)}, {m.group(2)}, {lit(ea if ea is not None else a)}, {lit(eb if eb is not None else b)}'
     uses_tr = bool(re.search(r'(?<![\w$])tr\(', body))
     uses_trp = bool(re.search(r'(?<![\w$])trp\(', body))
+    has_trp = bool(TRP_FIELD.search(body))
+    # Le champ trp (canevas) appelle this.tr avec une variable : remplacé avant de chercher les appels non traduisibles.
+    body = TRP_FIELD.sub(lambda m: m.group(1) + 'trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);', body)
     body = TRP_CALL.sub(two, body)
     body = TR_CALL.sub(one, body)
     left = re.search(r'(?<![\w$.])(?:this\.)?trp?\((?!s, v\)|a, b, n, v\))', body)
@@ -561,26 +565,41 @@ def translate_script(body):
         fail('tr() ou trp() avec autre chose qu\'une phrase écrite en toutes lettres (le convertisseur ne peut pas la traduire)', body[left.start():left.start() + 60])
     if uses_tr and not TR_FIELD.search(body) and not TR_CONST.search(body):
         fail('tr(…) sans le champ « tr = (s, v) => … » dans la classe')
-    if uses_trp and not TRP_FIELD.search(body):
+    if uses_trp and not has_trp:
         fail('trp(…) sans le champ « trp = (a, b, n, v) => … » dans la classe')
     body = TR_FIELD.sub(lambda m: m.group(1) + 'tr = $tr;', body)
     body = TR_CONST.sub(lambda m: m.group(1) + 'const tr = $tr;', body)
-    body = TRP_FIELD.sub(lambda m: m.group(1) + 'trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);', body)
     body = LOC_FIELD.sub(lambda m: m.group(1) + 'loc = $loc(); // la locale des nombres de la page (src/i18n.js)', body)
     body = LANG_FIELD.sub(lambda m: m.group(1) + 'lang = $lang(); // la langue de la page (src/i18n.js)', body)
     body = NUM_FIELD.sub(lambda m: m.group(1) + 'num = $num; // un nombre écrit à la française, à l\'anglaise sur le site anglais', body)
     body = TRD_FIELD.sub(lambda m: m.group(1) + (m.group(2) or '') + 'trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)', body)
+    if I18N['group'] == 'app':
+        # L'app : chaque nombre ou date formaté par Intl ('fr-FR') et chaque nom de pays ou de langue d'Intl.DisplayNames
+        # (['fr']) suit la langue de la page. Les maquettes gardent 'fr-FR' : le canevas affiche le français.
+        body = re.sub(r"""(['"])fr-FR\1""", '$loc()', body)
+        body = re.sub(r"""Intl\.DisplayNames\(\[(['"])fr\1\]""", 'Intl.DisplayNames([$lang()]', body)
     body = LANG_CONST.sub(lambda m: m.group(1) + 'const LANG = $lang; // la langue de la page, lue à chaque appel (src/i18n.js)', body)
     body = NUM_CONST.sub(lambda m: m.group(1) + 'const NUM = $num; // un nombre écrit à la française, à l\'anglaise sur le site anglais', body)
     return body
 
 
+# Pendant le marquage d'un écran : I18N_ONLY=Alertes,MAlertes ne bloque que sur les phrases de ces écrans (les autres
+# sont comptées, pas listées) et ne cherche pas les entrées inutilisées. Jamais en CI : la génération complète bloque.
+I18N_ONLY = {x for x in os.environ.get('I18N_ONLY', '').split(',') if x}
+
+
 def check_catalogs():
     """Arrête la génération si une phrase traduite n'a pas d'anglais ; signale les entrées que plus rien n'utilise."""
+    if I18N_ONLY:
+        mine = {k: v for k, v in I18N['missing'].items() if v & I18N_ONLY}
+        print(f"I18N_ONLY : {len(I18N['missing']) - len(mine)} phrase(s) sans anglais hors de {', '.join(sorted(I18N_ONLY))}")
+        I18N['missing'] = mine
     if I18N['missing']:
         lines = [f'  {json.dumps(k, ensure_ascii=False)}  ({", ".join(sorted(c for c in v if c))})' for k, v in sorted(I18N['missing'].items())]
         raise GenError(f'{len(lines)} phrase(s) sans anglais dans i18n/*.en.json :\n' + '\n'.join(lines))
     for g, used in I18N['used'].items():
+        if I18N_ONLY:
+            break
         unused = sorted(set(CAT[g]) - used)
         if unused:
             raise GenError(f'i18n/{g}.en.json : {len(unused)} entrée(s) que plus aucun écran n\'utilise (à retirer) : '
@@ -910,6 +929,9 @@ def convert(src, name, prefix, group='site'):
     CURRENT['imports'] = set()
     CURRENT['url'] = False
     text = (g['src'] / src).read_text()
+    # L'app : une maquette qui porte le champ « tr = (s, v) => … » est traduite (marquage fait), les autres pas encore.
+    if group == 'app' and TR_FIELD.search(text):
+        I18N['on'] = True
     CURRENT['file'] = str((g['src'] / src).relative_to(ROOT)) if (g['src'] / src).is_relative_to(ROOT) else src
     CURRENT['text'] = text
     for blob, local in MEDIA.items():
@@ -1070,6 +1092,7 @@ def write_app_routes(mobile_base=False):
     lines = ['// Généré par scripts/dc2preact.py — ne pas modifier à la main.',
              '// Adresses de l\'app (fixes d\'abord) : titre de l\'onglet, clé des données (convex/boards.ts),',
              '// écran desktop (load) et, s\'il existe, écran mobile (loadMobile).',
+             "import { $T } from '../runtime.js'; // le titre de l'onglet, dans la langue de la page (src/i18n.js)",
              'export const ROUTES = [']
     prefixes = {name: prefix for _, name, prefix, *_ in APP_PAGES + APP_COMPONENTS + APP_MOBILE_PAGES}
     mobile = {route: (name, prefix) for _, name, prefix, route in APP_MOBILE_PAGES}
@@ -1088,7 +1111,9 @@ def write_app_routes(mobile_base=False):
             mname = mobile[route][0]
             mcss = ', '.join(f"import('./styles/{x}.css')" for x in ([MOBILE_BASE] if mobile_base else []) + css_of(mname))
             extra = f", loadMobile: () => Promise.all([import('./pages/{mname}.js'), {mcss}]).then(([m]) => m)"
-        lines.append(f"  {{ path: '{route}', title: {json.dumps(title, ensure_ascii=False)}, data: {json.dumps(data)}, load: () => {load}{extra} }},")
+        I18N.update(on=True, group='app', comp='routes')
+        en = english(title) or title
+        lines.append(f"  {{ path: '{route}', title: $T({json.dumps(title, ensure_ascii=False)}, {json.dumps(en, ensure_ascii=False)}), data: {json.dumps(data)}, load: () => {load}{extra} }},")
     lines.append('];')
     (ROOT / 'src' / 'app' / 'routes.js').write_text('\n'.join(lines) + '\n')
     print('src/app/routes.js')

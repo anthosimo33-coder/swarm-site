@@ -1,10 +1,16 @@
 // Généré par scripts/dc2preact.py depuis design/app/MFormats.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $lang, $num } from '../../runtime.js';
 import MAjout from './MAjout.js';
 import MPalette from './MPalette.js';
 
 export default class MFormats extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -185,8 +191,8 @@ export default class MFormats extends DCLogic {
     const ICO = { hook: 'M5 6h14M12 6v13M9 19h6', sound: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
     const ML = {};
     MK.forEach((m) => { ML[m[0]] = m[1]; });
-    const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0)));
-    const xf = (x) => (x >= 100 ? String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
+    const xf = (x) => this.num((x >= 100 ? String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     // Le texte d'un format « hook » : espaces resserrés, sans les guillemets qui l'entourent (l'écran pose les siens).
     const clean = (t) => { let s = String(t || '').replace(/\s+/g, ' ').trim(); if (/^["“”«»„]/.test(s)) s = s.replace(/^["“”«»„]+\s*/, '').replace(/\s*["“”«»„]+$/, ''); return s; };
     const quote = (t) => '« ' + t + ' »';
@@ -244,26 +250,26 @@ export default class MFormats extends DCLogic {
         $h("header", { "style": "position: sticky; top: 0; z-index: 6; height: 56px; padding: 0 14px 0 20px; display: flex; align-items: center; gap: 4px; background: rgba(8,11,18,0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);" },
           $h("span", { "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;" },
             $h("span", { "style": "flex: 1; min-width: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
-              "Formats"
+              $T("Formats", "Formats")
             )
           ),
-          $h("button", { "data-pull-search": "", "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.openPal, "aria-label": "Chercher", "style": "flex-shrink: 0; width: 44px; height: 44px;" },
+          $h("button", { "data-pull-search": "", "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "flex-shrink: 0; width: 44px; height: 44px;" },
             $h("svg", { "width": "21", "height": "21", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             )
           ),
-          $h("a", { "class": "sw-btn sw-btn-icon", "href": "/app/alertes", "aria-label": "Alertes", "style": "flex-shrink: 0; position: relative; width: 44px; height: 44px;" },
+          $h("a", { "class": "sw-btn sw-btn-icon", "href": $p("/app/alertes"), "aria-label": $T("Alertes", "Alerts"), "style": "flex-shrink: 0; position: relative; width: 44px; height: 44px;" },
             $h("svg", { "width": "21", "height": "21", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             )
           ),
-          $h("a", { "href": "/app/compte", "aria-label": "Mon compte", "style": "width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-right: -4px;" },
+          $h("a", { "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-right: -4px;" },
             $h("span", { "class": "sw-avatar", "style": "width: 36px; height: 36px; font-size: 14px;" },
               $t($v.me?.initiale)
             )
           )
         ),
-        $h("section", { "aria-label": "Filtres", "style": "padding: 14px 20px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;" },
+        $h("section", { "aria-label": $T("Filtres", "Filters"), "style": "padding: 14px 20px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;" },
           ($l($v.bar)).map((f) => [
             $h("button", { "class": `m-fb ${$t(f?.cls)}`, "type": "button", "onClick": f?.open, "aria-haspopup": "dialog", "aria-expanded": f?.exp },
               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
@@ -287,11 +293,11 @@ export default class MFormats extends DCLogic {
         $h("div", { "data-swipe": "", "style": "padding: 14px 20px 0; display: flex; flex-direction: column;" },
           ($v.none) ? [
             $h("p", { "style": "margin: 16px 0; font-size: 15px; line-height: 1.5; color: var(--ink-muted);" },
-              "Aucun format à montrer pour l’instant."
+              $T("Aucun format à montrer pour l’instant.", "Aucun format à montrer pour l’instant.")
             )
           ] : null,
           ($v.empty) ? [
-            $h("section", { "aria-label": "Aucun résultat", "style": "padding: 20px 18px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); display: flex; flex-direction: column; gap: 12px;" },
+            $h("section", { "aria-label": $T("Aucun résultat", "Aucun résultat"), "style": "padding: 20px 18px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); display: flex; flex-direction: column; gap: 12px;" },
               $h("span", { "style": "font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em;" },
                 $t($v.emptyTitle)
               ),
@@ -312,13 +318,13 @@ export default class MFormats extends DCLogic {
               ),
               ($v.hasFewer) ? [
                 $h("span", { "style": "margin-top: 4px; font-size: 13px; color: var(--ink-faint);" },
-                  "Un filtre de moins :"
+                  $T("Un filtre de moins :", "Remove one filter:")
                 ),
                 ($l($v.fewer)).map((x) => [
                   $h("button", { "type": "button", "onClick": x?.go, "style": "display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px; border: 0; border-radius: 18px; background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
                     $h("span", { "style": "flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;" },
                       $h("span", { "style": "font-size: 15px; font-weight: 600;" },
-                        "Retirer « ", $t(x?.what), " »"
+                        $T("Retirer « {0} »", "Remove “{0}”", [$t(x?.what)])
                       ),
                       $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
                         $t(x?.sub)
@@ -334,7 +340,7 @@ export default class MFormats extends DCLogic {
                 ])
               ] : null,
               $h("button", { "class": "sw-pill", "type": "button", "onClick": $v.clearAll, "style": "align-self: flex-start; height: 44px; margin-top: 2px;" },
-                "Effacer les filtres"
+                $T("Effacer les filtres", "Clear filters")
               )
             )
           ] : null,
@@ -371,9 +377,9 @@ export default class MFormats extends DCLogic {
                   $t($v.hero?.niche)
                 )
               ),
-              $h("div", { "aria-label": "Ses reprises les plus vues", "style": "margin-top: 16px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; align-items: end;" },
+              $h("div", { "aria-label": $T("Ses reprises les plus vues", "Ses reprises les plus vues"), "style": "margin-top: 16px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; align-items: end;" },
                 ($l($v.hero?.thumbsM)).map((v) => [
-                  $h("a", { "class": "sw-video", "href": $u(v?.href), "aria-label": v?.aria, "style": "display: block; aspect-ratio: 3 / 4; border-radius: 14px; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);" },
+                  $h("a", { "class": "sw-video", "href": $p($u(v?.href)), "aria-label": v?.aria, "style": "display: block; aspect-ratio: 3 / 4; border-radius: 14px; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);" },
                     $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy", "decoding": "async" }),
                     $h("span", { "class": "sw-video-shade" }),
                     $h("span", { "style": `position: absolute; left: 8px; bottom: 7px; font-size: ${$t(v?.fs)}px; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0,0,0,0.85);` },
@@ -396,7 +402,7 @@ export default class MFormats extends DCLogic {
                     $t($v.hero?.ok)
                   ),
                   $h("span", { "style": "font-size: 11px; line-height: 1.3; color: var(--ink-faint);" },
-                    "reprises réussies"
+                    $T("reprises réussies", "reprises réussies")
                   )
                 ),
                 $h("span", { "style": "display: flex; flex-direction: column; gap: 5px;" },
@@ -404,7 +410,7 @@ export default class MFormats extends DCLogic {
                     $t($v.hero?.med)
                   ),
                   $h("span", { "style": "font-size: 11px; line-height: 1.3; color: var(--ink-faint);" },
-                    "la normale des comptes"
+                    $T("la normale des comptes", "la normale des comptes")
                   )
                 )
               ),
@@ -427,8 +433,8 @@ export default class MFormats extends DCLogic {
                   $t($v.hero?.appsLine)
                 )
               ),
-              $h("a", { "class": "sw-btn sw-btn-primary", "href": $u($v.hero?.href), "style": "margin-top: 16px; height: 48px; justify-content: space-between; padding: 0 6px 0 18px; font-size: 15px; text-decoration: none;" },
-                "Voir le format",
+              $h("a", { "class": "sw-btn sw-btn-primary", "href": $p($u($v.hero?.href)), "style": "margin-top: 16px; height: 48px; justify-content: space-between; padding: 0 6px 0 18px; font-size: 15px; text-decoration: none;" },
+                $T("Voir le format", "View format"),
                 $h("span", { "class": "sw-btn-tile" },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -440,7 +446,7 @@ export default class MFormats extends DCLogic {
           ($v.hasList) ? [
             $h("div", { "style": "padding: 24px 0 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;" },
               $h("h2", { "style": "margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;" },
-                "Les autres formats du moment"
+                $T("Les autres formats du moment", "Les autres formats du moment")
               ),
               $h("span", { "style": "font-size: 12px; color: var(--ink-faint); white-space: nowrap;" },
                 $t($v.totalTxt)
@@ -448,12 +454,12 @@ export default class MFormats extends DCLogic {
             ),
             ($v.noOther) ? [
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
-                "Aucun autre format pour ces filtres."
+                $T("Aucun autre format pour ces filtres.", "Aucun autre format pour ces filtres.")
               )
             ] : null,
             $h("div", { "style": "display: flex; flex-direction: column; gap: 10px;" },
               ($l($v.cards)).map((f) => [
-                $h("a", { "key": f?.key, "class": "fm-card", "href": $u(f?.href), "style": "-webkit-tap-highlight-color: transparent;" },
+                $h("a", { "key": f?.key, "class": "fm-card", "href": $p($u(f?.href)), "style": "-webkit-tap-highlight-color: transparent;" },
                   $h("span", { "class": "fm-th" },
                     (f?.cover) ? [
                       $h("img", { "class": "sw-cover", "src": $u(f?.cover), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -504,7 +510,7 @@ export default class MFormats extends DCLogic {
           ] : null
         ),
         $h("div", { "data-swipe-skip": "", "style": "position: fixed; left: 12px; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px); z-index: 29; padding: 4px; border-radius: 16px; background: rgba(22,27,38,0.84); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 14px 36px rgba(0,0,0,0.45);" },
-          $h("div", { "class": "m-tc is-flat", "role": "tablist", "aria-label": "Type", "data-swipe-tabs": "" },
+          $h("div", { "class": "m-tc is-flat", "role": "tablist", "aria-label": $T("Type", "Type"), "data-swipe-tabs": "" },
             ($l($v.types)).map((t) => [
               $h("button", { "class": "sw-tab", "role": "tab", "aria-selected": t?.on, "onClick": t?.pick, "style": "min-height: 40px; font-size: 13px; font-weight: 600;" },
                 $t(t?.l)
@@ -512,40 +518,40 @@ export default class MFormats extends DCLogic {
             ])
           )
         ),
-        $h("nav", { "data-tabbar": "", "aria-label": "Navigation principale", "style": "position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; height: 64px; padding: 0 6px; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; border-radius: 32px; background: rgba(22,27,38,0.84); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 20px 50px rgba(0,0,0,0.55);" },
-          $h("a", { "href": "/app", "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
+        $h("nav", { "data-tabbar": "", "aria-label": $T("Navigation principale", "Main navigation"), "style": "position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; height: 64px; padding: 0 6px; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; border-radius: 32px; background: rgba(22,27,38,0.84); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 20px 50px rgba(0,0,0,0.55);" },
+          $h("a", { "href": $p("/app"), "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
             $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            "Accueil"
+            $T("Accueil", "Home")
           ),
-          $h("a", { "href": "/app/apps", "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
+          $h("a", { "href": $p("/app/apps"), "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
             $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            "Apps"
+            $T("Apps", "Apps")
           ),
-          $h("a", { "href": "/app/formats", "data-tab": "", "aria-current": "page", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: #FFFFFF; font-size: 10.5px; font-weight: 700;" },
+          $h("a", { "href": $p("/app/formats"), "data-tab": "", "aria-current": "page", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: #FFFFFF; font-size: 10.5px; font-weight: 700;" },
             $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M4 5h16v14H4zM10 9l5 3-5 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "2.1", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            "Formats"
+            $T("Formats", "Formats")
           ),
-          $h("a", { "href": "/app/createurs", "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
+          $h("a", { "href": $p("/app/createurs"), "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
             $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            "Créateurs"
+            $T("Créateurs", "Creators")
           ),
-          $h("a", { "href": "/app/dossiers", "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
+          $h("a", { "href": $p("/app/dossiers"), "data-tab": "", "aria-current": "false", "style": "height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: var(--ink-faint); font-size: 10.5px; font-weight: 600;" },
             $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            "Dossiers"
+            $T("Dossiers", "Folders")
           )
         ),
         ($v.sh?.on) ? [
-          $h("button", { "data-sheet-veil": "", "type": "button", "aria-label": "Fermer", "tabindex": "-1", "onClick": $v.closeSh, "style": "position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); touch-action: none; -webkit-tap-highlight-color: transparent;" }),
+          $h("button", { "data-sheet-veil": "", "type": "button", "aria-label": $T("Fermer", "Close"), "tabindex": "-1", "onClick": $v.closeSh, "style": "position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); touch-action: none; -webkit-tap-highlight-color: transparent;" }),
           $h("section", { "data-sheet": "", "role": "dialog", "aria-modal": "true", "aria-label": $v.sh?.title, "onKeyDown": $v.shKeys, "style": "position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; border-radius: 28px 28px 0 0; background: var(--surface-raised); border-top: 1px solid var(--line-strong); box-shadow: 0 -30px 80px rgba(0,0,0,0.55); padding: 0 20px;" },
             $h("div", { "data-sheet-handle": "", "style": "display: flex; justify-content: center; padding: 10px 0 6px;" },
               $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 5px; border-radius: 3px; background: var(--line-strong);" })
@@ -600,13 +606,13 @@ export default class MFormats extends DCLogic {
               ]),
               ($v.sh?.empty) ? [
                 $h("p", { "style": "margin: 12px; font-size: 14px; color: var(--ink-muted);" },
-                  "Rien ne correspond à « ", $t($v.sh?.q), " »."
+                  $T("Rien ne correspond à « {0} ».", "Nothing matches “{0}”.", [$t($v.sh?.q)])
                 )
               ] : null
             ),
             $h("div", { "style": "position: sticky; bottom: 0; z-index: 2; margin: 0 -20px; padding: 14px 20px max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(13,17,26,0) 0%, rgba(13,17,26,0.96) 34%, #0D111A 100%);" },
               $h("button", { "class": "sw-btn sw-btn-ghost", "type": "button", "ref": $v.setShClose, "onClick": $v.closeSh, "style": "flex: 0 0 auto; height: 50px; padding: 0 22px; background: #191D25; font-size: 15px;" },
-                "Fermer"
+                $T("Fermer", "Close")
               ),
               $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.closeSh, "style": "flex: 1 1 0; min-width: 0; height: 50px; justify-content: space-between; padding: 0 5px 0 20px; font-size: 15px; text-decoration: none;" },
                 $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },

@@ -32,8 +32,8 @@ export const $loc = () => LOCALES[lang];
 export const $lang = () => lang;
 
 /**
- * Un nombre déjà écrit à la française dans des données figées (« 1,3 k », « 10 460 », « 4,5 », « 9,99 ») : sa version
- * anglaise sur le site anglais (« 1.3K », « 10,460 », « 4.5 », « 9.99 »). Toute autre valeur ne change pas.
+ * Un nombre déjà écrit à la française dans des données figées (« 1,3 k », « 10 460 », « 4,5 », « 9,99 », « 12 % ») : sa
+ * version anglaise sur le site anglais (« 1.3K », « 10,460 », « 4.5 », « 9.99 », « 12% »). Toute autre valeur ne change pas.
  */
 export function $num(s) {
   if (lang !== 'en' || typeof s !== 'string') return s;
@@ -41,7 +41,8 @@ export function $num(s) {
     .replace(/(\d)[ \u00a0\u202f](?=\d{3}\b)/g, '$1,')
     .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
     .replace(/(\d)[ \u00a0\u202f]?k\b/g, '$1K')
-    .replace(/(\d)[ \u00a0\u202f]M\b/g, '$1M');
+    .replace(/(\d)[ \u00a0\u202f]M\b/g, '$1M')
+    .replace(/(\d)[ \u00a0\u202f]%/g, '$1%');
 }
 
 /** La langue du navigateur : français si sa PREMIÈRE langue est le français (fr, fr-FR, fr-CA…), anglais sinon. */
@@ -58,12 +59,13 @@ export function cookieLang(cookie = '') {
 
 /**
  * La langue de la page : celle que porte son HTML (pages publiques), sinon le choix gardé, sinon le navigateur.
- * `doc` et `nav` en paramètres pour les tests.
+ * `open` : l'anglais est ouvert au public (VITE_EN_PUBLIC=1 au build). Avant, l'app reste en français pour tout le monde,
+ * sauf un choix gardé (cookie kp_lang=en, pour les essais). `doc` et `nav` en paramètres pour les tests.
  */
-export function detectLang(doc, nav) {
+export function detectLang(doc, nav, open = true) {
   const fixed = doc?.documentElement?.dataset?.lang;
   if (fixed === 'fr' || fixed === 'en') return fixed;
-  return cookieLang(doc?.cookie || '') ?? browserLang(nav);
+  return cookieLang(doc?.cookie || '') ?? (open ? browserLang(nav) : 'fr');
 }
 
 /** Garde le choix d'une langue (1 an), pour ce site et la redirection de vercel.json. */

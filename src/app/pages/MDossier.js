@@ -1,10 +1,16 @@
 // Généré par scripts/dc2preact.py depuis design/app/MDossier.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import MAjout from './MAjout.js';
 import MPalette from './MPalette.js';
 
 export default class MDossier extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -27,10 +33,10 @@ export default class MDossier extends DCLogic {
     const DAY = 86400000;
     const dayTxt = (ms) => { if (!ms) return ''; const d = new Date(ms), z = new Date();
       const n = Math.round((new Date(z.getFullYear(), z.getMonth(), z.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
-      return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : 'le ' + d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); };
+      return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : 'le ' + d.toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }); };
     const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
-    const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-    const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
+    const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     const ICO = { app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', format: 'M5 6h14M12 6v13M9 19h6', sound: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
       creator: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6', video: 'M8 5.5l11 6.5-11 6.5z' };
     // Sur le canevas : le dossier d'exemple, en état local.
@@ -106,7 +112,7 @@ export default class MDossier extends DCLogic {
       $h("div", { "class": "sw ", "style": "position: relative; width: 100%; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-x: clip; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
         $h("header", { "style": "position: sticky; top: 0; z-index: 6; height: 56px; padding: 0 14px 0 20px; display: flex; align-items: center; gap: 4px; background: rgba(8,11,18,0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);" },
           $h("span", { "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;" },
-            $h("a", { "class": "sw-btn sw-btn-icon", "href": "/app/dossiers", "aria-label": "Retour", "style": "flex-shrink: 0; width: 44px; height: 44px; margin-left: -10px;" },
+            $h("a", { "class": "sw-btn sw-btn-icon", "href": $p("/app/dossiers"), "aria-label": $T("Retour", "Retour"), "style": "flex-shrink: 0; width: 44px; height: 44px; margin-left: -10px;" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M15 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
@@ -121,8 +127,8 @@ export default class MDossier extends DCLogic {
             $h("p", { "style": "margin: 0; font-size: 17px; font-weight: 600;" },
               $t($v.goneText)
             ),
-            $h("a", { "class": "sw-link", "href": "/app/dossiers", "style": "min-height: 44px; display: inline-flex; align-items: center;" },
-              "Voir mes dossiers"
+            $h("a", { "class": "sw-link", "href": $p("/app/dossiers"), "style": "min-height: 44px; display: inline-flex; align-items: center;" },
+              $T("Voir mes dossiers", "Voir mes dossiers")
             )
           )
         ] : null,
@@ -132,12 +138,12 @@ export default class MDossier extends DCLogic {
               $t($v.metaLabel)
             ),
             $h("span", { "style": "display: flex; gap: 2px;" },
-              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.startRename, "aria-label": "Renommer le dossier", "style": "width: 44px; height: 44px; flex-shrink: 0;" },
+              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.startRename, "aria-label": $T("Renommer le dossier", "Renommer le dossier"), "style": "width: 44px; height: 44px; flex-shrink: 0;" },
                 $h("svg", { "width": "19", "height": "19", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M4 20h4L19 9l-4-4L4 16zM14 6l4 4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
-              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askDelete, "aria-label": "Supprimer le dossier", "style": "width: 44px; height: 44px; flex-shrink: 0;" },
+              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.askDelete, "aria-label": $T("Supprimer le dossier", "Supprimer le dossier"), "style": "width: 44px; height: 44px; flex-shrink: 0;" },
                 $h("svg", { "width": "19", "height": "19", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
@@ -147,15 +153,15 @@ export default class MDossier extends DCLogic {
           ($v.renaming) ? [
             $h("div", { "class": "sw-card is-featured", "style": "margin: 12px 20px 0; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px;" },
               $h("label", { "class": "sw-label", "for": "m-rn" },
-                "Nouveau nom"
+                $T("Nouveau nom", "Nouveau nom")
               ),
               $h("input", { "ref": $v.setDraft, "class": "sw-input", "id": "m-rn", "type": "text", "value": $v.draft, "onInput": $v.onDraft, "onKeyDown": $v.draftKeys, "autocomplete": "off", "style": "font-size: 16px;" }),
               $h("div", { "style": "display: flex; justify-content: flex-end; align-items: center; gap: 14px;" },
                 $h("button", { "type": "button", "onClick": $v.cancelRename, "style": "min-height: 44px; border: 0; background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 15px; cursor: pointer;" },
-                  "Annuler"
+                  $T("Annuler", "Cancel")
                 ),
                 $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.saveName },
-                  "Enregistrer",
+                  $T("Enregistrer", "Enregistrer"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -175,10 +181,10 @@ export default class MDossier extends DCLogic {
               ),
               $h("div", { "style": "display: flex; justify-content: flex-end; align-items: center; gap: 14px;" },
                 $h("button", { "type": "button", "onClick": $v.cancelDelete, "style": "min-height: 44px; border: 0; background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 15px; cursor: pointer;" },
-                  "Annuler"
+                  $T("Annuler", "Cancel")
                 ),
                 $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.doDelete },
-                  "Supprimer",
+                  $T("Supprimer", "Delete"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -200,7 +206,7 @@ export default class MDossier extends DCLogic {
           ),
           ($v.empty) ? [
             $h("p", { "style": "margin: 24px 20px 0; font-size: 15px; line-height: 1.5; color: var(--ink-muted);" },
-              "Ce dossier est vide. Range-y une app, un format, un créateur ou une vidéo depuis sa fiche, avec le bouton dossier."
+              $T("Ce dossier est vide. Range-y une app, un format, un créateur ou une vidéo depuis sa fiche, avec le bouton dossier.", "Ce dossier est vide. Range-y une app, un format, un créateur ou une vidéo depuis sa fiche, avec le bouton dossier.")
             )
           ] : null,
           ($l($v.secs)).map((g) => [
@@ -216,7 +222,7 @@ export default class MDossier extends DCLogic {
             $h("div", { "class": "sw-card", "style": "margin: 0 20px; border-radius: 20px; padding: 0; overflow: hidden;" },
               ($l(g?.items)).map((x) => [
                 $h("div", { "style": `display: flex; align-items: center; gap: 4px; padding: 0 6px 0 14px; border-top: 1px solid ${$t(x?.sep)};` },
-                  $h("a", { "href": $u(x?.href), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; text-decoration: none; color: inherit;" },
+                  $h("a", { "href": $p($u(x?.href)), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; text-decoration: none; color: inherit;" },
                     $h("span", { "style": `position: relative; width: 44px; height: 44px; border-radius: ${$t(x?.rad)}; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(150deg, #28405E, #0A0C12 58%, #28405E 130%); color: #E4E7EC;` },
                       $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": x?.ico, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })

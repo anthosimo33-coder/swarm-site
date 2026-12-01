@@ -187,6 +187,12 @@ a{color:#4C9AFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"signOut":{"editor":null},"$preview":{"width":390,"height":1540}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -317,9 +323,9 @@ class Component extends DCLogic {
   }
   // Noms de pays et de langues (comme AlertesA) : partagés par baseVals (lignes) et extraVals (règles).
   nomsPays() {
-    const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+    const MKN = (c) => c === 'XX' ? this.tr('Pays inconnu') : ({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil'), DE: this.tr('Allemagne'), SA: this.tr('Arabie saoudite'), RU: this.tr('Russie') })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
     // La langue de ses vidéos quand ce n'en est pas une de son pays (otherLang, calculé par la synchro) : « en espagnol ».
-    const LANGN = (l) => { if (!l) return ''; try { return 'en ' + new Intl.DisplayNames(['fr'], { type: 'language' }).of(l); } catch (e) { return ''; } };
+    const LANGN = (l) => { if (!l) return ''; try { return this.tr('en {l}', { l: new Intl.DisplayNames(['fr'], { type: 'language' }).of(l) }); } catch (e) { return ''; } };
     const MKW = (t) => new Proxy(t, { get: (o, c) => o[c] || MKN(String(c)) }); // un nom pour chaque pays
     return { MKN, LANGN, MKW };
   }
@@ -341,7 +347,7 @@ class Component extends DCLogic {
     // Une alerte = { id, createdAt, quoi: 'compte'|'video'|'format', niche: nom|null, seuil: nombre, marche: code|null }.
     const SL = { compte: [[10, '10×'], [100, '100×'], [1000, '1 000×']], video: [[5e5, '500 k'], [1e6, '1 M'], [5e6, '5 M']], format: [[3, '3'], [5, '5'], [10, '10']] };
     const sl = (r) => { const m = (SL[r.quoi] || []).filter((x) => x[0] === r.seuil)[0]; return m ? m[1] : String(r.seuil); };
-    const MKL = b.fmt.MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
+    const MKL = b.fmt.MKW({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil') });
     const ICO = { compte: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6', video: 'M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6', format: 'M5 6h14M12 6v13M9 19h6' };
     const known = (r) => !!SL[r.quoi] && typeof r.seuil === 'number';
     const titleOf = (r) => (!known(r) ? String(r.t || 'Alerte') : r.quoi === 'compte' ? 'Un compte fait ' + sl(r) + ' sa normale'
@@ -552,13 +558,13 @@ class Component extends DCLogic {
       const f = (D.formats || []).filter((x) => x.id === id)[0];
       return f && f._members ? Object.assign({}, f, { members: f._members }) : null;
     };
-    const M = MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
+    const M = MKW({ FR: this.tr('France'), US: this.tr('États-Unis'), MX: this.tr('Mexique'), ES: this.tr('Espagne'), BR: this.tr('Brésil') });
     // Nombres : « 289 k », « 6,3 M », « 9,4 k » ; multiplicateur « 1 947× », « 1,1× ».
     const trim = (s) => s.replace(/[.,]0$/, '').replace('.', ',');
-    const nf = (n) => (n >= 1e6 ? trim((n / 1e6).toFixed(1)) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? trim((n / 1e3).toFixed(1)) + ' k' : String(Math.round(n)));
+    const nf = (n) => this.num((n >= 1e6 ? trim((n / 1e6).toFixed(1)) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? trim((n / 1e3).toFixed(1)) + ' k' : String(Math.round(n))));
     // Sans toLocaleString ni toLocaleDateString : chaque appel construit un formateur Intl (le plus lent du rendu, mesuré).
     const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); // « 1 947 », comme fr-FR
-    const xf = (x) => (x >= 100 ? grp(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const xf = (x) => this.num((x >= 100 ? grp(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     const de = (n) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(n) ? 'd’' : 'de ') + n;
     const ago = (ms) => Math.max(0, Math.round((today - day0(ms)) / 86400000));
     const hh = (ms) => new Date(ms).getHours() + ' h';

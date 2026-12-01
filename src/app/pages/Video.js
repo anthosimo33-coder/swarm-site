@@ -1,10 +1,16 @@
 // Généré par scripts/dc2preact.py depuis design/app/VideoA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import AjoutDossier from './AjoutDossier.js';
 import Palette from './Palette.js';
 
 export default class Video extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentWillUnmount() { clearTimeout(this.tm); }
 
   renderVals() {
@@ -17,7 +23,7 @@ export default class Video extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "/app"], ["apps", "Apps", "/app/apps"], ["formats", "Formats", "/app/formats"], ["createurs", "Créateurs", "/app/createurs"], ["alertes", "Alertes", "/app/alertes"], ["dossiers", "Dossiers", "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
+    const sb = [["accueil", $T("Accueil", "Home"), "/app"], ["apps", $T("Apps", "Apps"), "/app/apps"], ["formats", $T("Formats", "Formats"), "/app/formats"], ["createurs", $T("Créateurs", "Creators"), "/app/createurs"], ["alertes", $T("Alertes", "Alerts"), "/app/alertes"], ["dossiers", $T("Dossiers", "Folders"), "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
     return {
       sb, me, getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
       pal: !!st.pal, openPal: () => { if (!(this.state || {}).pal) this.setState({ pal: true }); }, closePal: () => this.setState({ pal: false }),
@@ -99,17 +105,17 @@ export default class Video extends DCLogic {
     // Sur le site : la vidéo depuis le Radar (document « video:<id> », convex/radarModels.ts).
     const D = this.props && this.props.data;
     if (D && D.id) {
-      const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
       // « depuis la France », « depuis les États-Unis », « depuis l’Allemagne », « depuis Singapour » ; rien pour un pays inconnu.
-      const DEPUIS = (n) => { n = String(n || ''); if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
+      const DEPUIS = (n) => { n = String(n || ''); if (this.lang === 'en') return !n || n === $T('Pays inconnu', "Unknown country") || /^[A-Z]{2}$/.test(n) ? '' : 'from ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n; if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
         if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return 'depuis les ' + n; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return 'depuis l’' + n;
         return 'depuis ' + (/e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'la ' : 'le ') + n; };
       // La langue de ses vidéos quand ce n'en est pas une de son pays (otherLang, calculé par la synchro) : « en espagnol ».
-      const LANGN = (l) => { if (!l) return ''; try { return 'en ' + new Intl.DisplayNames(['fr'], { type: 'language' }).of(l); } catch (e) { return ''; } };
+      const LANGN = (l) => { if (!l) return ''; try { return $T('en {l}', "in {l}", { l: new Intl.DisplayNames([$lang()], { type: 'language' }).of(l) }); } catch (e) { return ''; } };
       const MKW = (t) => new Proxy(t, { get: (o, c) => o[c] || MKN(String(c)) }); // un nom pour chaque pays, pas de « autres langues »
-      const M = MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
-      const nf = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(Math.round(n)));
-      const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+      const M = MKW({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") });
+      const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(2).replace(/0$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fk' : String(Math.round(n))));
+      const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const list = D.playlist || [];
       const idx = list.indexOf(D.id);
       const href = (id) => '/app/videos/' + id;
@@ -127,7 +133,7 @@ export default class Video extends DCLogic {
         embed: D.platform === 'instagram' ? 'https://www.instagram.com/reel/' + String(D.id).replace(/^ig:/, '') + '/embed/'
           : /^\d+$/.test(String(D.id)) ? 'https://www.tiktok.com/player/v1/' + D.id + '?autoplay=1&rel=0&description=0&music_info=0&native_context_menu=0' : '',
         url: D.url, appName: D.app ? D.app.name : '', appHref: D.app ? (D.app.page === false ? null : '/app/apps/' + D.app.slug) : '/app/apps',
-        market: D.market && DEPUIS(M[D.market]) ? ['Publiée ' + DEPUIS(M[D.market]), LANGN(D.otherLang)].filter(Boolean).join(' · ') : '', mk: D.market || '', date: D.publishedAt ? new Date(D.publishedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '—',
+        market: D.market && DEPUIS(M[D.market]) ? ['Publiée ' + DEPUIS(M[D.market]), LANGN(D.otherLang)].filter(Boolean).join(' · ') : '', mk: D.market || '', date: D.publishedAt ? new Date(D.publishedAt).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' }) : '—',
         handle: '@' + D.handle, whoMeta: (D.fans ? ' · ' + nf(D.fans) + ' abonnés' : '') + (D.normal ? " · fait d'habitude " + nf(D.normal) + ' vues' : ''),
         // Placement payé : le compte a été payé pour cette vidéo, ce n'est pas un créateur de l'app.
         car: D.carousel ? 'Carrousel · ' + D.carousel + ' photos' : '', kindL: D.kind && D.kind !== 'carrousel' ? KINDL(D.kind) : '', paid: !!D.paid, paidNote: 'Ce compte a été payé pour cette vidéo : elle compte dans les vues de ' + (D.app ? D.app.name : 'l’app') + ', mais il n’est pas compté parmi ses créateurs.',
@@ -182,7 +188,7 @@ export default class Video extends DCLogic {
         $h("section", { "role": "dialog", "aria-labelledby": "va-t", "style": "position: absolute; inset: 20px; display: flex; flex-direction: column; border-radius: 28px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); overflow: hidden;" },
           $h("header", { "style": "display: flex; align-items: center; gap: 20px; padding: 18px 24px; border-bottom: 1px solid var(--line);" },
             $h("h1", { "id": "va-t", "style": "margin: 0; font-size: 17px; font-weight: 700; white-space: nowrap;" },
-              "Regarder une par une"
+              $T("Regarder une par une", "Regarder une par une")
             ),
             $h("span", { "style": "font-family: var(--font-mono); font-size: 13px; color: var(--ink-faint); white-space: nowrap;" },
               $t($v.vid?.pos)
@@ -191,23 +197,23 @@ export default class Video extends DCLogic {
               $h("span", { "style": `display: block; width: ${$t($v.vid?.progress)}; height: 4px; background: var(--accent); border-radius: 2px;` })
             ),
             $h("span", { "style": "display: flex; gap: 6px;" },
-              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": "Chercher", "style": "width: 40px; height: 40px; background: var(--track);" },
+              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "width: 40px; height: 40px; background: var(--track);" },
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
               $h("span", { "aria-hidden": "true", "style": "width: 1px; height: 24px; margin: 8px 4px; background: var(--line);" }),
-              $h("a", { "class": "sw-btn sw-btn-icon", "href": $u($v.vid?.prevHref), "aria-label": "Vidéo précédente", "style": `width: 40px; height: 40px; background: var(--track); opacity: ${$t($v.vid?.prevO)};` },
+              $h("a", { "class": "sw-btn sw-btn-icon", "href": $p($u($v.vid?.prevHref)), "aria-label": $T("Vidéo précédente", "Vidéo précédente"), "style": `width: 40px; height: 40px; background: var(--track); opacity: ${$t($v.vid?.prevO)};` },
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M19 12H5M11 18l-6-6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
-              $h("a", { "class": "sw-btn sw-btn-icon", "href": $u($v.vid?.nextHref), "aria-label": "Vidéo suivante", "style": `width: 40px; height: 40px; background: var(--tab-on); color: var(--ink); opacity: ${$t($v.vid?.nextO)};` },
+              $h("a", { "class": "sw-btn sw-btn-icon", "href": $p($u($v.vid?.nextHref)), "aria-label": $T("Vidéo suivante", "Vidéo suivante"), "style": `width: 40px; height: 40px; background: var(--tab-on); color: var(--ink); opacity: ${$t($v.vid?.nextO)};` },
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
-              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.close, "aria-label": "Fermer", "style": "width: 40px; height: 40px;" },
+              $h("button", { "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.close, "aria-label": $T("Fermer", "Close"), "style": "width: 40px; height: 40px;" },
                 $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round" })
                 )
@@ -223,7 +229,7 @@ export default class Video extends DCLogic {
                 ($v.notPlaying) ? [
                   $h("img", { "class": "sw-cover", "src": $u($v.vid?.cover), "alt": $v.vid?.hook, "loading": "lazy", "decoding": "async" }),
                   $h("span", { "class": "sw-video-shade" }),
-                  $h("button", { "type": "button", "onClick": $v.play, "aria-label": "Lire la vidéo", "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;" },
+                  $h("button", { "type": "button", "onClick": $v.play, "aria-label": $T("Lire la vidéo", "Lire la vidéo"), "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;" },
                     $h("span", { "style": "position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.4); display: inline-flex; align-items: center; justify-content: center;" },
                       $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 12 12", "aria-hidden": "true" },
                         $h("path", { "d": "M4 2.5v7l5.5-3.5z", "fill": "#FFFFFF" })
@@ -241,7 +247,7 @@ export default class Video extends DCLogic {
             $h("div", { "class": "va-mid", "style": "min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;" },
               $h("div", { "style": "display: flex; gap: 6px; flex-wrap: wrap;" },
                 ($v.vid?.appName) ? [
-                  $h("a", { "class": "sw-badge", "href": $u($v.vid?.appHref), "style": "display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink);" },
+                  $h("a", { "class": "sw-badge", "href": $p($u($v.vid?.appHref)), "style": "display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink);" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-muted);" },
                       $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
@@ -255,7 +261,7 @@ export default class Video extends DCLogic {
                   )
                 ] : null,
                 ($v.vid?.kindL) ? [
-                  $h("span", { "class": "sw-badge", "title": "Type de contenu, lu sur la vidéo", "style": "display: inline-flex; align-items: center; gap: 6px;" },
+                  $h("span", { "class": "sw-badge", "title": $T("Type de contenu, lu sur la vidéo", "Type de contenu, lu sur la vidéo"), "style": "display: inline-flex; align-items: center; gap: 6px;" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-muted);" },
                       $h("path", { "d": "M4 5h16v14H4zM10 9l5 3-5 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linejoin": "round" })
                     ),
@@ -274,7 +280,7 @@ export default class Video extends DCLogic {
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-muted);" },
                     $h("path", { "d": "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Le ", $t($v.vid?.date)
+                  $T("Le {0}", "Le {0}", [$t($v.vid?.date)])
                 ),
                 ($v.vid?.dur) ? [
                   $h("span", { "class": "sw-badge", "style": "display: inline-flex; align-items: center; gap: 6px;" },
@@ -297,7 +303,7 @@ export default class Video extends DCLogic {
                     $h("span", { "aria-hidden": "true", "style": "width: 16px; height: 16px; border-radius: 50%; background: rgba(26,18,6,0.14); display: inline-flex; align-items: center; justify-content: center; font-size: 10px;" },
                       "€"
                     ),
-                    "Placement payé"
+                    $T("Placement payé", "Paid placement")
                   )
                 ] : null
               ),
@@ -309,13 +315,13 @@ export default class Video extends DCLogic {
               $h("div", { "class": "sw-card", "style": "padding: 18px 22px; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px;" },
                 $h("div", { "style": "display: flex; flex-direction: column; gap: 6px;" },
                   $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                    "Pourquoi elle sort du lot"
+                    $T("Pourquoi elle sort du lot", "Pourquoi elle sort du lot")
                   ),
                   $h("span", { "style": "align-self: flex-start; padding: 6px 14px; border-radius: 14px; background: linear-gradient(180deg, var(--blue-400), var(--blue-600)); font-family: var(--font-display); font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em;" },
                     $t($v.vid?.x)
                   ),
                   $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
-                    "sa normale"
+                    $T("sa normale", "its usual")
                   ),
                   $h("span", { "style": "margin-top: 10px; font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -0.03em;" },
                     $t($v.vid?.views)
@@ -326,7 +332,7 @@ export default class Video extends DCLogic {
                 ),
                 $h("div", { "style": "display: flex; flex-direction: column; gap: 8px;" },
                   $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                    "Ses vues face à sa normale"
+                    $T("Ses vues face à sa normale", "Ses vues face à sa normale")
                   ),
                   $h("svg", { "class": "va-chart", "viewBox": "0 0 380 176", "width": "100%", "role": "img", "aria-label": $v.chart?.aria, "style": "overflow: visible;" },
                     $h("defs", null,
@@ -369,7 +375,7 @@ export default class Video extends DCLogic {
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Ce qu'elle fait"
+                  $T("Ce qu'elle fait", "Ce qu'elle fait")
                 ),
                 ($l($v.facts)).map((f) => [
                   $h("div", { "style": "display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px;" },
@@ -386,15 +392,15 @@ export default class Video extends DCLogic {
                 ])
               )
             ),
-            $h("aside", { "aria-label": "Ensuite", "style": "display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: hidden;" },
+            $h("aside", { "aria-label": $T("Ensuite", "Up next"), "style": "display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: hidden;" },
               $h("span", { "style": "display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ink-muted);" },
                 $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                   $h("path", { "d": "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                "Ensuite"
+                $T("Ensuite", "Up next")
               ),
               ($l($v.next)).map((n) => [
-                $h("a", { "class": "va-next", "href": $u(n?.href), "style": "display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--row-hover); text-decoration: none; color: var(--ink);" },
+                $h("a", { "class": "va-next", "href": $p($u(n?.href)), "style": "display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--row-hover); text-decoration: none; color: var(--ink);" },
                   $h("span", { "class": `sw-video ${$t(n?.t)}`, "style": "display: block; width: 58px; border-radius: 10px;" },
                     $h("img", { "class": "sw-cover", "src": $u(n?.src), "alt": "", "loading": "lazy", "decoding": "async" })
                   ),
@@ -430,15 +436,15 @@ export default class Video extends DCLogic {
               ] : null
             ),
             $h("span", { "style": "margin-left: auto;" }),
-            $h("a", { "class": "sw-link", "href": $u($v.vid?.url), "target": "_blank", "rel": "noopener", "style": "display: inline-flex; align-items: center; gap: 8px; font-size: 14px; margin-right: 18px;" },
+            $h("a", { "class": "sw-link", "href": $p($u($v.vid?.url)), "target": "_blank", "rel": "noopener", "style": "display: inline-flex; align-items: center; gap: 8px; font-size: 14px; margin-right: 18px;" },
               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              "Ouvrir la vidéo"
+              $T("Ouvrir la vidéo", "Open video")
             ),
             ($v.vid?.appName) ? [
-              $h("a", { "class": "sw-more", "href": $u($v.vid?.appHref), "style": "font-size: 14px;" },
-                "Voir l'app ", $t($v.vid?.appName),
+              $h("a", { "class": "sw-more", "href": $p($u($v.vid?.appHref)), "style": "font-size: 14px;" },
+                $T("Voir l'app {0}", "Voir l'app {0}", [$t($v.vid?.appName)]),
                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
@@ -454,7 +460,7 @@ export default class Video extends DCLogic {
               ),
               $h("span", null,
                 $h("span", { "class": "sw-toast-kicker" },
-                  "Dans le presse-papiers"
+                  $T("Dans le presse-papiers", "Dans le presse-papiers")
                 ),
                 $h("span", { "class": "sw-toast-text" },
                   $t($v.toastText)

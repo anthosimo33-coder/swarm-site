@@ -1,10 +1,16 @@
 // Généré par scripts/dc2preact.py depuis design/app/AppsA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import AjoutDossier from './AjoutDossier.js';
 import Palette from './Palette.js';
 
 export default class Apps extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -89,7 +95,7 @@ export default class Apps extends DCLogic {
     }
     const m = MKS.filter((x) => x[0] === code)[0] || ['ALL', 'Tous les marchés', ''];
     const count = code === 'ALL' ? apps.length : (MAPPS && MAPPS[code] !== undefined ? MAPPS[code] : r.n);
-    return { name: m[1], flag: code === 'ALL' ? false : code, all: code === 'ALL', apps: Number(count).toLocaleString('fr-FR'), views: r.views, niches: r.niches, tops: r.tops };
+    return { name: m[1], flag: code === 'ALL' ? false : code, all: code === 'ALL', apps: Number(count).toLocaleString($loc()), views: r.views, niches: r.niches, tops: r.tops };
   }
   // Filtres sans résultat (maquette V3 « le même geste partout », 20/11) : la phrase, les filtres posés en pastilles, puis
   // un filtre de moins par ligne, avec ce que la liste donnerait sans lui (ses règles, sur la liste déjà chargée) ; les
@@ -116,7 +122,7 @@ export default class Apps extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "/app"], ["apps", "Apps", "/app/apps"], ["formats", "Formats", "/app/formats"], ["createurs", "Créateurs", "/app/createurs"], ["alertes", "Alertes", "/app/alertes"], ["dossiers", "Dossiers", "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
+    const sb = [["accueil", $T("Accueil", "Home"), "/app"], ["apps", $T("Apps", "Apps"), "/app/apps"], ["formats", $T("Formats", "Formats"), "/app/formats"], ["createurs", $T("Créateurs", "Creators"), "/app/createurs"], ["alertes", $T("Alertes", "Alerts"), "/app/alertes"], ["dossiers", $T("Dossiers", "Folders"), "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'apps' ? 'page' : 'false' }));
     return {
       sb, me, getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
       pal: !!st.pal, openPal: () => { if (!(this.state || {}).pal) this.setState({ pal: true }); }, closePal: () => this.setState({ pal: false }),
@@ -147,8 +153,8 @@ return {};
     const D = this.props && this.props.data;
     let DAYEND = null; // dernier jour de l'historique (jours depuis 1970, heure de Paris)
     const vkey = (s) => { const m = String(s).match(/v-(\d+)\.jpg/) || String(s).match(/_blob\/([0-9a-f]{32})/); return m ? m[1] : ''; };
-    const nf = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n)));
-    const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n))));
+    const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     // Un pays ou une plateforme choisis : leur propre liste (« apps:FR », « apps@instagram », « apps:FR@instagram »),
     // où vues, courbe, vidéos qui cartonnent et meilleure vidéo ne comptent que ce pays et cette plateforme.
     // Marché et plateforme : l'état, sinon l'adresse (F25, plus haut) ; un marché ou une plateforme inconnus valent « tous ».
@@ -174,7 +180,7 @@ return {};
       const LBL = Object.fromEntries(D.markets);
       A = SRC.apps.map(toRow);
       DAYEND = D.apps.length && typeof D.apps[0].dayEnd === 'number' ? D.apps[0].dayEnd : null;
-      const MKN = (c) => (c === 'XX' ? 'Pays inconnu' : LBL[c] || (() => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c; } catch (e) { return c; } })());
+      const MKN = (c) => (c === 'XX' ? $T('Pays inconnu', "Unknown country") : LBL[c] || (() => { try { return new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c; } catch (e) { return c; } })());
       MKD = Object.fromEntries(SRC.apps.map((a) => [a.name, a.markets.map(([c, p]) => [c, MKN(c), p])]));
       MAPPS = Object.fromEntries(D.marketApps || []);
       MKS = [['ALL', 'Tous les marchés', '']].concat(D.markets.map(([c, l]) => [c, l, c]));
@@ -248,7 +254,7 @@ return {};
       const k = l.filter((m) => m[1] !== null || m[0] !== 'XX');
       return k.slice(0, 2).map(([c, p, t]) => ({ c, p: p !== null && p !== undefined ? p + '\u202f%' : '', t })); };
     const mkText = (a) => { const md = MKD[a[0]]; const l = md ? md.map((m) => [m[0], m[2]]) : a[2].map((c) => [c, null]);
-      return l.filter((m) => m[1] !== null || m[0] !== 'XX').slice(0, 2).map(([c, p]) => (c === 'XX' ? 'Pays inconnu' : c) + (p !== null && p !== undefined ? ' ' + p + '\u202f%' : '')).join(' · '); };
+      return l.filter((m) => m[1] !== null || m[0] !== 'XX').slice(0, 2).map(([c, p]) => (c === 'XX' ? $T('Pays inconnu', "Unknown country") : c) + (p !== null && p !== undefined ? ' ' + p + '\u202f%' : '')).join(' · '); };
     // Les lignes ne dépendent que des données et des filtres : ouvrir ou fermer un aperçu ne les recalcule pas
     // (519 lignes, ~13 ms par clic avant le 20/11) ; seule la ligne de l'app ouverte change de fond.
     // Rendu progressif (20/11) : 40 lignes d'abord, 60 de plus quand le bas du tableau approche (sentinelle
@@ -268,10 +274,10 @@ return {};
       return {
         rank: String(i + 1).padStart(2, '0'), n: a[0], niche: a[1], nicheIc: NIC[a[1]] || NIC0, mkText: mkText(a),
         mks: market !== 'ALL' ? [{ c: market, p: (a[25] === null || a[25] === undefined ? '' : (a[25] < 1 ? '<\u202f1' : a[25]) + '\u202f% de ses vues'), t: (MKS.filter((m) => m[0] === market)[0] || [0, market])[1] }] : mkList(a),
-        net: Number(a[3]).toLocaleString('fr-FR') + ' comptes · ' + Number(a[4]).toLocaleString('fr-FR') + ' vidéos / sem.',
+        net: Number(a[3]).toLocaleString($loc()) + ' comptes · ' + Number(a[4]).toLocaleString($loc()) + ' vidéos / sem.',
         // Placements payés : sur leur propre ligne, en pastille dorée comme partout (18/11 : collés au sous-titre, ils débordaient sur la colonne des pays).
         plc: a[27] > 0 ? a[27] + (a[27] > 1 ? ' placements payés' : ' placement payé') : '',
-        count: typeof a[20] === 'number' && a[20] > 0 ? a[20].toLocaleString('fr-FR') : '', v30: vm(views(a)),
+        count: typeof a[20] === 'number' && a[20] > 0 ? a[20].toLocaleString($loc()) : '', v30: vm(views(a)),
         delta: (up ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f% cette semaine', dInk: up ? 'var(--accent)' : 'var(--ink-faint)',
         line, area: line + ' L127 40 L3 40 Z', ex: pts[5][0].toFixed(1), ey: pts[5][1].toFixed(1), gid: 'apl' + i,
         stroke: up ? '#4C9AFF' : '#8A93A3',
@@ -366,7 +372,7 @@ return {};
       const d = pa[6][4] > 0 ? (pa[6][5] - pa[6][4]) / pa[6][4] : null;
       const md = MKD[pa[0]];
       const at = D && D.updatedAt ? D.updatedAt : null;
-      const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+      const day = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
       const labels = w.map((_, j) => ({ t: j === 5 ? 'Cette sem.' : at ? day(at - (6 - j) * 7 * 86400000) : 'S−' + (5 - j), ink: j === 5 ? '#FFFFFF' : '#8A93A3', fw: j === 5 ? '600' : '400' }));
       // Sa place : dans sa niche (au moins 2 apps, pas « Autres »), sinon parmi toutes les apps du Radar.
       let pool = A.filter((a) => a[1] === pa[1]);
@@ -388,12 +394,12 @@ return {};
         dBg: d !== null && d >= 0 ? 'var(--accent-soft)' : 'rgba(255,255,255,0.09)', dInk: d !== null && d >= 0 ? 'var(--accent)' : 'var(--ink-soft)',
         line, area: line + ' L430 72 L6 72 Z', labels,
         rank: at1 >= 0 ? 'N°' + (at1 + 1) : '—', rankOf: 'sur ' + pool.length + ' apps ' + (inNiche ? 'de ' + pa[1] : 'du Radar'), bars,
-        acc: Number(pa[3]).toLocaleString('fr-FR'), accLabel: pa[3] > 1 ? 'comptes' : 'compte',
+        acc: Number(pa[3]).toLocaleString($loc()), accLabel: pa[3] > 1 ? 'comptes' : 'compte',
         hasTop10: t10 !== null, top10: Math.round((t10 || 0) * 100) + '\u202f%',
         waffle: Array.from({ length: 20 }, (_, c) => ({ bg: c < Math.round((t10 || 0) * 20) ? '#4C9AFF' : 'rgba(255,255,255,0.08)' })),
         hasTop: !!v1, top: v1 || {},
         rows: v1 ? 'minmax(0, 1.2fr) minmax(0, 1.06fr) minmax(0, 0.86fr) minmax(0, 0.88fr)' : 'minmax(0, 1.3fr) minmax(0, 1.06fr) minmax(0, 0.88fr)',
-        ppw: Number(pa[4]).toLocaleString('fr-FR'), best: pa[7] && pa[7] !== '—' ? pa[7] : '',
+        ppw: Number(pa[4]).toLocaleString($loc()), best: pa[7] && pa[7] !== '—' ? pa[7] : '',
         mkd: (() => {
           const l = (md || []).filter((m) => m[2] !== null), top = l.length === 3 ? l : l.slice(0, 2), rest = l.slice(top.length);
           const out = top.map((m, n) => ({ c: m[0], l: m[1], full: m[1], p: m[2] + '\u202f%', w: m[2] + '%', flex: m[2] + ' 1 0%', bg: n === 0 ? '#4C9AFF' : 'rgba(76,154,255,0.55)', stack: false, fl: [] }));
@@ -429,7 +435,7 @@ return {};
       ['Cette semaine', NDAYS - 1 - endDow, NDAYS - 1], ['La semaine dernière', NDAYS - 8 - endDow, NDAYS - 2 - endDow], ['Tout l’historique', 0, NDAYS - 1]];
     const isPre = (p) => draft.b !== null && draft.a === p[1] && draft.b === p[2];
     const anyPre = PRE.some(isPre);
-    const LONG = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const LONG = new Intl.DateTimeFormat($loc(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
     const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const last = dayDate(NDAYS - 1), first = dayDate(0);
     const monthsSpan = (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth(); // 1 ou 2
@@ -492,7 +498,7 @@ return {};
     }
     return {
       lede: market === 'ALL' ? 'Les apps que les réseaux de créateurs poussent, classées par vues.' : 'Les apps qui font le plus de vues ' + PREP(mLabel)[0] + ' ' + mLabel + ' : vues, courbes et vidéos de ce pays seulement.',
-      releve: (() => { const S = this.props && typeof this.props.get === 'function' ? this.props.get('stats') : null; if (!S || !S.at) return ''; const d = new Date(S.at); return 'Relevé le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ') + '.'; })(), sortMenu, sortBtn, hd, cal, cust, perEdge,
+      releve: (() => { const S = this.props && typeof this.props.get === 'function' ? this.props.get('stats') : null; if (!S || !S.at) return ''; const d = new Date(S.at); return 'Relevé le ' + d.toLocaleDateString($loc(), { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) + ' à ' + d.toLocaleTimeString($loc(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ') + '.'; })(), sortMenu, sortBtn, hd, cal, cust, perEdge,
       rows, more: list.length > limit, setMore: this.setMore, empty: list.length === 0, vz, total: list.length, bar, chips, menu, sorts, periods, pv, ajItem,
       vlab: period === 'custom' ? 'Vues · ' + rangeLabel : (period === '7' ? 'Vues 7 j' : 'Vues 30 j'), sortLabel: SLAB[sortBy],
       closeMenu: () => set({ open: '' }), onMq: (e) => this.setState({ mq: e.target.value }),
@@ -510,8 +516,8 @@ return {};
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "display: flex; flex-wrap: wrap; min-height: 1280px; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
-        $h("nav", { "class": "sw-sidebar", "aria-label": "Navigation principale" },
-          $h("a", { "class": "sw-side-logo", "href": "/app", "aria-label": "Kopycat, accueil" },
+        $h("nav", { "class": "sw-sidebar", "aria-label": $T("Navigation principale", "Main navigation") },
+          $h("a", { "class": "sw-side-logo", "href": $p("/app"), "aria-label": $T("Kopycat, accueil", "Kopycat home") },
             $h("span", { "class": "sw-app-tile" },
               $h("svg", { "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
@@ -524,16 +530,16 @@ return {};
               )
             )
           ),
-          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": "Chercher", "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
+          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
             $h("span", { "class": "sw-side-ico" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
-            "Chercher"
+            $T("Chercher", "Search")
           ),
           ($l($v.sb)).map((n) => [
-            $h("a", { "class": "sw-side-item", "href": $u(n?.href), "aria-current": n?.cur },
+            $h("a", { "class": "sw-side-item", "href": $p($u(n?.href)), "aria-current": n?.cur },
               $h("span", { "class": "sw-side-ico" },
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": n?.d, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -543,7 +549,7 @@ return {};
             )
           ]),
           $h("div", { "class": "sw-side-foot" },
-            $h("a", { "class": "sw-avatar", "href": "/app/compte", "aria-label": "Mon compte", "style": "text-decoration: none;" },
+            $h("a", { "class": "sw-avatar", "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "text-decoration: none;" },
               $t($v.me?.initiale)
             )
           )
@@ -552,7 +558,7 @@ return {};
           $h("header", { "style": "display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 32px 32px 0;" },
             $h("div", { "style": "display: flex; flex-direction: column; gap: 6px;" },
               $h("h1", { "style": "margin: 0; font-family: var(--font-display); font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.04em;" },
-                "Apps"
+                $T("Apps", "Apps")
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
                 $t($v.lede),
@@ -565,12 +571,12 @@ return {};
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qa", "type": "search", "aria-label": "Chercher une app", "placeholder": "Chercher une app…", "style": "font-size: 15px;" })
+              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qa", "type": "search", "aria-label": $T("Chercher une app", "Chercher une app"), "placeholder": $T("Chercher une app…", "Chercher une app…"), "style": "font-size: 15px;" })
             )
           ),
-          $h("section", { "aria-label": "Classement et filtres", "style": "margin: 24px 32px 0; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+          $h("section", { "aria-label": $T("Classement et filtres", "Classement et filtres"), "style": "margin: 24px 32px 0; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
             $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;" },
-              $h("div", { "role": "tablist", "aria-label": "Classement", "style": "display: flex; gap: 4px; flex-wrap: wrap;" },
+              $h("div", { "role": "tablist", "aria-label": $T("Classement", "Classement"), "style": "display: flex; gap: 4px; flex-wrap: wrap;" },
                 ($l($v.sorts)).map((s) => [
                   $h("button", { "type": "button", "role": "tab", "aria-selected": s?.on, "onClick": s?.pick, "style": `display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: ${$t(s?.bg)}; color: ${$t(s?.ink)}; font: inherit; font-size: 14px; font-weight: ${$t(s?.fw)}; cursor: pointer;` },
                     $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": `flex-shrink: 0; color: ${$t(s?.ic)};` },
@@ -581,7 +587,7 @@ return {};
                 ])
               ),
               $h("div", { "style": "position: relative;" },
-                $h("div", { "role": "tablist", "aria-label": "Période", "style": `display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--track); box-shadow: inset 0 0 0 1px ${$t($v.perEdge)};` },
+                $h("div", { "role": "tablist", "aria-label": $T("Période", "Période"), "style": `display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--track); box-shadow: inset 0 0 0 1px ${$t($v.perEdge)};` },
                   ($l($v.periods)).map((p) => [
                     $h("button", { "type": "button", "role": "tab", "aria-selected": p?.on, "onClick": p?.pick, "style": `height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: ${$t(p?.bg)}; color: ${$t(p?.ink)}; font: inherit; font-size: 13px; font-weight: ${$t(p?.fw)}; cursor: pointer;` },
                       $t(p?.l)
@@ -595,10 +601,10 @@ return {};
                   )
                 ),
                 ($v.cal?.on) ? [
-                  $h("div", { "ref": $v.setMenu, "role": "dialog", "aria-label": "Choisir une période", "style": "position: absolute; top: 44px; right: 0; z-index: 30; width: 820px; max-width: calc(100vw - 140px); display: grid; grid-template-columns: 210px minmax(0, 1fr); box-sizing: border-box; padding: 8px; border-radius: 22px; background: #0D111A; border: 1px solid var(--glass-edge); box-shadow: var(--shadow-float), 0 0 0 1px rgba(0,0,0,0.3); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both; padding: 0; overflow: hidden;" },
+                  $h("div", { "ref": $v.setMenu, "role": "dialog", "aria-label": $T("Choisir une période", "Choisir une période"), "style": "position: absolute; top: 44px; right: 0; z-index: 30; width: 820px; max-width: calc(100vw - 140px); display: grid; grid-template-columns: 210px minmax(0, 1fr); box-sizing: border-box; padding: 8px; border-radius: 22px; background: #0D111A; border: 1px solid var(--glass-edge); box-shadow: var(--shadow-float), 0 0 0 1px rgba(0,0,0,0.3); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both; padding: 0; overflow: hidden;" },
                     $h("div", { "style": "display: flex; flex-direction: column; gap: 2px; padding: 12px; border-right: 1px solid var(--line);" },
                       $h("span", { "style": "padding: 8px 10px 6px; font-size: 13px; font-weight: 600; color: var(--ink-muted);" },
-                        "Raccourcis"
+                        $T("Raccourcis", "Shortcuts")
                       ),
                       ($l($v.cal?.presets)).map((q) => [
                         $h("button", { "type": "button", "onClick": q?.pick, "aria-pressed": q?.sel, "style": `display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: ${$t(q?.bg)}; color: ${$t(q?.ink)}; font: inherit; font-size: 14px; font-weight: ${$t(q?.fw)}; text-align: left; cursor: pointer;` },
@@ -615,7 +621,7 @@ return {};
                       $h("div", { "style": "display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px;" },
                         $h("span", { "style": `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px ${$t($v.cal?.aEdge)};` },
                           $h("span", { "style": "font-size: 11px; color: var(--ink-faint);" },
-                            "Du"
+                            $T("Du", "Du")
                           ),
                           $h("span", { "style": "font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
                             $t($v.cal?.aTxt)
@@ -626,7 +632,7 @@ return {};
                         ),
                         $h("span", { "style": `flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px ${$t($v.cal?.bEdge)};` },
                           $h("span", { "style": "font-size: 11px; color: var(--ink-faint);" },
-                            "Au"
+                            $T("Au", "Au")
                           ),
                           $h("span", { "style": "font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
                             $t($v.cal?.bTxt)
@@ -638,7 +644,7 @@ return {};
                           $h("div", { "style": "display: flex; flex-direction: column; gap: 6px;" },
                             $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; height: 32px;" },
                               (m?.prev) ? [
-                                $h("button", { "type": "button", "onClick": $v.cal?.prevM, "aria-label": "Mois précédent", "style": "width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: var(--track); color: var(--ink); cursor: pointer;" },
+                                $h("button", { "type": "button", "onClick": $v.cal?.prevM, "aria-label": $T("Mois précédent", "Mois précédent"), "style": "width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: var(--track); color: var(--ink); cursor: pointer;" },
                                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: currentColor;" },
                                     $h("path", { "d": "M15 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                                   )
@@ -651,7 +657,7 @@ return {};
                                 $t(m?.t)
                               ),
                               (m?.next) ? [
-                                $h("button", { "type": "button", "onClick": $v.cal?.nextM, "aria-label": "Mois suivant", "style": "width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: var(--track); color: var(--ink); cursor: pointer;" },
+                                $h("button", { "type": "button", "onClick": $v.cal?.nextM, "aria-label": $T("Mois suivant", "Mois suivant"), "style": "width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: var(--track); color: var(--ink); cursor: pointer;" },
                                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: currentColor;" },
                                     $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                                   )
@@ -691,15 +697,15 @@ return {};
                             $t($v.cal?.count)
                           ),
                           $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                            "Les vues des vidéos publiées sur la période. Le Radar remonte au ", $t($v.cal?.since), "."
+                            $T("Les vues des vidéos publiées sur la période. Le Radar remonte au {0}.", "Les vues des vidéos publiées sur la période. Le Radar remonte au {0}.", [$t($v.cal?.since)])
                           )
                         ),
                         $h("span", { "style": "display: flex; align-items: center; gap: 8px; flex-shrink: 0;" },
                           $h("button", { "type": "button", "onClick": $v.closeMenu, "style": "height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-muted); font: inherit; font-size: 14px; cursor: pointer;" },
-                            "Annuler"
+                            $T("Annuler", "Cancel")
                           ),
                           $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm", "type": "button", "onClick": $v.cal?.apply },
-                            "Appliquer",
+                            $T("Appliquer", "Appliquer"),
                             $h("span", { "class": "sw-btn-tile" },
                               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: currentColor;" },
                                 $h("path", { "d": "M5 12l5 5 9-10", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -741,7 +747,7 @@ return {};
                   )
                 ]),
                 ($l($v.chips)).map((c) => [
-                  $h("button", { "class": "sw-badge sw-badge-accent", "type": "button", "onClick": c?.clear, "aria-label": `Retirer le filtre ${$t(c?.label)}`, "style": "height: 32px; padding: 0 8px 0 12px; border: 0; cursor: pointer; font-family: inherit; gap: 6px;" },
+                  $h("button", { "class": "sw-badge sw-badge-accent", "type": "button", "onClick": c?.clear, "aria-label": $T("Retirer le filtre {0}", "Remove filter {0}", [$t(c?.label)]), "style": "height: 32px; padding: 0 8px 0 12px; border: 0; cursor: pointer; font-family: inherit; gap: 6px;" },
                     $t(c?.label),
                     $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -757,7 +763,7 @@ return {};
                         ),
                         $h("input", { "ref": $v.setMenuInput, "type": "search", "onInput": $v.onMq, "onKeyDown": $v.menuKeys, "aria-label": $v.menu?.search, "placeholder": $v.menu?.search }),
                         ($v.menu?.hasQ) ? [
-                          $h("button", { "type": "button", "class": "fl-qx", "onClick": $v.clearMq, "aria-label": "Effacer la recherche" },
+                          $h("button", { "type": "button", "class": "fl-qx", "onClick": $v.clearMq, "aria-label": $T("Effacer la recherche", "Clear search") },
                             $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                               $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                             )
@@ -768,11 +774,11 @@ return {};
                         $h("div", { "class": "fl-tray", "data-fl-in": "" },
                           ($v.menu?.noPick) ? [
                             $h("span", { "class": "fl-tray-ph" },
-                              "Aucune niche choisie : toutes comptent."
+                              $T("Aucune niche choisie : toutes comptent.", "Aucune niche choisie : toutes comptent.")
                             )
                           ] : null,
                           ($l($v.menu?.picked)).map((c) => [
-                            $h("button", { "type": "button", "class": "fl-chip", "data-fl-chip": c?.label, "onClick": c?.clear, "aria-label": `Retirer ${$t(c?.label)}` },
+                            $h("button", { "type": "button", "class": "fl-chip", "data-fl-chip": c?.label, "onClick": c?.clear, "aria-label": $T("Retirer {0}", "Remove {0}", [$t(c?.label)]) },
                               $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                 $h("path", { "d": c?.ic, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                               ),
@@ -859,7 +865,7 @@ return {};
                             ),
                             (it?.soon) ? [
                               $h("span", { "class": "fl-soon" },
-                                "Bientôt"
+                                $T("Bientôt", "Bientôt")
                               )
                             ] : null,
                             $h("span", { "class": "fl-n" },
@@ -869,7 +875,7 @@ return {};
                         ]),
                         ($v.menu?.empty) ? [
                           $h("span", { "class": "fl-empty" },
-                            "Rien ne correspond à « ", $t($v.menu?.q), " »."
+                            $T("Rien ne correspond à « {0} ».", "Nothing matches “{0}”.", [$t($v.menu?.q)])
                           )
                         ] : null
                       ),
@@ -877,7 +883,7 @@ return {};
                         $h("div", { "class": "fl-foot", "data-fl-in": "" },
                           ($v.menu?.clearable) ? [
                             $h("button", { "type": "button", "class": "fl-clear", "data-on": $v.menu?.canClear, "onClick": $v.menu?.clearAll },
-                              "Tout effacer"
+                              $T("Tout effacer", "Clear all")
                             )
                           ] : null,
                           ($v.menu?.note) ? [
@@ -886,11 +892,11 @@ return {};
                             )
                           ] : null,
                           $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm fl-cta", "type": "button", "onClick": $v.closeMenu },
-                            "Voir ",
+                            $T("Voir", "View"), " ",
                             $h("span", { "class": "fl-count", "data-roll": "" },
                               $t($v.total)
                             ),
-                            " apps",
+                            " ", $T("apps", "apps"),
                             $h("span", { "class": "sw-btn-tile" },
                               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                 $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -921,17 +927,17 @@ return {};
                               $h("b", null,
                                 $t($v.mp?.apps)
                               ),
-                              "apps suivies"
+                              $T("apps suivies", "apps suivies")
                             ),
                             $h("span", null,
                               $h("b", null,
                                 $t($v.mp?.views)
                               ),
-                              "vues sur 30 jours"
+                              $T("vues sur 30 jours", "views over 30 days")
                             )
                           ),
                           $h("span", { "class": "fl-pv-lab" },
-                            "Les niches qui marchent"
+                            $T("Les niches qui marchent", "Les niches qui marchent")
                           ),
                           ($l($v.mp?.niches)).map((n) => [
                             $h("span", { "class": "fl-pv-bar" },
@@ -945,7 +951,7 @@ return {};
                             )
                           ]),
                           $h("span", { "class": "fl-pv-lab" },
-                            "En tête"
+                            $T("En tête", "En tête")
                           ),
                           $h("span", { "class": "fl-pv-tops" },
                             ($l($v.mp?.tops)).map((t) => [
@@ -968,10 +974,10 @@ return {};
               $h("div", { "style": "display: flex; align-items: center; gap: 18px;" },
                 $h("span", { "style": "display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25;" },
                   $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                    "Affichées"
+                    $T("Affichées", "Affichées")
                   ),
                   $h("span", { "style": "font-size: 14px; font-weight: 600;" },
-                    $t($v.total), " apps"
+                    $T("{0} apps", "{0} apps", [$t($v.total)])
                   )
                 ),
                 $h("span", { "aria-hidden": "true", "style": "width: 1px; height: 28px; background: var(--line);" }),
@@ -981,7 +987,7 @@ return {};
                       $h("path", { "d": "M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
                     $h("span", { "style": "color: var(--ink-muted);" },
-                      "Trier par"
+                      $T("Trier par", "Sort by")
                     ),
                     $h("span", { "style": "font-weight: 600;" },
                       $t($v.sortLabel)
@@ -991,9 +997,9 @@ return {};
                     )
                   ),
                   ($v.sortMenu?.on) ? [
-                    $h("div", { "ref": $v.setMenu, "role": "listbox", "aria-label": "Trier par", "style": "position: absolute; top: 46px; right: 0; z-index: 30; width: 360px; box-sizing: border-box; padding: 8px; border-radius: 22px; background: #0D111A; border: 1px solid var(--glass-edge); box-shadow: var(--shadow-float), 0 0 0 1px rgba(0,0,0,0.3); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
+                    $h("div", { "ref": $v.setMenu, "role": "listbox", "aria-label": $T("Trier par", "Sort by"), "style": "position: absolute; top: 46px; right: 0; z-index: 30; width: 360px; box-sizing: border-box; padding: 8px; border-radius: 22px; background: #0D111A; border: 1px solid var(--glass-edge); box-shadow: var(--shadow-float), 0 0 0 1px rgba(0,0,0,0.3); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
                       $h("span", { "style": "display: block; padding: 10px 12px 6px; font-size: 13px; font-weight: 600; color: var(--ink-muted);" },
-                        "Trier par"
+                        $T("Trier par", "Sort by")
                       ),
                       ($l($v.sortMenu?.items)).map((o) => [
                         $h("button", { "type": "button", "role": "option", "aria-selected": o?.sel, "onClick": o?.pick, "style": `width: 100%; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: ${$t(o?.bg)}; color: var(--ink); font: inherit; font-size: 14px; font-weight: ${$t(o?.fw)}; text-align: left; cursor: pointer;` },
@@ -1013,9 +1019,9 @@ return {};
                       $h("span", { "aria-hidden": "true", "style": "display: block; height: 1px; margin: 6px 4px; background: var(--line);" }),
                       $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 4px 4px 12px;" },
                         $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                          "Ordre"
+                          $T("Ordre", "Ordre")
                         ),
-                        $h("span", { "role": "radiogroup", "aria-label": "Ordre", "style": "display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--track);" },
+                        $h("span", { "role": "radiogroup", "aria-label": $T("Ordre", "Ordre"), "style": "display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--track);" },
                           ($l($v.sortMenu?.dirs)).map((r) => [
                             $h("button", { "type": "button", "role": "radio", "aria-checked": r?.sel, "onClick": r?.pick, "style": `display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: ${$t(r?.bg)}; color: ${$t(r?.ink)}; font: inherit; font-size: 13px; font-weight: ${$t(r?.fw)}; cursor: pointer;` },
                               $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -1041,7 +1047,7 @@ return {};
                       $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": `flex-shrink: 0; color: ${$t($v.hd?.name?.ic)};` },
                         $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                       ),
-                      "App",
+                      $T("App", "App"),
                       $h("span", { "style": `display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: ${$t($v.hd?.name?.sBg)}; color: ${$t($v.hd?.name?.sInk)};` },
                         $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": $v.hd?.name?.sD, "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -1054,7 +1060,7 @@ return {};
                       $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: currentColor;" },
                         $h("path", { "d": "M3 12V4h8l10 10-8 8zM7.5 7.5h.01", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                       ),
-                      "Niche"
+                      $T("Niche", "Niche")
                     )
                   ),
                   $h("th", { "style": "padding-top: 9px; padding-bottom: 9px;" },
@@ -1062,7 +1068,7 @@ return {};
                       $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: currentColor;" },
                         $h("path", { "d": "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                       ),
-                      "Leurs vidéos qui cartonnent"
+                      $T("Leurs vidéos qui cartonnent", "Their videos blowing up")
                     )
                   ),
                   $h("th", { "aria-sort": $v.hd?.views?.aria, "style": "padding-top: 9px; padding-bottom: 9px;" },
@@ -1083,7 +1089,7 @@ return {};
                       $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": `flex-shrink: 0; color: ${$t($v.hd?.best?.ic)};` },
                         $h("path", { "d": "M13 2L4 14h7l-1 8 9-12h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                       ),
-                      "Meilleure",
+                      $T("Meilleure", "Meilleure"),
                       $h("span", { "style": `display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: ${$t($v.hd?.best?.sBg)}; color: ${$t($v.hd?.best?.sInk)};` },
                         $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": $v.hd?.best?.sD, "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -1101,7 +1107,7 @@ return {};
                         $h("span", { "style": "width: 20px; flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint);" },
                           $t(r?.rank)
                         ),
-                        $h("button", { "type": "button", "class": "sw-app", "onClick": r?.open, "aria-label": `Aperçu de ${$t(r?.n)}`, "style": "min-width: 0; gap: 14px; border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;" },
+                        $h("button", { "type": "button", "class": "sw-app", "onClick": r?.open, "aria-label": $T("Aperçu de {0}", "{0} preview", [$t(r?.n)]), "style": "min-width: 0; gap: 14px; border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;" },
                           $h("span", { "data-mo-ico": "", "class": `sw-app-icon ${$t(r?.blank)}`, "style": "width: 40px; height: 40px; border-radius: 11px;" },
                             (r?.logo) ? [
                               $h("img", { "class": "sw-logo-img", "src": $u(r?.logo), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -1162,11 +1168,11 @@ return {};
                       $h("span", { "style": "display: flex; flex-direction: column; gap: 5px;" },
                         $h("span", { "class": "ap-th", "style": "display: flex; gap: 8px;" },
                           ($l(r?.thumbs)).map((t) => [
-                            $h("a", { "href": $u(t?.href), "class": `sw-video ${$t(t?.t)}`, "style": "display: block; aspect-ratio: auto; border-radius: 10px;" },
+                            $h("a", { "href": $p($u(t?.href)), "class": `sw-video ${$t(t?.t)}`, "style": "display: block; aspect-ratio: auto; border-radius: 10px;" },
                               $h("img", { "class": "sw-cover", "src": $u(t?.src), "alt": "", "loading": "lazy" }),
                               $h("span", { "class": "sw-video-shade" }),
                               (t?.car) ? [
-                                $h("span", { "title": `Carrousel de ${$t(t?.car)} photos`, "aria-label": "Carrousel", "style": "position: absolute; top: 4px; right: 4px; z-index: 2; height: 18px; padding: 0 5px; border-radius: 999px; background: rgba(5,7,12,0.66); color: #FFFFFF; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px;" },
+                                $h("span", { "title": $T("Carrousel de {0} photos", "{0}-photo carousel", [$t(t?.car)]), "aria-label": $T("Carrousel", "Carousel"), "style": "position: absolute; top: 4px; right: 4px; z-index: 2; height: 18px; padding: 0 5px; border-radius: 999px; background: rgba(5,7,12,0.66); color: #FFFFFF; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px;" },
                                   $h("svg", { "width": "10", "height": "10", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                                     $h("path", { "d": "M8 8h12v12H8zM4 16V4h12", "fill": "none", "stroke": "currentColor", "stroke-width": "2.6", "stroke-linejoin": "round" })
                                   ),
@@ -1174,7 +1180,7 @@ return {};
                                 )
                               ] : null,
                               (t?.paid) ? [
-                                $h("span", { "title": "Placement payé : compte payé pour cette vidéo", "aria-label": "Placement payé", "style": "position: absolute; top: 4px; left: 4px; z-index: 2; width: 18px; height: 18px; border-radius: 50%; background: #F5B941; color: #1A1206; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px rgba(5,7,12,0.6);" },
+                                $h("span", { "title": $T("Placement payé : compte payé pour cette vidéo", "Paid placement: the account was paid for this video"), "aria-label": $T("Placement payé", "Paid placement"), "style": "position: absolute; top: 4px; left: 4px; z-index: 2; width: 18px; height: 18px; border-radius: 50%; background: #F5B941; color: #1A1206; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px rgba(5,7,12,0.6);" },
                                   "€"
                                 )
                               ] : null,
@@ -1189,7 +1195,7 @@ return {};
                             $h("span", { "style": "color: var(--ink-soft); font-weight: 600;" },
                               $t(r?.count)
                             ),
-                            " vidéos en 30 jours"
+                            " ", $T("vidéos en 30 jours", "vidéos en 30 jours")
                           )
                         ] : null
                       )
@@ -1223,7 +1229,7 @@ return {};
                           $t(r?.best)
                         ),
                         $h("span", { "style": "font-size: 11px; font-weight: 400; color: var(--ink-faint);" },
-                          "sa normale"
+                          $T("sa normale", "its usual")
                         )
                       )
                     )
@@ -1238,7 +1244,7 @@ return {};
                             $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                               $h("path", { "d": "M4 6h16M7 12h10M10 18h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                             ),
-                            "Filtres sans résultat"
+                            $T("Filtres sans résultat", "No results for these filters")
                           ),
                           $h("h2", { "id": "apv-t", "class": "sw-void-title" },
                             $t($v.vz?.title)
@@ -1260,7 +1266,7 @@ return {};
                           ),
                           ($v.vz?.hasRows) ? [
                             $h("span", { "class": "sw-void-label" },
-                              "Un filtre de moins :"
+                              $T("Un filtre de moins :", "Remove one filter:")
                             ),
                             $h("div", { "class": "sw-void-rows" },
                               ($l($v.vz?.rows)).map((r) => [
@@ -1284,7 +1290,7 @@ return {};
                             )
                           ] : null,
                           $h("button", { "class": "sw-void-clear", "type": "button", "onClick": $v.clearAll },
-                            "Effacer les filtres"
+                            $T("Effacer les filtres", "Clear filters")
                           )
                         )
                       )
@@ -1299,16 +1305,16 @@ return {};
           ),
           $h("footer", { "style": "margin-top: auto; padding: 28px 32px 32px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;" },
             $h("p", { "class": "sw-calc", "style": "margin: 0;" },
-              "Vues des vidéos publiées par les comptes de l'app."
+              $T("Vues des vidéos publiées par les comptes de l'app.", "Vues des vidéos publiées par les comptes de l'app.")
             ),
             $h("p", { "class": "sw-calc", "style": "margin: 0;" },
-              "Meilleure = sa meilleure vidéo de la semaine face à la normale de son compte."
+              $T("Meilleure = sa meilleure vidéo de la semaine face à la normale de son compte.", "Meilleure = sa meilleure vidéo de la semaine face à la normale de son compte.")
             )
           )
         ),
         ($v.pv?.on) ? [
-          $h("button", { "data-morph-veil": "", "type": "button", "aria-label": "Fermer l’aperçu", "onClick": $v.closePv, "style": "position: fixed; inset: 0; z-index: 40; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.52); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" }),
-          $h("aside", { "data-morph": "", "role": "dialog", "aria-modal": "true", "aria-label": `Aperçu de ${$t($v.pv?.n)}`, "onKeyDown": $v.pvKeys, "style": "position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 41; width: 520px; max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
+          $h("button", { "data-morph-veil": "", "type": "button", "aria-label": $T("Fermer l’aperçu", "Fermer l’aperçu"), "onClick": $v.closePv, "style": "position: fixed; inset: 0; z-index: 40; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.52); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" }),
+          $h("aside", { "data-morph": "", "role": "dialog", "aria-modal": "true", "aria-label": $T("Aperçu de {0}", "{0} preview", [$t($v.pv?.n)]), "onKeyDown": $v.pvKeys, "style": "position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 41; width: 520px; max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
             $h("header", { "style": "flex-shrink: 0; padding: clamp(14px, 2.6vh, 24px) 24px clamp(10px, 1.8vh, 18px); display: flex; flex-direction: column;" },
               $h("div", { "style": "display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;" },
                 $h("div", { "class": "sw-app", "style": "gap: 14px;" },
@@ -1333,7 +1339,7 @@ return {};
                 ),
                 $h("span", { "data-mo-in": "", "style": "display: flex; gap: 6px;" },
                   $h("span", { "style": "position: relative; display: inline-flex;" },
-                    $h("button", { "data-aj-trigger": "true", "onClick": $v.toggleAj, "aria-expanded": $v.ajOpen, "aria-haspopup": "dialog", "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": "Garder dans un dossier", "style": "width: 40px; height: 40px; background: var(--track);" },
+                    $h("button", { "data-aj-trigger": "true", "onClick": $v.toggleAj, "aria-expanded": $v.ajOpen, "aria-haspopup": "dialog", "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": $T("Garder dans un dossier", "Save to a folder"), "style": "width: 40px; height: 40px; background: var(--track);" },
                       $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M7 4h10v16l-5-3.5L7 20z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                       )
@@ -1344,7 +1350,7 @@ return {};
                       )
                     ] : null
                   ),
-                  $h("button", { "ref": $v.setPvClose, "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.closePv, "aria-label": "Fermer l’aperçu", "style": "width: 40px; height: 40px; background: var(--track);" },
+                  $h("button", { "ref": $v.setPvClose, "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.closePv, "aria-label": $T("Fermer l’aperçu", "Fermer l’aperçu"), "style": "width: 40px; height: 40px; background: var(--track);" },
                     $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     )
@@ -1353,7 +1359,7 @@ return {};
               )
             ),
             $h("div", { "style": `flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 24px clamp(10px, 1.8vh, 18px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: ${$t($v.pv?.rows)}; gap: clamp(8px, 1.3vh, 12px);` },
-              $h("section", { "data-mo-in": "", "aria-label": "Vues sur 30 jours", "style": "grid-column: 1 / span 2; min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; padding: clamp(12px, 1.9vh, 16px) 18px clamp(8px, 1.3vh, 12px); border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+              $h("section", { "data-mo-in": "", "aria-label": $T("Vues sur 30 jours", "Vues sur 30 jours"), "style": "grid-column: 1 / span 2; min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; padding: clamp(12px, 1.9vh, 16px) 18px clamp(8px, 1.3vh, 12px); border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
                 $h("div", { "style": "display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;" },
                   $h("div", { "style": "display: flex; flex-direction: column; gap: 4px;" },
                     $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
@@ -1365,7 +1371,7 @@ return {};
                   ),
                   $h("div", { "style": "display: flex; flex-direction: column; align-items: flex-end; gap: 4px;" },
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                      "Cette semaine"
+                      $T("Cette semaine", "Cette semaine")
                     ),
                     $h("span", { "style": "display: inline-flex; align-items: baseline; gap: 8px;" },
                       $h("span", { "data-mo-count": "", "style": "font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em;" },
@@ -1379,7 +1385,7 @@ return {};
                     )
                   )
                 ),
-                $h("svg", { "data-mo-wipe": "", "viewBox": "0 0 436 72", "preserveAspectRatio": "none", "role": "img", "aria-label": "Vues par semaine sur 6 semaines", "style": "flex: 1; min-height: 24px; width: 100%; margin-top: clamp(4px, 1vh, 10px); overflow: visible;" },
+                $h("svg", { "data-mo-wipe": "", "viewBox": "0 0 436 72", "preserveAspectRatio": "none", "role": "img", "aria-label": $T("Vues par semaine sur 6 semaines", "Vues par semaine sur 6 semaines"), "style": "flex: 1; min-height: 24px; width: 100%; margin-top: clamp(4px, 1vh, 10px); overflow: visible;" },
                   $h("defs", null,
                     $h("linearGradient", { "id": "apAr", "x1": "0", "y1": "0", "x2": "0", "y2": "1" },
                       $h("stop", { "offset": "0", "stop-color": "#4C9AFF", "stop-opacity": "0.32" }),
@@ -1397,9 +1403,9 @@ return {};
                   ])
                 )
               ),
-              $h("section", { "data-mo-in": "", "aria-label": "Sa place", "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+              $h("section", { "data-mo-in": "", "aria-label": $T("Sa place", "Its rank"), "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
                 $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                  "Sa place"
+                  $T("Sa place", "Its rank")
                 ),
                 $h("span", { "style": "margin-top: 4px; font-family: var(--font-display); font-size: clamp(24px, 3.6vh, 34px); line-height: 1; font-weight: 700; letter-spacing: -0.04em;" },
                   $t($v.pv?.rank)
@@ -1413,9 +1419,9 @@ return {};
                   ])
                 )
               ),
-              $h("section", { "data-mo-in": "", "aria-label": "Son réseau", "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+              $h("section", { "data-mo-in": "", "aria-label": $T("Son réseau", "Its network"), "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
                 $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                  "Son réseau"
+                  $T("Son réseau", "Its network")
                 ),
                 $h("span", { "style": "margin-top: 4px; display: flex; align-items: baseline; gap: 6px;" },
                   $h("span", { "data-mo-count": "", "style": "font-family: var(--font-display); font-size: clamp(24px, 3.6vh, 34px); line-height: 1; font-weight: 700; letter-spacing: -0.04em;" },
@@ -1433,14 +1439,14 @@ return {};
                   ),
                   $h("span", { "style": "margin-top: clamp(4px, 0.8vh, 8px); font-size: 12px; color: var(--ink-faint); white-space: nowrap;" },
                     $h("span", { "style": "color: var(--ink); font-weight: 600;" },
-                      "10 comptes"
+                      $T("10 comptes", "10 comptes")
                     ),
-                    " font ", $t($v.pv?.top10), " des vues"
+                    " ", $T("font {0} des vues", "font {0} des vues", [$t($v.pv?.top10)])
                   )
                 ] : null
               ),
               ($v.pv?.hasTop) ? [
-                $h("a", { "data-mo-in": "", "href": $u($v.pv?.top?.href), "aria-label": $v.pv?.top?.aria, "style": "grid-column: 1 / span 2; min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; gap: 14px; padding: clamp(8px, 1.3vh, 12px); border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); text-decoration: none; color: var(--ink);" },
+                $h("a", { "data-mo-in": "", "href": $p($u($v.pv?.top?.href)), "aria-label": $v.pv?.top?.aria, "style": "grid-column: 1 / span 2; min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; gap: 14px; padding: clamp(8px, 1.3vh, 12px); border-radius: 22px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); text-decoration: none; color: var(--ink);" },
                   $h("span", { "class": "sw-video", "style": "position: relative; flex: 0 0 auto; height: 100%; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: #0A0C12;" },
                     $h("img", { "class": "sw-cover", "src": $u($v.pv?.top?.cover), "alt": "", "style": "position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;", "loading": "lazy", "decoding": "async" }),
                     $h("span", { "aria-hidden": "true", "style": "position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: rgba(5,7,12,0.55); display: flex; align-items: center; justify-content: center;" },
@@ -1451,7 +1457,7 @@ return {};
                   ),
                   $h("span", { "style": "flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px;" },
                     $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                      "Sa vidéo la plus vue"
+                      $T("Sa vidéo la plus vue", "Sa vidéo la plus vue")
                     ),
                     $h("span", { "data-mo-count": "", "style": "font-family: var(--font-display); font-size: clamp(22px, 3.3vh, 30px); line-height: 1; font-weight: 700; letter-spacing: -0.04em;" },
                       $t($v.pv?.top?.views)
@@ -1467,7 +1473,7 @@ return {};
                           $h("span", { "aria-hidden": "true", "style": "width: 13px; height: 13px; border-radius: 50%; background: rgba(26,18,6,0.14); display: inline-flex; align-items: center; justify-content: center; font-size: 9px;" },
                             "€"
                           ),
-                          "Placement payé"
+                          $T("Placement payé", "Paid placement")
                         )
                       ] : null,
                       $h("span", { "style": "white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
@@ -1477,26 +1483,26 @@ return {};
                   )
                 )
               ] : null,
-              $h("section", { "data-mo-in": "", "aria-label": "Rythme", "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: var(--track);" },
+              $h("section", { "data-mo-in": "", "aria-label": $T("Rythme", "Pace"), "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: var(--track);" },
                 $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                  "Vidéos par semaine"
+                  $T("Vidéos par semaine", "Vidéos par semaine")
                 ),
                 $h("span", { "data-mo-count": "", "style": "font-family: var(--font-display); font-size: clamp(22px, 3.3vh, 30px); line-height: 1; font-weight: 700; letter-spacing: -0.04em;" },
                   $t($v.pv?.ppw)
                 ),
                 $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
                   ($v.pv?.best) ? [
-                    "meilleure à ",
+                    $T("meilleure à", "meilleure à"), " ",
                     $h("span", { "style": "color: var(--accent); font-weight: 600;" },
                       $t($v.pv?.best)
                     ),
-                    " sa normale"
+                    " ", $T("sa normale", "its usual")
                   ] : null
                 )
               ),
-              $h("section", { "data-mo-in": "", "class": "sw-mk-card", "aria-label": "D’où publient ses comptes", "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: var(--track);" },
+              $h("section", { "data-mo-in": "", "class": "sw-mk-card", "aria-label": $T("D’où publient ses comptes", "Where its accounts post from"), "style": "min-height: 0; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: clamp(12px, 1.9vh, 16px) 16px; border-radius: 22px; background: var(--track);" },
                 $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                  "D’où publient ses comptes"
+                  $T("D’où publient ses comptes", "Where its accounts post from")
                 ),
                 $h("span", { "style": "display: flex; flex-direction: column; gap: 7px;" },
                   $h("span", { "data-mo-wipe": "", "class": "sw-mk-bar", "aria-hidden": "true", "style": "display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; flex-shrink: 0;" },
@@ -1549,12 +1555,12 @@ return {};
                 ),
                 ($v.pv?.followYes) ? [
                   $h("span", { "class": "sw-follow-stop" },
-                    "Ne plus suivre"
+                    $T("Ne plus suivre", "Unfollow")
                   )
                 ] : null
               ),
-              $h("a", { "class": "sw-btn sw-btn-primary", "href": $u($v.pv?.href), "style": "flex: 1; justify-content: space-between;" },
-                "Voir la fiche",
+              $h("a", { "class": "sw-btn sw-btn-primary", "href": $p($u($v.pv?.href)), "style": "flex: 1; justify-content: space-between;" },
+                $T("Voir la fiche", "View page"),
                 $h("span", { "class": "sw-btn-tile" },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })

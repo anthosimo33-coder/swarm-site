@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/Palette.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 
 export default class Palette extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentDidMount() {
     if (this.inp) this.inp.focus({ preventScroll: true });
     // Les créateurs de l'index (plus de 4 000) se mettent en forme juste après l'ouverture, dans un temps mort : la
@@ -44,7 +50,7 @@ export default class Palette extends DCLogic {
       // Les créateurs de l'index, par documents de 4 000 : « search », puis « search:creators:2 », « :3 »… (16/11).
       const SC = S.creatorPages > 1 ? Array.from({ length: S.creatorPages - 1 }, (_, j) => get('search:creators:' + (j + 2))) : [];
       const docs = [S, AD, FD].concat(SC);
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
       const crOf = (c) => ({ k: 'cr', av: c.avatar || '', h: '@' + c.handle, handle: c.handle,
         sub: [c.app ? 'pousse ' + c.app : '', c.median ? nf(c.median) + ' vues médianes' : ''].filter(Boolean).join(' · '),
         id: c.handle, href: '/app/createurs/' + c.handle, key: '@' + c.handle + ' ' + (c.app || ''), _n: norm('@' + c.handle + ' ' + (c.app || '')) });
@@ -54,7 +60,7 @@ export default class Palette extends DCLogic {
         if (ix.fill && needCr) ix.fill();
         AP = ix.AP; FM = ix.FM; CR = ix.CR;
       } else {
-        const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+        const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
         const byApp = {}, byFmt = {};
         ((AD && AD.apps) || []).forEach((a) => { byApp[a.slug] = a; });
         ((FD && FD.formats) || []).forEach((f) => { byFmt[f.id] = f; });
@@ -143,7 +149,7 @@ export default class Palette extends DCLogic {
       // La variation de la semaine, comme Apps : la dernière semaine face à la précédente.
       const w = full && full.weeks;
       const d = w && w.length >= 2 && w[w.length - 2] > 0 ? (w[w.length - 1] - w[w.length - 2]) / w[w.length - 2] : null;
-      const fr = (n) => n.toLocaleString('fr-FR');
+      const fr = (n) => n.toLocaleString($loc());
       const net = full ? [typeof full.accounts === 'number' ? fr(full.accounts) + ' comptes' : '', typeof full.videosPerWeek === 'number' ? fr(full.videosPerWeek) + ' vidéos / sem.' : ''] : [big.acc ? big.acc + ' comptes' : ''];
       B = Object.assign(row(big), { sub: [big.niche].concat(net).filter(Boolean).join(' · '), v30: big.v30,
         delta: d === null ? '' : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%', dInk: d !== null && d >= 0 ? '#5CD394' : '#FF9A9A', hasCov: covs.length > 0, covs });
@@ -179,20 +185,20 @@ export default class Palette extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "position: absolute; inset: 0; color: var(--ink); font-family: var(--font-body);" },
-        $h("button", { "type": "button", "aria-label": "Fermer la recherche", "onClick": $v.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" }),
+        $h("button", { "type": "button", "aria-label": $T("Fermer la recherche", "Fermer la recherche"), "onClick": $v.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" }),
         $h("div", { "style": "position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding: 80px 24px 24px; box-sizing: border-box; pointer-events: none;" },
-          $h("section", { "role": "dialog", "aria-modal": "true", "aria-label": "Recherche", "onKeyDown": $v.keys, "style": "pointer-events: auto; width: 100%; max-width: 760px; border-radius: 26px; background: var(--surface-raised); border: 1px solid var(--line-strong); box-shadow: 0 40px 120px rgba(0,0,0,0.7), 0 0 0 6px rgba(76,154,255,0.05); overflow: hidden; animation: sw-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
+          $h("section", { "role": "dialog", "aria-modal": "true", "aria-label": $T("Recherche", "Recherche"), "onKeyDown": $v.keys, "style": "pointer-events: auto; width: 100%; max-width: 760px; border-radius: 26px; background: var(--surface-raised); border: 1px solid var(--line-strong); box-shadow: 0 40px 120px rgba(0,0,0,0.7), 0 0 0 6px rgba(76,154,255,0.05); overflow: hidden; animation: sw-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
             $h("div", { "style": "padding: 16px 16px 0;" },
               $h("div", { "style": "display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; border-radius: 14px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(76,154,255,0.12);" },
                 $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "color: var(--accent); flex-shrink: 0;" },
                   $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                $h("input", { "ref": $v.setInput, "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": "Chercher une app, un format ou un créateur", "placeholder": "Cherche une app, un format, un créateur…", "autocomplete": "off", "spellcheck": "false", "style": "flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-body); font-size: 18px; font-weight: 500;" }),
+                $h("input", { "ref": $v.setInput, "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": $T("Chercher une app, un format ou un créateur", "Search for an app, a format or a creator"), "placeholder": $T("Cherche une app, un format, un créateur…", "Cherche une app, un format, un créateur…"), "autocomplete": "off", "spellcheck": "false", "style": "flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-body); font-size: 18px; font-weight: 500;" }),
                 $h("span", { "aria-live": "polite", "style": "flex-shrink: 0; font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap;" },
                   $t($v.count)
                 )
               ),
-              $h("div", { "role": "tablist", "aria-label": "Chercher dans", "style": "display: flex; gap: 6px; padding: 12px 0 4px;" },
+              $h("div", { "role": "tablist", "aria-label": $T("Chercher dans", "Chercher dans"), "style": "display: flex; gap: 6px; padding: 12px 0 4px;" },
                 ($l($v.scopes)).map((s) => [
                   $h("button", { "class": "sw-pill", "type": "button", "role": "tab", "aria-pressed": s?.on, "aria-selected": s?.on, "onClick": s?.pick, "style": "height: 28px; padding: 0 12px; font-size: 13px;" },
                     $t(s?.l)
@@ -205,15 +211,15 @@ export default class Palette extends DCLogic {
                 $h("div", { "class": "sw-empty", "style": "padding: 40px 24px;" },
                   $h("div", { "class": "sw-empty-radar" }),
                   $h("p", { "class": "sw-empty-title" },
-                    "Rien pour « ", $t($v.q), " »"
+                    $T("Rien pour « {0} »", "Rien pour « {0} »", [$t($v.q)])
                   ),
                   $h("p", { "class": "sw-empty-text" },
-                    "Essaie un nom d’app, un @compte ou un mot de l’accroche."
+                    $T("Essaie un nom d’app, un @compte ou un mot de l’accroche.", "Essaie un nom d’app, un @compte ou un mot de l’accroche.")
                   )
                 )
               ] : null,
               ($v.pa) ? [
-                $h("a", { "class": "pal-row", "data-sel": $v.big?.sel, "href": $u($v.big?.href), "onClick": $v.big?.open, "onMouseEnter": $v.big?.hover, "style": `display: flex; align-items: center; gap: 16px; margin: 0 16px 6px; padding: 16px; border-radius: 18px; text-decoration: none; color: inherit; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px ${$t($v.big?.edge)};` },
+                $h("a", { "class": "pal-row", "data-sel": $v.big?.sel, "href": $p($u($v.big?.href)), "onClick": $v.big?.open, "onMouseEnter": $v.big?.hover, "style": `display: flex; align-items: center; gap: 16px; margin: 0 16px 6px; padding: 16px; border-radius: 18px; text-decoration: none; color: inherit; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px ${$t($v.big?.edge)};` },
                   $h("span", { "class": `sw-app-icon ${$t($v.big?.blank)}`, "style": "width: 56px; height: 56px; border-radius: 15px; align-self: flex-start;" },
                     ($v.big?.logo) ? [
                       $h("img", { "class": "sw-logo-img", "src": $u($v.big?.logo), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -241,7 +247,7 @@ export default class Palette extends DCLogic {
                           $t($v.big?.v30)
                         ),
                         $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                          "vues sur 30 jours"
+                          $T("vues sur 30 jours", "views over 30 days")
                         )
                       ),
                       ($v.big?.delta) ? [
@@ -250,7 +256,7 @@ export default class Palette extends DCLogic {
                             $t($v.big?.delta)
                           ),
                           $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                            "cette semaine"
+                            $T("cette semaine", "cette semaine")
                           )
                         )
                       ] : null
@@ -278,7 +284,7 @@ export default class Palette extends DCLogic {
                     $t(g?.l)
                   ),
                   ($l(g?.rows)).map((r) => [
-                    $h("a", { "class": "pal-row", "data-sel": r?.sel, "href": $u(r?.href), "onClick": r?.open, "onMouseEnter": r?.hover, "style": `display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px 8px 4px; margin: 0 -4px 0 0; border-radius: 12px; text-decoration: none; color: inherit; background: ${$t(r?.bg)};` },
+                    $h("a", { "class": "pal-row", "data-sel": r?.sel, "href": $p($u(r?.href)), "onClick": r?.open, "onMouseEnter": r?.hover, "style": `display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px 8px 4px; margin: 0 -4px 0 0; border-radius: 12px; text-decoration: none; color: inherit; background: ${$t(r?.bg)};` },
                       (r?.isApp) ? [
                         $h("span", { "class": `sw-app-icon ${$t(r?.blank)}`, "style": "width: 32px; height: 32px; border-radius: 9px;" },
                           (r?.logo) ? [
@@ -323,7 +329,7 @@ export default class Palette extends DCLogic {
                         )
                       ),
                       $h("span", { "class": "pal-go", "style": "flex-shrink: 0; font-size: 12px; color: var(--ink-muted);" },
-                        "Voir"
+                        $T("Voir", "View")
                       )
                     )
                   ])

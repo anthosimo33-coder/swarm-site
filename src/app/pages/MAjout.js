@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/MAjout.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $tr, $lang, $num } from '../../runtime.js';
 
 export default class MAjout extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   // Clavier ouvert (audit Q72) : sur iPhone, il recouvre le bas de la page sans la réduire ; la feuille remonte de ce qu'il
   // cache (visualViewport). Chrome Android réduit la page lui-même (interactive-widget=resizes-content, app.html) : 0 ici.
   componentDidMount() {
@@ -65,23 +71,23 @@ export default class MAjout extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "position: fixed; inset: 0; z-index: 70; color: var(--ink); font-family: var(--font-body);" },
-        $h("button", { "data-sheet-veil": "", "type": "button", "aria-label": "Fermer", "tabindex": "-1", "onClick": $v.sheet?.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); touch-action: none; -webkit-tap-highlight-color: transparent;" }),
-        $h("section", { "data-sheet": "", "role": "dialog", "aria-modal": "true", "aria-label": "Ajouter à un dossier", "onKeyDown": $v.sheet?.keys, "style": `position: absolute; left: 0; right: 0; bottom: ${$t($v.kb)}; max-height: 88vh; max-height: calc(88dvh - ${$t($v.kb)}); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; border-radius: 28px 28px 0 0; background: var(--surface-raised); border-top: 1px solid var(--line-strong); box-shadow: 0 -30px 80px rgba(0,0,0,0.55); padding: 0 20px;` },
+        $h("button", { "data-sheet-veil": "", "type": "button", "aria-label": $T("Fermer", "Close"), "tabindex": "-1", "onClick": $v.sheet?.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); touch-action: none; -webkit-tap-highlight-color: transparent;" }),
+        $h("section", { "data-sheet": "", "role": "dialog", "aria-modal": "true", "aria-label": $T("Ajouter à un dossier", "Add to a folder"), "onKeyDown": $v.sheet?.keys, "style": `position: absolute; left: 0; right: 0; bottom: ${$t($v.kb)}; max-height: 88vh; max-height: calc(88dvh - ${$t($v.kb)}); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; border-radius: 28px 28px 0 0; background: var(--surface-raised); border-top: 1px solid var(--line-strong); box-shadow: 0 -30px 80px rgba(0,0,0,0.55); padding: 0 20px;` },
           $h("div", { "data-sheet-handle": "", "style": "display: flex; justify-content: center; padding: 10px 0 6px;" },
             $h("span", { "aria-hidden": "true", "style": "width: 44px; height: 5px; border-radius: 3px; background: var(--line-strong);" })
           ),
           $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 12px;" },
             $h("span", { "style": "font-size: 20px; font-weight: 700; letter-spacing: -0.02em;" },
-              "Ajouter à un dossier"
+              $T("Ajouter à un dossier", "Add to a folder")
             )
           ),
           $h("div", { "class": "sw-search", "style": "height: 48px; padding: 0 14px; box-shadow: none; border-radius: 14px;" },
             $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": "Chercher ou créer un dossier", "placeholder": "Chercher ou créer un dossier…", "autocomplete": "off", "style": "font-size: 16px;" })
+            $h("input", { "ref": $v.setInput, "class": "sw-search-input", "type": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": $T("Chercher ou créer un dossier", "Chercher ou créer un dossier"), "placeholder": $T("Chercher ou créer un dossier…", "Chercher ou créer un dossier…"), "autocomplete": "off", "style": "font-size: 16px;" })
           ),
-          $h("div", { "role": "group", "aria-label": "Dossiers", "style": "display: flex; flex-direction: column; margin-top: 6px;" },
+          $h("div", { "role": "group", "aria-label": $T("Dossiers", "Folders"), "style": "display: flex; flex-direction: column; margin-top: 6px;" },
             ($l($v.rows)).map((d) => [
               $h("button", { "type": "button", "role": "checkbox", "aria-checked": d?.on, "onClick": d?.toggle, "style": "display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
                 (d?.src) ? [
@@ -114,7 +120,7 @@ export default class MAjout extends DCLogic {
           ),
           ($v.noFolders) ? [
             $h("p", { "style": "margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
-              "Pas encore de dossier. Écris un nom ci-dessus pour en créer un."
+              $T("Pas encore de dossier. Écris un nom ci-dessus pour en créer un.", "Pas encore de dossier. Écris un nom ci-dessus pour en créer un.")
             )
           ] : null,
           ($v.canCreate) ? [
@@ -122,7 +128,7 @@ export default class MAjout extends DCLogic {
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              "Créer « ", $t($v.q), " »"
+              $T("Créer « {0} »", "Créer « {0} »", [$t($v.q)])
             )
           ] : null,
           ($v.saved) ? [
@@ -135,11 +141,11 @@ export default class MAjout extends DCLogic {
           ] : null,
           $h("div", { "style": "position: sticky; bottom: 0; z-index: 2; margin: 0 -20px; padding: 14px 20px max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; background: linear-gradient(180deg, rgba(13,17,26,0) 0%, rgba(13,17,26,0.96) 34%, #0D111A 100%);" },
             $h("button", { "class": "sw-btn sw-btn-ghost", "type": "button", "onClick": $v.sheet?.close, "style": "flex: 0 0 auto; height: 50px; padding: 0 22px; background: #191D25; font-size: 15px;" },
-              "Fermer"
+              $T("Fermer", "Close")
             ),
             $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.save, "style": "flex: 1 1 0; min-width: 0; height: 50px; justify-content: space-between; padding: 0 5px 0 20px; font-size: 15px; text-decoration: none;" },
               $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
-                "Terminé"
+                $T("Terminé", "Terminé")
               ),
               $h("span", { "class": "sw-btn-tile" },
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },

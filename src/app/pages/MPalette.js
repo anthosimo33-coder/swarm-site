@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/MPalette.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 
 export default class MPalette extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentDidMount() { if (this.inp) this.inp.focus(); }
   renderVals() {
     let AP = (globalThis.__dcSample?.["MPalette"]?.["AP"] ?? []);
@@ -14,12 +20,12 @@ export default class MPalette extends DCLogic {
     const get = this.props && this.props.get;
     const S = get ? get('search') : null;
     if (S && S.apps) {
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0)));
-      const xf = (x) => (x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n || 0))));
+      const xf = (x) => this.num((x < 0.05 ? '< 0,1' : x >= 100 ? Math.round(x).toLocaleString('en-US').replace(/,/g, '\u202f') : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
       const pct = (d) => (d >= 9 ? '×' + Math.round(1 + d).toLocaleString('en-US').replace(/,/g, '\u202f') : (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '\u202f%');
-      const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+      const day = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
       const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d === 0 ? 'aujourd’hui' : 'il y a ' + d + '\u202fj'; };
-      const MKN = (c) => ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const MKN = (c) => ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
       const ML = new Proxy({}, { get: (o, c) => MKN(String(c)) });
       const ico = (o) => ({ logo: (o && o.icon) || '', nologo: !(o && o.icon), blank: o && o.icon ? '' : 'sw-app-blank' });
       const flags = (cs) => (cs || []).filter((c) => c).slice(0, 3).map((c) => ({ c }));
@@ -106,10 +112,10 @@ export default class MPalette extends DCLogic {
             $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "color: var(--accent); flex-shrink: 0;" },
               $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            $h("input", { "ref": $v.setInput, "type": "search", "enterkeyhint": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": "Chercher une app, un format ou un créateur", "placeholder": "Une app, un format, un compte…", "autocomplete": "off", "style": "flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-body); font-size: 17px;" })
+            $h("input", { "ref": $v.setInput, "type": "search", "enterkeyhint": "search", "value": $v.q, "onInput": $v.onQ, "aria-label": $T("Chercher une app, un format ou un créateur", "Search for an app, a format or a creator"), "placeholder": $T("Une app, un format, un compte…", "Une app, un format, un compte…"), "autocomplete": "off", "style": "flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font-family: var(--font-body); font-size: 17px;" })
           ),
           $h("button", { "type": "button", "onClick": $v.close, "style": "min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--accent); font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer;" },
-            "Annuler"
+            $T("Annuler", "Cancel")
           )
         ),
         $h("div", { "style": "display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px; scrollbar-width: none;" },
@@ -123,16 +129,16 @@ export default class MPalette extends DCLogic {
           $h("div", { "class": "sw-empty", "style": "padding: 56px 24px;" },
             $h("div", { "class": "sw-empty-radar" }),
             $h("p", { "class": "sw-empty-title" },
-              "Rien pour « ", $t($v.q), " »"
+              $T("Rien pour « {0} »", "Rien pour « {0} »", [$t($v.q)])
             ),
             $h("p", { "class": "sw-empty-text" },
-              "Essaie un nom d’app, un @compte ou un mot de l’accroche."
+              $T("Essaie un nom d’app, un @compte ou un mot de l’accroche.", "Essaie un nom d’app, un @compte ou un mot de l’accroche.")
             )
           )
         ] : null,
         $h("div", { "style": "padding: 0 16px 32px;" },
           ($v.pa) ? [
-            $h("a", { "href": $u($v.cur?.href), "onClick": $v.cur?.open, "class": "sw-card is-featured", "style": "margin-top: 12px; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit;" },
+            $h("a", { "href": $p($u($v.cur?.href)), "onClick": $v.cur?.open, "class": "sw-card is-featured", "style": "margin-top: 12px; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit;" },
               $h("span", { "style": "display: flex; align-items: center; gap: 12px;" },
                 $h("span", { "class": `sw-app-icon ${$t($v.cur?.blank)}`, "style": "width: 52px; height: 52px; border-radius: 15px;" },
                   ($v.cur?.logo) ? [
@@ -162,7 +168,7 @@ export default class MPalette extends DCLogic {
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                       $h("path", { "d": "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Vues en 30 j"
+                    $T("Vues en 30 j", "Vues en 30 j")
                   ),
                   $h("span", { "class": "sw-tile-value", "style": "font-size: 18px;" },
                     $t($v.cur?.v30)
@@ -173,7 +179,7 @@ export default class MPalette extends DCLogic {
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                       $h("path", { "d": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-4 4-6 7-6s6 2 7 6M16 3.5a4 4 0 0 1 0 7.5M22 21c-.6-2.6-2-4.4-4-5.3", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Comptes qui le poussent"
+                    $T("Comptes qui le poussent", "Comptes qui le poussent")
                   ),
                   $h("span", { "class": "sw-tile-value", "style": "font-size: 18px;" },
                     $t($v.cur?.acc)
@@ -194,7 +200,7 @@ export default class MPalette extends DCLogic {
                 )
               ] : null,
               $h("span", { "style": "align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--accent);" },
-                "Ouvrir la fiche",
+                $T("Ouvrir la fiche", "Open page"),
                 $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
@@ -202,7 +208,7 @@ export default class MPalette extends DCLogic {
             )
           ] : null,
           ($v.pc) ? [
-            $h("a", { "href": $u($v.cc?.href), "onClick": $v.cc?.open, "class": "sw-card is-featured", "style": "margin-top: 12px; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit;" },
+            $h("a", { "href": $p($u($v.cc?.href)), "onClick": $v.cc?.open, "class": "sw-card is-featured", "style": "margin-top: 12px; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit;" },
               $h("span", { "style": "display: flex; align-items: center; gap: 12px;" },
                 $h("span", { "style": "width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); position: relative;" },
                   ($v.cc?.av) ? [
@@ -226,7 +232,7 @@ export default class MPalette extends DCLogic {
               ),
               $h("span", { "class": "sw-tile", "style": "padding: 10px 12px;" },
                 $h("span", { "class": "sw-tile-label" },
-                  "Rythme"
+                  $T("Rythme", "Pace")
                 ),
                 $h("span", { "class": "sw-tile-value", "style": "font-size: 18px;" },
                   $t($v.cc?.ryt)
@@ -246,7 +252,7 @@ export default class MPalette extends DCLogic {
                 )
               ] : null,
               $h("span", { "style": "display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: 14px; font-weight: 600; color: var(--accent);" },
-                "Ouvrir la fiche",
+                $T("Ouvrir la fiche", "Open page"),
                 $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
@@ -258,10 +264,10 @@ export default class MPalette extends DCLogic {
               $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                 $h("path", { "d": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              "Ouverts récemment"
+              $T("Ouverts récemment", "Ouverts récemment")
             ),
             ($l($v.rec)).map((r) => [
-              $h("a", { "href": $u(r?.href), "onClick": r?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
+              $h("a", { "href": $p($u(r?.href)), "onClick": r?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
                 (r?.isApp) ? [
                   $h("span", { "class": `sw-app-icon ${$t(r?.blank)}`, "style": "width: 40px; height: 40px; border-radius: 12px;" },
                     (r?.logo) ? [
@@ -314,7 +320,7 @@ export default class MPalette extends DCLogic {
               $t($v.gApps)
             ),
             ($l($v.apps)).map((a) => [
-              $h("a", { "href": $u(a?.href), "onClick": a?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
+              $h("a", { "href": $p($u(a?.href)), "onClick": a?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
                 $h("span", { "class": `sw-app-icon ${$t(a?.blank)}`, "style": "width: 40px; height: 40px; border-radius: 12px;" },
                   (a?.logo) ? [
                     $h("img", { "class": "sw-logo-img", "src": $u(a?.logo), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -330,7 +336,7 @@ export default class MPalette extends DCLogic {
                     $t(a?.n)
                   ),
                   $h("span", { "style": "font-size: 13px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
-                    $t(a?.niche), " · ", $t(a?.v30), " vues en 30 j"
+                    $T("{0} · {1} vues en 30 j", "{0} · {1} vues en 30 j", [$t(a?.niche), $t(a?.v30)])
                   )
                 ),
                 $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "color: var(--ink-faint); flex-shrink: 0;" },
@@ -347,7 +353,7 @@ export default class MPalette extends DCLogic {
               $t($v.gFms)
             ),
             ($l($v.fms)).map((f) => [
-              $h("a", { "href": $u(f?.href), "onClick": f?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
+              $h("a", { "href": $p($u(f?.href)), "onClick": f?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
                 $h("span", { "style": "width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--track); color: var(--ink-soft);" },
                   $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": f?.ico, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -375,7 +381,7 @@ export default class MPalette extends DCLogic {
               $t($v.gCrs)
             ),
             ($l($v.crs)).map((c) => [
-              $h("a", { "href": $u(c?.href), "onClick": c?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
+              $h("a", { "href": $p($u(c?.href)), "onClick": c?.open, "style": "display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit;" },
                 $h("span", { "style": "width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); position: relative;" },
                   (c?.av) ? [
                     $h("img", { "src": $u(c?.av), "alt": "", "style": "position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block;", "loading": "lazy", "decoding": "async" })

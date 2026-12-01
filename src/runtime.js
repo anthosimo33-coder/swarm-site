@@ -4,7 +4,8 @@ import { detectLang, getLang, setLang } from './i18n.js';
 // La langue de la page, fixée au chargement, avant tout rendu (src/i18n.js) : les écrans générés lisent $T, $P, $p, $loc.
 export { $T, $P, $p, $loc, $tr, $lang, $num } from './i18n.js';
 if (typeof document !== 'undefined') {
-  setLang(detectLang(document, typeof navigator !== 'undefined' ? navigator : undefined));
+  // L'anglais n'est proposé d'office (langue du navigateur) qu'une fois ouvert au public : VITE_EN_PUBLIC=1 au build.
+  setLang(detectLang(document, typeof navigator !== 'undefined' ? navigator : undefined, import.meta.env?.VITE_EN_PUBLIC === '1'));
   document.documentElement.lang = getLang();
 }
 

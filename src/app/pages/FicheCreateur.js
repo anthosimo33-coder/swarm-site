@@ -1,10 +1,16 @@
 // Généré par scripts/dc2preact.py depuis design/app/CreateurFicheA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import AjoutDossier from './AjoutDossier.js';
 import Palette from './Palette.js';
 
 export default class FicheCreateur extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
 
   renderVals() {
     const b = this.baseVals();
@@ -16,7 +22,7 @@ export default class FicheCreateur extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "/app"], ["apps", "Apps", "/app/apps"], ["formats", "Formats", "/app/formats"], ["createurs", "Créateurs", "/app/createurs"], ["alertes", "Alertes", "/app/alertes"], ["dossiers", "Dossiers", "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'createurs' ? 'page' : 'false' }));
+    const sb = [["accueil", $T("Accueil", "Home"), "/app"], ["apps", $T("Apps", "Apps"), "/app/apps"], ["formats", $T("Formats", "Formats"), "/app/formats"], ["createurs", $T("Créateurs", "Creators"), "/app/createurs"], ["alertes", $T("Alertes", "Alerts"), "/app/alertes"], ["dossiers", $T("Dossiers", "Folders"), "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'createurs' ? 'page' : 'false' }));
     return {
       sb, me,
       getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
@@ -98,21 +104,21 @@ export default class FicheCreateur extends DCLogic {
     // Sur le site : la fiche du créateur depuis le Radar (document « creator:<handle> », convex/radarModels.ts).
     const D = this.props && this.props.data;
     if (D && D.handle) {
-      const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+      const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
       // « depuis la France », « depuis les États-Unis », « depuis l’Allemagne », « depuis Singapour » ; rien pour un pays inconnu.
-      const DEPUIS = (n) => { n = String(n || ''); if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
+      const DEPUIS = (n) => { n = String(n || ''); if (this.lang === 'en') return !n || n === $T('Pays inconnu', "Unknown country") || /^[A-Z]{2}$/.test(n) ? '' : 'from ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n; if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
         if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return 'depuis les ' + n; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return 'depuis l’' + n;
         return 'depuis ' + (/e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'la ' : 'le ') + n; };
       // La langue de ses vidéos quand ce n'en est pas une de son pays (otherLang, calculé par la synchro) : « en espagnol ».
-      const LANGN = (l) => { if (!l) return ''; try { return 'en ' + new Intl.DisplayNames(['fr'], { type: 'language' }).of(l); } catch (e) { return ''; } };
+      const LANGN = (l) => { if (!l) return ''; try { return $T('en {l}', "in {l}", { l: new Intl.DisplayNames([$lang()], { type: 'language' }).of(l) }); } catch (e) { return ''; } };
       const MKW = (t) => new Proxy(t, { get: (o, c) => o[c] || MKN(String(c)) }); // un nom pour chaque pays, pas de « autres langues »
-      const M = MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
+      const M = MKW({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") });
       const DAY = 86400000;
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n)));
-      const xf = (x) => (x < 0.05 ? '< 0,1' : x >= 10 ? Math.round(x).toLocaleString('fr-FR') : x.toFixed(1).replace(/\.0$/, '').replace('.', ',')) + '×';
-      const big = (n) => (n >= 1e6 ? nf(n) : Math.round(n).toLocaleString('fr-FR'));
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + '\u202fM' : n >= 1e3 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n))));
+      const xf = (x) => this.num((x < 0.05 ? '< 0,1' : x >= 10 ? Math.round(x).toLocaleString($loc()) : x.toFixed(1).replace(/\.0$/, '').replace('.', ',')) + '×');
+      const big = (n) => (n >= 1e6 ? nf(n) : Math.round(n).toLocaleString($loc()));
       // jj/mm, avec l'année quand ce n'est pas celle d'aujourd'hui.
-      const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', new Date(ms).getFullYear() === new Date().getFullYear() ? { day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const day = (ms) => new Date(ms).toLocaleDateString($loc(), new Date(ms).getFullYear() === new Date().getFullYear() ? { day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric' });
       const ago = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / DAY)); return d === 0 ? "aujourd'hui" : 'il y a ' + d + '\u202fj'; };
       const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
       const V = (D.videos || []).slice().sort((p, q) => q.publishedAt - p.publishedAt);
@@ -172,8 +178,8 @@ export default class FicheCreateur extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "display: flex; flex-wrap: wrap; min-height: 1600px; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
-        $h("nav", { "class": "sw-sidebar", "aria-label": "Navigation principale" },
-          $h("a", { "class": "sw-side-logo", "href": "/app", "aria-label": "Kopycat, accueil" },
+        $h("nav", { "class": "sw-sidebar", "aria-label": $T("Navigation principale", "Main navigation") },
+          $h("a", { "class": "sw-side-logo", "href": $p("/app"), "aria-label": $T("Kopycat, accueil", "Kopycat home") },
             $h("span", { "class": "sw-app-tile" },
               $h("svg", { "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
@@ -186,16 +192,16 @@ export default class FicheCreateur extends DCLogic {
               )
             )
           ),
-          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": "Chercher", "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
+          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
             $h("span", { "class": "sw-side-ico" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
-            "Chercher"
+            $T("Chercher", "Search")
           ),
           ($l($v.sb)).map((n) => [
-            $h("a", { "class": "sw-side-item", "href": $u(n?.href), "aria-current": n?.cur },
+            $h("a", { "class": "sw-side-item", "href": $p($u(n?.href)), "aria-current": n?.cur },
               $h("span", { "class": "sw-side-ico" },
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": n?.d, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -205,20 +211,20 @@ export default class FicheCreateur extends DCLogic {
             )
           ]),
           $h("div", { "class": "sw-side-foot" },
-            $h("a", { "class": "sw-avatar", "href": "/app/compte", "aria-label": "Mon compte", "style": "text-decoration: none;" },
+            $h("a", { "class": "sw-avatar", "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "text-decoration: none;" },
               $t($v.me?.initiale)
             )
           )
         ),
         $h("main", { "style": "flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--surface);" },
-          $h("nav", { "aria-label": "Fil d’Ariane", "style": "padding: 28px 32px 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-faint);" },
-            $h("a", { "class": "sw-link-quiet", "href": "/app/createurs" },
-              "Créateurs"
+          $h("nav", { "aria-label": $T("Fil d’Ariane", "Breadcrumb"), "style": "padding: 28px 32px 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-faint);" },
+            $h("a", { "class": "sw-link-quiet", "href": $p("/app/createurs") },
+              $T("Créateurs", "Creators")
             ),
             $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
               $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            $h("a", { "class": "sw-link-quiet", "href": $u($v.z?.mkHref), "style": "display: inline-flex; align-items: center; gap: 6px;" },
+            $h("a", { "class": "sw-link-quiet", "href": $p($u($v.z?.mkHref)), "style": "display: inline-flex; align-items: center; gap: 6px;" },
               ($v.z?.flag) ? [
                 $h("span", { "class": "sw-flag", "data-c": $v.z?.flag, "aria-hidden": "true" })
               ] : null,
@@ -257,7 +263,7 @@ export default class FicheCreateur extends DCLogic {
               ] : null,
               $h("span", { "style": "display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px;" },
                 ($v.z?.app?.name) ? [
-                  $h("a", { "href": $u($v.z?.app?.href), "style": "display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); text-decoration: none;" },
+                  $h("a", { "href": $p($u($v.z?.app?.href)), "style": "display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); text-decoration: none;" },
                     $h("span", { "class": `sw-app-icon ${$t($v.z?.app?.blank)}`, "style": "width: 22px; height: 22px; border-radius: 7px;" },
                       ($v.z?.app?.logo) ? [
                         $h("img", { "class": "sw-logo-img", "src": $u($v.z?.app?.logo), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -268,7 +274,7 @@ export default class FicheCreateur extends DCLogic {
                         )
                       ] : null
                     ),
-                    "Pousse ", $t($v.z?.app?.name)
+                    $T("Pousse {0}", "Pousse {0}", [$t($v.z?.app?.name)])
                   )
                 ] : null,
                 ($v.z?.app?.niche) ? [
@@ -288,7 +294,7 @@ export default class FicheCreateur extends DCLogic {
                   $t($v.z?.mkHero)
                 ),
                 ($v.z?.kindL) ? [
-                  $h("span", { "title": "Type de contenu, lu sur ses vidéos", "style": "display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft);" },
+                  $h("span", { "title": $T("Type de contenu, lu sur ses vidéos", "Type de contenu, lu sur ses vidéos"), "style": "display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft);" },
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                       $h("path", { "d": "M4 5h16v14H4zM10 9l5 3-5 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linejoin": "round" })
                     ),
@@ -312,7 +318,7 @@ export default class FicheCreateur extends DCLogic {
                   ] : null
                 ),
                 $h("span", { "style": "position: relative; display: inline-flex;" },
-                  $h("button", { "data-aj-trigger": "true", "onClick": $v.toggleAj, "aria-expanded": $v.ajOpen, "aria-haspopup": "dialog", "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": "Ajouter à un dossier" },
+                  $h("button", { "data-aj-trigger": "true", "onClick": $v.toggleAj, "aria-expanded": $v.ajOpen, "aria-haspopup": "dialog", "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": $T("Ajouter à un dossier", "Add to a folder") },
                     $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     )
@@ -323,7 +329,7 @@ export default class FicheCreateur extends DCLogic {
                     )
                   ] : null
                 ),
-                $h("a", { "class": "sw-btn sw-btn-icon", "href": $u($v.z?.tt), "target": "_blank", "rel": "noopener", "aria-label": "Ouvrir le profil" },
+                $h("a", { "class": "sw-btn sw-btn-icon", "href": $p($u($v.z?.tt)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir le profil", "Ouvrir le profil") },
                   $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   )
@@ -345,7 +351,7 @@ export default class FicheCreateur extends DCLogic {
                   (t?.tip) ? [
                     " ",
                     $h("span", { "class": "sw-info", "tabindex": "0", "role": "note", "aria-label": t?.tip, "data-tip": t?.tip },
-                      "i"
+                      $T("i", "i")
                     )
                   ] : null
                 ),
@@ -356,9 +362,9 @@ export default class FicheCreateur extends DCLogic {
             ])
           ),
           $h("div", { "class": "fi-bar", "data-fi-bar": "true", "style": "margin: 18px 0 0;" },
-            $h("nav", { "class": "fi-tabs", "aria-label": "Sections de la fiche" },
+            $h("nav", { "class": "fi-tabs", "aria-label": $T("Sections de la fiche", "Page sections") },
               ($l($v.tabs)).map((t) => [
-                $h("a", { "class": "fi-tab", "data-fi-tab": "true", "href": $u(t?.href) },
+                $h("a", { "class": "fi-tab", "data-fi-tab": "true", "href": $p($u(t?.href)) },
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                     $h("path", { "d": t?.d, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
@@ -373,10 +379,10 @@ export default class FicheCreateur extends DCLogic {
           $h("section", { "id": "fc-vid", "class": "fi-sec", "tabindex": "-1", "aria-labelledby": "fc-vid-t" },
             $h("div", { "style": "margin: 10px 32px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;" },
               $h("h2", { "id": "fc-vid-t", "class": "sw-card-title" },
-                "Ses vidéos"
+                $T("Ses vidéos", "Ses vidéos")
               ),
               ($v.showSort) ? [
-                $h("div", { "class": "sw-tabs", "role": "tablist", "aria-label": "Tri" },
+                $h("div", { "class": "sw-tabs", "role": "tablist", "aria-label": $T("Tri", "Sort") },
                   ($l($v.sorts)).map((s) => [
                     $h("button", { "class": "sw-tab", "role": "tab", "aria-selected": s?.on, "onClick": s?.pick, "style": "height: 30px;" },
                       $t(s?.l)
@@ -437,7 +443,7 @@ export default class FicheCreateur extends DCLogic {
                       ] : null
                     ),
                     $h("span", { "style": "position: relative; display: inline-flex; flex-shrink: 0;" },
-                      $h("button", { "data-aj-trigger": "true", "type": "button", "onClick": v?.toggleAj, "aria-expanded": v?.ajOpen, "aria-haspopup": "dialog", "aria-label": "Ranger dans un dossier", "title": "Ranger dans un dossier", "style": `width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 9px; background: ${$t(v?.ajBg)}; color: ${$t(v?.ajInk)}; cursor: pointer;` },
+                      $h("button", { "data-aj-trigger": "true", "type": "button", "onClick": v?.toggleAj, "aria-expanded": v?.ajOpen, "aria-haspopup": "dialog", "aria-label": $T("Ranger dans un dossier", "Ranger dans un dossier"), "title": $T("Ranger dans un dossier", "Ranger dans un dossier"), "style": `width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 9px; background: ${$t(v?.ajBg)}; color: ${$t(v?.ajInk)}; cursor: pointer;` },
                         $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": "M7 4h10v16l-5-3.5L7 20z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linejoin": "round" })
                         )
@@ -449,7 +455,7 @@ export default class FicheCreateur extends DCLogic {
                       ] : null
                     )
                   ),
-                  $h("a", { "href": $u(v?.href), "class": "sw-video fc-th", "aria-label": `Voir la vidéo, ${$t(v?.v)} vues`, "style": "display: block; margin: 0 12px; aspect-ratio: 4 / 5; border-radius: 14px;" },
+                  $h("a", { "href": $p($u(v?.href)), "class": "sw-video fc-th", "aria-label": $T("Voir la vidéo, {0} vues", "Voir la vidéo, {0} vues", [$t(v?.v)]), "style": "display: block; margin: 0 12px; aspect-ratio: 4 / 5; border-radius: 14px;" },
                     $h("span", { "class": "fc-ph", "data-none": v?.noSrc, "aria-hidden": "true" },
                       $h("span", { "class": "fc-ph-av" },
                         $t(v?.ini),
@@ -458,7 +464,7 @@ export default class FicheCreateur extends DCLogic {
                         ] : null
                       ),
                       $h("span", { "class": "fc-ph-t" },
-                        "Miniature indisponible"
+                        $T("Miniature indisponible", "Miniature indisponible")
                       )
                     ),
                     (v?.src) ? [
@@ -474,7 +480,7 @@ export default class FicheCreateur extends DCLogic {
                     ] : null,
                     (v?.x) ? [
                       $h("span", { "style": `position: absolute; top: ${$t(v?.bTop)}; left: 10px; z-index: 2; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: ${$t(v?.xBg)}; font-size: 12px; font-weight: 700; color: #FFFFFF;` },
-                        $t(v?.x), " sa normale"
+                        $T("{0} sa normale", "{0} its usual", [$t(v?.x)])
                       )
                     ] : null,
                     (v?.carN) ? [
@@ -527,7 +533,7 @@ export default class FicheCreateur extends DCLogic {
                           $t(v?.copyLabel)
                         )
                       ] : null,
-                      $h("a", { "href": $u(v?.url), "target": "_blank", "rel": "noopener", "style": "display: inline-flex; align-items: center; gap: 5px; height: 32px; min-width: 0; margin-left: auto; padding: 0 8px; font-size: 12px; color: var(--ink-faint); text-decoration: none; white-space: nowrap;" },
+                      $h("a", { "href": $p($u(v?.url)), "target": "_blank", "rel": "noopener", "style": "display: inline-flex; align-items: center; gap: 5px; height: 32px; min-width: 0; margin-left: auto; padding: 0 8px; font-size: 12px; color: var(--ink-faint); text-decoration: none; white-space: nowrap;" },
                         $t(v?.urlLabel),
                         $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                           $h("path", { "d": "M7 17L17 7M9 7h8v8", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -539,18 +545,18 @@ export default class FicheCreateur extends DCLogic {
               ]),
               ($v.noVids) ? [
                 $h("p", { "style": "grid-column: 1 / -1; margin: 8px 0; font-size: 15px; color: var(--ink-muted);" },
-                  "Aucune vidéo de ce compte pour l’instant."
+                  $T("Aucune vidéo de ce compte pour l’instant.", "Aucune vidéo de ce compte pour l’instant.")
                 )
               ] : null
             )
           ),
           $h("section", { "id": "fc-fmt", "class": "fi-sec", "tabindex": "-1", "aria-labelledby": "fc-fmt-t", "style": "padding: 36px 32px 0;" },
             $h("h2", { "id": "fc-fmt-t", "class": "sw-card-title", "style": "margin-bottom: 14px;" },
-              "Formats repris"
+              $T("Formats repris", "Formats repris")
             ),
             $h("div", { "class": "sw-card", "style": "padding: 8px 24px; display: flex; flex-direction: column;" },
               ($l($v.fmts)).map((f) => [
-                $h("a", { "href": $u(f?.href), "style": `text-decoration: none; color: inherit; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0; border-top: ${$t(f?.bt)};` },
+                $h("a", { "href": $p($u(f?.href)), "style": `text-decoration: none; color: inherit; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0; border-top: ${$t(f?.bt)};` },
                   $h("span", { "style": "width: 32px; height: 32px; border-radius: 10px; background: var(--track); color: var(--ink-muted); display: inline-flex; align-items: center; justify-content: center;" },
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": f?.icon, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -565,7 +571,7 @@ export default class FicheCreateur extends DCLogic {
                     )
                   ),
                   $h("span", { "class": "sw-more", "style": "color: var(--accent);" },
-                    "Voir le format",
+                    $T("Voir le format", "View format"),
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     )
@@ -574,7 +580,7 @@ export default class FicheCreateur extends DCLogic {
               ]),
               ($v.noFmts) ? [
                 $h("p", { "style": "margin: 14px 0; font-size: 15px; color: var(--ink-muted);" },
-                  "Aucun format repris pour l’instant."
+                  $T("Aucun format repris pour l’instant.", "Aucun format repris pour l’instant.")
                 )
               ] : null
             )
@@ -582,10 +588,10 @@ export default class FicheCreateur extends DCLogic {
           ($v.hasApp) ? [
             $h("section", { "id": "fc-app", "class": "fi-sec", "tabindex": "-1", "aria-labelledby": "fc-app-t", "style": "padding: 36px 32px 0;" },
               $h("h2", { "id": "fc-app-t", "class": "sw-card-title", "style": "margin-bottom: 14px;" },
-                "Apps poussées"
+                $T("Apps poussées", "Apps poussées")
               ),
               $h("div", { "class": "sw-card", "style": "padding: 8px 24px; display: flex; flex-direction: column;" },
-                $h("a", { "href": $u($v.z?.app?.href), "style": "text-decoration: none; color: inherit; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0;" },
+                $h("a", { "href": $p($u($v.z?.app?.href)), "style": "text-decoration: none; color: inherit; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0;" },
                   $h("span", { "class": `sw-app-icon ${$t($v.z?.app?.blank)}`, "style": "width: 32px; height: 32px; border-radius: 10px;" },
                     ($v.z?.app?.logo) ? [
                       $h("img", { "class": "sw-logo-img", "src": $u($v.z?.app?.logo), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -605,7 +611,7 @@ export default class FicheCreateur extends DCLogic {
                     )
                   ),
                   $h("span", { "class": "sw-more", "style": "color: var(--accent);" },
-                    "Voir l’app",
+                    $T("Voir l’app", "View app"),
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     )

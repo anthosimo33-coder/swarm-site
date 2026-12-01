@@ -1,9 +1,15 @@
 // Généré par scripts/dc2preact.py depuis design/app/FormatsB.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import Palette from './Palette.js';
 
 export default class Formats extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -91,7 +97,7 @@ export default class Formats extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "/app"], ["apps", "Apps", "/app/apps"], ["formats", "Formats", "/app/formats"], ["createurs", "Créateurs", "/app/createurs"], ["alertes", "Alertes", "/app/alertes"], ["dossiers", "Dossiers", "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'formats' ? 'page' : 'false' }));
+    const sb = [["accueil", $T("Accueil", "Home"), "/app"], ["apps", $T("Apps", "Apps"), "/app/apps"], ["formats", $T("Formats", "Formats"), "/app/formats"], ["createurs", $T("Créateurs", "Creators"), "/app/createurs"], ["alertes", $T("Alertes", "Alerts"), "/app/alertes"], ["dossiers", $T("Dossiers", "Folders"), "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'formats' ? 'page' : 'false' }));
     return {
       sb, me,
       getFn: this.props && this.props.get,
@@ -109,7 +115,7 @@ export default class Formats extends DCLogic {
     const market = MKS.some((m) => m[0] === market0) ? market0 : 'ALL';
     const sort = sort0 === 'normale' ? 'normale' : 'comptes';
     const open = st.open || '';
-    const count = (n) => n.toLocaleString('fr-FR') + (n > 1 ? ' formats' : ' format');
+    const count = (n) => n.toLocaleString($loc()) + (n > 1 ? ' formats' : ' format');
     const okN = (c, nm) => nm === 'Toutes' || c.niche === nm;
     const okT = (c, t) => t === 'Tout' || (t === 'Accroches' ? c.kind === 'hook' : c.kind === 'sound');
     const okM = (c, m) => m === 'ALL' || c.market === m;
@@ -204,8 +210,8 @@ export default class Formats extends DCLogic {
     const ICO = { hook: 'M5 6h14M12 6v13M9 19h6', sound: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
     const ML = {};
     MK.forEach((m) => { ML[m[0]] = m[1]; });
-    const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0)));
-    const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
+    const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     // Le texte d'un format « hook » : espaces resserrés, sans les guillemets qui l'entourent (l'écran pose les siens).
     const clean = (t) => { let s = String(t || '').replace(/\s+/g, ' ').trim(); if (/^["“”«»„]/.test(s)) s = s.replace(/^["“”«»„]+\s*/, '').replace(/\s*["“”«»„]+$/, ''); return s; };
     const quote = (t) => '« ' + t + ' »';
@@ -259,8 +265,8 @@ export default class Formats extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "display: flex; flex-wrap: wrap; min-height: 900px; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
-        $h("nav", { "class": "sw-sidebar", "aria-label": "Navigation principale" },
-          $h("a", { "class": "sw-side-logo", "href": "/app", "aria-label": "Kopycat, accueil" },
+        $h("nav", { "class": "sw-sidebar", "aria-label": $T("Navigation principale", "Main navigation") },
+          $h("a", { "class": "sw-side-logo", "href": $p("/app"), "aria-label": $T("Kopycat, accueil", "Kopycat home") },
             $h("span", { "class": "sw-app-tile" },
               $h("svg", { "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
@@ -273,16 +279,16 @@ export default class Formats extends DCLogic {
               )
             )
           ),
-          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": "Chercher", "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
+          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
             $h("span", { "class": "sw-side-ico" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
-            "Chercher"
+            $T("Chercher", "Search")
           ),
           ($l($v.sb)).map((n) => [
-            $h("a", { "class": "sw-side-item", "href": $u(n?.href), "aria-current": n?.cur },
+            $h("a", { "class": "sw-side-item", "href": $p($u(n?.href)), "aria-current": n?.cur },
               $h("span", { "class": "sw-side-ico" },
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": n?.d, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -292,7 +298,7 @@ export default class Formats extends DCLogic {
             )
           ]),
           $h("div", { "class": "sw-side-foot" },
-            $h("a", { "class": "sw-avatar", "href": "/app/compte", "aria-label": "Mon compte", "style": "text-decoration: none;" },
+            $h("a", { "class": "sw-avatar", "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "text-decoration: none;" },
               $t($v.me?.initiale)
             )
           )
@@ -301,21 +307,21 @@ export default class Formats extends DCLogic {
           $h("header", { "style": "display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 30px 40px 0;" },
             $h("div", { "style": "display: flex; flex-direction: column; gap: 6px; min-width: 0;" },
               $h("h1", { "style": "margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em;" },
-                "Formats"
+                $T("Formats", "Formats")
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
-                "Repris par au moins 3 comptes ces 21 derniers jours. Une reprise réussie fait mieux que la normale de son compte."
+                $T("Repris par au moins 3 comptes ces 21 derniers jours. Une reprise réussie fait mieux que la normale de son compte.", "Repris par au moins 3 comptes ces 21 derniers jours. Une reprise réussie fait mieux que la normale de son compte.")
               )
             ),
             $h("div", { "role": "search", "class": "sw-search", "style": "flex: 0 1 360px; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none;" },
               $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qfb", "type": "search", "aria-label": "Chercher une accroche ou un son", "placeholder": "Chercher une accroche ou un son…", "style": "font-size: 14px;" })
+              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qfb", "type": "search", "aria-label": $T("Chercher une accroche ou un son", "Chercher une accroche ou un son"), "placeholder": $T("Chercher une accroche ou un son…", "Chercher une accroche ou un son…"), "style": "font-size: 14px;" })
             )
           ),
-          $h("section", { "aria-label": "Filtres", "style": "margin: 20px 40px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" },
-            $h("div", { "role": "tablist", "aria-label": "Type", "style": "display: flex; gap: 8px;" },
+          $h("section", { "aria-label": $T("Filtres", "Filters"), "style": "margin: 20px 40px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" },
+            $h("div", { "role": "tablist", "aria-label": $T("Type", "Type"), "style": "display: flex; gap: 8px;" },
               ($l($v.types)).map((t) => [
                 $h("button", { "type": "button", "role": "tab", "aria-selected": t?.on, "onClick": t?.pick, "style": `display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: ${$t(t?.bg)}; box-shadow: inset 0 0 0 1px ${$t(t?.edge)}; color: ${$t(t?.ink)}; font: inherit; font-size: 14px; font-weight: ${$t(t?.fw)}; cursor: pointer;` },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": `flex-shrink: 0; color: ${$t(t?.ic)};` },
@@ -355,7 +361,7 @@ export default class Formats extends DCLogic {
                       ),
                       $h("input", { "ref": $v.setMenuInput, "type": "search", "onInput": $v.onMq, "onKeyDown": $v.menuKeys, "aria-label": $v.menu?.search, "placeholder": $v.menu?.search }),
                       ($v.menu?.hasQ) ? [
-                        $h("button", { "type": "button", "class": "fl-qx", "onClick": $v.clearMq, "aria-label": "Effacer la recherche" },
+                        $h("button", { "type": "button", "class": "fl-qx", "onClick": $v.clearMq, "aria-label": $T("Effacer la recherche", "Clear search") },
                           $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                             $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                           )
@@ -403,7 +409,7 @@ export default class Formats extends DCLogic {
                       ]),
                       ($v.menu?.empty) ? [
                         $h("span", { "class": "fl-empty" },
-                          "Rien ne correspond à « ", $t($v.menu?.q), " »."
+                          $T("Rien ne correspond à « {0} ».", "Nothing matches “{0}”.", [$t($v.menu?.q)])
                         )
                       ] : null
                     )
@@ -416,7 +422,7 @@ export default class Formats extends DCLogic {
                 $t($v.totalTxt)
               ),
               $h("div", { "style": "position: relative;" },
-                $h("button", { "type": "button", "class": "fl-trig", "data-menu-trigger": "true", "onClick": $v.sortBtn?.toggle, "aria-expanded": $v.sortBtn?.open, "aria-haspopup": "listbox", "aria-label": `Trier : ${$t($v.sortLabel)}`, "style": "display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;" },
+                $h("button", { "type": "button", "class": "fl-trig", "data-menu-trigger": "true", "onClick": $v.sortBtn?.toggle, "aria-expanded": $v.sortBtn?.open, "aria-haspopup": "listbox", "aria-label": $T("Trier : {0}", "Sort: {0}", [$t($v.sortLabel)]), "style": "display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;" },
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
@@ -428,9 +434,9 @@ export default class Formats extends DCLogic {
                   )
                 ),
                 ($v.sortMenu?.on) ? [
-                  $h("div", { "ref": $v.setMenu, "role": "listbox", "aria-label": "Trier les formats", "style": "position: absolute; top: 46px; right: 0; z-index: 30; width: 340px; box-sizing: border-box; padding: 8px; border-radius: 20px; background: #0E121B; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.4); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
+                  $h("div", { "ref": $v.setMenu, "role": "listbox", "aria-label": $T("Trier les formats", "Trier les formats"), "style": "position: absolute; top: 46px; right: 0; z-index: 30; width: 340px; box-sizing: border-box; padding: 8px; border-radius: 20px; background: #0E121B; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.4); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
                     $h("span", { "style": "display: block; padding: 10px 12px 6px; font-size: 13px; font-weight: 600; color: var(--ink-muted);" },
-                      "Trier par"
+                      $T("Trier par", "Sort by")
                     ),
                     ($l($v.sortMenu?.items)).map((o) => [
                       $h("button", { "type": "button", "role": "option", "aria-selected": o?.sel, "onClick": o?.pick, "style": `width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 9px 12px; border: 0; border-radius: 12px; background: ${$t(o?.bg)}; color: var(--ink); font: inherit; font-size: 14px; font-weight: ${$t(o?.fw)}; text-align: left; cursor: pointer;` },
@@ -462,7 +468,7 @@ export default class Formats extends DCLogic {
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M4 6h16M7 12h10M10 18h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Filtres sans résultat"
+                  $T("Filtres sans résultat", "No results for these filters")
                 ),
                 $h("h2", { "id": "fmv-t", "class": "sw-void-title" },
                   $t($v.vz?.title)
@@ -484,7 +490,7 @@ export default class Formats extends DCLogic {
                 ),
                 ($v.vz?.hasRows) ? [
                   $h("span", { "class": "sw-void-label" },
-                    "Un filtre de moins :"
+                    $T("Un filtre de moins :", "Remove one filter:")
                   ),
                   $h("div", { "class": "sw-void-rows" },
                     ($l($v.vz?.rows)).map((r) => [
@@ -508,7 +514,7 @@ export default class Formats extends DCLogic {
                   )
                 ] : null,
                 $h("button", { "class": "sw-void-clear", "type": "button", "onClick": $v.clearAll },
-                  "Effacer les filtres"
+                  $T("Effacer les filtres", "Clear filters")
                 )
               )
             )
@@ -561,7 +567,7 @@ export default class Formats extends DCLogic {
                       $t($v.hero?.ok)
                     ),
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                      "reprises réussies"
+                      $T("reprises réussies", "reprises réussies")
                     )
                   ),
                   $h("span", { "style": "display: flex; flex-direction: column; gap: 6px;" },
@@ -569,7 +575,7 @@ export default class Formats extends DCLogic {
                       $t($v.hero?.med)
                     ),
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                      "la normale des comptes"
+                      $T("la normale des comptes", "la normale des comptes")
                     )
                   )
                 ),
@@ -591,8 +597,8 @@ export default class Formats extends DCLogic {
                   $h("span", { "style": "flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
                     $t($v.hero?.appsLine)
                   ),
-                  $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $u($v.hero?.href), "style": "flex-shrink: 0; text-decoration: none;" },
-                    "Voir le format",
+                  $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $p($u($v.hero?.href)), "style": "flex-shrink: 0; text-decoration: none;" },
+                    $T("Voir le format", "View format"),
                     $h("span", { "class": "sw-btn-tile" },
                       $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                         $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -601,9 +607,9 @@ export default class Formats extends DCLogic {
                   )
                 )
               ),
-              $h("div", { "aria-label": "Ses reprises les plus vues", "style": "flex-shrink: 0; display: flex; align-items: flex-end; gap: 10px;" },
+              $h("div", { "aria-label": $T("Ses reprises les plus vues", "Ses reprises les plus vues"), "style": "flex-shrink: 0; display: flex; align-items: flex-end; gap: 10px;" },
                 ($l($v.hero?.thumbs)).map((v) => [
-                  $h("a", { "class": "sw-video fm-hero-th", "href": $u(v?.href), "aria-label": v?.aria, "style": `display: block; flex-shrink: 0; width: ${$t(v?.w)}px; height: ${$t(v?.h)}px; aspect-ratio: auto; border-radius: 14px; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);` },
+                  $h("a", { "class": "sw-video fm-hero-th", "href": $p($u(v?.href)), "aria-label": v?.aria, "style": `display: block; flex-shrink: 0; width: ${$t(v?.w)}px; height: ${$t(v?.h)}px; aspect-ratio: auto; border-radius: 14px; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);` },
                     $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy", "decoding": "async" }),
                     $h("span", { "class": "sw-video-shade" }),
                     $h("span", { "style": `position: absolute; left: 8px; bottom: 7px; font-size: ${$t(v?.fs)}px; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0,0,0,0.85);` },
@@ -617,17 +623,17 @@ export default class Formats extends DCLogic {
           ($v.hasList) ? [
             $h("div", { "style": "margin: 30px 40px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px;" },
               $h("h2", { "style": "margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink);" },
-                "Les autres formats du moment"
+                $T("Les autres formats du moment", "Les autres formats du moment")
               )
             ),
             ($v.noOther) ? [
               $h("p", { "style": "margin: 0 40px; font-size: 15px; color: var(--ink-muted);" },
-                "Aucun autre format pour ces filtres."
+                $T("Aucun autre format pour ces filtres.", "Aucun autre format pour ces filtres.")
               )
             ] : null,
             $h("div", { "style": "margin: 0 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(340px, calc((100% - 24px) / 3)), 1fr)); gap: 12px;" },
               ($l($v.cards)).map((f) => [
-                $h("a", { "key": f?.key, "data-lq-card": f?.key, "data-dg": "format", "data-dg-id": f?.id, "data-dg-label": f?.dgLabel, "data-dg-name": f?.name, "data-dg-cover": f?.dgCover, "class": "fm-card", "href": $u(f?.href) },
+                $h("a", { "key": f?.key, "data-lq-card": f?.key, "data-dg": "format", "data-dg-id": f?.id, "data-dg-label": f?.dgLabel, "data-dg-name": f?.name, "data-dg-cover": f?.dgCover, "class": "fm-card", "href": $p($u(f?.href)) },
                   $h("span", { "class": "fm-th" },
                     (f?.cover) ? [
                       $h("img", { "class": "sw-cover", "src": $u(f?.cover), "alt": "", "loading": "lazy", "decoding": "async" })

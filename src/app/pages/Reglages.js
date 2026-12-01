@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/ReglagesA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $lang, $num } from '../../runtime.js';
 
 export default class Reglages extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
     this.onKey = (e) => {
@@ -290,15 +296,15 @@ export default class Reglages extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": `sw reg-bg ${$t($v.mobCls)}`, "onClick": $v.bg, "style": "position: fixed; inset: 0; z-index: 85; background: rgba(3,4,8,0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; font-family: var(--font-body); color: var(--ink);" },
-        $h("div", { "class": "reg-box", "role": "dialog", "aria-modal": "true", "aria-label": "Réglages", "style": "position: relative; width: min(1040px, 100%); height: min(704px, 100%); display: flex; overflow: hidden; border-radius: 24px; background: #11151E; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
+        $h("div", { "class": "reg-box", "role": "dialog", "aria-modal": "true", "aria-label": $T("Réglages", "Réglages"), "style": "position: relative; width: min(1040px, 100%); height: min(704px, 100%); display: flex; overflow: hidden; border-radius: 24px; background: #11151E; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
           $h("aside", { "class": "reg-aside", "style": "flex: 0 0 264px; box-sizing: border-box; padding: 16px 12px; border-right: 1px solid var(--line); background: #0C1017; display: flex; flex-direction: column; min-height: 0;" },
             ($v.mobile) ? [
               $h("div", { "class": "reg-mbar" },
                 $h("span", { "style": "font-size: 16px; font-weight: 700;" },
-                  "Réglages"
+                  $T("Réglages", "Réglages")
                 ),
                 $h("button", { "class": "reg-mok", "type": "button", "onClick": $v.close },
-                  "OK"
+                  $T("OK", "OK")
                 )
               ),
               $h("div", { "style": "display: flex; align-items: center; gap: 14px; padding: 8px 4px 16px;" },
@@ -319,7 +325,7 @@ export default class Reglages extends DCLogic {
               $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $h("input", { "type": "search", "value": $v.q, "onInput": $v.onQ, "placeholder": "Chercher un réglage", "aria-label": "Chercher un réglage", "autocomplete": "off", "spellcheck": "false" })
+              $h("input", { "type": "search", "value": $v.q, "onInput": $v.onQ, "placeholder": $T("Chercher un réglage", "Chercher un réglage"), "aria-label": $T("Chercher un réglage", "Chercher un réglage"), "autocomplete": "off", "spellcheck": "false" })
             ),
             ($v.searching) ? [
               $h("div", { "class": "reg-grp" },
@@ -342,7 +348,7 @@ export default class Reglages extends DCLogic {
             ] : null,
             ($v.browsing) ? [
               $h("div", { "class": "reg-grp" },
-                "Compte"
+                $T("Compte", "Compte")
               ),
               $h("button", { "class": "reg-nav", "type": "button", "aria-current": $v.cur?.profil, "onClick": $v.go?.profil },
                 $h("span", { "class": "reg-nav-ic" },
@@ -351,7 +357,7 @@ export default class Reglages extends DCLogic {
                   )
                 ),
                 $h("span", { "style": "flex: 1; white-space: nowrap;" },
-                  "Profil"
+                  $T("Profil", "Profil")
                 )
               ),
               $h("button", { "class": "reg-nav", "type": "button", "aria-current": $v.cur?.securite, "onClick": $v.go?.securite },
@@ -361,11 +367,11 @@ export default class Reglages extends DCLogic {
                   )
                 ),
                 $h("span", { "style": "flex: 1; white-space: nowrap;" },
-                  "Sécurité"
+                  $T("Sécurité", "Sécurité")
                 )
               ),
               $h("div", { "class": "reg-grp" },
-                "Abonnement"
+                $T("Abonnement", "Abonnement")
               ),
               $h("button", { "class": "reg-nav", "type": "button", "aria-current": $v.cur?.abo, "onClick": $v.go?.abo },
                 $h("span", { "class": "reg-nav-ic" },
@@ -374,29 +380,29 @@ export default class Reglages extends DCLogic {
                   )
                 ),
                 $h("span", { "style": "flex: 1; white-space: nowrap;" },
-                  "Formule et facturation"
+                  $T("Formule et facturation", "Formule et facturation")
                 )
               )
             ] : null,
             ($v.mobile) ? [
-              $h("a", { "class": "reg-nav reg-out", "href": "/app/deconnexion", "style": "margin-top: 20px;" },
+              $h("a", { "class": "reg-nav reg-out", "href": $p("/app/deconnexion"), "style": "margin-top: 20px;" },
                 $h("span", { "class": "reg-nav-ic" },
                   $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                     $h("path", { "d": "M15 17l5-5-5-5M20 12H9M12 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   )
                 ),
-                "Se déconnecter"
+                $T("Se déconnecter", "Se déconnecter")
               )
             ] : null,
-            $h("nav", { "class": "reg-legal", "aria-label": "Documents légaux" },
-              $h("a", { "href": "/cgv", "target": "_blank", "rel": "noopener" },
-                "CGV"
+            $h("nav", { "class": "reg-legal", "aria-label": $T("Documents légaux", "Documents légaux") },
+              $h("a", { "href": $p("/cgv"), "target": "_blank", "rel": "noopener" },
+                $T("CGV", "CGV")
               ),
-              $h("a", { "href": "/confidentialite", "target": "_blank", "rel": "noopener" },
-                "Confidentialité"
+              $h("a", { "href": $p("/confidentialite"), "target": "_blank", "rel": "noopener" },
+                $T("Confidentialité", "Confidentialité")
               ),
-              $h("a", { "href": "/mentions-legales", "target": "_blank", "rel": "noopener" },
-                "Mentions légales"
+              $h("a", { "href": $p("/mentions-legales"), "target": "_blank", "rel": "noopener" },
+                $T("Mentions légales", "Mentions légales")
               )
             ),
             $h("div", { "class": "reg-foot", "style": "display: flex; align-items: center; gap: 10px; padding: 12px;" },
@@ -419,10 +425,10 @@ export default class Reglages extends DCLogic {
                 $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                   $h("path", { "d": "M15 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
-                "Réglages"
+                $T("Réglages", "Réglages")
               )
             ] : null,
-            $h("button", { "class": "reg-x", "type": "button", "onClick": $v.close, "aria-label": "Fermer les réglages" },
+            $h("button", { "class": "reg-x", "type": "button", "onClick": $v.close, "aria-label": $T("Fermer les réglages", "Fermer les réglages") },
               $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                 $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
@@ -430,20 +436,20 @@ export default class Reglages extends DCLogic {
             ($v.sec?.profil) ? [
               $h("header", { "class": "reg-head" },
                 $h("h2", null,
-                  "Profil"
+                  $T("Profil", "Profil")
                 ),
                 $h("span", null,
-                  "Ce que Kopycat affiche de toi. Chaque changement s’enregistre tout seul."
+                  $T("Ce que Kopycat affiche de toi. Chaque changement s’enregistre tout seul.", "Ce que Kopycat affiche de toi. Chaque changement s’enregistre tout seul.")
                 )
               ),
               $h("div", { "class": "reg-card" },
                 $h("div", { "id": "reg-photo", "class": "reg-row", "style": ` ${$t($v.glow?.photo)}` },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "Photo"
+                      $T("Photo", "Photo")
                     ),
                     $h("span", { "class": "reg-h" },
-                      "Ton initiale, tant que tu n’as pas mis de photo."
+                      $T("Ton initiale, tant que tu n’as pas mis de photo.", "Ton initiale, tant que tu n’as pas mis de photo.")
                     )
                   ),
                   $h("span", { "class": "reg-av" },
@@ -453,20 +459,20 @@ export default class Reglages extends DCLogic {
                 $h("div", { "id": "reg-prenom", "class": "reg-row", "style": `border-top: 1px solid var(--line); ${$t($v.glow?.prenom)}` },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "Prénom"
+                      $T("Prénom", "Prénom")
                     ),
                     $h("span", { "class": "reg-h" },
-                      "Affiché dans l’app."
+                      $T("Affiché dans l’app.", "Affiché dans l’app.")
                     )
                   ),
                   $h("span", { "style": "display: flex; flex-direction: column; align-items: flex-end; gap: 6px;" },
-                    $h("input", { "class": "reg-in", "type": "text", "value": $v.nameVal, "onInput": $v.onName, "onBlur": $v.onNameBlur, "maxlength": "40", "placeholder": "Ton prénom", "aria-label": "Prénom", "autocomplete": "given-name" }),
+                    $h("input", { "class": "reg-in", "type": "text", "value": $v.nameVal, "onInput": $v.onName, "onBlur": $v.onNameBlur, "maxlength": "40", "placeholder": $T("Ton prénom", "Ton prénom"), "aria-label": $T("Prénom", "Prénom"), "autocomplete": "given-name" }),
                     ($v.nameSaved) ? [
                       $h("span", { "class": "reg-ok" },
                         $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                           $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         ),
-                        "Enregistré"
+                        $T("Enregistré", "Enregistré")
                       )
                     ] : null,
                     ($v.nameErr) ? [
@@ -479,10 +485,10 @@ export default class Reglages extends DCLogic {
                 $h("div", { "id": "reg-email", "class": "reg-row", "style": `border-top: 1px solid var(--line); ${$t($v.glow?.email)}` },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "E-mail"
+                      $T("E-mail", "E-mail")
                     ),
                     $h("span", { "class": "reg-h" },
-                      "Pour te connecter et recevoir tes reçus. On t’envoie un lien pour confirmer un changement."
+                      $T("Pour te connecter et recevoir tes reçus. On t’envoie un lien pour confirmer un changement.", "Pour te connecter et recevoir tes reçus. On t’envoie un lien pour confirmer un changement.")
                     )
                   ),
                   $h("span", { "style": "display: flex; align-items: center; gap: 12px; min-width: 0;" },
@@ -494,12 +500,12 @@ export default class Reglages extends DCLogic {
                         $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                           $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         ),
-                        "Vérifiée"
+                        $T("Vérifiée", "Vérifiée")
                       )
                     ] : null,
                     ($v.emClosed) ? [
                       $h("button", { "class": "reg-btn", "type": "button", "onClick": $v.emOpen },
-                        "Changer"
+                        $T("Changer", "Changer")
                       )
                     ] : null
                   )
@@ -512,14 +518,14 @@ export default class Reglages extends DCLogic {
                           $h("circle", { "cx": "12", "cy": "12", "r": "8.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2" }),
                           $h("path", { "d": "M12 7.5V12l3 2", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round" })
                         ),
-                        "À confirmer"
+                        $T("À confirmer", "À confirmer")
                       ),
                       $h("span", { "style": "font-size: 14px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere;" },
-                        "Un lien est parti à ",
+                        $T("Un lien est parti à", "Un lien est parti à"), " ",
                         $h("b", { "style": "color: #FFFFFF; font-weight: 600;" },
                           $t($v.emPendingTo)
                         ),
-                        ". Ton adresse change quand tu cliques dessus. Il marche 24 heures."
+                        $T(". Ton adresse change quand tu cliques dessus. Il marche 24 heures.", ". Ton adresse change quand tu cliques dessus. Il marche 24 heures.")
                       ),
                       ($v.emPendErr) ? [
                         $h("span", { "class": "reg-err", "role": "alert" },
@@ -529,7 +535,7 @@ export default class Reglages extends DCLogic {
                     ),
                     $h("span", { "style": "display: flex; align-items: center; gap: 4px; flex-shrink: 0;" },
                       $h("button", { "class": "reg-btn reg-text", "type": "button", "disabled": $v.emPendBusy, "onClick": $v.emPendCancel },
-                        "Annuler"
+                        $T("Annuler", "Cancel")
                       ),
                       $h("button", { "class": "reg-btn", "type": "button", "disabled": $v.emPendBusy, "onClick": $v.emResend },
                         $t($v.emResendLabel)
@@ -542,19 +548,19 @@ export default class Reglages extends DCLogic {
                     $h("span", { "class": "reg-grid2" },
                       $h("label", { "class": "reg-field" },
                         $h("span", null,
-                          "Nouvel e-mail"
+                          $T("Nouvel e-mail", "Nouvel e-mail")
                         ),
-                        $h("input", { "class": "reg-in", "type": "email", "autocomplete": "email", "value": $v.emNew, "onInput": $v.onEmNew, "placeholder": "toi@exemple.fr" })
+                        $h("input", { "class": "reg-in", "type": "email", "autocomplete": "email", "value": $v.emNew, "onInput": $v.onEmNew, "placeholder": $T("toi@exemple.fr", "toi@exemple.fr") })
                       ),
                       $h("label", { "class": "reg-field" },
                         $h("span", null,
-                          "Ton mot de passe"
+                          $T("Ton mot de passe", "Ton mot de passe")
                         ),
                         $h("input", { "class": "reg-in", "type": "password", "autocomplete": "current-password", "value": $v.emPw, "onInput": $v.onEmPw })
                       )
                     ),
                     $h("span", { "class": "reg-note" },
-                      "Un lien part à cette adresse : elle remplace l’ancienne quand tu cliques dessus."
+                      $T("Un lien part à cette adresse : elle remplace l’ancienne quand tu cliques dessus.", "Un lien part à cette adresse : elle remplace l’ancienne quand tu cliques dessus.")
                     ),
                     ($v.emErr) ? [
                       $h("span", { "class": "reg-err", "role": "alert" },
@@ -563,7 +569,7 @@ export default class Reglages extends DCLogic {
                     ] : null,
                     $h("span", { "class": "reg-actions" },
                       $h("button", { "class": "reg-btn reg-text", "type": "button", "onClick": $v.emCancel },
-                        "Annuler"
+                        $T("Annuler", "Cancel")
                       ),
                       $h("button", { "class": "reg-btn reg-blue-btn", "type": "button", "disabled": $v.emOff, "onClick": $v.emGo },
                         $t($v.emLabel)
@@ -576,7 +582,7 @@ export default class Reglages extends DCLogic {
                 $h("div", { "id": "reg-fermer", "class": "reg-row", "style": $v.glow?.fermer },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "Fermer mon compte"
+                      $T("Fermer mon compte", "Fermer mon compte")
                     ),
                     $h("span", { "class": "reg-h" },
                       $t($v.delHint)
@@ -584,26 +590,26 @@ export default class Reglages extends DCLogic {
                   ),
                   ($v.delClosed) ? [
                     $h("button", { "class": "reg-btn reg-redline", "type": "button", "onClick": $v.delOpen },
-                      "Fermer mon compte"
+                      $T("Fermer mon compte", "Fermer mon compte")
                     )
                   ] : null
                 ),
                 ($v.delShown) ? [
                   $h("div", { "style": "display: flex; flex-direction: column; gap: 12px; padding: 4px 0 18px;" },
                     $h("span", { "style": "font-size: 13px; line-height: 1.5; color: var(--ink-soft);" },
-                      $t($v.delWarn), " Pour confirmer, retape ton e-mail : ",
+                      $T("{0} Pour confirmer, retape ton e-mail :", "{0} Pour confirmer, retape ton e-mail :", [$t($v.delWarn)]), " ",
                       $h("b", { "style": "color: #FFFFFF;" },
                         $t($v.me?.email)
                       ),
                       $t($v.delPwAsk)
                     ),
                     $h("span", { "style": "display: flex; align-items: center; gap: 10px; flex-wrap: wrap;" },
-                      $h("input", { "class": "reg-in", "style": "flex: 1; width: auto;", "type": "email", "value": $v.delEmail, "onInput": $v.onDelEmail, "placeholder": "Ton e-mail", "aria-label": "Retape ton e-mail", "autocomplete": "off" }),
+                      $h("input", { "class": "reg-in", "style": "flex: 1; width: auto;", "type": "email", "value": $v.delEmail, "onInput": $v.onDelEmail, "placeholder": $T("Ton e-mail", "Ton e-mail"), "aria-label": $T("Retape ton e-mail", "Retape ton e-mail"), "autocomplete": "off" }),
                       ($v.delNeedsPw) ? [
-                        $h("input", { "class": "reg-in", "style": "flex: 1; width: auto;", "type": "password", "value": $v.delPw, "onInput": $v.onDelPw, "placeholder": "Ton mot de passe", "aria-label": "Ton mot de passe", "autocomplete": "current-password" })
+                        $h("input", { "class": "reg-in", "style": "flex: 1; width: auto;", "type": "password", "value": $v.delPw, "onInput": $v.onDelPw, "placeholder": $T("Ton mot de passe", "Ton mot de passe"), "aria-label": $T("Ton mot de passe", "Ton mot de passe"), "autocomplete": "current-password" })
                       ] : null,
                       $h("button", { "class": "reg-btn reg-text", "type": "button", "onClick": $v.delCancel },
-                        "Annuler"
+                        $T("Annuler", "Cancel")
                       ),
                       $h("button", { "class": "reg-btn reg-red", "type": "button", "disabled": $v.delOff, "onClick": $v.delGo },
                         $t($v.delLabel)
@@ -621,25 +627,25 @@ export default class Reglages extends DCLogic {
             ($v.sec?.securite) ? [
               $h("header", { "class": "reg-head" },
                 $h("h2", null,
-                  "Sécurité"
+                  $T("Sécurité", "Sécurité")
                 ),
                 $h("span", null,
-                  "Comment tu te connectes, et où ta session est ouverte."
+                  $T("Comment tu te connectes, et où ta session est ouverte.", "Comment tu te connectes, et où ta session est ouverte.")
                 )
               ),
               $h("div", { "class": "reg-card" },
                 $h("div", { "id": "reg-motdepasse", "class": "reg-row", "style": $v.glow?.motdepasse },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "Mot de passe"
+                      $T("Mot de passe", "Mot de passe")
                     ),
                     $h("span", { "class": "reg-h" },
-                      "Pour te connecter avec ton e-mail."
+                      $T("Pour te connecter avec ton e-mail.", "Pour te connecter avec ton e-mail.")
                     )
                   ),
                   ($v.pwClosed) ? [
                     $h("button", { "class": "reg-btn", "type": "button", "onClick": $v.pwOpen },
-                      "Changer"
+                      $T("Changer", "Changer")
                     )
                   ] : null
                 ),
@@ -648,15 +654,15 @@ export default class Reglages extends DCLogic {
                     $h("span", { "class": "reg-grid2" },
                       $h("label", { "class": "reg-field" },
                         $h("span", null,
-                          "Mot de passe actuel"
+                          $T("Mot de passe actuel", "Mot de passe actuel")
                         ),
                         $h("input", { "class": "reg-in", "type": "password", "autocomplete": "current-password", "value": $v.pwCur, "onInput": $v.onPwCur })
                       ),
                       $h("label", { "class": "reg-field" },
                         $h("span", null,
-                          "Nouveau mot de passe"
+                          $T("Nouveau mot de passe", "Nouveau mot de passe")
                         ),
-                        $h("input", { "class": "reg-in", "type": "password", "autocomplete": "new-password", "value": $v.pwNew, "onInput": $v.onPwNew, "placeholder": "8 caractères minimum" }),
+                        $h("input", { "class": "reg-in", "type": "password", "autocomplete": "new-password", "value": $v.pwNew, "onInput": $v.onPwNew, "placeholder": $T("8 caractères minimum", "8 caractères minimum") }),
                         $h("span", { "class": "reg-meter", "aria-hidden": "true" },
                           ($l($v.meter)).map((m) => [
                             $h("i", { "style": `background: ${$t(m)};` })
@@ -668,7 +674,7 @@ export default class Reglages extends DCLogic {
                       )
                     ),
                     $h("span", { "class": "reg-note" },
-                      "Tes autres appareils seront déconnectés."
+                      $T("Tes autres appareils seront déconnectés.", "Tes autres appareils seront déconnectés.")
                     ),
                     ($v.pwErr) ? [
                       $h("span", { "class": "reg-err", "role": "alert" },
@@ -677,7 +683,7 @@ export default class Reglages extends DCLogic {
                     ] : null,
                     $h("span", { "class": "reg-actions" },
                       $h("button", { "class": "reg-btn reg-text", "type": "button", "onClick": $v.pwCancel },
-                        "Annuler"
+                        $T("Annuler", "Cancel")
                       ),
                       $h("button", { "class": "reg-btn reg-blue-btn", "type": "button", "disabled": $v.pwOff, "onClick": $v.pwGo },
                         $t($v.pwLabel)
@@ -690,20 +696,20 @@ export default class Reglages extends DCLogic {
                 $h("div", { "id": "reg-appareil", "class": "reg-row", "style": ` ${$t($v.glow?.appareil)}` },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "Cet appareil"
+                      $T("Cet appareil", "Cet appareil")
                     ),
                     $h("span", { "class": "reg-h" },
                       $t($v.sinceTxt)
                     )
                   ),
                   $h("span", { "class": "reg-pill reg-blue" },
-                    "Actuel"
+                    $T("Actuel", "Actuel")
                   )
                 ),
                 $h("div", { "id": "reg-autres", "class": "reg-row", "style": `border-top: 1px solid var(--line); ${$t($v.glow?.autres)}` },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "Autres appareils"
+                      $T("Autres appareils", "Autres appareils")
                     ),
                     $h("span", { "class": "reg-h" },
                       $t($v.othersTxt)
@@ -718,7 +724,7 @@ export default class Reglages extends DCLogic {
             ($v.sec?.abo) ? [
               $h("header", { "class": "reg-head" },
                 $h("h2", null,
-                  "Formule et facturation"
+                  $T("Formule et facturation", "Formule et facturation")
                 ),
                 $h("span", null,
                   $t($v.aboSub)
@@ -729,23 +735,23 @@ export default class Reglages extends DCLogic {
                   $h("span", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;" },
                     $h("span", { "style": "display: flex; align-items: center; gap: 10px;" },
                       $h("span", { "style": "font-size: 17px; font-weight: 700;" },
-                        "Kopycat Pro"
+                        $T("Kopycat Pro", "Kopycat Pro")
                       ),
                       ($v.bfOn) ? [
                         $h("span", { "class": "reg-pill reg-orange" },
-                          "Black Friday · fin dans ", $t($v.bfTime)
+                          $T("Black Friday · fin dans {0}", "Black Friday · fin dans {0}", [$t($v.bfTime)])
                         )
                       ] : null
                     ),
-                    $h("span", { "class": "reg-seg", "role": "radiogroup", "aria-label": "Formule" },
+                    $h("span", { "class": "reg-seg", "role": "radiogroup", "aria-label": $T("Formule", "Formule") },
                       $h("button", { "type": "button", "role": "radio", "aria-checked": $v.billM, "onClick": $v.pickM },
-                        "Mensuel"
+                        $T("Mensuel", "Monthly")
                       ),
                       $h("button", { "type": "button", "role": "radio", "aria-checked": $v.billY, "onClick": $v.pickY },
-                        "Annuel",
+                        $T("Annuel", "Yearly"),
                         ($v.bfOn) ? [
                           $h("span", { "style": "font-size: 11px; font-weight: 700; color: #FF9C57;" },
-                            "−50 %"
+                            $T("−50 %", "−50%")
                           )
                         ] : null
                       )
@@ -756,21 +762,21 @@ export default class Reglages extends DCLogic {
                       $h("span", { "style": "display: flex; align-items: baseline; gap: 8px;" },
                         ($v.strikeOn) ? [
                           $h("span", { "style": "font-size: 16px; color: var(--ink-faint); text-decoration: line-through;" },
-                            "29,99 €"
+                            $T("29,99 €", "$29.99")
                           )
                         ] : null,
                         $h("span", { "style": "font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;" },
                           $t($v.price)
                         ),
                         $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
-                          "/ mois"
+                          $T("/ mois", "/ month")
                         )
                       ),
                       $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
                         $t($v.priceSub)
                       )
                     ),
-                    $h("a", { "class": "reg-cta", "href": $u($v.ctaHref), "style": $v.ctaStyle },
+                    $h("a", { "class": "reg-cta", "href": $p($u($v.ctaHref)), "style": $v.ctaStyle },
                       $t($v.ctaLabel)
                     )
                   ),
@@ -806,7 +812,7 @@ export default class Reglages extends DCLogic {
                       ),
                       $h("span", { "style": "display: flex; flex-direction: column; gap: 4px;" },
                         $h("span", { "style": "display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; flex-wrap: wrap;" },
-                          "Kopycat Pro · ", $t($v.subName),
+                          $T("Kopycat Pro · {0}", "Kopycat Pro · {0}", [$t($v.subName)]),
                           $h("span", { "class": `reg-pill ${$t($v.subPillCls)}` },
                             $t($v.subPill)
                           )
@@ -817,8 +823,8 @@ export default class Reglages extends DCLogic {
                       )
                     ),
                     ($v.manageOn) ? [
-                      $h("a", { "class": "reg-btn", "href": $u($v.manageUrl), "target": "_blank", "rel": "noopener", "style": "text-decoration: none;" },
-                        "Gérer mon paiement",
+                      $h("a", { "class": "reg-btn", "href": $p($u($v.manageUrl)), "target": "_blank", "rel": "noopener", "style": "text-decoration: none;" },
+                        $T("Gérer mon paiement", "Gérer mon paiement"),
                         $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                           $h("path", { "d": "M7 17L17 7M9 7h8v8", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         )
@@ -851,13 +857,13 @@ export default class Reglages extends DCLogic {
                   ),
                   $h("span", { "style": "display: flex; flex-direction: column; gap: 4px;" },
                     $h("span", { "style": "display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700;" },
-                      "Kopycat Pro",
+                      $T("Kopycat Pro", "Kopycat Pro"),
                       $h("span", { "class": "reg-pill reg-green" },
-                        "Actif"
+                        $T("Actif", "Actif")
                       )
                     ),
                     $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                      "Ton compte a accès à tout Kopycat."
+                      $T("Ton compte a accès à tout Kopycat.", "Ton compte a accès à tout Kopycat.")
                     )
                   )
                 )
@@ -866,7 +872,7 @@ export default class Reglages extends DCLogic {
                 $h("div", { "id": "reg-recus", "class": "reg-row", "style": ` ${$t($v.glow?.recus)}` },
                   $h("span", { "class": "reg-lab" },
                     $h("span", { "class": "reg-t" },
-                      "Reçus"
+                      $T("Reçus", "Reçus")
                     ),
                     $h("span", { "class": "reg-h" },
                       $t($v.recusHelp)
@@ -896,7 +902,7 @@ export default class Reglages extends DCLogic {
               ($v.canCancel) ? [
                 $h("div", { "style": "margin-top: 18px;" },
                   $h("button", { "class": "reg-btn reg-text", "type": "button", "onClick": $v.cancelOpen, "style": "padding: 0 4px;" },
-                    "Résilier l’abonnement"
+                    $T("Résilier l’abonnement", "Résilier l’abonnement")
                   )
                 )
               ] : null,
@@ -905,10 +911,10 @@ export default class Reglages extends DCLogic {
                   $h("div", { "class": "reg-row" },
                     $h("span", { "class": "reg-lab" },
                       $h("span", { "class": "reg-t" },
-                        "Abonnement résilié"
+                        $T("Abonnement résilié", "Abonnement résilié")
                       ),
                       $h("span", { "class": "reg-h" },
-                        "Tu gardes tout Kopycat jusqu’au ", $t($v.endTxt), ", puis ton compte repasse en aperçu."
+                        $T("Tu gardes tout Kopycat jusqu’au {0}, puis ton compte repasse en aperçu.", "Tu gardes tout Kopycat jusqu’au {0}, puis ton compte repasse en aperçu.", [$t($v.endTxt)])
                       )
                     ),
                     $h("button", { "class": "reg-btn reg-blue-btn", "type": "button", "disabled": $v.subBusy, "onClick": $v.resume },
@@ -922,10 +928,10 @@ export default class Reglages extends DCLogic {
                   $h("div", { "role": "alertdialog", "aria-labelledby": "reg-res-t", "class": "reg-confirm-box" },
                     $h("span", { "style": "display: flex; flex-direction: column; gap: 6px;" },
                       $h("span", { "id": "reg-res-t", "style": "font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em;" },
-                        "Résilier Kopycat Pro ?"
+                        $T("Résilier Kopycat Pro ?", "Résilier Kopycat Pro ?")
                       ),
                       $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
-                        "Rien n’est coupé tout de suite."
+                        $T("Rien n’est coupé tout de suite.", "Rien n’est coupé tout de suite.")
                       )
                     ),
                     $h("span", { "style": "display: flex; flex-direction: column;" },
@@ -933,10 +939,10 @@ export default class Reglages extends DCLogic {
                         $h("span", { "class": "reg-dot", "style": "background: var(--accent);" }),
                         $h("span", null,
                           $h("b", null,
-                            "Jusqu’au ", $t($v.endTxt)
+                            $T("Jusqu’au {0}", "Jusqu’au {0}", [$t($v.endTxt)])
                           ),
                           $h("i", null,
-                            "Tu gardes tout Kopycat, déjà payé."
+                            $T("Tu gardes tout Kopycat, déjà payé.", "Tu gardes tout Kopycat, déjà payé.")
                           )
                         )
                       ),
@@ -944,10 +950,10 @@ export default class Reglages extends DCLogic {
                         $h("span", { "class": "reg-dot" }),
                         $h("span", null,
                           $h("b", null,
-                            "Ensuite"
+                            $T("Ensuite", "After that")
                           ),
                           $h("i", null,
-                            "Ton compte repasse en aperçu : le top 3 des apps."
+                            $T("Ton compte repasse en aperçu : le top 3 des apps.", "Ton compte repasse en aperçu : le top 3 des apps.")
                           )
                         )
                       ),
@@ -955,19 +961,19 @@ export default class Reglages extends DCLogic {
                         $h("span", { "class": "reg-dot" }),
                         $h("span", null,
                           $h("b", null,
-                            "Tes dossiers et tes suivis restent gardés"
+                            $T("Tes dossiers et tes suivis restent gardés", "Tes dossiers et tes suivis restent gardés")
                           ),
                           $h("i", null,
-                            "Ils reviennent tels quels si tu reprends Pro."
+                            $T("Ils reviennent tels quels si tu reprends Pro.", "Ils reviennent tels quels si tu reprends Pro.")
                           )
                         )
                       )
                     ),
                     $h("span", { "style": "display: flex; flex-direction: column; gap: 10px;" },
                       $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },
-                        "Pourquoi tu pars ? ",
+                        $T("Pourquoi tu pars ?", "Pourquoi tu pars ?"), " ",
                         $h("span", { "style": "color: var(--ink-faint);" },
-                          "(facultatif)"
+                          $T("(facultatif)", "(facultatif)")
                         )
                       ),
                       $h("span", { "style": "display: flex; flex-wrap: wrap; gap: 8px;" },
@@ -988,7 +994,7 @@ export default class Reglages extends DCLogic {
                         $t($v.cancelLabel)
                       ),
                       $h("button", { "class": "reg-btn reg-blue-btn", "type": "button", "onClick": $v.confirmClose },
-                        "Garder Pro"
+                        $T("Garder Pro", "Garder Pro")
                       )
                     )
                   )
@@ -1005,7 +1011,7 @@ export default class Reglages extends DCLogic {
                 $t($v.toastText),
                 ($v.toastUndo) ? [
                   $h("button", { "type": "button", "onClick": $v.undo },
-                    "Annuler"
+                    $T("Annuler", "Cancel")
                   )
                 ] : null
               )

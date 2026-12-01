@@ -1,10 +1,16 @@
 // Généré par scripts/dc2preact.py depuis design/app/CreateursB.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import AjoutDossier from './AjoutDossier.js';
 import Palette from './Palette.js';
 
 export default class CreateursCartes extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -71,7 +77,7 @@ export default class CreateursCartes extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "/app"], ["apps", "Apps", "/app/apps"], ["formats", "Formats", "/app/formats"], ["createurs", "Créateurs", "/app/createurs"], ["alertes", "Alertes", "/app/alertes"], ["dossiers", "Dossiers", "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'createurs' ? 'page' : 'false' }));
+    const sb = [["accueil", $T("Accueil", "Home"), "/app"], ["apps", $T("Apps", "Apps"), "/app/apps"], ["formats", $T("Formats", "Formats"), "/app/formats"], ["createurs", $T("Créateurs", "Creators"), "/app/createurs"], ["alertes", $T("Alertes", "Alerts"), "/app/alertes"], ["dossiers", $T("Dossiers", "Folders"), "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'createurs' ? 'page' : 'false' }));
     return {
       sb, me,
       getFn: this.props && this.props.get,
@@ -386,8 +392,8 @@ export default class CreateursCartes extends DCLogic {
     const F = typeof P.get === 'function' ? P.get('creator:' + h) : null;
     const D = F || {};
     const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-    const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' k' : String(Math.round(n)));
-    const xf = (x) => (x >= 10 ? String(Math.round(x)) : (Math.round(x * 10) / 10).toString().replace('.', ',')) + '×';
+    const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 999.5 ? (n / 1e3).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' k' : String(Math.round(n))));
+    const xf = (x) => this.num((x >= 10 ? String(Math.round(x)) : (Math.round(x * 10) / 10).toString().replace('.', ',')) + '×');
     const fans = typeof D.fans === 'number' ? D.fans : row.nFans > 0 ? row.nFans : 0;
     const med = typeof D.median === 'number' ? D.median : row.nMed || 0;
     const p7 = typeof D.posts7d === 'number' ? D.posts7d : typeof row.n7 === 'number' ? row.n7 : null;
@@ -490,7 +496,7 @@ export default class CreateursCartes extends DCLogic {
       shown = doc && doc.market ? doc.market : market;
       total = wait || none ? 0 : (doc.total || doc.creators.length);
       active7 = !wait && !none && typeof doc.active7 === 'number' ? doc.active7 : null;
-      const nf = (n) => (n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n)));
+      const nf = (n) => this.num((n >= 999500 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + '\u202fM' : n >= 999.5 ? Math.round(n / 1e3) + '\u202fk' : String(Math.round(n))));
       const isN = (n) => typeof n === 'number' && isFinite(n);
       const ago = (ms) => { const hr = Math.max(1, Math.round((Date.now() - ms) / 3600000)); const d = Math.round(hr / 24);
         return hr < 24 ? 'il y a ' + hr + '\u202fh' : d < 60 ? 'il y a ' + d + '\u202fj' : d < 365 ? 'il y a ' + Math.round(d / 30.4) + ' mois' : 'il y a ' + Math.round(d / 365) + (d < 548 ? ' an' : ' ans'); };
@@ -507,7 +513,7 @@ export default class CreateursCartes extends DCLogic {
           h: '@' + c.handle, market: c.market || '', kind: c.kind || '', gender: c.gender || '', href: '/app/createurs/' + c.handle, bio: line(c.bio), av: c.avatar || '', noav: true,
           app: { name: a ? a.name : '', logo: ic, nologo: !ic, blank: ic ? '' : 'sw-app-blank' }, hasApp: !!a,
           appName: a ? a.name : '', niche: (a && a.niche) || '', appHref: a ? (a.page === false ? null : '/app/apps/' + a.slug) : '/app/apps',
-          fans: isN(c.fans) ? Math.round(c.fans).toLocaleString('fr-FR') : '', fansK: isN(c.fans) ? nf(c.fans) : '', nFans: isN(c.fans) ? c.fans : -1,
+          fans: isN(c.fans) ? Math.round(c.fans).toLocaleString($loc()) : '', fansK: isN(c.fans) ? nf(c.fans) : '', nFans: isN(c.fans) ? c.fans : -1,
           med: isN(c.median) ? nf(c.median) : '', nMed: isN(c.median) ? c.median : 0,
           rythme: pace, cap,
           last: c.lastPostAt ? 'Dernière ' + ago(c.lastPostAt) : '', n7: isN(c.posts7d) ? c.posts7d : 0, lastAt: c.lastPostAt || 0,
@@ -523,8 +529,8 @@ export default class CreateursCartes extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "display: flex; flex-wrap: wrap; min-height: 1820px; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
-        $h("nav", { "class": "sw-sidebar", "aria-label": "Navigation principale" },
-          $h("a", { "class": "sw-side-logo", "href": "/app", "aria-label": "Kopycat, accueil" },
+        $h("nav", { "class": "sw-sidebar", "aria-label": $T("Navigation principale", "Main navigation") },
+          $h("a", { "class": "sw-side-logo", "href": $p("/app"), "aria-label": $T("Kopycat, accueil", "Kopycat home") },
             $h("span", { "class": "sw-app-tile" },
               $h("svg", { "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
@@ -537,16 +543,16 @@ export default class CreateursCartes extends DCLogic {
               )
             )
           ),
-          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": "Chercher", "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
+          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
             $h("span", { "class": "sw-side-ico" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
-            "Chercher"
+            $T("Chercher", "Search")
           ),
           ($l($v.sb)).map((n) => [
-            $h("a", { "class": "sw-side-item", "href": $u(n?.href), "aria-current": n?.cur },
+            $h("a", { "class": "sw-side-item", "href": $p($u(n?.href)), "aria-current": n?.cur },
               $h("span", { "class": "sw-side-ico" },
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": n?.d, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -556,7 +562,7 @@ export default class CreateursCartes extends DCLogic {
             )
           ]),
           $h("div", { "class": "sw-side-foot" },
-            $h("a", { "class": "sw-avatar", "href": "/app/compte", "aria-label": "Mon compte", "style": "text-decoration: none;" },
+            $h("a", { "class": "sw-avatar", "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "text-decoration: none;" },
               $t($v.me?.initiale)
             )
           )
@@ -565,28 +571,28 @@ export default class CreateursCartes extends DCLogic {
           $h("header", { "style": "display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 32px 32px 0;" },
             $h("div", { "style": "display: flex; flex-direction: column; gap: 6px;" },
               $h("h1", { "style": "margin: 0; font-family: var(--font-display); font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.04em;" },
-                "Créateurs"
+                $T("Créateurs", "Creators")
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
-                "Les comptes qui font des vues pour des apps. Regarde ce qu’ils publient, et copie ce qui marche."
+                $T("Les comptes qui font des vues pour des apps. Regarde ce qu’ils publient, et copie ce qui marche.", "Les comptes qui font des vues pour des apps. Regarde ce qu’ils publient, et copie ce qui marche.")
               )
             ),
             $h("div", { "role": "search", "class": "sw-search", "style": "flex: 0 1 440px; height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none;" },
               $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               ),
-              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qcb", "type": "search", "aria-label": "Chercher un compte", "placeholder": "Chercher un compte…", "style": "font-size: 15px;" })
+              $h("input", { "class": "sw-search-input", "onFocus": $v.openPal, "id": "qcb", "type": "search", "aria-label": $T("Chercher un compte", "Chercher un compte"), "placeholder": $T("Chercher un compte…", "Chercher un compte…"), "style": "font-size: 15px;" })
             )
           ),
           $h("div", { "style": "position: relative; z-index: 5; margin: 24px 32px 0; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
             $h("div", { "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;" },
               $h("div", { "style": "position: relative; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;" },
-                $h("button", { "type": "button", "class": "fl-trig", "data-menu-trigger": "true", "data-fl-trig": "marche", "data-on": $v.mkb?.active, "onClick": $v.mkb?.toggle, "aria-expanded": $v.mkb?.open, "aria-haspopup": "listbox", "aria-label": `Marché : ${$t($v.mkb?.v)}`, "style": "display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;" },
+                $h("button", { "type": "button", "class": "fl-trig", "data-menu-trigger": "true", "data-fl-trig": "marche", "data-on": $v.mkb?.active, "onClick": $v.mkb?.toggle, "aria-expanded": $v.mkb?.open, "aria-haspopup": "listbox", "aria-label": $T("Marché : {0}", "Marché : {0}", [$t($v.mkb?.v)]), "style": "display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;" },
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--ink-faint);" },
                     $h("path", { "d": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
                   $h("span", { "style": "color: var(--ink-muted);" },
-                    "Marché"
+                    $T("Marché", "Market")
                   ),
                   $h("span", { "class": "fl-val", "data-roll": "" },
                     ($v.mkb?.flag) ? [
@@ -620,7 +626,7 @@ export default class CreateursCartes extends DCLogic {
                   )
                 ]),
                 ($l($v.chips)).map((ch) => [
-                  $h("button", { "class": "sw-badge sw-badge-accent", "type": "button", "onClick": ch?.clear, "aria-label": `Retirer le filtre ${$t(ch?.label)}`, "style": "height: 32px; padding: 0 8px 0 12px; border: 0; cursor: pointer; font-family: inherit; gap: 6px;" },
+                  $h("button", { "class": "sw-badge sw-badge-accent", "type": "button", "onClick": ch?.clear, "aria-label": $T("Retirer le filtre {0}", "Remove filter {0}", [$t(ch?.label)]), "style": "height: 32px; padding: 0 8px 0 12px; border: 0; cursor: pointer; font-family: inherit; gap: 6px;" },
                     $t(ch?.label),
                     $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -637,7 +643,7 @@ export default class CreateursCartes extends DCLogic {
                           ),
                           $h("input", { "ref": $v.setMenuInput, "type": "search", "onInput": $v.onMq, "onKeyDown": $v.menuKeys, "aria-label": $v.menu?.search, "placeholder": $v.menu?.search }),
                           ($v.menu?.hasQ) ? [
-                            $h("button", { "type": "button", "class": "fl-qx", "onClick": $v.clearMq, "aria-label": "Effacer la recherche" },
+                            $h("button", { "type": "button", "class": "fl-qx", "onClick": $v.clearMq, "aria-label": $T("Effacer la recherche", "Clear search") },
                               $h("svg", { "width": "12", "height": "12", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                 $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                               )
@@ -653,7 +659,7 @@ export default class CreateursCartes extends DCLogic {
                             )
                           ] : null,
                           ($l($v.menu?.picked)).map((c) => [
-                            $h("button", { "type": "button", "class": "fl-chip", "data-fl-chip": c?.key, "onClick": c?.clear, "aria-label": `Retirer ${$t(c?.label)}` },
+                            $h("button", { "type": "button", "class": "fl-chip", "data-fl-chip": c?.key, "onClick": c?.clear, "aria-label": $T("Retirer {0}", "Remove {0}", [$t(c?.label)]) },
                               $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                 $h("path", { "d": c?.ic, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                               ),
@@ -671,7 +677,7 @@ export default class CreateursCartes extends DCLogic {
                         $h("div", { "data-fl-in": "", "style": "padding: 10px 10px 4px;", "onKeyDown": $v.menuKeys },
                           $h("div", { "style": "display: flex; align-items: baseline; justify-content: space-between; gap: 12px;" },
                             $h("span", { "style": "font-size: 15px; font-weight: 700; color: var(--ink);" },
-                              "Abonnés"
+                              $T("Abonnés", "Followers")
                             ),
                             $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
                               $h("span", { "data-roll": "" },
@@ -681,7 +687,7 @@ export default class CreateursCartes extends DCLogic {
                           ),
                           $h("div", { "style": "margin-top: 14px; display: flex; align-items: flex-end; gap: 10px; height: 112px;" },
                             ($l($v.rg?.bars)).map((h) => [
-                              $h("button", { "type": "button", "onClick": h?.pick, "aria-pressed": h?.on, "aria-label": `${$t(h?.label)} : ${$t(h?.n)} comptes`, "style": "flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 6px; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit;" },
+                              $h("button", { "type": "button", "onClick": h?.pick, "aria-pressed": h?.on, "aria-label": $T("{0} : {1} comptes", "{0} : {1} comptes", [$t(h?.label), $t(h?.n)]), "style": "flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 6px; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit;" },
                                 $h("span", { "style": `text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; color: ${$t(h?.nInk)}; transition: color .3s ease;` },
                                   $h("span", { "data-roll": "" },
                                     $t(h?.n)
@@ -702,21 +708,21 @@ export default class CreateursCartes extends DCLogic {
                             $h("i", { "aria-hidden": "true", "style": "position: absolute; left: 0; right: 0; top: 13px; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.10);" }),
                             $h("i", { "aria-hidden": "true", "style": `position: absolute; left: 0; width: 100%; top: 13px; height: 3px; border-radius: 2px; background: var(--accent); transform-origin: left; transform: translateX(${$t($v.rg?.fx)}) scaleX(${$t($v.rg?.fw)}); transition: transform .4s cubic-bezier(0.25, 0.1, 0.1, 1);` }),
                             $h("span", { "style": `position: absolute; inset: 0; pointer-events: none; transform: translateX(${$t($v.rg?.loP)}); transition: transform .4s cubic-bezier(0.34, 1.3, 0.64, 1);` },
-                              $h("button", { "type": "button", "role": "slider", "aria-label": "Abonnés, au moins", "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.loI, "aria-valuetext": $v.rg?.loTxt, "onKeyDown": $v.rg?.keyLo, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
+                              $h("button", { "type": "button", "role": "slider", "aria-label": $T("Abonnés, au moins", "Abonnés, au moins"), "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.loI, "aria-valuetext": $v.rg?.loTxt, "onKeyDown": $v.rg?.keyLo, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
                             ),
                             $h("span", { "style": `position: absolute; inset: 0; pointer-events: none; transform: translateX(${$t($v.rg?.hiP)}); transition: transform .4s cubic-bezier(0.34, 1.3, 0.64, 1);` },
-                              $h("button", { "type": "button", "role": "slider", "aria-label": "Abonnés, au plus", "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.hiI, "aria-valuetext": $v.rg?.hiTxt, "onKeyDown": $v.rg?.keyHi, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
+                              $h("button", { "type": "button", "role": "slider", "aria-label": $T("Abonnés, au plus", "Abonnés, au plus"), "aria-valuemin": "0", "aria-valuemax": "4", "aria-valuenow": $v.rg?.hiI, "aria-valuetext": $v.rg?.hiTxt, "onKeyDown": $v.rg?.keyHi, "style": "pointer-events: auto; position: absolute; left: -10px; top: 4px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: grab;" })
                             )
                           ),
                           $h("div", { "style": "display: flex; align-items: center; gap: 10px; margin-top: 12px;" },
                             $h("label", { "style": "flex: 1; display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line);" },
-                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": "Au moins, en abonnés", "value": $v.rg?.loTxt, "onInput": $v.rg?.onLo, "placeholder": "0", "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
+                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": $T("Au moins, en abonnés", "Au moins, en abonnés"), "value": $v.rg?.loTxt, "onInput": $v.rg?.onLo, "placeholder": "0", "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
                             ),
                             $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
-                              "à"
+                              $T("à", "à")
                             ),
                             $h("label", { "style": "flex: 1; display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line);" },
-                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": "Au plus, en abonnés", "value": $v.rg?.hiTxt, "onInput": $v.rg?.onHi, "placeholder": "et plus", "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
+                              $h("input", { "type": "text", "inputmode": "numeric", "aria-label": $T("Au plus, en abonnés", "Au plus, en abonnés"), "value": $v.rg?.hiTxt, "onInput": $v.rg?.onHi, "placeholder": $T("et plus", "et plus"), "style": "width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none;" })
                             )
                           ),
                           $h("div", { "style": "display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px;" },
@@ -778,7 +784,7 @@ export default class CreateursCartes extends DCLogic {
                           ]),
                           ($v.menu?.empty) ? [
                             $h("span", { "class": "fl-empty" },
-                              "Rien ne correspond à « ", $t($v.menu?.q), " »."
+                              $T("Rien ne correspond à « {0} ».", "Nothing matches “{0}”.", [$t($v.menu?.q)])
                             )
                           ] : null
                         )
@@ -786,7 +792,7 @@ export default class CreateursCartes extends DCLogic {
                       $h("div", { "class": "fl-foot", "data-fl-in": "" },
                         ($v.menu?.clearable) ? [
                           $h("button", { "type": "button", "class": "fl-clear", "data-on": $v.menu?.canClear, "onClick": $v.menu?.clearAll },
-                            "Tout effacer"
+                            $T("Tout effacer", "Clear all")
                           )
                         ] : null,
                         ($v.menu?.note) ? [
@@ -795,7 +801,7 @@ export default class CreateursCartes extends DCLogic {
                           )
                         ] : null,
                         $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm fl-cta", "type": "button", "onClick": $v.closeMenu },
-                          "Voir ",
+                          $T("Voir", "View"), " ",
                           $h("span", { "class": "fl-count", "data-roll": "" },
                             $t($v.menu?.count)
                           ),
@@ -816,7 +822,7 @@ export default class CreateursCartes extends DCLogic {
           ($v.views?.on) ? [
             $h("div", { "style": "margin: 12px 32px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" },
               $h("span", { "style": "font-size: 13px; color: var(--ink-faint); margin-right: 2px;" },
-                "Mes vues"
+                $T("Mes vues", "Mes vues")
               ),
               ($l($v.views?.items)).map((w) => [
                 $h("span", { "data-view": w?.key, "style": `display: inline-flex; align-items: center; height: 34px; border-radius: 10px; background: ${$t(w?.bg)}; box-shadow: inset 0 0 0 1px ${$t(w?.edge)}; transition: background-color .25s ease, box-shadow .25s ease;` },
@@ -826,7 +832,7 @@ export default class CreateursCartes extends DCLogic {
                     ),
                     $t(w?.label)
                   ),
-                  $h("button", { "type": "button", "onClick": w?.remove, "aria-label": `Retirer la vue ${$t(w?.label)}`, "title": "Retirer cette vue", "style": "width: 30px; height: 34px; padding: 0; border: 0; background: transparent; color: var(--ink-faint); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;" },
+                  $h("button", { "type": "button", "onClick": w?.remove, "aria-label": $T("Retirer la vue {0}", "Retirer la vue {0}", [$t(w?.label)]), "title": $T("Retirer cette vue", "Retirer cette vue"), "style": "width: 30px; height: 34px; padding: 0; border: 0; background: transparent; color: var(--ink-faint); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;" },
                     $h("svg", { "width": "11", "height": "11", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round" })
                     )
@@ -838,7 +844,7 @@ export default class CreateursCartes extends DCLogic {
                   $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
                     $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" })
                   ),
-                  "Enregistrer cette vue"
+                  $T("Enregistrer cette vue", "Enregistrer cette vue")
                 )
               ] : null
             )
@@ -858,7 +864,7 @@ export default class CreateursCartes extends DCLogic {
                   $h("path", { "d": "M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 ),
                 $h("span", { "style": "color: var(--ink-muted);" },
-                  "Trier"
+                  $T("Trier", "Trier")
                 ),
                 $h("span", { "style": "font-weight: 600;" },
                   $t($v.sortLabel)
@@ -868,7 +874,7 @@ export default class CreateursCartes extends DCLogic {
                 )
               ),
               ($v.sortOn) ? [
-                $h("div", { "ref": $v.setSortEl, "role": "listbox", "aria-label": "Trier par", "style": "position: absolute; top: 44px; right: 0; z-index: 30; width: 280px; box-sizing: border-box; padding: 8px; border-radius: 18px; background: rgba(13,17,26,0.97); border: 1px solid var(--glass-edge); backdrop-filter: var(--glass-blur-strong); -webkit-backdrop-filter: var(--glass-blur-strong); box-shadow: var(--shadow-float), 0 0 0 1px rgba(0,0,0,0.3); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
+                $h("div", { "ref": $v.setSortEl, "role": "listbox", "aria-label": $T("Trier par", "Sort by"), "style": "position: absolute; top: 44px; right: 0; z-index: 30; width: 280px; box-sizing: border-box; padding: 8px; border-radius: 18px; background: rgba(13,17,26,0.97); border: 1px solid var(--glass-edge); backdrop-filter: var(--glass-blur-strong); -webkit-backdrop-filter: var(--glass-blur-strong); box-shadow: var(--shadow-float), 0 0 0 1px rgba(0,0,0,0.3); animation: sw-rise .3s cubic-bezier(.2,.8,.2,1) both;" },
                   ($l($v.sorts)).map((o) => [
                     $h("button", { "type": "button", "role": "option", "aria-selected": o?.sel, "onClick": o?.pick, "style": `width: 100%; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 12px; background: ${$t(o?.bg)}; color: var(--ink); font: inherit; font-size: 14px; font-weight: ${$t(o?.w)}; text-align: left; cursor: pointer;` },
                       $h("span", { "aria-hidden": "true", "style": `width: 18px; height: 18px; border-radius: ${$t(o?.radius)}; border: 1.5px solid ${$t(o?.box)}; background: ${$t(o?.fill)}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;` },
@@ -881,18 +887,18 @@ export default class CreateursCartes extends DCLogic {
                   ])
                 )
               ] : null,
-              $h("div", { "class": "sw-tabs", "role": "tablist", "aria-label": "Affichage" },
-                $h("a", { "class": "sw-tab", "role": "tab", "aria-selected": "false", "href": $u($v.tableHref), "style": "height: 32px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none;" },
+              $h("div", { "class": "sw-tabs", "role": "tablist", "aria-label": $T("Affichage", "Affichage") },
+                $h("a", { "class": "sw-tab", "role": "tab", "aria-selected": "false", "href": $p($u($v.tableHref)), "style": "height: 32px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none;" },
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M4 5h16v14H4zM4 10h16M4 15h16M10 10v9", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Tableau"
+                  $T("Tableau", "Tableau")
                 ),
-                $h("a", { "class": "sw-tab", "role": "tab", "aria-selected": "true", "href": $u($v.cardsHref), "style": "height: 32px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none;" },
+                $h("a", { "class": "sw-tab", "role": "tab", "aria-selected": "true", "href": $p($u($v.cardsHref)), "style": "height: 32px; display: inline-flex; align-items: center; gap: 7px; text-decoration: none;" },
                   $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Cartes"
+                  $T("Cartes", "Cartes")
                 )
               )
             )
@@ -910,7 +916,7 @@ export default class CreateursCartes extends DCLogic {
                     $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M4 6h16M7 12h10M10 18h4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    "Filtres sans résultat"
+                    $T("Filtres sans résultat", "No results for these filters")
                   ),
                   $h("h2", { "id": "crv-t", "class": "sw-void-title" },
                     $t($v.vz?.title)
@@ -932,7 +938,7 @@ export default class CreateursCartes extends DCLogic {
                   ),
                   ($v.vz?.hasRows) ? [
                     $h("span", { "class": "sw-void-label" },
-                      "Un filtre de moins :"
+                      $T("Un filtre de moins :", "Remove one filter:")
                     ),
                     $h("div", { "class": "sw-void-rows" },
                       ($l($v.vz?.rows)).map((r) => [
@@ -956,7 +962,7 @@ export default class CreateursCartes extends DCLogic {
                     )
                   ] : null,
                   $h("button", { "class": "sw-void-clear", "type": "button", "onClick": $v.clearAll },
-                    "Effacer les filtres"
+                    $T("Effacer les filtres", "Clear filters")
                   )
                 )
               )
@@ -964,7 +970,7 @@ export default class CreateursCartes extends DCLogic {
             ($l($v.cards)).map((c) => [
               $h("article", { "key": c?.key, "data-pv-row": "", "data-key": c?.key, "data-dg": "creator", "data-dg-id": c?.key, "data-dg-label": c?.h, "data-dg-cover": c?.av, "class": "sw-card", "style": "border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;" },
                 $h("div", { "style": "display: flex; align-items: center; gap: 12px; min-width: 0;" },
-                  $h("button", { "type": "button", "onClick": c?.open, "aria-label": `Aperçu de ${$t(c?.h)}`, "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
+                  $h("button", { "type": "button", "onClick": c?.open, "aria-label": $T("Aperçu de {0}", "{0} preview", [$t(c?.h)]), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
                     $h("span", { "data-mo-ico": "", "style": "position: relative; flex-shrink: 0; display: inline-flex;" },
                       $h("span", { "style": "position: relative; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10);" },
                         (c?.av) ? [
@@ -994,8 +1000,8 @@ export default class CreateursCartes extends DCLogic {
                     $h("span", { "style": `width: 7px; height: 7px; border-radius: 50%; background: ${$t(c?.dot)};` }),
                     $t(c?.badge),
                     (c?.cap) ? [
-                      $h("span", { "class": "sw-info", "tabindex": "0", "role": "img", "aria-label": "Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "data-tip": "Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus." },
-                        "i"
+                      $h("span", { "class": "sw-info", "tabindex": "0", "role": "img", "aria-label": $T("Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more."), "data-tip": $T("Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more.") },
+                        $T("i", "i")
                       )
                     ] : null
                   )
@@ -1003,7 +1009,7 @@ export default class CreateursCartes extends DCLogic {
                 (c?.hasCov) ? [
                   $h("div", { "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;" },
                     ($l(c?.cov)).map((v) => [
-                      $h("a", { "href": $u(v?.href), "class": "sw-video", "aria-label": `Vidéo à ${$t(v?.v)} vues`, "style": "display: block; aspect-ratio: 3 / 4; height: auto; border-radius: 11px;" },
+                      $h("a", { "href": $p($u(v?.href)), "class": "sw-video", "aria-label": $T("Vidéo à {0} vues", "Video with {0} views", [$t(v?.v)]), "style": "display: block; aspect-ratio: 3 / 4; height: auto; border-radius: 11px;" },
                         (v?.src) ? [
                           $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy" })
                         ] : null,
@@ -1017,7 +1023,7 @@ export default class CreateursCartes extends DCLogic {
                 ] : null,
                 $h("div", { "style": "display: flex; align-items: center; gap: 10px; min-width: 0;" },
                   (c?.hasApp) ? [
-                    $h("a", { "href": $u(c?.appHref), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;" },
+                    $h("a", { "href": $p($u(c?.appHref)), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;" },
                       $h("span", { "class": `sw-app-icon ${$t(c?.app?.blank)}`, "style": "width: 26px; height: 26px; border-radius: 7px;" },
                         (c?.app?.logo) ? [
                           $h("img", { "class": "sw-logo-img", "src": $u(c?.app?.logo), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -1041,7 +1047,7 @@ export default class CreateursCartes extends DCLogic {
                       $t(c?.med)
                     ),
                     $h("span", { "style": "font-size: 11px; color: var(--ink-faint);" },
-                      "vues médianes"
+                      $T("vues médianes", "vues médianes")
                     )
                   )
                 )
@@ -1068,7 +1074,7 @@ export default class CreateursCartes extends DCLogic {
             ($l($v.qcards)).map((c) => [
               $h("article", { "key": c?.key, "data-pv-row": "", "data-key": c?.key, "data-dg": "creator", "data-dg-id": c?.key, "data-dg-label": c?.h, "data-dg-cover": c?.av, "class": "sw-card", "style": "border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;" },
                 $h("div", { "style": "display: flex; align-items: center; gap: 12px; min-width: 0;" },
-                  $h("button", { "type": "button", "onClick": c?.open, "aria-label": `Aperçu de ${$t(c?.h)}`, "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
+                  $h("button", { "type": "button", "onClick": c?.open, "aria-label": $T("Aperçu de {0}", "{0} preview", [$t(c?.h)]), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
                     $h("span", { "data-mo-ico": "", "style": "position: relative; flex-shrink: 0; display: inline-flex;" },
                       $h("span", { "style": "position: relative; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10);" },
                         (c?.av) ? [
@@ -1098,8 +1104,8 @@ export default class CreateursCartes extends DCLogic {
                     $h("span", { "style": `width: 7px; height: 7px; border-radius: 50%; background: ${$t(c?.dot)};` }),
                     $t(c?.badge),
                     (c?.cap) ? [
-                      $h("span", { "class": "sw-info", "tabindex": "0", "role": "img", "aria-label": "Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "data-tip": "Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus." },
-                        "i"
+                      $h("span", { "class": "sw-info", "tabindex": "0", "role": "img", "aria-label": $T("Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more."), "data-tip": $T("Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more.") },
+                        $T("i", "i")
                       )
                     ] : null
                   )
@@ -1107,7 +1113,7 @@ export default class CreateursCartes extends DCLogic {
                 (c?.hasCov) ? [
                   $h("div", { "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;" },
                     ($l(c?.cov)).map((v) => [
-                      $h("a", { "href": $u(v?.href), "class": "sw-video", "aria-label": `Vidéo à ${$t(v?.v)} vues`, "style": "display: block; aspect-ratio: 3 / 4; height: auto; border-radius: 11px;" },
+                      $h("a", { "href": $p($u(v?.href)), "class": "sw-video", "aria-label": $T("Vidéo à {0} vues", "Video with {0} views", [$t(v?.v)]), "style": "display: block; aspect-ratio: 3 / 4; height: auto; border-radius: 11px;" },
                         (v?.src) ? [
                           $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy" })
                         ] : null,
@@ -1121,7 +1127,7 @@ export default class CreateursCartes extends DCLogic {
                 ] : null,
                 $h("div", { "style": "display: flex; align-items: center; gap: 10px; min-width: 0;" },
                   (c?.hasApp) ? [
-                    $h("a", { "href": $u(c?.appHref), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;" },
+                    $h("a", { "href": $p($u(c?.appHref)), "style": "flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;" },
                       $h("span", { "class": `sw-app-icon ${$t(c?.app?.blank)}`, "style": "width: 26px; height: 26px; border-radius: 7px;" },
                         (c?.app?.logo) ? [
                           $h("img", { "class": "sw-logo-img", "src": $u(c?.app?.logo), "alt": "", "loading": "lazy", "decoding": "async" })
@@ -1145,7 +1151,7 @@ export default class CreateursCartes extends DCLogic {
                       $t(c?.med)
                     ),
                     $h("span", { "style": "font-size: 11px; color: var(--ink-faint);" },
-                      "vues médianes"
+                      $T("vues médianes", "vues médianes")
                     )
                   )
                 )
@@ -1164,8 +1170,8 @@ export default class CreateursCartes extends DCLogic {
           )
         ),
         ($v.pv?.on) ? [
-          $h("button", { "data-morph-veil": "", "type": "button", "aria-label": "Fermer le profil", "onClick": $v.closePv, "tabindex": "-1", "style": "position: fixed; inset: 0; z-index: 40; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.52); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" }),
-          $h("aside", { "data-morph": "", "role": "dialog", "aria-modal": "true", "aria-label": `Profil de ${$t($v.pv?.h)}`, "onKeyDown": $v.pvKeys, "style": "position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 41; width: 470px; max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
+          $h("button", { "data-morph-veil": "", "type": "button", "aria-label": $T("Fermer le profil", "Fermer le profil"), "onClick": $v.closePv, "tabindex": "-1", "style": "position: fixed; inset: 0; z-index: 40; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.52); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" }),
+          $h("aside", { "data-morph": "", "role": "dialog", "aria-modal": "true", "aria-label": $T("Profil de {0}", "Profil de {0}", [$t($v.pv?.h)]), "onKeyDown": $v.pvKeys, "style": "position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 41; width: 470px; max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 24px; background: var(--surface-raised); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px rgba(0,0,0,0.6);" },
             $h("header", { "style": "flex-shrink: 0; padding: clamp(16px, 2.6vh, 24px) 24px clamp(10px, 1.8vh, 16px); display: flex; align-items: flex-start; gap: 14px;" },
               $h("span", { "data-mo-ico": "", "style": "position: relative; flex-shrink: 0; width: 56px; height: 56px; display: inline-flex;" },
                 $h("span", { "style": "display: flex; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10);" },
@@ -1190,7 +1196,7 @@ export default class CreateursCartes extends DCLogic {
               ),
               $h("span", { "data-mo-in": "", "style": "display: flex; gap: 6px; flex-shrink: 0;" },
                 $h("span", { "style": "position: relative; display: inline-flex;" },
-                  $h("button", { "data-aj-trigger": "true", "onClick": $v.toggleAj, "aria-expanded": $v.ajOpen, "aria-haspopup": "dialog", "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": "Garder dans un dossier", "style": "width: 40px; height: 40px; background: var(--track);" },
+                  $h("button", { "data-aj-trigger": "true", "onClick": $v.toggleAj, "aria-expanded": $v.ajOpen, "aria-haspopup": "dialog", "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": $T("Garder dans un dossier", "Save to a folder"), "style": "width: 40px; height: 40px; background: var(--track);" },
                     $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M7 4h10v16l-5-3.5L7 20z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     )
@@ -1201,7 +1207,7 @@ export default class CreateursCartes extends DCLogic {
                     )
                   ] : null
                 ),
-                $h("button", { "ref": $v.setPvClose, "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.closePv, "aria-label": "Fermer le profil", "style": "width: 40px; height: 40px; background: var(--track);" },
+                $h("button", { "ref": $v.setPvClose, "class": "sw-btn sw-btn-icon", "type": "button", "onClick": $v.closePv, "aria-label": $T("Fermer le profil", "Fermer le profil"), "style": "width: 40px; height: 40px; background: var(--track);" },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   )
@@ -1221,16 +1227,16 @@ export default class CreateursCartes extends DCLogic {
                   )
                 ])
               ),
-              $h("section", { "data-mo-in": "", "aria-label": "Rythme sur 7 jours", "style": "padding: clamp(10px, 1.6vh, 14px) 16px; border-radius: 16px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+              $h("section", { "data-mo-in": "", "aria-label": $T("Rythme sur 7 jours", "Rythme sur 7 jours"), "style": "padding: clamp(10px, 1.6vh, 14px) 16px; border-radius: 16px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
                 $h("div", { "style": "display: flex; align-items: baseline; justify-content: space-between; gap: 10px;" },
                   $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                    "Rythme · 7 derniers jours"
+                    $T("Rythme · 7 derniers jours", "Rythme · 7 derniers jours")
                   ),
                   $h("span", { "style": "display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap;" },
                     $t($v.pv?.rythme),
                     ($v.pv?.cap) ? [
-                      $h("span", { "class": "sw-info", "tabindex": "0", "role": "img", "aria-label": "Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "data-tip": "Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus." },
-                        "i"
+                      $h("span", { "class": "sw-info", "tabindex": "0", "role": "img", "aria-label": $T("Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more."), "data-tip": $T("Le Radar lit les 30 dernières vidéos d’un compte : au-delà, on sait seulement qu’il en a publié 30 ou plus.", "The Radar reads an account’s last 30 videos: beyond that, we only know it has posted 30 or more.") },
+                        $T("i", "i")
                       )
                     ] : null
                   )
@@ -1244,7 +1250,7 @@ export default class CreateursCartes extends DCLogic {
                 ] : null,
                 ($v.pv?.wait) ? [
                   $h("p", { "style": "margin: 10px 0 0; font-size: 13px; color: var(--ink-faint);" },
-                    "Chargement de ses vidéos…"
+                    $T("Chargement de ses vidéos…", "Chargement de ses vidéos…")
                   )
                 ] : null
               ),
@@ -1255,7 +1261,7 @@ export default class CreateursCartes extends DCLogic {
                   ),
                   $h("div", { "data-mo-pop": "", "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;" },
                     ($l($v.pv?.tops)).map((v) => [
-                      $h("a", { "href": $u(v?.href), "class": "sw-video", "aria-label": `Vidéo à ${$t(v?.v)} vues`, "style": "position: relative; display: block; aspect-ratio: 3 / 4; height: auto; max-height: 22vh; border-radius: 12px; overflow: hidden; background: #0A0C12;" },
+                      $h("a", { "href": $p($u(v?.href)), "class": "sw-video", "aria-label": $T("Vidéo à {0} vues", "Video with {0} views", [$t(v?.v)]), "style": "position: relative; display: block; aspect-ratio: 3 / 4; height: auto; max-height: 22vh; border-radius: 12px; overflow: hidden; background: #0A0C12;" },
                         $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "lazy" }),
                         $h("span", { "class": "sw-video-shade" }),
                         (v?.x) ? [
@@ -1272,9 +1278,9 @@ export default class CreateursCartes extends DCLogic {
                 )
               ] : null,
               ($v.pv?.hasApp) ? [
-                $h("section", { "data-mo-in": "", "aria-label": "L’app qu’il pousse", "style": "display: flex; flex-direction: column; gap: 6px;" },
+                $h("section", { "data-mo-in": "", "aria-label": $T("L’app qu’il pousse", "L’app qu’il pousse"), "style": "display: flex; flex-direction: column; gap: 6px;" },
                   $h("span", { "style": "font-size: 13px; font-weight: 600; color: var(--ink-soft);" },
-                    "L’app qu’il pousse"
+                    $T("L’app qu’il pousse", "L’app qu’il pousse")
                   ),
                   $h("div", { "style": "display: flex; align-items: center; gap: 12px; min-height: 50px;" },
                     $h("span", { "class": `sw-app-icon ${$t($v.pv?.appBlank)}`, "style": "width: 34px; height: 34px; border-radius: 9px;" },
@@ -1291,8 +1297,8 @@ export default class CreateursCartes extends DCLogic {
                       )
                     ),
                     ($v.pv?.appHref) ? [
-                      $h("a", { "href": $u($v.pv?.appHref), "style": "font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap;" },
-                        "Voir l’app"
+                      $h("a", { "href": $p($u($v.pv?.appHref)), "style": "font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap;" },
+                        $T("Voir l’app", "View app")
                       )
                     ] : null
                   )
@@ -1304,7 +1310,7 @@ export default class CreateursCartes extends DCLogic {
                     $t($v.pv?.peersTitle)
                   ),
                   ($l($v.pv?.peers)).map((o) => [
-                    $h("button", { "type": "button", "onClick": o?.open, "aria-label": `Profil de ${$t(o?.h)}`, "style": "display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
+                    $h("button", { "type": "button", "onClick": o?.open, "aria-label": $T("Profil de {0}", "Profil de {0}", [$t(o?.h)]), "style": "display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;" },
                       $h("span", { "style": "width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #1B2333, #111724); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); font-size: 12px; font-weight: 700; color: var(--ink-faint);" },
                         (o?.av) ? [
                           $h("img", { "src": $u(o?.av), "alt": "", "style": "width: 100%; height: 100%; object-fit: cover;", "loading": "lazy", "decoding": "async" })
@@ -1346,17 +1352,17 @@ export default class CreateursCartes extends DCLogic {
                 ),
                 ($v.pv?.followYes) ? [
                   $h("span", { "class": "sw-follow-stop" },
-                    "Ne plus suivre"
+                    $T("Ne plus suivre", "Unfollow")
                   )
                 ] : null
               ),
-              $h("a", { "href": $u($v.pv?.tt), "target": "_blank", "rel": "noopener", "aria-label": "Ouvrir sur TikTok", "title": "Ouvrir sur TikTok", "class": "sw-btn sw-btn-icon", "style": "width: 48px; height: 48px; flex-shrink: 0; background: var(--track); color: var(--ink-muted);" },
+              $h("a", { "href": $p($u($v.pv?.tt)), "target": "_blank", "rel": "noopener", "aria-label": $T("Ouvrir sur TikTok", "Ouvrir sur TikTok"), "title": $T("Ouvrir sur TikTok", "Ouvrir sur TikTok"), "class": "sw-btn sw-btn-icon", "style": "width: 48px; height: 48px; flex-shrink: 0; background: var(--track); color: var(--ink-muted);" },
                 $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               ),
-              $h("a", { "class": "sw-btn sw-btn-primary", "href": $u($v.pv?.href), "style": "flex: 1; justify-content: space-between;" },
-                "Voir la fiche",
+              $h("a", { "class": "sw-btn sw-btn-primary", "href": $p($u($v.pv?.href)), "style": "flex: 1; justify-content: space-between;" },
+                $T("Voir la fiche", "View page"),
                 $h("span", { "class": "sw-btn-tile" },
                   $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: currentColor;" },
                     $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })

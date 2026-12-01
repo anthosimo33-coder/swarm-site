@@ -1,8 +1,14 @@
 // Généré par scripts/dc2preact.py depuis design/app/NouvelleAlerte.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $tr, $lang, $num } from '../../runtime.js';
 
 export default class NouvelleAlerte extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   componentDidMount() { if (this.first) this.first.focus(); }
   renderVals() {
     // Exemple du canevas : ce que l'alerte par défaut trouve dans la semaine d'exemple.
@@ -62,7 +68,7 @@ export default class NouvelleAlerte extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "position: absolute; inset: 0; color: var(--ink); font-family: var(--font-body);" },
-        $h("button", { "type": "button", "aria-label": "Fermer", "onClick": $v.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" }),
+        $h("button", { "type": "button", "aria-label": $T("Fermer", "Close"), "onClick": $v.close, "style": "position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" }),
         $h("div", { "style": "position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; padding: 24px; box-sizing: border-box; pointer-events: none;" },
           $h("section", { "role": "dialog", "aria-modal": "true", "aria-label": $v.head, "onKeyDown": $v.keys, "style": "pointer-events: auto; width: 100%; max-width: 860px; box-sizing: border-box; border-radius: 30px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); padding: 36px 44px; display: flex; flex-direction: column; gap: 24px; animation: sw-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;" },
             $h("div", { "style": "display: flex; align-items: center; justify-content: space-between;" },
@@ -75,14 +81,14 @@ export default class NouvelleAlerte extends DCLogic {
                   "]"
                 )
               ),
-              $h("button", { "ref": $v.setFirst, "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": "Fermer", "onClick": $v.close },
+              $h("button", { "ref": $v.setFirst, "class": "sw-btn sw-btn-icon", "type": "button", "aria-label": $T("Fermer", "Close"), "onClick": $v.close },
                 $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                 )
               )
             ),
             $h("p", { "style": "margin: 0; font-family: var(--font-display); font-size: 32px; line-height: 1.8; font-weight: 700; letter-spacing: -0.035em; color: var(--ink-soft);" },
-              "Montre-moi quand ",
+              $T("Montre-moi quand", "Montre-moi quand"), " ",
               $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
                 $h("select", { "value": $v.quoi, "onChange": $v.setQuoi, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
                   ($l($v.quois)).map((o) => [
@@ -113,7 +119,7 @@ export default class NouvelleAlerte extends DCLogic {
                     )
                   )
                 ),
-                " fait ",
+                " ", $T("fait", "fait"), " ",
                 $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
                   $h("select", { "value": $v.seuil, "onChange": $v.setSeuil, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
                     ($l($v.seuils)).map((o) => [
@@ -128,7 +134,7 @@ export default class NouvelleAlerte extends DCLogic {
                     )
                   )
                 ),
-                " sa normale,"
+                " ", $T("sa normale,", "sa normale,")
               ] : null,
               ($v.isApp) ? [
                 " ", $t($v.deNiche), " ",
@@ -146,7 +152,7 @@ export default class NouvelleAlerte extends DCLogic {
                     )
                   )
                 ),
-                " passe ",
+                " ", $T("passe", "passe"), " ",
                 $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
                   $h("select", { "value": $v.seuil, "onChange": $v.setSeuil, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
                     ($l($v.seuils)).map((o) => [
@@ -161,7 +167,7 @@ export default class NouvelleAlerte extends DCLogic {
                     )
                   )
                 ),
-                " de vues,"
+                " ", $T("de vues,", "de vues,")
               ] : null,
               ($v.isFormat) ? [
                 " ", $t($v.deNiche), " ",
@@ -179,7 +185,7 @@ export default class NouvelleAlerte extends DCLogic {
                     )
                   )
                 ),
-                " est repris par ",
+                " ", $T("est repris par", "est repris par"), " ",
                 $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
                   $h("select", { "value": $v.seuil, "onChange": $v.setSeuil, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
                     ($l($v.seuils)).map((o) => [
@@ -194,7 +200,7 @@ export default class NouvelleAlerte extends DCLogic {
                     )
                   )
                 ),
-                " comptes ou plus,"
+                " ", $T("comptes ou plus,", "comptes ou plus,")
               ] : null,
               $h("span", { "style": "position: relative; display: inline-flex; vertical-align: middle; margin: 4px 2px;" },
                 $h("select", { "value": $v.marche, "onChange": $v.setMarche, "style": "appearance: none; -webkit-appearance: none; height: 46px; padding: 0 38px 0 16px; border-radius: 14px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;" },
@@ -216,7 +222,7 @@ export default class NouvelleAlerte extends DCLogic {
               $h("div", { "style": "border-radius: 22px; border: 1px solid var(--line); background: var(--surface); padding: 18px 20px; display: flex; align-items: center; gap: 20px;" },
                 $h("span", { "style": "flex: 1; display: flex; flex-direction: column; gap: 4px;" },
                   $h("span", { "style": "font-size: 14px; font-weight: 700;" },
-                    "Dans les alertes de la semaine"
+                    $T("Dans les alertes de la semaine", "Dans les alertes de la semaine")
                   ),
                   $h("span", { "style": "font-size: 13px; color: var(--ink-faint);" },
                     $t($v.hitsText)

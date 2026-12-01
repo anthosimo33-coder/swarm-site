@@ -171,6 +171,12 @@ body{margin:0;background:#05070C}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"section":{"editor":null},"sessions":{"editor":null},"total":{"editor":null},"checkout":{"editor":null},"onClose":{"editor":null},"onSaveName":{"editor":null},"onSignOutOthers":{"editor":null},"onDelete":{"editor":null},"abo":{"editor":null},"onCancel":{"editor":null},"onChangePassword":{"editor":null},"onChangeEmail":{"editor":null},"mobile":{"editor":null},"$preview":{"width":1280,"height":800}}'>
 class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  lang = 'fr'; // la langue de la page
   componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
     this.onKey = (e) => {

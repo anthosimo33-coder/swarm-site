@@ -1,11 +1,17 @@
 // Généré par scripts/dc2preact.py depuis design/app/AlertesA.dc.html — ne pas modifier à la main.
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
-import { DCLogic, $t, $l, $u } from '../../runtime.js';
+import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import AjoutDossier from './AjoutDossier.js';
 import NouvelleAlerte from './NouvelleAlerte.js';
 import Palette from './Palette.js';
 
 export default class Alertes extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") / $P('…', '…', "…", "…", n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = $tr;
+  trp = (a, b, n, v) => $P(a, b, $tr(a), $tr(b), n, v);
+  num = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
+  lang = $lang(); // la langue de la page (src/i18n.js)
   // ── Filtres dans l'adresse (audit F25, 19/11) ──
   // Les filtres de la liste vivent dans la requête de l'adresse, avec les mêmes noms sur ordinateur et sur téléphone :
   // quand la mise en page bascule (rotation d'un iPad, fenêtre redimensionnée), l'autre version de l'écran se monte et
@@ -142,7 +148,7 @@ export default class Alertes extends DCLogic {
     const me = u ? { prenom: u.prenom || null, email: u.email || '', initiale: (Array.from(String(u.initiale || u.prenom || u.email || '?'))[0] || '?').toUpperCase() }
                  : { prenom: 'Anthony', email: 'anthony@exemple.fr', initiale: 'A' };
     const I = {"accueil": "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "apps": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "formats": "M4 5h16v14H4zM10 9l5 3-5 3z", "createurs": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6", "alertes": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "dossiers": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"};
-    const sb = [["accueil", "Accueil", "/app"], ["apps", "Apps", "/app/apps"], ["formats", "Formats", "/app/formats"], ["createurs", "Créateurs", "/app/createurs"], ["alertes", "Alertes", "/app/alertes"], ["dossiers", "Dossiers", "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'alertes' ? 'page' : 'false' }));
+    const sb = [["accueil", $T("Accueil", "Home"), "/app"], ["apps", $T("Apps", "Apps"), "/app/apps"], ["formats", $T("Formats", "Formats"), "/app/formats"], ["createurs", $T("Créateurs", "Creators"), "/app/createurs"], ["alertes", $T("Alertes", "Alerts"), "/app/alertes"], ["dossiers", $T("Dossiers", "Folders"), "/app/dossiers"]].map((x) => ({ d: I[x[0]], label: x[1], href: x[2], cur: x[0] === 'alertes' ? 'page' : 'false' }));
     return {
       sb, me, getFn: this.props && this.props.get, savedFn: this.props && this.props.saved, saveFn: this.props && this.props.save,
       pal: !!st.pal, openPal: () => { if (!(this.state || {}).pal) this.setState({ pal: true }); }, closePal: () => this.setState({ pal: false }),
@@ -153,13 +159,13 @@ export default class Alertes extends DCLogic {
   // Noms de pays et de langues, partagés par baseVals (lignes des alertes) et extraVals (règles) : déclarés dans une
   // seule méthode pour que les deux les voient (audit Q3 : ils vivaient dans extraVals et baseVals plantait).
   nomsPays() {
-    const MKN = (c) => c === 'XX' ? 'Pays inconnu' : ({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil', DE: 'Allemagne', SA: 'Arabie saoudite', RU: 'Russie' })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c) : '');
+    const MKN = (c) => c === 'XX' ? $T('Pays inconnu', "Unknown country") : ({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil"), DE: $T('Allemagne', "Germany"), SA: $T('Arabie saoudite', "Saudi Arabia"), RU: $T('Russie', "Russia") })[c] || (c && /^[A-Z]{2}$/.test(c) && typeof Intl !== 'undefined' && Intl.DisplayNames ? (new Intl.DisplayNames([$lang()], { type: 'region' }).of(c) || c) : '');
     // « depuis la France », « depuis les États-Unis », « depuis l’Allemagne », « depuis Singapour » ; rien pour un pays inconnu.
-    const DEPUIS = (n) => { n = String(n || ''); if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
+    const DEPUIS = (n) => { n = String(n || ''); if (this.lang === 'en') return !n || n === $T('Pays inconnu', "Unknown country") || /^[A-Z]{2}$/.test(n) ? '' : 'from ' + (/^(United States|Netherlands|Philippines|United Arab Emirates|United Kingdom|Dominican Republic|Czech Republic|Central African Republic|Comoros|Maldives|Seychelles|Bahamas|Marshall Islands|Solomon Islands|Cayman Islands)$/.test(n) ? 'the ' : '') + n; if (!n || n === 'Pays inconnu' || /^[A-Z]{2}$/.test(n)) return ''; if (/^(Singapour|Chypre|Cuba|Madagascar|Taïwan|Porto Rico|Malte|Haïti|Bahreïn|Israël|Monaco|Oman|Hong Kong|Maurice|La Réunion|Djibouti)$/.test(n)) return 'depuis ' + n;
       if (/^(États-Unis|Pays-Bas|Philippines|Émirats arabes unis|Comores|Maldives|Seychelles|Bahamas)$/.test(n)) return 'depuis les ' + n; if (/^[AEÉÈIÎOUYH]/.test(n) && !/^(Honduras|Hongrie)$/.test(n)) return 'depuis l’' + n;
       return 'depuis ' + (/e$/.test(n.split(/[\s-]/)[0]) && !/^(Mexique|Mozambique|Cambodge|Zimbabwe|Belize|Royaume-Uni|Suriname)$/.test(n) ? 'la ' : 'le ') + n; };
     // La langue de ses vidéos quand ce n'en est pas une de son pays (otherLang, calculé par la synchro) : « en espagnol ».
-    const LANGN = (l) => { if (!l) return ''; try { return 'en ' + new Intl.DisplayNames(['fr'], { type: 'language' }).of(l); } catch (e) { return ''; } };
+    const LANGN = (l) => { if (!l) return ''; try { return $T('en {l}', "in {l}", { l: new Intl.DisplayNames([$lang()], { type: 'language' }).of(l) }); } catch (e) { return ''; } };
     const MKW = (t) => new Proxy(t, { get: (o, c) => o[c] || MKN(String(c)) }); // un nom pour chaque pays, pas de « autres langues »
     return { MKN, DEPUIS, LANGN, MKW };
   }
@@ -181,7 +187,7 @@ export default class Alertes extends DCLogic {
     // Une alerte = { id, createdAt, quoi: 'compte'|'video'|'format', niche: nom|null, seuil: nombre, marche: code|null }.
     const SL = { compte: [[10, '10×'], [100, '100×'], [1000, '1 000×']], video: [[5e5, '500 k'], [1e6, '1 M'], [5e6, '5 M']], format: [[3, '3'], [5, '5'], [10, '10']] };
     const sl = (r) => { const m = (SL[r.quoi] || []).filter((x) => x[0] === r.seuil)[0]; return m ? m[1] : String(r.seuil); };
-    const MKL = b.fmt.MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
+    const MKL = b.fmt.MKW({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") });
     const ICO = { compte: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6', video: 'M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6', format: 'M5 6h14M12 6v13M9 19h6' };
     const known = (r) => !!SL[r.quoi] && typeof r.seuil === 'number';
     const titleOf = (r) => (!known(r) ? String(r.t || 'Alerte') : r.quoi === 'compte' ? 'Un compte fait ' + sl(r) + ' sa normale'
@@ -293,7 +299,7 @@ export default class Alertes extends DCLogic {
       const loading = D === undefined;
       const counts = days.map((dt) => ms.filter((m) => dn(new Date(m.publishedAt)) === dn(dt)).length);
       const mx = Math.max(1, Math.max.apply(null, counts));
-      const lab = (dt) => dt.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+      const lab = (dt) => dt.toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
       const nRep = (c) => c + (c > 1 ? ' reprises' : ' reprise');
       const bars = days.map((dt, i) => {
         const c = counts[i];
@@ -391,18 +397,18 @@ export default class Alertes extends DCLogic {
       const f = (D.formats || []).filter((x) => x.id === id)[0];
       return f && f._members ? Object.assign({}, f, { members: f._members }) : null;
     };
-    const M = MKW({ FR: 'France', US: 'États-Unis', MX: 'Mexique', ES: 'Espagne', BR: 'Brésil' });
+    const M = MKW({ FR: $T('France', "France"), US: $T('États-Unis', "United States"), MX: $T('Mexique', "Mexico"), ES: $T('Espagne', "Spain"), BR: $T('Brésil', "Brazil") });
     // Nombres : « 289 k », « 6,3 M », « 9,4 k » ; multiplicateur « 1 947× », « 1,1× ».
     const trim = (s) => s.replace(/[.,]0$/, '').replace('.', ',');
-    const nf = (n) => (n >= 1e6 ? trim((n / 1e6).toFixed(1)) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? trim((n / 1e3).toFixed(1)) + ' k' : String(Math.round(n)));
-    const xf = (x) => (x >= 100 ? Math.round(x).toLocaleString('fr-FR') : String(Math.round(x * 10) / 10).replace('.', ',')) + '×';
+    const nf = (n) => this.num((n >= 1e6 ? trim((n / 1e6).toFixed(1)) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? trim((n / 1e3).toFixed(1)) + ' k' : String(Math.round(n))));
+    const xf = (x) => this.num((x >= 100 ? Math.round(x).toLocaleString($loc()) : String(Math.round(x * 10) / 10).replace('.', ',')) + '×');
     const de = (n) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(n) ? 'd’' : 'de ') + n;
     const day0 = (ms) => { const dt = new Date(ms); dt.setHours(0, 0, 0, 0); return dt.getTime(); };
     const today = day0(Date.now());
     const ago = (ms) => Math.max(0, Math.round((today - day0(ms)) / 86400000));
     const hh = (ms) => new Date(ms).getHours() + ' h';
-    const dm = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-    const wd = (ms) => new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const dm = (ms) => new Date(ms).toLocaleDateString($loc(), { day: '2-digit', month: '2-digit' });
+    const wd = (ms) => new Date(ms).toLocaleDateString($loc(), { weekday: 'long', day: '2-digit', month: '2-digit' });
     const dayLabel = (ms) => { const k = ago(ms); if (k === 0) return 'Aujourd’hui'; if (k === 1) return 'Hier'; const s = wd(ms); return s.charAt(0).toUpperCase() + s.slice(1); };
     const kickWhen = (ms) => { const k = ago(ms); return (k === 0 ? 'aujourd’hui ' : k === 1 ? 'hier ' : 'le ' + dm(ms) + ', ') + hh(ms); };
     // « original sound - poseract » : « son de @poseract » (le son d'un compte, comme sur la maquette).
@@ -454,8 +460,8 @@ export default class Alertes extends DCLogic {
     const $v = this.renderVals();
     return [
       $h("div", { "class": "sw", "style": "display: flex; flex-wrap: wrap; min-height: 100vh; background: var(--surface); color: var(--ink); font-family: var(--font-body);" },
-        $h("nav", { "class": "sw-sidebar", "aria-label": "Navigation principale" },
-          $h("a", { "class": "sw-side-logo", "href": "/app", "aria-label": "Kopycat, accueil" },
+        $h("nav", { "class": "sw-sidebar", "aria-label": $T("Navigation principale", "Main navigation") },
+          $h("a", { "class": "sw-side-logo", "href": $p("/app"), "aria-label": $T("Kopycat, accueil", "Kopycat home") },
             $h("span", { "class": "sw-app-tile" },
               $h("svg", { "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
@@ -468,16 +474,16 @@ export default class Alertes extends DCLogic {
               )
             )
           ),
-          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": "Chercher", "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
+          $h("button", { "class": "sw-side-item", "type": "button", "data-cmdk": "true", "onClick": $v.openPal, "aria-label": $T("Chercher", "Search"), "style": "border: 0; background: transparent; font-family: inherit; cursor: pointer;" },
             $h("span", { "class": "sw-side-ico" },
               $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
-            "Chercher"
+            $T("Chercher", "Search")
           ),
           ($l($v.sb)).map((n) => [
-            $h("a", { "class": "sw-side-item", "href": $u(n?.href), "aria-current": n?.cur },
+            $h("a", { "class": "sw-side-item", "href": $p($u(n?.href)), "aria-current": n?.cur },
               $h("span", { "class": "sw-side-ico" },
                 $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": n?.d, "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -487,7 +493,7 @@ export default class Alertes extends DCLogic {
             )
           ]),
           $h("div", { "class": "sw-side-foot" },
-            $h("a", { "class": "sw-avatar", "href": "/app/compte", "aria-label": "Mon compte", "style": "text-decoration: none;" },
+            $h("a", { "class": "sw-avatar", "href": $p("/app/compte"), "aria-label": $T("Mon compte", "My account"), "style": "text-decoration: none;" },
               $t($v.me?.initiale)
             )
           )
@@ -496,14 +502,14 @@ export default class Alertes extends DCLogic {
           $h("header", { "style": "display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px;" },
             $h("div", { "style": "display: flex; flex-direction: column; gap: 6px; min-width: 0;" },
               $h("h1", { "style": "margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em;" },
-                "Alertes"
+                $T("Alertes", "Alerts")
               ),
               $h("p", { "style": "margin: 0; font-size: 15px; color: var(--ink-muted);" },
                 $t($v.subtitle)
               )
             ),
             $h("div", { "style": "margin-left: auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px;" },
-              $h("div", { "role": "tablist", "aria-label": "Type d’alerte", "style": "display: flex; gap: 6px;" },
+              $h("div", { "role": "tablist", "aria-label": $T("Type d’alerte", "Type d’alerte"), "style": "display: flex; gap: 6px;" },
                 ($l($v.tabs)).map((t) => [
                   $h("button", { "type": "button", "role": "tab", "class": "ib-chip", "aria-selected": t?.on, "onClick": t?.pick },
                     $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -519,7 +525,7 @@ export default class Alertes extends DCLogic {
                   $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                     $h("path", { "d": "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                   ),
-                  "Selon tes alertes"
+                  $T("Selon tes alertes", "Selon tes alertes")
                 )
               ] : null,
               $h("div", { "style": "position: relative;" },
@@ -533,10 +539,10 @@ export default class Alertes extends DCLogic {
                   )
                 ),
                 ($v.rw) ? [
-                  $h("div", { "ref": $v.setMenu, "role": "dialog", "aria-label": "Tes alertes", "data-fl": "regles", "class": "fl-pan", "style": "right: 0; width: 500px;" },
+                  $h("div", { "ref": $v.setMenu, "role": "dialog", "aria-label": $T("Tes alertes", "Tes alertes"), "data-fl": "regles", "class": "fl-pan", "style": "right: 0; width: 500px;" },
                     $h("div", { "class": "fl-side" },
                       $h("span", { "class": "fl-head", "data-fl-in": "", "style": "margin-top: 6px;" },
-                        "Tes alertes"
+                        $T("Tes alertes", "Tes alertes")
                       ),
                       ($v.hasRules) ? [
                         $h("div", { "class": "fl-list", "data-fl-list": "", "role": "list" },
@@ -561,12 +567,12 @@ export default class Alertes extends DCLogic {
                                   ] : null
                                 )
                               ),
-                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.edit, "aria-label": "Modifier cette alerte", "title": "Modifier", "style": "width: 30px; height: 30px; border-radius: 9px;" },
+                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.edit, "aria-label": $T("Modifier cette alerte", "Modifier cette alerte"), "title": $T("Modifier", "Modifier"), "style": "width: 30px; height: 30px; border-radius: 9px;" },
                                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                   $h("path", { "d": "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
                                 )
                               ),
-                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.remove, "aria-label": "Supprimer cette alerte", "title": "Supprimer", "style": "width: 30px; height: 30px; border-radius: 9px;" },
+                              $h("button", { "type": "button", "class": "fl-qx", "onClick": r?.remove, "aria-label": $T("Supprimer cette alerte", "Supprimer cette alerte"), "title": $T("Supprimer", "Delete"), "style": "width: 30px; height: 30px; border-radius: 9px;" },
                                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                                   $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round" })
                                 )
@@ -577,7 +583,7 @@ export default class Alertes extends DCLogic {
                       ] : null,
                       ($v.noRules) ? [
                         $h("span", { "class": "fl-empty" },
-                          "Aucune alerte pour l’instant."
+                          $T("Aucune alerte pour l’instant.", "Aucune alerte pour l’instant.")
                         )
                       ] : null
                     )
@@ -588,13 +594,13 @@ export default class Alertes extends DCLogic {
                 $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round" })
                 ),
-                "Créer une alerte"
+                $T("Créer une alerte", "Créer une alerte")
               )
             )
           ),
           $h("div", { "style": "flex: 1; min-height: 0; display: flex; gap: 16px;" },
-            $h("section", { "aria-label": "Les alertes de la semaine", "style": "width: clamp(330px, 32vw, 440px); flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); overflow: hidden;" },
-              $h("div", { "ref": $v.setList, "data-ib-list": "", "role": "listbox", "aria-label": "Alertes", "onKeyDown": $v.listKeys, "style": "position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 10px;" },
+            $h("section", { "aria-label": $T("Les alertes de la semaine", "Les alertes de la semaine"), "style": "width: clamp(330px, 32vw, 440px); flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge); overflow: hidden;" },
+              $h("div", { "ref": $v.setList, "data-ib-list": "", "role": "listbox", "aria-label": $T("Alertes", "Alerts"), "onKeyDown": $v.listKeys, "style": "position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 10px;" },
                 ($v.noAlert) ? [
                   $h("p", { "style": "margin: 12px; font-size: 14px; line-height: 1.5; color: var(--ink-muted);" },
                     $t($v.noAlertText)
@@ -617,7 +623,7 @@ export default class Alertes extends DCLogic {
                               "·"
                             ),
                             $h("button", { "type": "button", "onClick": $v.markRead, "style": "padding: 0; border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; cursor: pointer;" },
-                              "Tout marquer comme lu"
+                              $T("Tout marquer comme lu", "Tout marquer comme lu")
                             )
                           ] : null
                         )
@@ -633,7 +639,7 @@ export default class Alertes extends DCLogic {
                             ),
                             (a?.paid) ? [
                               $h("span", { "style": "align-self: center; height: 18px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; background: #F5B941; color: #1A1206; font-size: 10px; font-weight: 700; white-space: nowrap; flex-shrink: 0;" },
-                                "Placement payé"
+                                $T("Placement payé", "Paid placement")
                               )
                             ] : null,
                             $h("span", { "style": "flex-shrink: 0; font-size: 12px; color: var(--ink-faint);" },
@@ -655,7 +661,7 @@ export default class Alertes extends DCLogic {
                 ])
               )
             ),
-            $h("section", { "ref": $v.setDetail, "data-ib-detail": "", "data-ib-key": $v.d?.key, "aria-label": "L’alerte ouverte", "style": "position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 24px 26px; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
+            $h("section", { "ref": $v.setDetail, "data-ib-detail": "", "data-ib-key": $v.d?.key, "aria-label": $T("L’alerte ouverte", "L’alerte ouverte"), "style": "position: relative; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 24px 26px; display: flex; flex-direction: column; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);" },
               ($v.d?.none) ? [
                 $h("p", { "style": "margin: auto; font-size: 15px; color: var(--ink-muted);" },
                   $t($v.d?.noneText)
@@ -681,7 +687,7 @@ export default class Alertes extends DCLogic {
                     $t($v.d?.when),
                     ($v.d?.paid) ? [
                       $h("span", { "style": "margin-left: 4px; height: 18px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; background: #F5B941; color: #1A1206; font-size: 10px; letter-spacing: 0; text-transform: none; font-weight: 700;" },
-                        "Placement payé"
+                        $T("Placement payé", "Paid placement")
                       )
                     ] : null
                   ),
@@ -701,7 +707,7 @@ export default class Alertes extends DCLogic {
                     ] : null
                   ),
                   ($v.d?.href) ? [
-                    $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $u($v.d?.href), "style": "flex-shrink: 0; text-decoration: none;" },
+                    $h("a", { "class": "sw-btn sw-btn-primary sw-btn-sm", "href": $p($u($v.d?.href)), "style": "flex-shrink: 0; text-decoration: none;" },
                       $t($v.d?.cta),
                       $h("span", { "class": "sw-btn-tile" },
                         $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
@@ -729,7 +735,7 @@ export default class Alertes extends DCLogic {
                 ($v.d?.isFormat) ? [
                   $h("div", { "data-ib-in": "", "style": "margin-top: 20px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;" },
                     $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                      "Reprises par jour"
+                      $T("Reprises par jour", "Reprises par jour")
                     ),
                     $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
                       $t($v.d?.chartNote)
@@ -751,7 +757,7 @@ export default class Alertes extends DCLogic {
                     ),
                     $h("div", { "class": "ib-vids" },
                       ($l($v.d?.vids)).map((v) => [
-                        $h("a", { "class": "sw-video ib-vid", "href": $u(v?.href), "aria-label": v?.aria },
+                        $h("a", { "class": "sw-video ib-vid", "href": $p($u(v?.href)), "aria-label": v?.aria },
                           $h("img", { "class": "sw-cover", "src": $u(v?.src), "alt": "", "loading": "eager" }),
                           $h("span", { "class": "sw-video-shade" }),
                           $h("span", { "style": "position: absolute; left: 7px; bottom: 6px; font-size: 11px; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0,0,0,0.85);" },
@@ -763,7 +769,7 @@ export default class Alertes extends DCLogic {
                   ),
                   $h("div", { "data-ib-in": "", "style": "margin-top: 18px;" },
                     $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                      "Les comptes qui le reprennent"
+                      $T("Les comptes qui le reprennent", "Les comptes qui le reprennent")
                     ),
                     $h("div", { "style": "margin-top: 10px; min-height: 38px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;" },
                       ($l($v.d?.accs)).map((c) => [
@@ -791,11 +797,11 @@ export default class Alertes extends DCLogic {
                   ($v.d?.hasApps) ? [
                     $h("div", { "data-ib-in": "", "style": "margin-top: auto; padding-top: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" },
                       $h("span", { "style": "font-size: 12px; color: var(--ink-faint);" },
-                        "Les apps qui l’utilisent :"
+                        $T("Les apps qui l’utilisent :", "Les apps qui l’utilisent :")
                       ),
                       ($l($v.d?.apps)).map((p) => [
                         (p?.link) ? [
-                          $h("a", { "class": "ib-pill", "href": $u(p?.href) },
+                          $h("a", { "class": "ib-pill", "href": $p($u(p?.href)) },
                             $t(p?.name)
                           )
                         ] : null,
@@ -815,7 +821,7 @@ export default class Alertes extends DCLogic {
                 ] : null,
                 ($v.d?.isVideo) ? [
                   $h("div", { "data-ib-in": "", "style": "margin-top: 24px; flex: 1 1 auto; min-height: 300px; max-height: 540px; display: flex; gap: 28px; align-items: stretch;" },
-                    $h("a", { "class": "sw-video", "href": $u($v.d?.href), "aria-label": $v.d?.cta, "style": "display: block; height: 100%; width: auto; aspect-ratio: 9 / 16; flex-shrink: 0; border-radius: 18px;" },
+                    $h("a", { "class": "sw-video", "href": $p($u($v.d?.href)), "aria-label": $v.d?.cta, "style": "display: block; height: 100%; width: auto; aspect-ratio: 9 / 16; flex-shrink: 0; border-radius: 18px;" },
                       $h("img", { "class": "sw-cover", "src": $u($v.d?.cover), "alt": "", "loading": "eager" }),
                       $h("span", { "class": "sw-video-shade" }),
                       $h("span", { "class": "sw-video-foot" },
@@ -828,7 +834,7 @@ export default class Alertes extends DCLogic {
                       ($v.d?.hook) ? [
                         $h("div", { "style": "display: flex; flex-direction: column; gap: 8px;" },
                           $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                            "L’accroche"
+                            $T("L’accroche", "L’accroche")
                           ),
                           $h("p", { "style": "margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere;" },
                             "« ", $t($v.d?.hook), " »"
@@ -837,7 +843,7 @@ export default class Alertes extends DCLogic {
                       ] : null,
                       $h("div", { "style": "display: flex; flex-direction: column; gap: 10px;" },
                         $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                          "Le compte"
+                          $T("Le compte", "Le compte")
                         ),
                         $h("span", { "style": "display: inline-flex; align-items: center; gap: 10px; min-width: 0;" },
                           $h("span", { "aria-hidden": "true", "style": `width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: ${$t($v.d?.accBg)}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); font-size: 13px; font-weight: 700; color: #FFFFFF;` },
@@ -851,10 +857,10 @@ export default class Alertes extends DCLogic {
                       ($v.d?.app) ? [
                         $h("div", { "style": "display: flex; flex-direction: column; gap: 10px; align-items: flex-start;" },
                           $h("span", { "style": "font-size: 12px; font-weight: 600; color: var(--ink-soft);" },
-                            "L’app"
+                            $T("L’app", "L’app")
                           ),
                           ($v.d?.app?.link) ? [
-                            $h("a", { "class": "ib-pill", "href": $u($v.d?.app?.href), "style": "height: 40px; padding: 0 14px 0 6px; gap: 9px;" },
+                            $h("a", { "class": "ib-pill", "href": $p($u($v.d?.app?.href)), "style": "height: 40px; padding: 0 14px 0 6px; gap: 9px;" },
                               $h("span", { "class": `sw-app-icon ${$t($v.d?.app?.blank)}`, "style": "width: 28px; height: 28px; border-radius: 8px; font-size: 12px;" },
                                 ($v.d?.app?.icon) ? [
                                   $h("img", { "class": "sw-logo-img", "src": $u($v.d?.app?.icon), "alt": "", "loading": "lazy", "decoding": "async" })
