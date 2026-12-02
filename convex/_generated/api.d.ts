@@ -25,6 +25,8 @@ import type * as http from "../http.js";
 import type * as imageCopy from "../imageCopy.js";
 import type * as kitBuild from "../kitBuild.js";
 import type * as kitMath from "../kitMath.js";
+import type * as kitQueue from "../kitQueue.js";
+import type * as kitSource from "../kitSource.js";
 import type * as kits from "../kits.js";
 import type * as mail from "../mail.js";
 import type * as mailTemplates from "../mailTemplates.js";
@@ -120,6 +122,8 @@ declare const fullApi: ApiFromModules<{
   imageCopy: typeof imageCopy;
   kitBuild: typeof kitBuild;
   kitMath: typeof kitMath;
+  kitQueue: typeof kitQueue;
+  kitSource: typeof kitSource;
   kits: typeof kits;
   mail: typeof mail;
   mailTemplates: typeof mailTemplates;

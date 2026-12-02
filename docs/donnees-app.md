@@ -273,12 +273,21 @@ Aucun texte, image, logo ni code du site d'origine n'y entre.
 - Le bouton n'apparaît que si `available` est vrai : l'app web a un site connu (`APP_SITE`), ou l'app a une fiche
   App Store. Dans ce second cas, le site de l'éditeur (`sellerUrl`) est lu à la préparation ; s'il manque, le statut
   est `nosite`.
-- La préparation (convex/kitBuild.ts) se fait au premier clic d'un abonné. Le kit est gardé 30 jours (`siteKits`).
-  Elle enchaîne trois étapes :
-  - la capture par la fonction Vercel `api/kit.js` (Chromium, un navigateur par largeur ; 67 s mesurées en prod le
+- Les kits sont préparés d'avance (convex/kitQueue.ts, 02/12/2026) : le clic trouve un kit prêt, en moins de 3 s.
+  - chaque jour à 19 h UTC, `kitQueue.enqueue` met en file les apps du Radar qui ont un site ou une fiche App Store et
+    pas encore de kit (~1 821 sur 2 387 le 02/12) ;
+  - toutes les 5 minutes, et à la fin de chaque préparation, `kitQueue.tick` lance les kits dus (`siteKits.dueAt`),
+    `KIT_PARALLEL` à la fois (variable Convex, 4 par défaut, 0 = arrêt) ;
+  - un kit prêt est refait en arrière-plan à 25 jours : l'ancien reste affiché jusqu'au nouveau ; un échec est retenté
+    le lendemain, 3 fois de suite au plus, puis une fois par mois ; une app sans site est revue dans un mois ;
+  - rien ne tourne avec `SWARM_SYNC_OFF=1` (le dev).
+- Une app sans kit (nouvelle dans le Radar) se prépare au clic. La préparation (convex/kitBuild.ts) enchaîne :
+  - la capture par la fonction Vercel `api/kit.js` (Chromium, un navigateur par largeur ; 66 s mesurées en prod le
     02/12 pour shortfy.io, ~16 s en local) ; la durée de chaque étape est rangée dans `measure.timings` ;
-  - la fonction de chaque section, décrite par Claude Haiku 5.5 (≈ 0,005 $, plafond de 3 $ sur 30 jours) ;
-  - le zip, rangé dans le stockage de Convex.
+  - la fonction de chaque section, décrite par Claude Haiku 5.5 (0,003 $ mesuré, plafond de 8 $ sur 30 jours, lu dans
+    le registre `kitSpend`) ;
+  - le zip, rangé dans le stockage de Convex. La ligne `siteKits` reste légère : la mesure (~130 Ko) et la fonction des
+    sections sont dans `siteKitData`.
 - Garde-fous :
   - 20 préparations par compte et par heure ;
   - une seule préparation à la fois par app ;

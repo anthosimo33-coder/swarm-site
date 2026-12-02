@@ -9,24 +9,60 @@
  * nombre de lignes et son nombre de caractères ; d'une section, sa fonction (rédigée par l'IA sans citer le site).
  */
 
-/** Un kit prêt sert 30 jours, puis il est refait au prochain clic (le site change). */
-export const KIT_TTL_MS = 30 * 24 * 3600_000;
+const DAY = 24 * 3600_000;
+/** Un kit prêt sert 30 jours (le site change) ; la file le refait avant (REFRESH_MS), sinon le prochain clic. */
+export const KIT_TTL_MS = 30 * DAY;
 /**
  * Version de capture minimale d'un kit (server/kit/capture.mjs, CAPTURE_VERSION, rangée dans `siteKits.version`) :
  * un kit plus ancien se refait au prochain clic, comme un kit de plus de 30 jours. Un kit sans version est de la 1.
  */
 export const CAPTURE_VERSION = 2;
-/** Une préparation en cours bloque les nouveaux clics ; passé ce délai, elle est tenue pour perdue et relancée. */
-export const PENDING_MS = 6 * 60_000;
+/**
+ * Une préparation en cours bloque les nouveaux clics ; passé ce délai, elle est tenue pour perdue et relancée. Au plus
+ * long : capture 290 s + IA 90 s + rangement ; 6 minutes ne suffisaient pas (02/12).
+ */
+export const PENDING_MS = 8 * 60_000;
 /** Durée de validité du jeton de capture (la capture le présente dans les secondes qui suivent). */
 export const NONCE_MS = 10 * 60_000;
 /** Préparations demandées par compte, par heure : au-delà, le clic attend (protège la capture et l'enveloppe IA). */
 export const REQUESTS_PER_HOUR = 20;
 /**
- * Plafond de la dépense IA des kits sur 30 jours glissants (Claude Haiku 5.5, ≈ 0,005 $ par kit, soit ~600 kits).
- * Au-delà, le kit se prépare sans la fonction des sections (la fiche reste complète, sans ses phrases « Fonction : »).
+ * Plafond de la dépense IA des kits sur 30 jours glissants (Claude Haiku 5.5, 0,003 $ par kit mesuré le 02/12, soit
+ * ~2 600 kits). Relevé de 3 à 8 $ le 02/12 avec la préparation d'avance des ~1 821 apps (accord du fondateur). Au-delà,
+ * le kit se prépare sans la fonction des sections (la fiche reste complète, sans ses phrases « Fonction : »).
  */
-export const AI_BUDGET_USD = 3;
+export const AI_BUDGET_USD = 8;
+
+// ─── la file de préparation d'avance (convex/kitQueue.ts) ───
+/** Un kit prêt est refait en arrière-plan à 25 jours, avant d'expirer : l'abonné ne le voit jamais en préparation. */
+export const REFRESH_MS = 25 * DAY;
+/** Un échec est retenté le lendemain, 3 fois de suite au plus ; ensuite, une fois par mois. */
+export const RETRY_MS = DAY;
+export const MAX_ATTEMPTS = 3;
+/** Préparations de la file en même temps (Chromium sur Vercel) ; KIT_PARALLEL sur le déploiement Convex, 0 = arrêt. */
+export const QUEUE_PARALLEL = 4;
+export function queueParallel(env: string | undefined): number {
+  if (env === undefined || env.trim() === "") return QUEUE_PARALLEL;
+  const n = Math.floor(Number(env));
+  return Number.isFinite(n) ? Math.max(0, Math.min(20, n)) : QUEUE_PARALLEL;
+}
+
+/**
+ * Quand la file doit (re)préparer un kit, d'après son état : un kit en file tout de suite, un kit prêt à 25 jours (tout
+ * de suite s'il vient d'une capture plus ancienne), un échec le lendemain, une app sans site dans un mois, une
+ * préparation en cours quand elle est tenue pour perdue. Rangé dans `siteKits.dueAt` ; le recalcul ne sert qu'aux kits
+ * d'avant la file.
+ */
+export function dueAt(kit: { status: string; at: number; startedAt: number; version?: number; attempts?: number; building?: number }): number {
+  if (kit.building) return kit.building + PENDING_MS;
+  switch (kit.status) {
+    case "ready": return (kit.version ?? 1) < CAPTURE_VERSION ? kit.at : kit.at + REFRESH_MS;
+    case "pending": return kit.startedAt + PENDING_MS;
+    case "error": return kit.at + ((kit.attempts ?? 1) < MAX_ATTEMPTS ? RETRY_MS : KIT_TTL_MS);
+    case "nosite": return kit.at + KIT_TTL_MS;
+    default: return kit.at;
+  }
+}
 
 /** L'adresse à copier depuis la valeur de APP_SITE / siteOf (un domaine, ou l'URL d'une icône sur le site). */
 export function siteUrl(site: string | null | undefined): string | null {
@@ -52,12 +88,12 @@ export function sellerSite(sellerUrl: unknown): string | null {
 }
 
 export type KitState = "none" | "pending" | "ready" | "error" | "nosite";
-/** Ce qu'un clic doit faire d'un kit existant : le garder, attendre, ou (re)lancer la préparation. */
 /** Un kit prêt qu'on ne montre plus : trop vieux, ou fait par une capture d'avant CAPTURE_VERSION. */
 export function kitStale(kit: { status: string; at: number; version?: number }, now: number): boolean {
   return kit.status === "ready" && (now - kit.at >= KIT_TTL_MS || (kit.version ?? 1) < CAPTURE_VERSION);
 }
 
+/** Ce qu'un clic doit faire d'un kit existant : le garder, attendre, ou (re)lancer la préparation (un kit en file aussi). */
 export function nextStep(kit: { status: string; at: number; startedAt: number; version?: number } | null, now: number): "keep" | "wait" | "build" {
   if (!kit) return "build";
   if (kit.status === "ready" && !kitStale(kit, now)) return "keep";

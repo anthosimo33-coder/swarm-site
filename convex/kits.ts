@@ -1,32 +1,23 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { httpAction, internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { httpAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { takeHit } from "./authLimits";
-import { AI_BUDGET_USD, kitStale, NONCE_MS, nextStep, REQUESTS_PER_HOUR, siteUrl } from "./kitMath";
-import { APP_STORE_ID, siteOf } from "./radarModels";
+import { AI_BUDGET_USD, KIT_TTL_MS, kitStale, MAX_ATTEMPTS, NONCE_MS, nextStep, PENDING_MS, REFRESH_MS, REQUESTS_PER_HOUR, RETRY_MS } from "./kitMath";
+import { kitOf, sourceOf } from "./kitSource";
 import { liveUserId } from "./session";
 
 /**
- * « Copier le site » (maquettes A + 2A du 02/12/2026) : le kit d'une app, préparé une fois puis gardé 30 jours.
+ * « Copier le site » (maquettes A + 2A du 02/12/2026) : le kit d'une app, préparé d'avance (convex/kitQueue.ts) et
+ * refait avant ses 30 jours ; un clic sur une app sans kit le prépare tout de suite.
  *   get      ce que la fenêtre affiche (préparation, prêt, erreur) ; un compte sans abonnement ne voit que `available`
  *   request  le clic sur « Copier le site » : lance la préparation si le kit manque ou a vieilli (convex/kitBuild.ts)
  * Le prompt et la fiche de mesures s'écrivent dans l'app, dans la langue de l'abonné (src/app/copier/), à partir de
- * `measure` (la mesure de la page) et `inv` (la fonction de chaque section, rédigée par l'IA sans citer le site).
+ * `measure` (la mesure de la page) et `inv` (la fonction de chaque section, rédigée par l'IA sans citer le site), rangés
+ * dans `siteKitData` : la ligne `siteKits` reste légère, la file et le parcours des apps la lisent sans cesse.
  */
 
-/** L'app et de quoi trouver son site : un site déclaré (apps web), sinon le numéro de sa fiche App Store. */
-async function sourceOf(ctx: QueryCtx, slug: string) {
-  const app = await ctx.db.query("radarApps").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
-  if (!app) return null;
-  let storeId: string | null = APP_STORE_ID[slug] ?? app.store?.storeId ?? null;
-  if (!storeId) {
-    const s = await ctx.db.query("appStore").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
-    storeId = s?.url?.match(/\/id(\d+)/)?.[1] ?? null;
-  }
-  return { name: app.name, pitch: app.pitch ?? null, site: siteUrl(siteOf(slug)), storeId };
-}
-
-const kitOf = (ctx: QueryCtx, slug: string) => ctx.db.query("siteKits").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
+const dataOf = (ctx: QueryCtx, slug: string) => ctx.db.query("siteKitData").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
 
 export const get = query({
   args: { slug: v.string() },
@@ -37,7 +28,9 @@ export const get = query({
     const available = !!src && (!!src.site || !!src.storeId);
     if ((await ctx.db.get(userId))?.pro !== true) return { available, locked: true as const };
     const kit = await kitOf(ctx, slug);
-    if (!kit || kitStale(kit, Date.now())) return { available, status: "none" as const };
+    // En file (pas encore préparé) ou périmé : la fenêtre le traite comme absent, le clic le prépare tout de suite.
+    if (!kit || kit.status === "queued" || kitStale(kit, Date.now())) return { available, status: "none" as const };
+    const data = kit.status === "ready" ? await dataOf(ctx, slug) : null;
     return {
       available,
       status: kit.status,
@@ -47,9 +40,10 @@ export const get = query({
       animations: kit.animations ?? null,
       error: kit.error ?? null,
       at: kit.at,
-      // Ce qu'il faut à l'app pour écrire le prompt et la fiche : seulement quand le kit est prêt.
+      // Ce qu'il faut à l'app pour écrire le prompt et la fiche : seulement quand le kit est prêt. Un kit d'avant
+      // `siteKitData` garde sa mesure sur sa ligne.
       ...(kit.status === "ready"
-        ? { measure: kit.measure ?? null, inv: kit.inv ?? null, pitch: src?.pitch ?? null, shots: kit.shots ?? 0,
+        ? { measure: data?.measure ?? kit.measure ?? null, inv: data?.inv ?? kit.inv ?? null, pitch: src?.pitch ?? null, shots: kit.shots ?? 0,
             zip: kit.zip ? await ctx.storage.getUrl(kit.zip) : null }
         : {}),
     };
@@ -69,7 +63,7 @@ export const request = mutation({
     const step = nextStep(kit, now);
     if (step !== "build") return { status: kit!.status };
     if (!(await takeHit(ctx, `kit:${userId}`, REQUESTS_PER_HOUR, 3600_000))) throw new ConvexError("limite");
-    const fresh = { status: "pending" as const, step: "capture", startedAt: now, at: now, error: undefined, by: userId };
+    const fresh = { status: "pending" as const, step: "capture", startedAt: now, at: now, dueAt: now + PENDING_MS, error: undefined, building: undefined, by: userId };
     if (kit) await ctx.db.patch(kit._id, fresh);
     else await ctx.db.insert("siteKits", { slug, ...fresh });
     await ctx.scheduler.runAfter(0, internal.kitBuild.build, { slug });
@@ -79,25 +73,35 @@ export const request = mutation({
 
 // ─── pour la préparation (convex/kitBuild.ts) ───────────────────────────────────────────────
 
-/** L'app à préparer, et ce qui reste de l'enveloppe IA des kits sur 30 jours glissants. */
+/** L'app à préparer, et ce qui reste de l'enveloppe IA des kits sur 30 jours glissants (registre `kitSpend`). */
 export const source = internalQuery({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
     const src = await sourceOf(ctx, slug);
     const since = Date.now() - 30 * 24 * 3600_000;
     let spent = 0;
-    for await (const k of ctx.db.query("siteKits")) if (k.at >= since) spent += k.costUsd ?? 0;
+    for await (const s of ctx.db.query("kitSpend").withIndex("by_at", (q) => q.gte("at", since))) spent += s.costUsd;
     return src ? { ...src, aiLeftUsd: Math.max(0, AI_BUDGET_USD - spent) } : null;
   },
 });
+
+/** Une préparation en cours : un kit en préparation, ou un kit prêt refait en arrière-plan (`building`). */
+const inFlight = (kit: Doc<"siteKits">) => kit.status === "pending" || !!kit.building;
 
 export const progress = internalMutation({
   args: { slug: v.string(), step: v.string(), sections: v.optional(v.number()), animations: v.optional(v.number()), site: v.optional(v.string()), nonce: v.optional(v.string()) },
   handler: async (ctx, { slug, ...rest }) => {
     const kit = await kitOf(ctx, slug);
-    if (kit && kit.status === "pending") await ctx.db.patch(kit._id, { ...rest, at: Date.now() });
+    if (!kit) return;
+    if (kit.status === "pending") await ctx.db.patch(kit._id, { ...rest, at: Date.now() });
+    // Kit prêt refait en arrière-plan : il reste affiché tel quel ; seuls le jeton et l'adresse de la capture changent.
+    else if (kit.building) await ctx.db.patch(kit._id, { ...(rest.nonce ? { nonce: rest.nonce } : {}), ...(rest.site ? { site: rest.site } : {}) });
   },
 });
+
+async function spend(ctx: MutationCtx, slug: string, costUsd: number | undefined) {
+  if (costUsd && costUsd > 0) await ctx.db.insert("kitSpend", { slug, costUsd, at: Date.now() });
+}
 
 export const done = internalMutation({
   args: {
@@ -105,19 +109,40 @@ export const done = internalMutation({
     shots: v.number(), sections: v.number(), animations: v.number(), costUsd: v.number(), tookMs: v.number(),
     version: v.optional(v.number()),
   },
-  handler: async (ctx, { slug, ...k }) => {
+  handler: async (ctx, { slug, measure, inv, ...k }) => {
+    await spend(ctx, slug, k.costUsd);
     const kit = await kitOf(ctx, slug);
     if (!kit) { await ctx.storage.delete(k.zip); return; }
     if (kit.zip && kit.zip !== k.zip) await ctx.storage.delete(kit.zip).catch(() => {});
-    await ctx.db.patch(kit._id, { ...k, status: "ready", step: undefined, error: undefined, nonce: undefined, at: Date.now() });
+    const data = await dataOf(ctx, slug);
+    if (data) await ctx.db.replace(data._id, { slug, measure, ...(inv ? { inv } : {}) });
+    else await ctx.db.insert("siteKitData", { slug, measure, ...(inv ? { inv } : {}) });
+    const now = Date.now();
+    await ctx.db.patch(kit._id, { ...k, status: "ready", step: undefined, error: undefined, nonce: undefined, attempts: undefined,
+      building: undefined, measure: undefined, inv: undefined, at: now, dueAt: now + REFRESH_MS });
+    await ctx.scheduler.runAfter(0, internal.kitQueue.tick, {});
   },
 });
 
 export const fail = internalMutation({
   args: { slug: v.string(), status: v.union(v.literal("error"), v.literal("nosite")), error: v.string(), site: v.optional(v.string()), costUsd: v.optional(v.number()) },
   handler: async (ctx, { slug, ...k }) => {
+    await spend(ctx, slug, k.costUsd);
     const kit = await kitOf(ctx, slug);
-    if (kit) await ctx.db.patch(kit._id, { ...k, step: undefined, nonce: undefined, at: Date.now() });
+    if (!kit) return;
+    const now = Date.now();
+    const attempts = k.status === "error" ? (kit.attempts ?? 0) + 1 : undefined;
+    const retry = attempts !== undefined && attempts < MAX_ATTEMPTS;
+    if (kit.building && kit.status === "ready" && !kitStale(kit, now)) {
+      // Le kit refait en arrière-plan a échoué : l'ancien, encore valable, reste affiché. Nouvel essai demain, ou à son
+      // expiration après 3 échecs (la file le refait alors comme un kit absent, le clic aussi).
+      await ctx.db.patch(kit._id, { building: undefined, nonce: undefined, attempts: attempts ?? kit.attempts,
+        dueAt: retry ? now + RETRY_MS : kit.at + KIT_TTL_MS });
+    } else {
+      await ctx.db.patch(kit._id, { ...k, step: undefined, nonce: undefined, building: undefined, attempts,
+        at: now, dueAt: now + (retry ? RETRY_MS : KIT_TTL_MS) });
+    }
+    await ctx.scheduler.runAfter(0, internal.kitQueue.tick, {});
   },
 });
 
@@ -130,8 +155,10 @@ export const claim = internalMutation({
   args: { slug: v.string(), nonce: v.string(), url: v.string() },
   handler: async (ctx, { slug, nonce, url }): Promise<boolean> => {
     const kit = await kitOf(ctx, slug);
-    const ok = !!kit && kit.status === "pending" && !!kit.nonce && kit.nonce === nonce && kit.site === url && Date.now() - kit.startedAt < NONCE_MS;
-    if (kit && kit.nonce && kit.nonce === nonce) await ctx.db.patch(kit._id, { nonce: undefined });
+    if (!kit) return false;
+    const since = kit.status === "pending" ? kit.startedAt : kit.building ?? 0;
+    const ok = inFlight(kit) && !!kit.nonce && kit.nonce === nonce && kit.site === url && Date.now() - since < NONCE_MS;
+    if (kit.nonce && kit.nonce === nonce) await ctx.db.patch(kit._id, { nonce: undefined });
     return ok;
   },
 });

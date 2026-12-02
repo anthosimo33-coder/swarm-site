@@ -9,6 +9,7 @@ const { ok, end } = checker();
 const kitsFile = path.resolve(process.argv[2] || path.join(root, 'convex/kits.ts'));
 const K = await load(kitsFile, [[/(^|\/)session$/, 'export const liveUserId = async (ctx) => ctx.userId ?? null;']]);
 const M = await load(path.join(root, 'convex/kitMath.ts'));
+const Q = await load(path.join(root, 'convex/kitQueue.ts'));
 const G = await import(path.join(root, 'server/kit/guard.mjs'));
 const P = await load(path.join(root, 'src/app/copier/prompt.js'));
 
@@ -30,6 +31,8 @@ async function setup() {
   await w.m.db.insert('radarApps', { slug: 'mobile', name: 'Mobile', store: { storeId: '123', artist: 'x', genre: 'y', released: 'z' } });
   return { ...w, pro, free };
 }
+/** Préparations lancées (la file relancée à la fin de chacune n'en est pas une). */
+const builds = (w) => w.scheduled.filter(([p]) => p === 'kitBuild.build').length;
 const err = async (f) => { try { await f(); return null; } catch (e) { return e?.data ?? e?.message ?? String(e); } };
 
 // ─── accès et disponibilité ───
@@ -65,23 +68,28 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   const ready = await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' });
   ok(ready.status === 'ready' && ready.measure === '{"x":1}' && ready.zip === 'https://kit.test/nouveau' && ready.shots === 10 && ready.pitch, 'get : prêt, avec la mesure, le zip et la description du produit');
   ok(ready.step === null && ready.error === null, 'get : prêt, plus d’étape ni d’erreur');
+  const row = w.m.rows('siteKits')[0];
+  ok(row.measure === undefined && row.inv === undefined && w.m.rows('siteKitData').length === 1 && w.m.rows('siteKitData')[0].measure === '{"x":1}',
+    'done : la mesure va dans siteKitData, la ligne du kit reste légère');
+  ok(w.m.rows('kitSpend').length === 1 && w.m.rows('kitSpend')[0].costUsd === 0.004, 'done : la dépense IA entre au registre');
+  ok(w.scheduled.some(([p]) => p === 'kitQueue.tick'), 'done : la file est relancée');
   await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
-  ok(w.scheduled.length === 1, 'clic sur un kit prêt et frais : rien de relancé');
+  ok(builds(w) === 1, 'clic sur un kit prêt et frais : rien de relancé');
   // 31 jours plus tard : le kit est tenu pour absent, et le clic le refait.
   await w.m.db.patch(kit._id, { at: Date.now() - 31 * DAY });
   ok((await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'none', 'get : un kit de plus de 30 jours est absent');
   await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
-  ok(w.scheduled.length === 2 && w.m.rows('siteKits')[0].status === 'pending', 'clic sur un kit périmé : refait');
+  ok(builds(w) === 2 && w.m.rows('siteKits')[0].status === 'pending', 'clic sur un kit périmé : refait');
   // Préparation perdue (plus de 6 minutes) : relancée.
-  await w.m.db.patch(kit._id, { startedAt: Date.now() - 7 * 60_000 });
+  await w.m.db.patch(kit._id, { startedAt: Date.now() - M.PENDING_MS - 60_000 });
   await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
-  ok(w.scheduled.length === 3, 'préparation perdue depuis 7 minutes : relancée');
+  ok(builds(w) === 3, `préparation perdue depuis ${M.PENDING_MS / 60_000 + 1} minutes : relancée`);
   // Échec : l'erreur se lit, et « Réessayer » relance.
   await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'delai', site: 'https://shortfy.io/' });
   const e = await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' });
   ok(e.status === 'error' && e.error === 'delai' && e.step === null, 'get : l’erreur se lit, l’étape est effacée');
   await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
-  ok(w.scheduled.length === 4, 'Réessayer après une erreur : relancé');
+  ok(builds(w) === 4, 'Réessayer après une erreur : relancé');
 }
 
 // ─── jeton de capture à usage unique ───
@@ -118,10 +126,13 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   }
   ok(refused && refused[0] === M.REQUESTS_PER_HOUR && refused[1] === 'limite', `au-delà de ${M.REQUESTS_PER_HOUR} préparations par heure, refusé (${JSON.stringify(refused)})`);
   const s0 = await K.source.handler(w.ctx(null), { slug: 'shortfy' });
-  await w.m.db.insert('siteKits', { slug: 'a', status: 'ready', costUsd: 2.5, startedAt: Date.now(), at: Date.now() });
-  await w.m.db.insert('siteKits', { slug: 'b', status: 'ready', costUsd: 9, startedAt: 0, at: Date.now() - 40 * DAY });
+  await w.m.db.insert('kitSpend', { slug: 'a', costUsd: 2.5, at: Date.now() });
+  await w.m.db.insert('kitSpend', { slug: 'b', costUsd: 9, at: Date.now() - 40 * DAY });
+  for (let i = 0; i < 50; i++) await w.m.db.insert('siteKits', { slug: `lourd${i}`, status: 'ready', costUsd: 1, measure: 'x'.repeat(150_000), startedAt: 0, at: Date.now() });
+  const readBefore = w.m.read.siteKits ?? 0;
   const s1 = await K.source.handler(w.ctx(null), { slug: 'shortfy' });
   ok(Math.abs(s0.aiLeftUsd - M.AI_BUDGET_USD) < 1e-9 && Math.abs(s1.aiLeftUsd - (M.AI_BUDGET_USD - 2.5)) < 1e-9, `enveloppe IA : ce qui a été dépensé sur 30 jours seulement (${s0.aiLeftUsd} puis ${s1.aiLeftUsd})`);
+  ok((w.m.read.siteKits ?? 0) === readBefore, `enveloppe IA : lue dans le registre, sans relire les kits (${(w.m.read.siteKits ?? 0) - readBefore} octets de kits lus)`);
   ok(s1.site === 'https://shortfy.io/' && s1.name === 'Shortfy', 'source : le site d’une app web');
   const mob = await K.source.handler(w.ctx(null), { slug: 'mobile' });
   ok(mob.site === null && mob.storeId === '123', 'source : une app de l’App Store donne son numéro de fiche');
@@ -145,9 +156,119 @@ ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - 
   const id = await w.m.db.insert('siteKits', { slug: 'shortfy', status: 'ready', site: 'https://shortfy.io/', measure: '{}', zip: 'z1', startedAt: Date.now(), at: Date.now(), version: M.CAPTURE_VERSION - 1 });
   ok((await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'none', 'get : un kit d’une capture plus ancienne est absent');
   await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
-  ok(w.scheduled.length === 1 && w.m.rows('siteKits')[0].status === 'pending', 'clic sur un kit d’une capture plus ancienne : refait');
+  ok(builds(w) === 1 && w.m.rows('siteKits')[0].status === 'pending', 'clic sur un kit d’une capture plus ancienne : refait');
   await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{}', zip: 'z2', shots: 1, sections: 1, animations: 0, costUsd: 0, tookMs: 1, version: M.CAPTURE_VERSION });
   ok((await w.m.db.get(id)).version === M.CAPTURE_VERSION && (await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'ready', 'done : la version est rangée, le kit refait est prêt');
+}
+
+// ─── préparation d'avance : la file (convex/kitQueue.ts) ───
+{
+  const w = await setup();
+  for (let i = 0; i < 150; i++) await w.m.db.insert('radarApps', { slug: `app${i}.io`, name: `App ${i}` }); // un nom de domaine = un site
+  const q = (f, a = {}) => Q[f].handler(w.ctx(null), a);
+  await q('enqueue', { cursor: null });
+  const queued = () => w.m.rows('siteKits').filter((k) => k.status === 'queued');
+  const next = w.scheduled.find(([p]) => p === 'kitQueue.enqueue');
+  ok(queued().length === 99 && next && next[1].cursor, `parcours : 100 apps par appel (99 avec un site, « sansfiche » sans), la suite planifiée (${queued().length}, ${JSON.stringify(next)})`);
+  await q('enqueue', { cursor: next[1].cursor });
+  const slugs = new Set(queued().map((k) => k.slug));
+  ok(queued().length === 153 - 1 && slugs.has('shortfy') && slugs.has('mobile') && !slugs.has('sansfiche'),
+    `parcours : en file les apps qui ont un site ou une fiche App Store, pas les autres (${queued().length})`);
+  ok(w.scheduled.some(([p]) => p === 'kitQueue.tick'), 'parcours : la file est lancée');
+  ok((await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'none', 'get : un kit en file est absent pour la fenêtre (le clic le prépare tout de suite)');
+  const before = w.scheduled.length;
+  await q('enqueue', { cursor: null });
+  ok(w.m.rows('siteKits').length === 152, 'parcours rejoué : aucun kit en double');
+  // La file : 4 à la fois.
+  await q('tick');
+  const running = () => w.m.rows('siteKits').filter((k) => k.status === 'pending');
+  const launched = w.scheduled.slice(before).filter(([p]) => p === 'kitBuild.build');
+  ok(running().length === M.QUEUE_PARALLEL && launched.length === M.QUEUE_PARALLEL, `file : ${M.QUEUE_PARALLEL} préparations à la fois (${running().length}, ${launched.length} lancées)`);
+  await q('tick');
+  ok(running().length === M.QUEUE_PARALLEL, 'file pleine : rien de plus');
+  const first = running()[0];
+  await K.done.handler(w.ctx(null), { slug: first.slug, site: 'https://x.io/', measure: '{}', zip: 'z', shots: 1, sections: 1, animations: 0, costUsd: 0, tookMs: 1, version: M.CAPTURE_VERSION });
+  await q('tick');
+  ok(running().length === M.QUEUE_PARALLEL, 'une préparation finie : la suivante part');
+  process.env.KIT_PARALLEL = '0';
+  for (const k of running()) await K.fail.handler(w.ctx(null), { slug: k.slug, status: 'nosite', error: 'site' });
+  await q('tick');
+  ok(running().length === 0, 'KIT_PARALLEL=0 : la file s’arrête');
+  delete process.env.KIT_PARALLEL;
+  ok(M.queueParallel(undefined) === 4 && M.queueParallel('') === 4 && M.queueParallel('7') === 7 && M.queueParallel('99') === 20 && M.queueParallel('x') === 4 && M.queueParallel('-3') === 0, 'KIT_PARALLEL : 4 par défaut, de 0 à 20');
+  // Préparation perdue (plus de 8 minutes) : relancée par la file.
+  await q('tick');
+  const lost = running()[0];
+  await w.m.db.patch(lost._id, { startedAt: Date.now() - M.PENDING_MS - 1000, dueAt: Date.now() - 1000 });
+  const n0 = builds(w);
+  await q('tick');
+  ok(builds(w) === n0 + 1 && w.scheduled.at(-1)[1].slug === lost.slug, 'file : une préparation perdue est relancée');
+  ok((w.m.read.siteKitData ?? 0) === 0, `file et parcours : la mesure des kits n'est jamais relue (${w.m.read.siteKitData ?? 0} octets)`);
+  // Travail de fond coupé (le dev) : rien.
+  for (const k of running()) await K.fail.handler(w.ctx(null), { slug: k.slug, status: 'nosite', error: 'site' });
+  ok(queued().length > 0 && running().length === 0, 'il reste des kits en file et de la place');
+  process.env.SWARM_SYNC_OFF = '1';
+  const n1 = w.scheduled.length, k1 = w.m.rows('siteKits').length;
+  await q('enqueue', { cursor: null });
+  await q('tick');
+  ok(w.scheduled.length === n1 && w.m.rows('siteKits').length === k1, 'SWARM_SYNC_OFF : ni parcours ni file');
+  delete process.env.SWARM_SYNC_OFF;
+}
+
+// ─── un kit prêt est refait en arrière-plan, l'ancien reste affiché ───
+{
+  const w = await setup();
+  const now = Date.now();
+  const id = await w.m.db.insert('siteKits', { slug: 'shortfy', status: 'ready', site: 'https://shortfy.io/', zip: 'z1', shots: 10, sections: 10, animations: 5,
+    version: M.CAPTURE_VERSION, startedAt: now - 26 * DAY, at: now - 26 * DAY, dueAt: now - DAY });
+  await w.m.db.insert('siteKitData', { slug: 'shortfy', measure: '{"ancien":1}' });
+  await Q.tick.handler(w.ctx(null), {});
+  const k = () => w.m.rows('siteKits').find((r) => r._id === id);
+  ok(k().status === 'ready' && k().building && builds(w) === 1, 'à 25 jours : refait en arrière-plan, le kit reste prêt');
+  const g = await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' });
+  ok(g.status === 'ready' && g.measure === '{"ancien":1}', 'pendant ce temps, l’abonné voit l’ancien kit, prêt');
+  const N = 'n'.repeat(32);
+  await K.progress.handler(w.ctx(null), { slug: 'shortfy', step: 'capture', site: 'https://shortfy.io/', nonce: N });
+  await K.progress.handler(w.ctx(null), { slug: 'shortfy', step: 'decrire', sections: 3, animations: 1 });
+  ok(k().sections === 10 && k().at === now - 26 * DAY && k().nonce === N, 'progression en arrière-plan : le kit affiché ne bouge pas, seul le jeton est posé');
+  ok(await K.claim.handler(w.ctx(null), { slug: 'shortfy', nonce: N, url: 'https://shortfy.io/' }) === true, 'jeton d’un kit refait en arrière-plan : permis');
+  await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'delai', site: 'https://shortfy.io/' });
+  ok(k().status === 'ready' && !k().building && k().attempts === 1 && k().dueAt > Date.now() + DAY - 60_000 && k().error === undefined,
+    'échec en arrière-plan : l’ancien kit reste prêt, nouvel essai demain');
+  await w.m.db.patch(id, { dueAt: Date.now() - 1 });
+  await Q.tick.handler(w.ctx(null), {});
+  await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{"nouveau":1}', zip: 'z2', shots: 10, sections: 9, animations: 4, costUsd: 0.003, tookMs: 1, version: M.CAPTURE_VERSION });
+  const g2 = await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' });
+  ok(g2.measure === '{"nouveau":1}' && !k().building && !k().attempts && k().at > now - 60_000 && k().dueAt > Date.now() + M.REFRESH_MS - 60_000 && w.deleted.includes('z1'),
+    'refait : le nouveau kit remplace l’ancien, prochaine fois dans 25 jours');
+}
+
+// ─── échecs, apps sans site, kits d'avant la file ───
+{
+  const w = await setup();
+  await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
+  const k = () => w.m.rows('siteKits')[0];
+  for (let i = 1; i <= M.MAX_ATTEMPTS; i++) {
+    await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'capture' });
+    const wait = k().dueAt - Date.now();
+    ok(k().attempts === i && (i < M.MAX_ATTEMPTS ? Math.abs(wait - M.RETRY_MS) < 60_000 : Math.abs(wait - M.KIT_TTL_MS) < 60_000),
+      `échec ${i} : nouvel essai ${i < M.MAX_ATTEMPTS ? 'le lendemain' : 'dans un mois'}`);
+    await w.m.db.patch(k()._id, { status: 'pending', startedAt: Date.now() });
+  }
+  await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'nosite', error: 'site' });
+  ok(k().attempts === undefined && Math.abs(k().dueAt - Date.now() - M.KIT_TTL_MS) < 60_000, 'app sans site : regardée de nouveau dans un mois');
+  // Kits d'avant la file : une échéance posée au parcours ; un kit d'une capture plus ancienne, dû tout de suite.
+  const w2 = await setup();
+  const old = await w2.m.db.insert('siteKits', { slug: 'shortfy', status: 'ready', measure: '{"x":1}', zip: 'z', startedAt: 0, at: Date.now() - DAY });
+  const vieux = await w2.m.db.insert('siteKits', { slug: 'mobile', status: 'ready', zip: 'z', version: M.CAPTURE_VERSION, startedAt: 0, at: Date.now() - DAY, dueAt: Date.now() + 20 * DAY });
+  await w2.m.db.patch(vieux, { version: M.CAPTURE_VERSION - 1 });
+  await Q.enqueue.handler(w2.ctx(null), { cursor: null });
+  const r = (id) => w2.m.rows('siteKits').find((x) => x._id === id);
+  ok(r(old).dueAt <= Date.now() && r(vieux).dueAt <= Date.now(), `parcours : échéance posée sur les kits d’avant la file (${r(old).dueAt - Date.now()} ms, ${r(vieux).dueAt - Date.now()} ms)`);
+  const legacy = await K.get.handler(w2.ctx(w2.pro), { slug: 'shortfy' });
+  ok(legacy.status === 'none', 'kit d’avant la version 2 : absent pour la fenêtre');
+  await w2.m.db.patch(old, { version: M.CAPTURE_VERSION });
+  ok((await K.get.handler(w2.ctx(w2.pro), { slug: 'shortfy' })).measure === '{"x":1}', 'kit d’avant siteKitData : sa mesure se lit encore sur sa ligne');
 }
 
 // ─── fiche de mesures et prompt ───

@@ -9,7 +9,7 @@ import { internalAction, type ActionCtx } from "./_generated/server";
 import { sellerSite, sectionsForAi, type KitSpec } from "./kitMath";
 
 /**
- * La préparation d'un kit « Copier le site » (lancée par kits.request) :
+ * La préparation d'un kit « Copier le site » (lancée par la file d'avance, kitQueue.tick, ou par un clic, kits.request) :
  *   1. l'adresse du site : celle de l'app web, sinon le site de l'éditeur lu sur sa fiche App Store (sellerUrl) ;
  *   2. la capture : api/kit.js sur Vercel (Chromium), qui rend la mesure de la page et ses fils de fer ;
  *   3. la fonction de chaque section, par Claude Haiku 5.5, qui voit la vraie page mais ne la cite jamais ;
@@ -20,7 +20,7 @@ import { sellerSite, sectionsForAi, type KitSpec } from "./kitMath";
 
 const MODEL = "claude-haiku-5-5";
 const PRICE_IN = 0.1 / 1e6, PRICE_OUT = 0.5 / 1e6;
-/** La capture prend ~15 s ; la fonction Vercel est coupée à 300 s. */
+/** La capture prend ~66 s en prod (02/12) ; la fonction Vercel est coupée à 300 s. */
 const CAPTURE_TIMEOUT_MS = 290_000;
 
 type Shot = { name: string; b64: string };
