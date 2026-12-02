@@ -648,8 +648,9 @@ export const jsonSchemaOutputFormat = (x) => x;`;
 // ─── 02/12 : une étape ne travaille pas dans un processus usé (leaveUsedProcess) ─────────────────────────────────────
 {
   const Mo = 1024 * 1024;
+  const cles = [];
   const essai = async (rss, n = 1, memStop = 480 * Mo) => {
-    const t = actionCtx({ stepRetry: n });
+    const t = actionCtx({ stepRetry: (args) => { cles.push(args.step); return n; } });
     const waits = [];
     const left = await quiet(() => sync.leaveUsedProcess(t.ctx, "run1", "groupe 11", rss, async (ms) => { waits.push(ms); }, memStop));
     return { left, waits, counted: t.calls.includes("stepRetry") };
@@ -659,6 +660,12 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(use.left && use.counted && use.waits.join() === "30000", `processus usé (475 Mo au départ) : replanifiée dans 30 s, comptée (${use.waits.join()})`);
   ok(use8.left && !epuise.left && !epuise.waits.length, "8 replanifications au plus, ensuite elle travaille quand même");
   ok(!dev.left && !dev.counted, "sans seuil de mémoire (le dev) : rien à surveiller");
+  // Les noms d'étape deviennent des champs de stage.retries : Convex n'y accepte que l'ASCII (passage de contrôle du
+  // 02/12 tombé sur « groupe 1 (processus usé) »). Toutes les clés passées à stepRetry, ici et dans le code.
+  const src0 = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
+  const litterales = [...src0.matchAll(/stepRetry, \{ id, step: ([`"])([^`"]*)\1/g)].map((m) => m[2]);
+  const nonAscii = [...cles, ...litterales].filter((k) => !/^[\x20-\x7e]*$/.test(k));
+  ok(cles.length > 0 && litterales.length >= 1 && !nonAscii.length, `clés de reprise en ASCII (${[...new Set([...cles, ...litterales])].join(" | ")})${nonAscii.length ? " ; refusées par Convex : " + nonAscii.join(", ") : ""}`);
   const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
   const etapes = ["export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"].map((k) => { const i = src.indexOf(k); return src.slice(i, i + 1600); });
   ok(etapes.every((e) => /leaveUsedProcess\(ctx, id,/.test(e) && /\)\) return;/.test(e)), "les quatre étapes (groupes, globale, pages, fin) se replanifient au départ dans un processus usé");
