@@ -638,6 +638,24 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(empty.length === 1, "une liste vide fait quand même un fichier");
 }
 
+// ─── 02/12 : l'écriture des pages ne passe le ramasse-miettes que si le tas a grossi de GC_GROWTH (writePages) ──────
+// Après chaque envoi (#87), les groupes mettaient 1 à 1,5 min de plus à écrire ; jamais (avant #87), l'étape globale,
+// qui n'écrit que ~150 pages dont plusieurs de plus d'1 Mo, montait de 80 Mo.
+{
+  const realST = globalThis.setTimeout;
+  globalThis.setTimeout = (f, ms, ...a) => realST(f, 0, ...a); // la cadence d'écriture (3 Mo/s) : immédiate ici
+  try {
+    const w = actionCtx({ boardHashes: (a) => a.keys.map(() => null), saveBoards: (a) => a.items.length });
+    const petites = new Map(Array.from({ length: 4000 }, (_, i) => [`video:${i}`, { i, t: "x".repeat(300) }]));
+    const a = await quiet(() => sync.writePages(w.ctx, petites, new Map(), 1, Date.now()));
+    const grosse = (i) => ({ rows: Array.from({ length: 7000 }, (_, j) => ({ i, j, t: "y".repeat(1300) })) }); // ~9 Mo
+    const grosses = new Map(Array.from({ length: 8 }, (_, i) => [`apps:${i}`, grosse(i)]));
+    const b = await quiet(() => sync.writePages(w.ctx, grosses, new Map(), 1, Date.now()));
+    ok(a.written === 4000 && a.gcs <= 1 && b.written === 8 && b.gcs >= 1,
+      `ramasse-miettes à l'écriture seulement quand le tas grossit (${a.gcs} pour 4 000 petites pages en 10 envois, ${b.gcs} pour 8 pages de 9 Mo)`);
+  } finally { globalThis.setTimeout = realST; }
+}
+
 // ─── 02/12 : les signaux rangés au fil de leur lecture (fetchTableToStage) : mêmes fichiers que stageWrite ──────────
 {
   const filesOf = async (n, pageSizes, per) => {
