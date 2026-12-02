@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { httpAction, internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { takeHit } from "./authLimits";
-import { AI_BUDGET_USD, KIT_TTL_MS, NONCE_MS, nextStep, REQUESTS_PER_HOUR, siteUrl } from "./kitMath";
+import { AI_BUDGET_USD, kitStale, NONCE_MS, nextStep, REQUESTS_PER_HOUR, siteUrl } from "./kitMath";
 import { APP_STORE_ID, siteOf } from "./radarModels";
 import { liveUserId } from "./session";
 
@@ -37,7 +37,7 @@ export const get = query({
     const available = !!src && (!!src.site || !!src.storeId);
     if ((await ctx.db.get(userId))?.pro !== true) return { available, locked: true as const };
     const kit = await kitOf(ctx, slug);
-    if (!kit || (kit.status === "ready" && Date.now() - kit.at >= KIT_TTL_MS)) return { available, status: "none" as const };
+    if (!kit || kitStale(kit, Date.now())) return { available, status: "none" as const };
     return {
       available,
       status: kit.status,
@@ -103,6 +103,7 @@ export const done = internalMutation({
   args: {
     slug: v.string(), site: v.string(), measure: v.string(), inv: v.optional(v.string()), zip: v.id("_storage"),
     shots: v.number(), sections: v.number(), animations: v.number(), costUsd: v.number(), tookMs: v.number(),
+    version: v.optional(v.number()),
   },
   handler: async (ctx, { slug, ...k }) => {
     const kit = await kitOf(ctx, slug);

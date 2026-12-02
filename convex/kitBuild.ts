@@ -124,7 +124,7 @@ export const build = internalAction({
     // La mesure gardée sans la vue réelle de la page (elle ne sert qu'à l'IA, ci-dessus).
     await ctx.runMutation(internal.kits.done, {
       slug, site, measure: JSON.stringify(spec), ...(inv ? { inv } : {}), zip, shots: cap.shots.length,
-      sections, animations, costUsd: cost, tookMs: Date.now() - t0,
+      sections, animations, costUsd: cost, tookMs: Date.now() - t0, version: spec.version ?? 1,
     });
     console.log(`[kit] ${slug} prêt : ${site}, ${sections} sections, ${cap.shots.length} fils de fer, ${cost.toFixed(4)} $, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   },

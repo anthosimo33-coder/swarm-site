@@ -11,6 +11,11 @@
 
 /** Un kit prêt sert 30 jours, puis il est refait au prochain clic (le site change). */
 export const KIT_TTL_MS = 30 * 24 * 3600_000;
+/**
+ * Version de capture minimale d'un kit (server/kit/capture.mjs, CAPTURE_VERSION, rangée dans `siteKits.version`) :
+ * un kit plus ancien se refait au prochain clic, comme un kit de plus de 30 jours. Un kit sans version est de la 1.
+ */
+export const CAPTURE_VERSION = 2;
 /** Une préparation en cours bloque les nouveaux clics ; passé ce délai, elle est tenue pour perdue et relancée. */
 export const PENDING_MS = 6 * 60_000;
 /** Durée de validité du jeton de capture (la capture le présente dans les secondes qui suivent). */
@@ -48,9 +53,14 @@ export function sellerSite(sellerUrl: unknown): string | null {
 
 export type KitState = "none" | "pending" | "ready" | "error" | "nosite";
 /** Ce qu'un clic doit faire d'un kit existant : le garder, attendre, ou (re)lancer la préparation. */
-export function nextStep(kit: { status: string; at: number; startedAt: number } | null, now: number): "keep" | "wait" | "build" {
+/** Un kit prêt qu'on ne montre plus : trop vieux, ou fait par une capture d'avant CAPTURE_VERSION. */
+export function kitStale(kit: { status: string; at: number; version?: number }, now: number): boolean {
+  return kit.status === "ready" && (now - kit.at >= KIT_TTL_MS || (kit.version ?? 1) < CAPTURE_VERSION);
+}
+
+export function nextStep(kit: { status: string; at: number; startedAt: number; version?: number } | null, now: number): "keep" | "wait" | "build" {
   if (!kit) return "build";
-  if (kit.status === "ready" && now - kit.at < KIT_TTL_MS) return "keep";
+  if (kit.status === "ready" && !kitStale(kit, now)) return "keep";
   if (kit.status === "pending" && now - kit.startedAt < PENDING_MS) return "wait";
   return "build";
 }
@@ -66,7 +76,7 @@ type Media = { kind: string; box: Box; ratio: number; radius?: string; fit?: str
 type Block = { tag: string; box: Box; [k: string]: any };
 type View = { viewport: { w: number; h: number }; pageHeight: number; body: { bg: string; bgImage: string; font: Font }; fonts: string[]; breakpoints: string[];
   keyframes: { name: string; css: string }[]; sections: Block[]; blocks: Block[]; texts: Text[]; media: Media[] };
-export type KitSpec = { url: string; capturedAt: string; views: { desktop: View; mobile: View }; scrollReveals?: { from: { filter: string } }[] };
+export type KitSpec = { url: string; version?: number; capturedAt: string; views: { desktop: View; mobile: View }; scrollReveals?: { from: { filter: string } }[] };
 type Bi = string | { fr: string; en: string };
 export type Inventory = { produit?: Bi; sections: { n: number; nom: Bi; fonction: Bi }[] };
 export type Lang = "fr" | "en";
