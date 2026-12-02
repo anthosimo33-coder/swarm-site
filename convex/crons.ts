@@ -11,10 +11,6 @@ crons.daily("synchronisation du Radar", { hourUTC: 1, minuteUTC: 30 }, internal.
 // Les fiches App Store des apps, cherchées à part (01/12/2026) : ~56 par passage (limite de l'App Store), toutes les 30
 // minutes, au lieu de prendre 3 minutes à la préparation de la synchro chaque nuit.
 crons.interval("fiches App Store des apps", { minutes: 30 }, internal.radarSync.fillAppStores, {});
-// UNE fois (01/12/2026) : la synchro réparée passe sans attendre la nuit (radarSync.syncOnce). À retirer après le 02/12.
-crons.interval("synchro une fois apres reparation", { minutes: 5 }, internal.radarSync.syncOnce, {});
-// L'étape globale du passage du 01/12 (tuée à 512 Mo), reprise sur ses groupes rangés une fois à 2 048 Mo. À retirer après le 02/12/2026.
-crons.interval("etape globale une fois apres reparation", { minutes: 5 }, internal.radarStore.globalOnce, {});
 
 // Le pays des comptes que le Radar ne situe pas, lu sur la page publique de leurs vidéos (150 comptes par passage).
 crons.interval("pays des comptes sans pays", { minutes: 15 }, internal.radarRegions.fill, {});

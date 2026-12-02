@@ -774,10 +774,15 @@ export async function retryTransient(ctx: ActionCtx, id: Id<"syncRuns">, step: s
  * plus, ensuite elle travaille quand même. Sans MEM_STOP (le dev), rien à surveiller. Rend vrai si l'étape est relancée.
  */
 const USED_RSS_MB = Number(process.env.SWARM_USED_RSS_MB) || 300;
+/**
+ * L'étape globale, la plus lourde, veut un processus plus frais (02/12/2026) : partie d'un processus neuf (120 Mo), elle
+ * culminait à 429 Mo après son calcul ; partie de 283 Mo (sous USED_RSS_MB, donc gardée), à 494 pour un arrêt à 503.
+ */
+export const GLOBAL_USED_RSS_MB = 200;
 const USED_HOLD_MS = 20_000;
 const USED_TRIES = 8;
-export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP, hold: (ms: number) => Promise<unknown> = sleep): Promise<boolean> {
-  if (!Number.isFinite(memStop) || rssStart <= USED_RSS_MB) return false;
+export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP, hold: (ms: number) => Promise<unknown> = sleep, usedMb = USED_RSS_MB): Promise<boolean> {
+  if (!Number.isFinite(memStop) || rssStart <= usedMb) return false;
   // Clé ASCII : Convex refuse tout autre caractère dans un nom de champ (stage.retries ; « usé » a fait tomber le
   // passage de contrôle du 02/12 à 11 h 43, comme « clés des images » le 01/12).
   const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: `${step} (processus use)` });
@@ -853,31 +858,6 @@ export const fillAppStores = internalAction({
 export const run = internalAction({
   args: { manual: v.optional(v.boolean()) },
   handler: (ctx, { manual }): Promise<Record<string, number>> => runSync(ctx, manual),
-});
-
-/**
- * UNE fois (01/12/2026) : la synchro réparée (#56, #58) passe sans attendre la nuit — Kopycat était figé au 28/11. Le
- * garde du poste refuse `convex run --prod` : comme les rattrapages du 20/11, elle part d'elle-même après le
- * déploiement, si aucun passage n'a commencé depuis SYNC_ONCE_AFTER ; ensuite, plus rien (une ligne de syncRuns lue
- * toutes les 5 minutes). Elle fait elle-même le passage, comme une synchro lancée à la main : rien d'autre que le cron
- * de nuit ne planifie `run` (test:sync). À retirer après le 02/12/2026.
- */
-// Relevé à 10 h 05 UTC (le passage de 09 h 56 UTC est tombé sur des noms de champ accentués), puis à 11 h 30 UTC : le
-// passage de 10 h 06 UTC a passé la préparation, et son groupe 1 a dépassé MEM_STOP avant sa première page ; puis à
-// 14 h 15 UTC : premier passage avec les actions revenues à 512 Mo (étape des pages à part, groupes de 1 500 comptes).
-// 02/12 10 h 30 UTC : contrôle du départ en processus usé (le passage de la nuit du 02/12 est tombé au groupe 11) ; 10 h 45
-// UTC : celui de 10 h 36 UTC est tombé sur une clé non ASCII. 11 h 45 UTC : contrôle des groupes qui ne lisent que leurs
-// formats, une fois fini celui de 10 h 51 UTC (startRun n'en lance pas deux à la fois). 14 h 10 UTC : contrôle de la
-// préparation (signaux rangés pendant leur lecture) et de l'étape globale (ramasse-miettes après chaque envoi).
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T14:10:00Z");
-export const syncOnce = internalAction({
-  args: {},
-  handler: async (ctx): Promise<Record<string, number>> => {
-    if (backgroundOff()) return { skipped: 1 };
-    const last: number | null = await ctx.runQuery(internal.radarStore.lastStart, {});
-    if (last !== null && last >= SYNC_ONCE_AFTER) return { skipped: 3 };
-    return runSync(ctx, true);
-  },
 });
 
 async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Record<string, number>> {
@@ -1133,7 +1113,7 @@ export const runGlobal = internalAction({
     try {
       const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
       MEMLOG('global départ');
-      if (await leaveUsedProcess(ctx, id, "global", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runGlobal, { id }))) return;
+      if (await leaveUsedProcess(ctx, id, "global", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runGlobal, { id }), MEM_STOP, sleep, GLOBAL_USED_RSS_MB)) return;
       // Signaux : ceux des alertes possibles et des reprises seulement (les autres n'ont de page que dans leur groupe).
       const formats = await stageRead<RFormat>(ctx, st.globals.formats);
       const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
