@@ -609,6 +609,9 @@ const canonicalOf = (apps: RApp[]) => {
   };
 };
 
+/** Croissance du tas au-delà de laquelle l'écriture des pages passe le ramasse-miettes après un envoi (writePages). */
+export const GC_GROWTH = 32e6;
+
 /**
  * Écriture des pages, en flux : produites une à une, comparées par lots de 400 à l'empreinte rangée (une requête
  * par lot, plus de lecture de toutes les empreintes), seules celles qui changent partent, cadencées à WRITE_RATE.
@@ -652,6 +655,7 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
   };
   let pending: { key: string; hash: string; data: unknown; bytes: number }[] = [];
   let pendingBytes = 0;
+  let heapAfterGc = process.memoryUsage().heapUsed, gcs = 0;
   // Une page trop grosse pour un document (1 Mio) ou qui porte une liste de plus de 8 000 éléments (Convex : 8 192, sur
   // tous les plans) part en texte, rangée en morceaux (radarStore.saveBoards). Une liste de 8 000 éléments demande au
   // moins 16 000 caractères : en deçà, rien à vérifier.
@@ -693,11 +697,13 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
       size += x.bytes;
     }
     if (batch.length) await send(batch, size);
-    // Ce que l'envoi laisse (textes des empreintes et des pages, copies des arguments) : rendu avant le lot suivant
-    // (02/12/2026). L'étape globale n'écrit que ~150 pages, jamais les 1 000 du ramasse-miettes de la boucle : en prod,
-    // son tas passait de 255 à 335 Mo pendant l'écriture, 500 Mo de mémoire pour un arrêt à 503.
-    notePeaks();
-    gc();
+    // Ce que l'envoi laisse (textes des empreintes et des pages, copies des arguments) : rendu avant le lot suivant dès
+    // que le tas a grossi de GC_GROWTH depuis le dernier ramasse-miettes (02/12/2026). L'étape globale n'écrit que ~150
+    // pages, jamais les 1 000 du ramasse-miettes de la boucle : en prod, son tas passait de 255 à 335 Mo pendant
+    // l'écriture, 500 Mo pour un arrêt à 503. Après CHAQUE envoi (#87), les groupes (40 à 50 envois) mettaient 1 à
+    // 1,5 min de plus à écrire, sans mémoire gagnée.
+    const m = notePeaks();
+    if (m.heapUsed - heapAfterGc > GC_GROWTH) { gc(); gcs++; heapAfterGc = process.memoryUsage().heapUsed; }
   };
   for (const [key, data] of pages()) {
     if (++seen % 1000 === 0) { gc(); notePeaks(); }
@@ -710,7 +716,7 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
   }
   if (!stopped) await flush();
   if (biggest[0] > 300_000) console.log(`[page] la plus grosse : ${biggest[1]}, ${Math.round(biggest[0] / 1024)} Kio${inParts ? ` ; ${inParts} rangées en morceaux` : ""}`);
-  return { written, keys, stopped, refused, biggest, inParts, left: stopped ? pending.length + boards.size + lazy.size : 0 };
+  return { written, keys, stopped, refused, biggest, inParts, gcs, left: stopped ? pending.length + boards.size + lazy.size : 0 };
 }
 
 /** Échec d'une étape : le passage est noté raté et ses fichiers effacés (le suivant repart de zéro). */
@@ -1074,7 +1080,7 @@ export const runGroup = internalAction({
       gc();
       MEMLOG(`groupe ${i + 1} après calcul`);
       const w = await writePages(ctx, res.boards as Map<string, unknown>, res.lazy, st.now, runStart);
-      MEMLOG(`groupe ${i + 1} écriture ${w.written}`);
+      MEMLOG(`groupe ${i + 1} écriture ${w.written} (${w.gcs} ramasse-miettes)`);
       if (w.stopped) {
         await retryStep(ctx, id, `groupe ${i + 1}`, w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGroup, { id, i }), rssStart);
         return;
@@ -1157,7 +1163,7 @@ export const runGlobal = internalAction({
       gc();
       MEMLOG('global après calcul');
       const w = await writePages(ctx, res.boards as Map<string, unknown>, res.lazy, st.now, runStart);
-      MEMLOG(`global écriture ${w.written}`);
+      MEMLOG(`global écriture ${w.written} (${w.gcs} ramasse-miettes)`);
       const later = res.laterTodos(), resUsed = res.used, resNeed = res.need, plan = res.plans;
       res = null; // le calcul n'est plus utile : libéré avant le ménage
       gc();
