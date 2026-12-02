@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { httpAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { takeHit } from "./authLimits";
-import { AI_BUDGET_USD, KIT_TTL_MS, kitStale, MAX_ATTEMPTS, NONCE_MS, nextStep, PENDING_MS, REFRESH_MS, REQUESTS_PER_HOUR, RETRY_MS } from "./kitMath";
+import { AI_BUDGET_USD, KIT_TTL_MS, kitStale, MAX_ATTEMPTS, NONCE_MS, nextStep, PENDING_MS, REFRESH_MS, REQUESTS_PER_HOUR, retryIn } from "./kitMath";
 import { kitOf, sourceOf } from "./kitSource";
 import { liveUserId } from "./session";
 
@@ -118,29 +118,28 @@ export const done = internalMutation({
     if (data) await ctx.db.replace(data._id, { slug, measure, ...(inv ? { inv } : {}) });
     else await ctx.db.insert("siteKitData", { slug, measure, ...(inv ? { inv } : {}) });
     const now = Date.now();
-    await ctx.db.patch(kit._id, { ...k, status: "ready", step: undefined, error: undefined, nonce: undefined, attempts: undefined,
+    await ctx.db.patch(kit._id, { ...k, status: "ready", step: undefined, error: undefined, detail: undefined, nonce: undefined, attempts: undefined,
       building: undefined, measure: undefined, inv: undefined, at: now, dueAt: now + REFRESH_MS });
     await ctx.scheduler.runAfter(0, internal.kitQueue.tick, {});
   },
 });
 
 export const fail = internalMutation({
-  args: { slug: v.string(), status: v.union(v.literal("error"), v.literal("nosite")), error: v.string(), site: v.optional(v.string()), costUsd: v.optional(v.number()) },
+  args: { slug: v.string(), status: v.union(v.literal("error"), v.literal("nosite")), error: v.string(), detail: v.optional(v.string()), site: v.optional(v.string()), costUsd: v.optional(v.number()) },
   handler: async (ctx, { slug, ...k }) => {
     await spend(ctx, slug, k.costUsd);
     const kit = await kitOf(ctx, slug);
     if (!kit) return;
     const now = Date.now();
     const attempts = k.status === "error" ? (kit.attempts ?? 0) + 1 : undefined;
-    const retry = attempts !== undefined && attempts < MAX_ATTEMPTS;
     if (kit.building && kit.status === "ready" && !kitStale(kit, now)) {
-      // Le kit refait en arrière-plan a échoué : l'ancien, encore valable, reste affiché. Nouvel essai demain, ou à son
-      // expiration après 3 échecs (la file le refait alors comme un kit absent, le clic aussi).
-      await ctx.db.patch(kit._id, { building: undefined, nonce: undefined, attempts: attempts ?? kit.attempts,
-        dueAt: retry ? now + RETRY_MS : kit.at + KIT_TTL_MS });
+      // Le kit refait en arrière-plan a échoué : l'ancien, encore valable, reste affiché. Nouvel essai selon retryIn, ou
+      // à son expiration après 3 échecs (la file le refait alors comme un kit absent, le clic aussi).
+      await ctx.db.patch(kit._id, { building: undefined, nonce: undefined, attempts: attempts ?? kit.attempts, detail: k.detail,
+        dueAt: attempts !== undefined && attempts < MAX_ATTEMPTS ? now + retryIn(attempts) : kit.at + KIT_TTL_MS });
     } else {
       await ctx.db.patch(kit._id, { ...k, step: undefined, nonce: undefined, building: undefined, attempts,
-        at: now, dueAt: now + (retry ? RETRY_MS : KIT_TTL_MS) });
+        at: now, dueAt: now + (attempts !== undefined ? retryIn(attempts) : KIT_TTL_MS) });
     }
     await ctx.scheduler.runAfter(0, internal.kitQueue.tick, {});
   },

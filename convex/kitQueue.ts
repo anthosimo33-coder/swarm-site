@@ -27,9 +27,12 @@ export const enqueue = internalMutation({
     for (const app of page.page) {
       const kit = await kitOf(ctx, app.slug);
       if (kit) {
-        // Un kit d'avant la file n'a pas d'échéance ; un kit d'une capture plus ancienne est dû tout de suite.
+        // Un kit d'avant la file n'a pas d'échéance. Une règle plus courte avance celle d'un échec (nouvel essai plus tôt)
+        // ou d'un kit prêt mais périmé (capture plus ancienne) ; pas celle d'un kit prêt dont le refait a échoué, que
+        // dueAt ne sait pas dater.
         const due = dueAt(kit);
-        if (kit.dueAt === undefined || (due < kit.dueAt && kit.status === "ready" && kitStale(kit, now))) await ctx.db.patch(kit._id, { dueAt: due });
+        const sooner = due < (kit.dueAt ?? Infinity) && (kit.status === "error" || (kit.status === "ready" && !kit.building && kitStale(kit, now)));
+        if (kit.dueAt === undefined || sooner) await ctx.db.patch(kit._id, { dueAt: due });
         continue;
       }
       const src = await sourceOfApp(ctx, app);

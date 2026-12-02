@@ -141,6 +141,7 @@ export default defineSchema({
     tookMs: v.optional(v.number()),
     version: v.optional(v.number()), // version de la capture (convex/kitMath.ts, CAPTURE_VERSION)
     error: v.optional(v.string()),
+    detail: v.optional(v.string()), // le message de l'échec (capture, réseau), pour en compter les causes
     attempts: v.optional(v.number()), // échecs de suite (3 au plus avant d'attendre un mois)
     building: v.optional(v.number()), // un kit prêt refait en arrière-plan depuis (il reste affiché)
     dueAt: v.optional(v.number()), // quand la file doit le (re)préparer (convex/kitMath.ts, dueAt)
