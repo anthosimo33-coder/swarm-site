@@ -714,6 +714,15 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
     `processus usé (475 Mo au départ) : relancée tout de suite, puis ce processus tenu 20 s pour qu'elle parte ailleurs (${use.order.join(" → ")})`);
   ok(use8.left && !epuise.left && !epuise.waits.length, "8 replanifications au plus, ensuite elle travaille quand même");
   ok(!dev.left && !dev.counted, "sans seuil de mémoire (le dev) : rien à surveiller");
+  // L'étape globale veut un processus plus frais (02/12 : partie de 283 Mo, elle a culminé à 494 pour un arrêt à 503).
+  const seuil = async (rss, usedMb) => {
+    const t = actionCtx({ stepRetry: 1 });
+    return quiet(() => sync.leaveUsedProcess(t.ctx, "run1", "global", rss, async () => {}, 480 * Mo, async () => {}, usedMb));
+  };
+  const srcG = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
+  ok((await seuil(283, sync.GLOBAL_USED_RSS_MB)) && !(await seuil(283)) && !(await seuil(150, sync.GLOBAL_USED_RSS_MB))
+    && /leaveUsedProcess\(ctx, id, "global",[^\n]*GLOBAL_USED_RSS_MB\)\) return;/.test(srcG),
+    `étape globale : relancée ailleurs dès ${sync.GLOBAL_USED_RSS_MB} Mo au départ (283 Mo : relancée ; un groupe à 283 Mo travaille)`);
   // Les noms d'étape deviennent des champs de stage.retries : Convex n'y accepte que l'ASCII (passage de contrôle du
   // 02/12 tombé sur « groupe 1 (processus usé) »). Toutes les clés passées à stepRetry, ici et dans le code.
   const src0 = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
@@ -768,23 +777,6 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   ok(rendue.rss === 410 && rendue.waited > 0, `505 Mo juste après le ramasse-miettes, 410 une fois rendue : 410 retenu (${rendue.rss} Mo, ${rendue.waited} ms d'attente)`);
   ok(basse.rss === 300 && basse.waited === 0, "sous le seuil : mesurée une fois, sans attendre");
   ok(pleine.rss === 500, "toujours au-dessus une fois rendue : vraiment pleine");
-}
-
-// ─── 01/12 : la synchro réparée passe une fois, sans attendre la nuit ─────────────────────────────────────────────
-{
-  const before = sync.SYNC_ONCE_AFTER - 60_000, after = sync.SYNC_ONCE_AFTER + 60_000;
-  const once = async (last, off = false) => {
-    if (off) process.env.SWARM_SYNC_OFF = "1";
-    const t = actionCtx({ lastStart: last, startRun: null });
-    const r = await quiet(() => sync.syncOnce.handler(t.ctx, {}));
-    delete process.env.SWARM_SYNC_OFF;
-    return { r, started: t.calls.includes("startRun"), relaunched: relaunched(t.scheduled) };
-  };
-  const a = await once(before), b = await once(after), c = await once(null), d = await once(before, true);
-  ok(a.started && !a.relaunched, "dernier passage avant la réparation : la synchro passe, faite sur place (rien de planifié)");
-  ok(!b.started && b.r.skipped === 3, "un passage a déjà commencé depuis : plus rien");
-  ok(c.started, "aucun passage jamais : la synchro passe");
-  ok(!d.started && d.r.skipped === 1, "SWARM_SYNC_OFF=1 (le dev) : rien");
 }
 
 // ─── 01/12 : la fin du passage dans sa propre action (runFinish), sur ce que l'étape globale et les groupes ont rangé ──
@@ -871,40 +863,6 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   const same = [...want].every(([k, d]) => JSON.stringify(strip(written.get(k))) === JSON.stringify(strip(d))) && written.size === want.size;
   ok(same, `étape des pages : créateurs dans l'ordre du plan par marché et en tout, listes d'apps dans l'ordre de la liste des apps (sans les apps hors liste) (${[...written.keys()].join(", ")})`);
   ok(pcalls.includes("pagesDone") && p.scheduled.some(([q]) => q === "radarSync.runFinish"), "étape des pages : son fichier noté, la fin du passage lancée");
-}
-
-// ─── 01/12 : l'étape globale tuée à 512 Mo reprend une fois sur les groupes rangés (radarStore.globalOnce) ─────────
-{
-  const realNow = Date.now;
-  const T = store.GLOBAL_RESUME_AFTER + 3 * 3_600_000;
-  const essai = async (run, { off = false, avant = null } = {}) => {
-    const m = memDb();
-    const scheduled = [];
-    m.ctx.scheduler = { runAfter: async (_ms, r, a) => { scheduled.push([r.__path ?? String(r), a]); } };
-    if (avant) await m.ctx.db.insert("syncRuns", avant);
-    const id = await m.ctx.db.insert("syncRuns", run);
-    if (off) process.env.SWARM_SYNC_OFF = "1";
-    Date.now = () => T;
-    try { const r = await store.globalOnce.handler(m.ctx, {}); return { r, scheduled, row: await m.ctx.db.get(id), id }; }
-    finally { Date.now = realNow; delete process.env.SWARM_SYNC_OFF; }
-  };
-  const groupes = [["a"], ["b"]];
-  const mort = { startedAt: T - 2 * 3_600_000, beatAt: T - 20 * 60_000, stage: { groups: groupes, outs: ["o1", "o2"], retries: { global: 1 } } };
-  const a = await essai(mort);
-  ok(a.r.resumed === 1 && a.scheduled.length === 1 && a.scheduled[0][1].id === a.id && a.row.stage.retries["global (reprise)"] === 1 && a.row.beatAt === T && a.row.stage.retries.global === 1,
-    `étape globale morte, groupes rangés : reprise planifiée, notée, signe de vie posé, les autres reprises gardées (${JSON.stringify(a.r)})`);
-  const vivant = await essai({ ...mort, beatAt: T - 2 * 60_000 });
-  ok(vivant.r.skipped === 4 && !vivant.scheduled.length, "étape en cours (signe de vie récent) : rien");
-  const incomplet = await essai({ ...mort, stage: { ...mort.stage, outs: ["o1", null] } });
-  ok(incomplet.r.skipped === 3 && !incomplet.scheduled.length, "un groupe pas rangé : rien (l'étape globale échouerait)");
-  const fini = await essai({ ...mort, finishedAt: T - 60_000 });
-  ok(fini.r.skipped === 2 && !fini.scheduled.length, "passage fini : rien");
-  const ancien = await essai({ ...mort, startedAt: store.GLOBAL_RESUME_AFTER - 60_000 });
-  ok(ancien.r.skipped === 2 && !ancien.scheduled.length, "passage d'avant la réparation : rien");
-  const epuise = await essai({ ...mort, stage: { ...mort.stage, retries: { "global (reprise)": 2 } } });
-  ok(epuise.r.skipped === 5 && !epuise.scheduled.length, "deux reprises déjà faites : plus rien");
-  const coupe = await essai(mort, { off: true });
-  ok(coupe.r.skipped === 1 && !coupe.scheduled.length, "SWARM_SYNC_OFF=1 (le dev) : rien");
 }
 
 // ─── 21/11 : une nuit sur deux (convex/syncCadence.ts) ────────────────────────────────────────────────────────────
