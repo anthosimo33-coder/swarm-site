@@ -12,7 +12,7 @@ import chromium from '@sparticuz/chromium';
 import { chromium as pw } from 'playwright-core';
 import { captureKit } from '../server/kit/capture.mjs';
 import { openable, plausibleUrl } from '../server/kit/guard.mjs';
-import { cleanTmp, once, serial } from '../server/kit/instance.mjs';
+import { cleanTmp, once, serial, withoutCore } from '../server/kit/instance.mjs';
 
 /** Sous la limite de 4,5 Mo d'une réponse de fonction Vercel, avec de la marge. */
 const MAX_BODY = 4_000_000;
@@ -20,7 +20,8 @@ const MAX_BODY = 4_000_000;
 // Plusieurs captures sur une même machine (server/kit/instance.mjs) : Chromium décompressé une fois, une capture à la
 // fois. Une capture attend 150 s au plus son tour, sinon « occupe » (503), et tourne 140 s au plus (une capture prend
 // ~60 s en prod) : 150 + 140 < 300 s, la limite de la fonction.
-const chromiumPath = once(() => chromium.executablePath());
+// Chromium lancé sans vidage mémoire : un Chromium qui tombe en écrivait de 300 Mo à 1,2 Go dans /tmp (02/12).
+const chromiumPath = once(async () => withoutCore(await chromium.executablePath()));
 const oneAtATime = serial(150_000, 140_000);
 /** Place minimale dans /tmp pour lancer deux Chromium (profils, mémoire partagée écrite dans /tmp). */
 const MIN_TMP_MB = 120;
