@@ -317,7 +317,9 @@ export default class Plan extends DCLogic {
       next: this.next, back: this.back, onAmount: this.onAmount, pickNicheAll: this.pickNicheAll,
       popYes: this.popYes, popNo: this.popNo, toggleCalc: this.toggleCalc,
       holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickAnnuel: this.pickAnnuel, pickMensuel: this.pickMensuel,
-      pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google
+      pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google,
+      // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, montré comme validé.
+      googleOn: this.props.auth ? !!this.props.auth.googleOn : true
     };
   }
 
@@ -1190,20 +1192,22 @@ export default class Plan extends DCLogic {
                 )
               )
             ),
-            $h("button", { "type": "button", "class": "pd-google", "onClick": $v.google, "disabled": $v.v?.busy },
-              $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                $h("path", { "d": "M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z", "fill": "#4285F4" }),
-                $h("path", { "d": "M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z", "fill": "#34A853" }),
-                $h("path", { "d": "M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z", "fill": "#FBBC05" }),
-                $h("path", { "d": "M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z", "fill": "#EA4335" })
+            ($v.googleOn) ? [
+              $h("button", { "type": "button", "class": "pd-google", "onClick": $v.google, "disabled": $v.v?.busy },
+                $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                  $h("path", { "d": "M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z", "fill": "#4285F4" }),
+                  $h("path", { "d": "M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z", "fill": "#34A853" }),
+                  $h("path", { "d": "M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z", "fill": "#FBBC05" }),
+                  $h("path", { "d": "M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z", "fill": "#EA4335" })
+                ),
+                $T("Continuer avec Google", "Continue with Google")
               ),
-              $T("Continuer avec Google", "Continue with Google")
-            ),
-            $h("div", { "class": "pd-or" },
-              $h("span", null,
-                $T("ou", "or")
+              $h("div", { "class": "pd-or" },
+                $h("span", null,
+                  $T("ou", "or")
+                )
               )
-            ),
+            ] : null,
             $h("form", { "class": "pd-form", "onSubmit": $v.submit, "novalidate": "novalidate" },
               $h("label", { "class": "pd-field" },
                 $h("span", { "class": "pd-flbl" },

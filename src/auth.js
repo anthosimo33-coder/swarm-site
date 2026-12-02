@@ -45,6 +45,12 @@ const wrongCode = (left) => $P(
   left,
 );
 const unknown = () => $T('Ça n’a pas marché. Réessaie dans un instant.', 'That didn’t work. Try again in a moment.');
+/**
+ * Le bouton « Continuer avec Google » (Connexion, Inscription, /plan) ne s'affiche que si VITE_AUTH_GOOGLE vaut 1 sur
+ * Vercel (02/12/2026, décision du fondateur). À poser en même temps que AUTH_GOOGLE_ID et AUTH_GOOGLE_SECRET sur Convex
+ * (README, « Google ») : sans eux, chaque clic finissait sur « La connexion avec Google n'a pas marché ».
+ */
+export const GOOGLE_ON = (import.meta.env?.VITE_AUTH_GOOGLE ?? globalThis.process?.env?.VITE_AUTH_GOOGLE) === '1';
 const googleFailed = () => $T('La connexion avec Google n’a pas marché. Réessaie, ou passe par ton e-mail.', 'Logging in with Google didn’t work. Try again, or use your email.');
 
 function failure(error, fallback = unknown()) {
@@ -96,6 +102,7 @@ function AuthPage({ Page }) {
 export function useAuthBridge() {
   const { signIn } = useAuthActions();
   return useMemo(() => ({
+    googleOn: GOOGLE_ON,
     async password(flow, email, password) {
       try {
         await signIn('password', { flow, email, password, lang: $lang() }); // lang : la langue des e-mails du compte
