@@ -84,6 +84,28 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   ok(w.scheduled.length === 4, 'Réessayer après une erreur : relancé');
 }
 
+// ─── jeton de capture à usage unique ───
+{
+  const w = await setup();
+  await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
+  const N = 'n'.repeat(32);
+  await K.progress.handler(w.ctx(null), { slug: 'shortfy', step: 'capture', site: 'https://shortfy.io/', nonce: N });
+  const c = (nonce, url = 'https://shortfy.io/', slug = 'shortfy') => K.claim.handler(w.ctx(null), { slug, nonce, url });
+  ok(await c('x'.repeat(32)) === false, 'jeton faux : refusé');
+  ok(w.m.rows('siteKits')[0].nonce === N, 'un jeton faux n’use pas le bon');
+  ok(await c(N, 'https://autre.io/') === false, 'bon jeton, autre adresse : refusé');
+  await K.progress.handler(w.ctx(null), { slug: 'shortfy', step: 'capture', site: 'https://shortfy.io/', nonce: N });
+  ok(await c(N, 'https://shortfy.io/', 'autre') === false, 'bon jeton, autre app : refusé');
+  ok(await c(N) === true, 'bon jeton, bonne adresse : permis');
+  ok(await c(N) === false && !w.m.rows('siteKits')[0].nonce, 'le jeton ne sert qu’une fois');
+  await K.progress.handler(w.ctx(null), { slug: 'shortfy', step: 'capture', site: 'https://shortfy.io/', nonce: N });
+  await w.m.db.patch(w.m.rows('siteKits')[0]._id, { startedAt: Date.now() - M.NONCE_MS - 1000 });
+  ok(await c(N) === false, 'jeton de plus de 10 minutes : refusé');
+  await w.m.db.patch(w.m.rows('siteKits')[0]._id, { startedAt: Date.now(), nonce: N });
+  await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'capture' });
+  ok(!w.m.rows('siteKits')[0].nonce && await c(N) === false, 'une préparation finie (échec) efface son jeton');
+}
+
 // ─── limite de clics et enveloppe IA ───
 {
   const w = await setup();

@@ -282,6 +282,6 @@ Aucun texte, image, logo ni code du site d'origine n'y entre.
   - 20 préparations par compte et par heure ;
   - une seule préparation à la fois par app ;
   - la capture n'ouvre que des adresses https publiques (server/kit/guard.mjs).
-- Réglages :
-  - Convex : `KIT_CAPTURE_URL` (https://kopycat.io/api/kit) et `KIT_SECRET` ;
-  - Vercel : `KIT_SECRET`, le même.
+- Aucun secret partagé : chaque préparation tire un jeton à usage unique. La capture le fait valider par Convex
+  (`POST /kit/verify`) avant d'ouvrir le site : préparation en cours, même adresse, moins de 10 minutes.
+- Réglage facultatif (Convex) : `KIT_CAPTURE_URL`, par défaut https://kopycat.io/api/kit.

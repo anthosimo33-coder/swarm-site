@@ -4,7 +4,7 @@
   "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "dist",
   "functions": {
-    "api/kit.js": { "maxDuration": 300, "includeFiles": "node_modules/@sparticuz/chromium/bin/**" }
+    "api/kit.js": { "maxDuration": 300, "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,.env.production}" }
   },
   "cleanUrls": true,
   "trailingSlash": false,

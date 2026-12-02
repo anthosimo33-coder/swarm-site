@@ -13,6 +13,8 @@
 export const KIT_TTL_MS = 30 * 24 * 3600_000;
 /** Une préparation en cours bloque les nouveaux clics ; passé ce délai, elle est tenue pour perdue et relancée. */
 export const PENDING_MS = 6 * 60_000;
+/** Durée de validité du jeton de capture (la capture le présente dans les secondes qui suivent). */
+export const NONCE_MS = 10 * 60_000;
 /** Préparations demandées par compte, par heure : au-delà, le clic attend (protège la capture et l'enveloppe IA). */
 export const REQUESTS_PER_HOUR = 20;
 /**

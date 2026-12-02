@@ -142,6 +142,9 @@ export default defineSchema({
     tookMs: v.optional(v.number()),
     error: v.optional(v.string()),
     by: v.optional(v.id("users")), // le compte dont le clic a lancé la dernière préparation
+    // Jeton à usage unique de la préparation en cours : la capture (api/kit.js) le fait valider par /kit/verify
+    // avant d'ouvrir le site ; effacé dès qu'il a servi.
+    nonce: v.optional(v.string()),
     startedAt: v.number(),
     at: v.number(),
   }).index("by_slug", ["slug"]),

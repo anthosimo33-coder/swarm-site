@@ -1,10 +1,13 @@
-// POST /api/kit : capture le kit « Copier le site » d'une adresse (convex/kits.ts l'appelle, jamais le navigateur).
-// Corps : { "url": "https://…" } ; en-tête x-kit-key = KIT_SECRET (le même secret côté Convex et côté Vercel).
+// POST /api/kit : capture le kit « Copier le site » d'une adresse (convex/kitBuild.ts l'appelle, jamais le navigateur).
+// Corps : { url, slug, nonce }. Aucun secret partagé : avant d'ouvrir le site, la fonction fait valider le jeton par
+// Convex (POST /kit/verify, convex/kits.ts:claim) — une préparation en cours de cette app, cette adresse exactement, un
+// jeton qui ne sert qu'une fois. L'adresse publique de Convex est celle du site (.env.production, VITE_CONVEX_URL).
 // Réponse : { spec, shots: [{ name, b64 }], real: [{ name, b64 }] } — la mesure de la page, ses fils de fer en PNG (sans
 // texte ni image d'origine) et la page telle qu'elle est en JPEG (pour l'IA qui nomme les sections ; jamais rangée).
 // Le navigateur est Chromium pour serveur (@sparticuz/chromium), piloté par playwright-core. Durée (300 s) et
-// fichiers de Chromium inclus : vercel.json, « functions ».
-import { timingSafeEqual } from 'node:crypto';
+// fichiers inclus (Chromium, .env.production) : vercel.json, « functions ».
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import chromium from '@sparticuz/chromium';
 import { chromium as pw } from 'playwright-core';
 import { captureKit } from '../server/kit/capture.mjs';
@@ -13,15 +16,32 @@ import { openable, plausibleUrl } from '../server/kit/guard.mjs';
 /** Sous la limite de 4,5 Mo d'une réponse de fonction Vercel, avec de la marge. */
 const MAX_BODY = 4_000_000;
 
-const sameSecret = (a, b) => {
-  const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || ''));
-  return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);
-};
+/** L'adresse HTTP de Convex (…convex.site), lue dans la configuration publique du site. */
+export function convexSite(text) {
+  const m = /^VITE_CONVEX_URL=(https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.convex\.cloud)\s*$/m.exec(text || '');
+  return m ? m[1].replace(/\.convex\.cloud$/, '.convex.site') : null;
+}
+
+/** Convex a-t-il demandé cette capture ? */
+async function allowed(site, body) {
+  try {
+    const r = await fetch(`${site}/kit/verify`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ slug: body.slug, nonce: body.nonce, url: body.url }), signal: AbortSignal.timeout(15_000) });
+    return r.ok && (await r.json()).ok === true;
+  } catch {
+    return false;
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'methode' });
-  if (!process.env.KIT_SECRET || !sameSecret(req.headers['x-kit-key'], process.env.KIT_SECRET)) return res.status(401).json({ error: 'cle' });
-  const url = req.body && typeof req.body.url === 'string' ? req.body.url.trim() : '';
+  const b = req.body && typeof req.body === 'object' ? req.body : {};
+  const url = typeof b.url === 'string' ? b.url.trim() : '';
+  if (typeof b.slug !== 'string' || typeof b.nonce !== 'string' || !url) return res.status(400).json({ error: 'corps' });
+  let site = null;
+  try { site = convexSite(readFileSync(path.join(process.cwd(), '.env.production'), 'utf8')); } catch { /* ci-dessous */ }
+  if (!site) return res.status(500).json({ error: 'config' });
+  if (!(await allowed(site, { ...b, url }))) return res.status(401).json({ error: 'jeton' });
   if (!(await openable(url))) return res.status(400).json({ error: 'adresse' });
   let browser = null;
   try {

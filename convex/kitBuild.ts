@@ -2,6 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import { v } from "convex/values";
+import { randomBytes } from "node:crypto";
 import { zipSync } from "fflate";
 import { internal } from "./_generated/api";
 import { internalAction, type ActionCtx } from "./_generated/server";
@@ -13,7 +14,8 @@ import { sellerSite, sectionsForAi, type KitSpec } from "./kitMath";
  *   2. la capture : api/kit.js sur Vercel (Chromium), qui rend la mesure de la page et ses fils de fer ;
  *   3. la fonction de chaque section, par Claude Haiku 5.5, qui voit la vraie page mais ne la cite jamais ;
  *   4. le zip des fils de fer, rangé dans le stockage de Convex.
- * Réglages : KIT_CAPTURE_URL (https://kopycat.io/api/kit) et KIT_SECRET (le même que sur Vercel), ANTHROPIC_API_KEY.
+ * Aucun secret partagé : chaque préparation tire un jeton à usage unique, que la capture fait valider par /kit/verify
+ * (convex/kits.ts:claim). Réglages facultatifs : KIT_CAPTURE_URL (défaut https://kopycat.io/api/kit) ; ANTHROPIC_API_KEY.
  */
 
 const MODEL = "claude-haiku-5-5";
@@ -93,13 +95,13 @@ export const build = internalAction({
     if (!src) return fail(ctx, slug, "error", "app");
     const site: string | null = src.site ?? (src.storeId ? await sellerOf(src.storeId) : null);
     if (!site) return fail(ctx, slug, "nosite", "site");
-    await ctx.runMutation(internal.kits.progress, { slug, step: "capture", site });
-    const endpoint = process.env.KIT_CAPTURE_URL, key = process.env.KIT_SECRET;
-    if (!endpoint || !key) return fail(ctx, slug, "error", "config", site);
+    const nonce = randomBytes(24).toString("base64url");
+    await ctx.runMutation(internal.kits.progress, { slug, step: "capture", site, nonce });
+    const endpoint = process.env.KIT_CAPTURE_URL || "https://kopycat.io/api/kit";
     let cap: Capture;
     try {
-      const r = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json", "x-kit-key": key },
-        body: JSON.stringify({ url: site }), signal: AbortSignal.timeout(CAPTURE_TIMEOUT_MS) });
+      const r = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: site, slug, nonce }), signal: AbortSignal.timeout(CAPTURE_TIMEOUT_MS) });
       if (!r.ok) {
         const j = (await r.json().catch(() => ({}))) as { error?: string };
         return fail(ctx, slug, "error", `capture ${r.status} ${j.error ?? ""}`.trim(), site);

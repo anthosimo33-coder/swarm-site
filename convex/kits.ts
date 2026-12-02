@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
+import { httpAction, internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { takeHit } from "./authLimits";
-import { AI_BUDGET_USD, KIT_TTL_MS, nextStep, REQUESTS_PER_HOUR, siteUrl } from "./kitMath";
+import { AI_BUDGET_USD, KIT_TTL_MS, NONCE_MS, nextStep, REQUESTS_PER_HOUR, siteUrl } from "./kitMath";
 import { APP_STORE_ID, siteOf } from "./radarModels";
 import { liveUserId } from "./session";
 
@@ -92,7 +92,7 @@ export const source = internalQuery({
 });
 
 export const progress = internalMutation({
-  args: { slug: v.string(), step: v.string(), sections: v.optional(v.number()), animations: v.optional(v.number()), site: v.optional(v.string()) },
+  args: { slug: v.string(), step: v.string(), sections: v.optional(v.number()), animations: v.optional(v.number()), site: v.optional(v.string()), nonce: v.optional(v.string()) },
   handler: async (ctx, { slug, ...rest }) => {
     const kit = await kitOf(ctx, slug);
     if (kit && kit.status === "pending") await ctx.db.patch(kit._id, { ...rest, at: Date.now() });
@@ -108,7 +108,7 @@ export const done = internalMutation({
     const kit = await kitOf(ctx, slug);
     if (!kit) { await ctx.storage.delete(k.zip); return; }
     if (kit.zip && kit.zip !== k.zip) await ctx.storage.delete(kit.zip).catch(() => {});
-    await ctx.db.patch(kit._id, { ...k, status: "ready", step: undefined, error: undefined, at: Date.now() });
+    await ctx.db.patch(kit._id, { ...k, status: "ready", step: undefined, error: undefined, nonce: undefined, at: Date.now() });
   },
 });
 
@@ -116,6 +116,30 @@ export const fail = internalMutation({
   args: { slug: v.string(), status: v.union(v.literal("error"), v.literal("nosite")), error: v.string(), site: v.optional(v.string()), costUsd: v.optional(v.number()) },
   handler: async (ctx, { slug, ...k }) => {
     const kit = await kitOf(ctx, slug);
-    if (kit) await ctx.db.patch(kit._id, { ...k, step: undefined, at: Date.now() });
+    if (kit) await ctx.db.patch(kit._id, { ...k, step: undefined, nonce: undefined, at: Date.now() });
   },
+});
+
+/**
+ * La capture (api/kit.js, sur Vercel) demande ici le droit d'ouvrir un site : il faut une préparation en cours de cette
+ * app, lancée il y a moins de 10 minutes, avec ce jeton et cette adresse exactement. Le jeton ne sert qu'une fois.
+ * Ainsi, aucun secret partagé : la fonction ne capture que ce que Convex a demandé.
+ */
+export const claim = internalMutation({
+  args: { slug: v.string(), nonce: v.string(), url: v.string() },
+  handler: async (ctx, { slug, nonce, url }): Promise<boolean> => {
+    const kit = await kitOf(ctx, slug);
+    const ok = !!kit && kit.status === "pending" && !!kit.nonce && kit.nonce === nonce && kit.site === url && Date.now() - kit.startedAt < NONCE_MS;
+    if (kit && kit.nonce && kit.nonce === nonce) await ctx.db.patch(kit._id, { nonce: undefined });
+    return ok;
+  },
+});
+
+/** POST /kit/verify { slug, nonce, url } : 200 si la capture est permise, 403 sinon (convex/http.ts). */
+export const verify = httpAction(async (ctx, req) => {
+  let b: { slug?: unknown; nonce?: unknown; url?: unknown } = {};
+  try { b = await req.json(); } catch { /* corps illisible : refusé ci-dessous */ }
+  const ok = typeof b.slug === "string" && typeof b.nonce === "string" && b.nonce.length >= 20 && typeof b.url === "string"
+    && (await ctx.runMutation(internal.kits.claim, { slug: b.slug, nonce: b.nonce, url: b.url }));
+  return new Response(JSON.stringify({ ok }), { status: ok ? 200 : 403, headers: { "content-type": "application/json" } });
 });
