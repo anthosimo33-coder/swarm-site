@@ -376,14 +376,29 @@ await run('export inventé', boardsOf(models, fixture), true, fixture);
   const canon = (id) => { let a = byId.get(id); for (let i = 0; a && a.mergedInto && i < 5; i++) a = byId.get(a.mergedInto) ?? a; return a?.id ?? ''; };
   const ids = [...new Set(fixture.apps.map((a) => canon(a.id)))];
   const groups = [ids.filter((_, i) => i % 3 === 0), ids.filter((_, i) => i % 3 === 1), ids.filter((_, i) => i % 3 === 2)];
+  // Deux façons de nourrir un groupe : tous les formats (passage préparé avant le 02/12/2026), ou seulement ceux qu'une
+  // reprise relie au groupe, avec les formats qui ont leur page choisis d'avance (convex/radarSync.ts, runGroup et
+  // formatPageIds à la préparation).
+  const median = new Map(fixture.tracked.map((t) => [t.id, t.medianViews]));
+  const pageIds = models.formatPageIds(models.prepareFormats(fixture.formats, T), T, (id) => median.get(id),
+    (m) => !st.opts.missing(models.coverKey(m.videoId)) && models.COVER_ID.test(m.videoId));
+  for (const mode of ['tous les formats', 'ses formats seulement']) {
   const all = new Map(), outs = [], need = new Set(), used = new Set(), todos = [0, 0, 0, 0, 0], dup = [];
   const take = (p) => {
     for (const [k, h] of p.got) { if (all.has(k)) dup.push(k); all.set(k, h); }
     p.need.forEach((k) => need.add(k)); p.used.forEach((k) => used.add(k)); p.todos.forEach((n, i) => (todos[i] += n));
   };
+  let kept = 0;
   for (const g of groups) {
     const set = new Set(g);
-    const p = pagesOf({ ...fixture, trackedVideos: fixture.trackedVideos.filter((v) => set.has(canon(v.appId))) }, { kind: 'group', apps: set });
+    const trackedVideos = fixture.trackedVideos.filter((v) => set.has(canon(v.appId)));
+    const own = new Set(trackedVideos.map((v) => v.videoId));
+    const ownAcc = new Set(fixture.tracked.filter((t) => set.has(canon(t.appId))).map((t) => t.id));
+    const mine = mode === 'tous les formats' ? fixture.formats
+      : fixture.formats.filter((f) => f.members.some((m) => own.has(m.videoId) || ownAcc.has(m.accountId) || set.has(canon(m.appId))));
+    kept += mine.length;
+    const part = mode === 'tous les formats' ? { kind: 'group', apps: set } : { kind: 'group', apps: set, formatPages: new Set(pageIds) };
+    const p = pagesOf({ ...fixture, trackedVideos, formats: mine }, part);
     outs.push(JSON.parse(JSON.stringify(p.res.out))); // comme en vrai : transmis en texte
     take(p);
   }
@@ -400,7 +415,36 @@ await run('export inventé', boardsOf(models, fixture), true, fixture);
     ...(!sameSet(need, new Set(mono.need)) ? ['images demandées différentes'] : []),
     ...(!sameSet(used, new Set(mono.used)) ? ['images citées différentes'] : []),
   ];
-  console.log(`${bad.length ? 'ÉCHEC' : 'OK   '} Groupes + étape globale = tout d'un coup (audit Q63 : ${mono.got.size} pages, ${groups.length} groupes)${bad.length ? ' : ' + bad.join(' ; ') : ''}`);
+  // Le contrôle doit porter : chaque groupe a bien laissé des formats de côté.
+  if (mode !== 'tous les formats' && kept >= groups.length * fixture.formats.length) bad.push(`aucun format laissé de côté (${kept})`);
+  console.log(`${bad.length ? 'ÉCHEC' : 'OK   '} Groupes (${mode}) + étape globale = tout d'un coup (audit Q63 : ${mono.got.size} pages, ${groups.length} groupes${mode === 'tous les formats' ? '' : `, ${kept} formats lus sur ${groups.length * fixture.formats.length}`})${bad.length ? ' : ' + bad.join(' ; ') : ''}`);
+  if (bad.length) fail++;
+  }
+}
+
+// Les formats qui ont leur page, choisis à la préparation de la synchro (formatPageIds) = ceux de la page « formats » du
+// calcul d'un coup, dans le même ordre ; y compris quand toutes les miniatures d'un format sont introuvables (il sort).
+{
+  const { syncOpts: so, NOW: T } = await import('./radar-fixture.mjs');
+  const median = new Map(fixture.tracked.map((t) => [t.id, t.medianViews]));
+  const prepared = models.prepareFormats(fixture.formats, T);
+  const pick = (misses) => {
+    const st = so({ misses });
+    const board = boardsOf(models, fixture, st).get('formats');
+    const ids = models.formatPageIds(prepared, T, (id) => median.get(id), (m) => !st.opts.missing(models.coverKey(m.videoId)) && models.COVER_ID.test(m.videoId));
+    return { board: (board?.formats ?? []).map((f) => f.id), ids };
+  };
+  const plain = pick(new Map());
+  const hidden = plain.board[0];
+  const fmt = fixture.formats.find((f) => f.id === hidden);
+  const lost = pick(new Map(fmt ? fmt.members.map((m) => [models.coverKey(m.videoId), T - 3_600_000]) : []));
+  const bad = [
+    ...(!plain.board.length ? ['page « formats » vide'] : []),
+    ...(plain.ids.join() !== plain.board.join() ? [`sans image perdue : ${plain.ids.length} choisis, ${plain.board.length} sur la page`] : []),
+    ...(lost.ids.join() !== lost.board.join() ? ['images introuvables : choix différent'] : []),
+    ...(lost.ids.includes(hidden) ? [`le format sans aucune image (${hidden}) est encore choisi`] : []),
+  ];
+  console.log(`${bad.length ? 'ÉCHEC' : 'OK   '} Formats qui ont leur page : choix de la préparation = page « formats » (${plain.ids.length} formats ; sans images, ${hidden} sort)${bad.length ? ' : ' + bad.join(' ; ') : ''}`);
   if (bad.length) fail++;
 }
 if (process.env.REEL) {

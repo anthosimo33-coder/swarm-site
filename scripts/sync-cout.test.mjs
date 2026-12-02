@@ -355,7 +355,7 @@ function memDb() {
     Date.now = () => clock;
     globalThis.fetch = async () => { clock += minutesPerExport * 60_000; return exportPage(); };
     process.memoryUsage = () => ({ rss: (heapMo + 80) * 1e6, heapUsed: heapMo * 1e6, external: 0, arrayBuffers: 0, heapTotal: 0 });
-    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, mediaPage: { items: [], cursor: "", done: true } });
+    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, mediaPage: { items: [], cursor: "", done: true } });
     t.args = [];
     const mut = t.ctx.runMutation;
     t.ctx.runMutation = async (r, a) => { t.args.push([r.__path.split(".").pop(), a]); return mut(r, a); };
@@ -558,7 +558,7 @@ export const jsonSchemaOutputFormat = (x) => x;`;
     if (local) process.env.RADAR_LOCAL = "1"; else delete process.env.RADAR_LOCAL;
     exportCalls = 0;
     const pages = [];
-    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, page: (a) => { pages.push(a.table + (a.apps ? `[${a.apps.join("|")}]` : "")); return { rows: a.table === "apps" ? [{ id: "a1", slug: "une", name: "Une", status: "active" }] : [], cursor: "", done: true }; } });
+    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, page: (a) => { pages.push(a.table + (a.apps ? `[${a.apps.join("|")}]` : "")); return { rows: a.table === "apps" ? [{ id: "a1", slug: "une", name: "Une", status: "active" }] : [], cursor: "", done: true }; } });
     try { await quiet(() => sync.run.handler(t.ctx, {})); } catch { /* étapes suivantes hors banc */ }
     return { exportCalls, pages };
   };
@@ -576,7 +576,7 @@ export const jsonSchemaOutputFormat = (x) => x;`;
 {
   process.env.RADAR_LOCAL = "1";
   const app = { id: "a1", slug: "appneuve", name: "App Neuve", status: "active", source: "manual", rivalOf: [] };
-  const answers = { startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, page: (a) => ({ rows: a.table === "apps" ? [app] : [], cursor: "", done: true }) };
+  const answers = { startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, page: (a) => ({ rows: a.table === "apps" ? [app] : [], cursor: "", done: true }) };
   const stages = [];
   const prep = actionCtx({ ...answers, mediaPage: { items: [["k1", "u1"]], cursor: "", done: true }, setStage: (a) => { stages.push(a.stage); return null; } });
   try { await quiet(() => sync.run.handler(prep.ctx, {})); } catch { /* étapes suivantes hors banc */ }
@@ -588,6 +588,8 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   const last = stages[stages.length - 1] ?? {};
   ok(stages.length >= 2 && last.timings && Object.keys(last.timings).length >= 6 && badKeys.length === 0,
     `étape rangée avec la durée de chaque phase, noms de champ ASCII (${stages.length} enregistrements, ${Object.keys(last.timings ?? {}).join(", ") || "aucune durée"}${badKeys.length ? ` ; refusés par Convex : ${badKeys.join(", ")}` : ""})`);
+  // 02/12/2026 : les formats qui ont leur page, choisis une fois pour tous les groupes (ici, sans format : liste vide).
+  ok(Array.isArray(last.formatPages) && prep.calls.includes("missPage"), `la préparation range les formats qui ont leur page, après lecture des images introuvables (${JSON.stringify(last.formatPages)})`);
   ok(prep.calls.includes("page") && !prep.calls.includes("saveAppStore"), `la préparation lit les fiches rangées et n'en cherche plus aucune (${prep.calls.filter((c) => c === "saveAppStore").length} enregistrement)`);
   const fill = actionCtx(answers);
   const r = await quiet(() => sync.fillAppStores.handler(fill.ctx, {}));

@@ -11,7 +11,7 @@ import { appStoreHit, appStoreLookup, copyImage } from "./imageCopy";
 import { COVER_ID, signedPage } from "./coverSign";
 import { backgroundOff, TIKTOK_LEASE } from "./background";
 import { nuitDeSynchro } from "./syncCadence";
-import { APP_STORE_ID, appsListPage, buildBoards, creatorListPages, HOME_CREATORS, homeCreatorCandidate, homeCreatorOrder, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type PagesPlan, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
+import { APP_STORE_ID, appsListPage, buildBoards, coverKey, creatorListPages, formatPageIds, isShownFormat, HOME_CREATORS, homeCreatorCandidate, homeCreatorOrder, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type PagesPlan, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
 
 /** Version de la règle qui associe une app à sa fiche App Store (convex/imageCopy.ts, sameApp). */
 const STORE_RULE = 6; // 6 : à plusieurs candidates, titre exact ou nette avance en avis ; 5 : fiche exacte par l'identifiant du Radar ; sinon recherche France puis États-Unis, refusée si le nom est ambigu ; icône gardée
@@ -401,6 +401,9 @@ type Stage = {
   retries?: Record<string, number>;
   heapPrep?: number;
   rssPrep?: number;
+  /** Les formats qui ont leur page (radarModels.formatPageIds), choisis par la préparation (02/12/2026) : un groupe ne lit
+   *  alors que les formats de ses apps. Absent (passage préparé avant) : chaque groupe lit tous les formats. */
+  formatPages?: string[];
   /** Durée de chaque phase de la préparation, en millisecondes (01/12/2026 : deux préparations sorties du temps). */
   timings?: Record<string, number>;
   /** Fichiers rangés et notés aussitôt (audit Q55) : préparation en cours, fichiers d'un groupe pas encore rendus. */
@@ -550,12 +553,18 @@ export async function loadStore(ctx: ActionCtx, f: { // exportée pour scripts/s
 }
 type Store = Awaited<ReturnType<typeof loadStore>>;
 
-function boardOpts(now: number, st: Store, stores: Stores, part?: Part) {
+/** Une image introuvable depuis moins de MISS_HIDE_MS : l'écran ne la montre pas (radarModels, missing). */
+const missingOf = (misses: ReadonlyMap<string, number>, now: number) => (k: string) => (misses.get(k) ?? 0) > now - MISS_HIDE_MS;
+/** L'adresse qui copie une miniature à la première vue. La forme d'un id de vidéo : celle de convex/coverSign.ts, la seule (audit Q50). */
+const coverUrlOf = (id: string) => {
   const site = process.env.CONVEX_SITE_URL ?? null;
+  return site && COVER_ID.test(id) ? `${site}/cover/${id}` : null;
+};
+
+function boardOpts(now: number, st: Store, stores: Stores, part?: Part) {
   return {
-    missing: (k: string) => (st.misses.get(k) ?? 0) > now - MISS_HIDE_MS,
-    // La forme d'un id de vidéo : celle de convex/coverSign.ts, la seule (audit Q50).
-    coverUrl: (id: string) => (site && COVER_ID.test(id) ? `${site}/cover/${id}` : null),
+    missing: missingOf(st.misses, now),
+    coverUrl: coverUrlOf,
     artOf: (slug: string) => stores[slug]?.art ?? null,
     regionOf: (h: string) => st.regions.get(h) ?? null,
     slidesOf: (id: string) => st.slides.get(id),
@@ -797,8 +806,10 @@ export const run = internalAction({
 // Relevé à 10 h 05 UTC (le passage de 09 h 56 UTC est tombé sur des noms de champ accentués), puis à 11 h 30 UTC : le
 // passage de 10 h 06 UTC a passé la préparation, et son groupe 1 a dépassé MEM_STOP avant sa première page ; puis à
 // 14 h 15 UTC : premier passage avec les actions revenues à 512 Mo (étape des pages à part, groupes de 1 500 comptes).
-// 02/12 10 h 30 UTC : contrôle du départ en processus usé (le passage de la nuit du 02/12 est tombé au groupe 11).
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T10:45:00Z"); // 10 h 45 UTC : celui de 10 h 36 UTC est tombé sur une clé non ASCII
+// 02/12 10 h 30 UTC : contrôle du départ en processus usé (le passage de la nuit du 02/12 est tombé au groupe 11) ; 10 h 45
+// UTC : celui de 10 h 36 UTC est tombé sur une clé non ASCII. 11 h 45 UTC : contrôle des groupes qui ne lisent que leurs
+// formats, une fois fini celui de 10 h 51 UTC (startRun n'en lance pas deux à la fois).
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T11:45:00Z");
 export const syncOnce = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
@@ -899,19 +910,39 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     // Les clés des images rangées (21/11), une fois pour tous les groupes (cf loadStore) : un fichier par page lue, sans
     // garder toute la liste en mémoire. Après l'effacement des icônes changées, juste au-dessus.
     const mediaKeys: Id<"_storage">[] = [];
+    // Les miniatures des reprises des formats montrables : rangées ou introuvables, elles décident des formats qui ont leur
+    // page (formatPageIds, plus bas).
+    const coverWanted = new Set<string>();
+    for (const f of raw.formats) if (isShownFormat(f, now)) for (const m of f.members) coverWanted.add(coverKey(m.videoId));
+    const coverStored = new Set<string>();
     for (let cursor: string | null = null, done = false; !done; ) {
       const page: { items: [string, string][]; cursor: string; done: boolean } = await ctx.runQuery(internal.radarStore.mediaPage, { cursor });
+      for (const [k] of page.items) if (coverWanted.has(k)) coverStored.add(k);
       mediaKeys.push(...(await stageWrite(ctx, page.items.map(([k]) => k), 4000, note)));
       cursor = page.cursor;
       done = page.done;
     }
     t0 = lap("clesImages", t0);
+    // Les formats qui ont leur page, une fois pour tous les groupes (02/12/2026) : chacun ne lira que les formats de ses
+    // apps (runGroup). Le choix de buildBoards (`shown`) : une reprise a une image si elle est rangée, ou si elle n'est
+    // pas introuvable et que son id donne une adresse (radarModels.cover).
+    const coverMisses = new Map<string, number>();
+    await readPages<[string, number]>(ctx, internal.radarStore.missPage, ([k, at]) => { if (coverWanted.has(k)) coverMisses.set(k, at); });
+    const coverMissing = missingOf(coverMisses, now);
+    const medianOf = new Map(raw.tracked.map((t) => [t.id, t.medianViews]));
+    const formatPages = formatPageIds(raw.formats, now, (id) => medianOf.get(id), (m) => {
+      const k = coverKey(m.videoId);
+      return coverStored.has(k) || (!coverMissing(k) && coverUrlOf(m.videoId) !== null);
+    });
+    medianOf.clear(); coverWanted.clear(); coverStored.clear();
+    gc(); // ce calcul ne laisse rien aux fichiers d'étape qui suivent (banc ×4 : +39 Mo de tas sans ce ramasse-miettes)
+    t0 = lap("pagesFormats", t0);
     const globals = {
       apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
       signals: await stageWrite(ctx, raw.signals, 2000, note), stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
     };
     lap("fichiersEtape", t0);
-    st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings };
+    st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings, formatPages };
     MEMLOG(`préparation : ${groups.length} groupes`);
     st.heapPrep = heapPeak;
     st.rssPrep = rssPeak;
@@ -927,9 +958,9 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
 }
 
 /** Ce dont une étape a besoin des données rangées par la préparation. */
-async function loadGlobals(ctx: ActionCtx, st: Stage, keepSignal?: (s: RSignal) => boolean, read?: { apps: RApp[]; formats: RFormat[] }) {
+async function loadGlobals(ctx: ActionCtx, st: Stage, keepSignal?: (s: RSignal) => boolean, read?: { apps: RApp[]; tracked?: RTracked[]; formats: RFormat[] }) {
   const apps = read?.apps ?? (await stageRead<RApp>(ctx, st.globals.apps));
-  const tracked = await stageRead<RTracked>(ctx, st.globals.tracked);
+  const tracked = read?.tracked ?? (await stageRead<RTracked>(ctx, st.globals.tracked));
   const formats = read?.formats ?? (await stageRead<RFormat>(ctx, st.globals.formats));
   const signals = await stageRead<RSignal>(ctx, st.globals.signals, keepSignal);
   const [stores] = await stageRead<Stores>(ctx, st.globals.stores);
@@ -951,10 +982,6 @@ export const runGroup = internalAction({
       if (await leaveUsedProcess(ctx, id, `groupe ${i + 1}`, rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runGroup, { id, i }))) return;
       const src = exportSource(ctx);
       const set = new Set(st.groups[i]);
-      // Les formats d'abord : leurs reprises et les signaux récents servent à toutes les étapes (choix des formats montrés,
-      // alertes) ; les autres signaux, seulement ceux des vidéos du groupe.
-      const formats = await stageRead<RFormat>(ctx, st.globals.formats);
-      const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
       const apps = await stageRead<RApp>(ctx, st.globals.apps);
       const canon = canonicalOf(apps);
       const pool = new Map<string, string>();
@@ -963,8 +990,17 @@ export const runGroup = internalAction({
       pool.clear();
       MEMLOG(`groupe ${i + 1} : ${trackedVideos.length} vidéos`);
       const own = new Set(trackedVideos.map((v) => v.videoId));
-      const g = await loadGlobals(ctx, st, (s) => own.has(s.videoId) || memberIds.has(s.videoId) || (!!s.multiplier && st.now - s.publishedAt <= 7 * 86_400_000), { apps, formats });
-      const ownAcc = new Set(g.tracked.filter((t) => set.has(canon(t.appId))).map((t) => t.id));
+      const tracked = await stageRead<RTracked>(ctx, st.globals.tracked);
+      const ownAcc = new Set(tracked.filter((t) => set.has(canon(t.appId))).map((t) => t.id));
+      // Les formats : quand la préparation a choisi ceux qui ont leur page (st.formatPages), seulement ceux qu'une reprise
+      // relie au groupe (une de ses vidéos, de ses comptes, de ses apps) : ses pages ne citent qu'eux (fiches de ses apps et
+      // de ses créateurs, pages de ses vidéos). 02/12/2026 : chaque groupe lisait les 16 080 formats du banc ×4 (38 Mo),
+      // dont un dixième lui servait. Sinon (passage préparé avant), tous. Leurs reprises et les signaux récents servent aux
+      // formats et aux alertes ; les autres signaux, seulement ceux des vidéos du groupe.
+      const mineFormat = (f: RFormat) => f.members.some((m) => own.has(m.videoId) || ownAcc.has(m.accountId) || set.has(canon(m.appId)));
+      const formats = await stageRead<RFormat>(ctx, st.globals.formats, st.formatPages ? mineFormat : undefined);
+      const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
+      const g = await loadGlobals(ctx, st, (s) => own.has(s.videoId) || memberIds.has(s.videoId) || (!!s.multiplier && st.now - s.publishedAt <= 7 * 86_400_000), { apps, tracked, formats });
       const ownHandles = new Set(g.tracked.filter((t) => ownAcc.has(t.id)).map((t) => t.handle));
       const store = await loadStore(ctx, {
         videos: own, handles: ownHandles, accounts: ownAcc,
@@ -975,7 +1011,7 @@ export const runGroup = internalAction({
       const raw: Raw = { apps, tracked: g.tracked, trackedVideos, formats, signals: g.signals };
       gc();
       MEMLOG(`groupe ${i + 1} avant calcul`);
-      const res = buildBoards(raw, st.now, (k) => store.media[k] ?? null, (slug) => g.stores[slug]?.url ?? null, boardOpts(st.now, store, g.stores, { kind: "group", apps: set }));
+      const res = buildBoards(raw, st.now, (k) => store.media[k] ?? null, (slug) => g.stores[slug]?.url ?? null, boardOpts(st.now, store, g.stores, { kind: "group", apps: set, formatPages: st.formatPages ? new Set(st.formatPages) : undefined }));
       // Comptes sans pays, comptes à genrer, langues : seulement ceux du groupe (leurs vidéos y sont).
       for (let j = 0; j < res.regionTodo.length; j += 300) await ctx.runMutation(internal.radarStore.saveRegionTodo, { items: res.regionTodo.slice(j, j + 300) });
       gc();
