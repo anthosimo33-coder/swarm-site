@@ -703,7 +703,9 @@ const USED_WAIT_MS = 30_000;
 const USED_TRIES = 8;
 export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP): Promise<boolean> {
   if (!Number.isFinite(memStop) || rssStart <= USED_RSS_MB) return false;
-  const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: `${step} (processus usé)` });
+  // Clé ASCII : Convex refuse tout autre caractère dans un nom de champ (stage.retries ; « usé » a fait tomber le
+  // passage de contrôle du 02/12 à 11 h 43, comme « clés des images » le 01/12).
+  const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: `${step} (processus use)` });
   if (n > USED_TRIES) { console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), ${USED_TRIES} replanifications déjà faites : elle travaille quand même`); return false; }
   console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), replanifiée dans ${USED_WAIT_MS / 1000} s (${n}/${USED_TRIES})`);
   await again(USED_WAIT_MS);
@@ -788,7 +790,7 @@ export const run = internalAction({
 // passage de 10 h 06 UTC a passé la préparation, et son groupe 1 a dépassé MEM_STOP avant sa première page ; puis à
 // 14 h 15 UTC : premier passage avec les actions revenues à 512 Mo (étape des pages à part, groupes de 1 500 comptes).
 // 02/12 10 h 30 UTC : contrôle du départ en processus usé (le passage de la nuit du 02/12 est tombé au groupe 11).
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T10:30:00Z");
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T10:45:00Z"); // 10 h 45 UTC : celui de 10 h 36 UTC est tombé sur une clé non ASCII
 export const syncOnce = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
