@@ -631,20 +631,37 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(empty.length === 1, "une liste vide fait quand même un fichier");
 }
 
-// ─── 01/12 : une étape coupée sans avoir rien écrit a droit à une reprise, pas deux ──────────────────────────────────
+// ─── 02/12 : une étape coupée a STEP_RETRIES reprises, même sans page écrite (chacune part dans un processus neuf) ─────
 {
   const step = async (n, written) => {
     const t = actionCtx({ stepRetry: n });
     let again = 0, error = "";
-    try { await quiet(() => sync.retryStep(t.ctx, "run1", "groupe 1", { written, stopped: "mémoire pleine", left: 9913 - written }, async () => { again++; }, 470)); } catch (e) { error = String(e); }
+    try { await quiet(() => sync.retryStep(t.ctx, "run1", "groupe 11", { written, stopped: "mémoire pleine", left: 4738 - written }, async () => { again++; }, 475)); } catch (e) { error = String(e); }
     return { again, error };
   };
-  const premier = await step(1, 0), second = await step(2, 0), avance = await step(2, 500), bout = await step(4, 500);
-  ok(premier.again === 1 && !premier.error, "rien écrit, première coupure : reprise (le processus a pu partir avec la mémoire de l'étape d'avant)");
-  ok(second.again === 0 && second.error.includes("abandon") && second.error.includes("470 Mo au départ"),
-    `rien écrit, deuxième coupure : abandon, la mémoire au départ dans le message (${second.error.slice(7, 120)})`);
-  ok(avance.again === 1 && !avance.error, "des pages écrites : reprise, tant qu'elle avance");
-  ok(bout.again === 0 && bout.error.includes("abandon"), "au-delà de STEP_RETRIES reprises : abandon");
+  const premier = await step(1, 0), second = await step(2, 0), troisieme = await step(3, 0), bout = await step(4, 0), avance = await step(2, 500);
+  ok(premier.again === 1 && second.again === 1 && troisieme.again === 1 && !second.error, "rien écrit : reprises jusqu'à STEP_RETRIES (nuit du 02/12 : abandon dès la 2e)");
+  ok(bout.again === 0 && bout.error.includes("abandon") && bout.error.includes("475 Mo au départ"), `au-delà de STEP_RETRIES : abandon, la mémoire au départ dans le message (${bout.error.slice(7, 110)})`);
+  ok(avance.again === 1 && !avance.error, "des pages écrites : reprise");
+}
+
+// ─── 02/12 : une étape ne travaille pas dans un processus usé (leaveUsedProcess) ─────────────────────────────────────
+{
+  const Mo = 1024 * 1024;
+  const essai = async (rss, n = 1, memStop = 480 * Mo) => {
+    const t = actionCtx({ stepRetry: n });
+    const waits = [];
+    const left = await quiet(() => sync.leaveUsedProcess(t.ctx, "run1", "groupe 11", rss, async (ms) => { waits.push(ms); }, memStop));
+    return { left, waits, counted: t.calls.includes("stepRetry") };
+  };
+  const neuf = await essai(140), use = await essai(475), use8 = await essai(475, 8), epuise = await essai(475, 9), dev = await essai(475, 1, Infinity);
+  ok(!neuf.left && !neuf.counted && !neuf.waits.length, "processus neuf (140 Mo au départ) : l'étape travaille, rien n'est compté");
+  ok(use.left && use.counted && use.waits.join() === "30000", `processus usé (475 Mo au départ) : replanifiée dans 30 s, comptée (${use.waits.join()})`);
+  ok(use8.left && !epuise.left && !epuise.waits.length, "8 replanifications au plus, ensuite elle travaille quand même");
+  ok(!dev.left && !dev.counted, "sans seuil de mémoire (le dev) : rien à surveiller");
+  const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
+  const etapes = ["export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"].map((k) => { const i = src.indexOf(k); return src.slice(i, i + 1600); });
+  ok(etapes.every((e) => /leaveUsedProcess\(ctx, id,/.test(e) && /\)\) return;/.test(e)), "les quatre étapes (groupes, globale, pages, fin) se replanifient au départ dans un processus usé");
 }
 
 // ─── 01/12 : « mémoire pleine » jugée sur la mémoire rendue (Node la rend par un fil de fond, après le ramasse-miettes) ─

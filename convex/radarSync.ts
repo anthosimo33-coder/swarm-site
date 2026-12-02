@@ -677,17 +677,37 @@ async function failRun(ctx: ActionCtx, id: Id<"syncRuns">, e: unknown, st: Stage
 }
 
 /**
- * Étape coupée (temps, mémoire) : reprise dans 1 min, tant qu'elle avance ; sinon le passage est abandonné. Une étape qui
- * n'a rien écrit a droit à UNE reprise (01/12/2026) : un processus réutilisé peut partir avec la mémoire de l'étape d'avant
- * (groupe 1 du 01/12, parti dans le processus d'une préparation à 509 Mo) ; un deuxième échec sans page écrite abandonne.
+ * Étape coupée (temps, mémoire) : reprise dans 1 min, STEP_RETRIES fois au plus, puis le passage est abandonné. Depuis le
+ * 02/12/2026 une reprise ne travaille que dans un processus neuf (leaveUsedProcess) : même sans page écrite, elle a ses
+ * STEP_RETRIES chances (avant : une seule, et le groupe 11 de la nuit du 02/12 est retombé dans un processus usé).
  * `rssStart` : la mémoire de l'étape à son départ (Mo), dans le message, pour lire la cause dans syncRuns sans journal.
  */
 export async function retryStep(ctx: ActionCtx, id: Id<"syncRuns">, step: string, w: { written: number; stopped: string; left: number }, again: () => Promise<unknown>, rssStart?: number) {
   const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step });
   const msg = `${step} : ${w.stopped}${rssStart !== undefined ? ` (${rssStart} Mo au départ, pic ${rssPeak} Mo)` : ""}, ${w.left} pages non écrites (${w.written} écrites)`;
-  if (n > STEP_RETRIES || (w.written === 0 && n > 1)) throw new Error(`${msg}, abandon`);
+  if (n > STEP_RETRIES) throw new Error(`${msg}, abandon`);
   console.log(`[étape] ${msg}, reprise dans 1 min (${n}/${STEP_RETRIES})`);
   await again();
+}
+
+/**
+ * Processus usé (02/12/2026). Convex réutilise ses processus d'une étape à l'autre, et un processus ne rend pas sa
+ * mémoire (ramasse-miettes + 1,5 s n'y changent rien en prod). Une étape qui tombe sur un processus neuf démarre à
+ * 120-160 Mo et finit à 430-500 ; sur un processus usé, elle démarre à 400-475 Mo et dépasse MEM_STOP : le groupe 11 de
+ * la nuit du 02/12, deux fois de suite, passage abandonné. Au-delà de USED_RSS_MB au départ, l'étape ne travaille pas :
+ * elle se replanifie USED_WAIT_MS plus tard (un autre processus du stock la prend souvent), USED_TRIES fois au plus ;
+ * ensuite elle travaille quand même. Sans MEM_STOP (le dev), rien à surveiller. Rend vrai si l'étape est replanifiée.
+ */
+const USED_RSS_MB = Number(process.env.SWARM_USED_RSS_MB) || 300;
+const USED_WAIT_MS = 30_000;
+const USED_TRIES = 8;
+export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP): Promise<boolean> {
+  if (!Number.isFinite(memStop) || rssStart <= USED_RSS_MB) return false;
+  const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: `${step} (processus usé)` });
+  if (n > USED_TRIES) { console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), ${USED_TRIES} replanifications déjà faites : elle travaille quand même`); return false; }
+  console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), replanifiée dans ${USED_WAIT_MS / 1000} s (${n}/${USED_TRIES})`);
+  await again(USED_WAIT_MS);
+  return true;
 }
 
 /** Une recherche de fiche App Store toutes les 3,2 s (l'App Store limite à ~20 par minute), 3 minutes au plus par passage. */
@@ -767,7 +787,8 @@ export const run = internalAction({
 // Relevé à 10 h 05 UTC (le passage de 09 h 56 UTC est tombé sur des noms de champ accentués), puis à 11 h 30 UTC : le
 // passage de 10 h 06 UTC a passé la préparation, et son groupe 1 a dépassé MEM_STOP avant sa première page ; puis à
 // 14 h 15 UTC : premier passage avec les actions revenues à 512 Mo (étape des pages à part, groupes de 1 500 comptes).
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-01T14:15:00Z");
+// 02/12 10 h 30 UTC : contrôle du départ en processus usé (le passage de la nuit du 02/12 est tombé au groupe 11).
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T10:30:00Z");
 export const syncOnce = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
@@ -917,6 +938,7 @@ export const runGroup = internalAction({
     try {
       const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
       MEMLOG(`groupe ${i + 1}/${st.groups.length} départ`);
+      if (await leaveUsedProcess(ctx, id, `groupe ${i + 1}`, rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runGroup, { id, i }))) return;
       const src = exportSource(ctx);
       const set = new Set(st.groups[i]);
       // Les formats d'abord : leurs reprises et les signaux récents servent à toutes les étapes (choix des formats montrés,
@@ -1001,6 +1023,7 @@ export const runGlobal = internalAction({
     try {
       const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
       MEMLOG('global départ');
+      if (await leaveUsedProcess(ctx, id, "global", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runGlobal, { id }))) return;
       // Signaux : ceux des alertes possibles et des reprises seulement (les autres n'ont de page que dans leur groupe).
       const formats = await stageRead<RFormat>(ctx, st.globals.formats);
       const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
@@ -1101,6 +1124,7 @@ export const runPages = internalAction({
     try {
       const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
       MEMLOG('pages départ');
+      if (await leaveUsedProcess(ctx, id, "pages", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runPages, { id }))) return;
       const pb = st.globalPlan ? await ctx.storage.get(st.globalPlan) : null;
       if (!pb) throw new Error("étape des pages : l'étape globale n'a pas rangé son plan");
       const plan = JSON.parse(await pb.text()) as PagesPlan;
@@ -1183,8 +1207,9 @@ export const runFinish = internalAction({
     await ctx.runMutation(internal.radarStore.beat, { id });
     resetPeaks();
     try {
-      await rssAfterGc(MEM_STOP / 2);
+      const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6);
       MEMLOG('fin départ');
+      if (await leaveUsedProcess(ctx, id, "fin", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runFinish, { id }))) return;
       const tb = st.globalTail ? await ctx.storage.get(st.globalTail) : null;
       if (!tb) throw new Error("fin du passage : l'étape globale n'a pas rangé son fichier");
       const t = JSON.parse(await tb.text()) as GlobalTail;
