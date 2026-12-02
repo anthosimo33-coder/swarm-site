@@ -46,6 +46,7 @@ import { MOBILE_QUERY, $T, $lang, $p } from '../runtime.js';
 import { goLang } from '../i18n.js';
 import { ROUTES } from './routes.js';
 import { createWatcher } from './watcher.js';
+import { createCopier } from './copier/actions.js';
 import { createBoards, untilText } from './passes.js';
 import { APERCU, HOME, LOAD_TIMEOUT_MS, SIGN_OUT, isOpen, layoutOnly, loadingView, mayLoadBeforeUser, previewView, routeCodeNeeded, routeMatcher, routesToWarm, safeDecode as dec, screenQuery } from './plan.js';
 import { scrollMemory } from './scroll.js';
@@ -145,6 +146,8 @@ const watcher = createWatcher(client, { keep: (id) => KEPT.has(id) });
 const who = { pro: false }; // tenu par App, lu par les laissez-passer
 const { board } = createBoards({ client, watcher, get: api.boards.get, passes: api.boards.passes, isPro: () => who.pro });
 const savedEntry = (key) => watcher.watch(api.saved.get, `saved:${key}`, { key });
+// Copier le site (maquettes A + 2A, 02/12) : le kit d'une app, sa préparation, le prompt et le zip (src/app/copier/).
+const copierCore = createCopier({ client, api, watcher, lang: $lang });
 /** Enregistre ce que la personne garde ; l'écran le voit aussitôt (mise à jour optimiste). */
 function save(key, value) {
   return client
@@ -540,6 +543,7 @@ function App() {
     return () => clearTimeout(t);
   }, [screen]);
   const saved = (key) => follow(`saved:${key}`, savedEntry(key));
+  const copier = { ...copierCore, kit: (slug) => follow(`kit:${slug}`, copierCore.entry(slug)) };
   // `get('saved:recent')` : une préférence lue comme un document (la recherche, ouverte depuis chaque écran, ne reçoit que get).
   const get = (key) => (key.startsWith('saved:') ? saved(key.slice(6)) : follow(`board:${key}`, board(key)));
 
@@ -619,6 +623,7 @@ function App() {
       get,
       saved,
       save,
+      copier,
     });
   }
   const total = (!user.pro && (board('apps').value || {}).total) || undefined;

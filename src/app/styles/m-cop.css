@@ -1,0 +1,5 @@
+/* Généré par scripts/dc2preact.py depuis design/app/MCopier.dc.html */
+@keyframes m-cop-mcp-spin{to{transform:rotate(360deg)}}
+@keyframes m-cop-mcp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.mcp-seg button,.mcp-dl,.mcp-done{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion: reduce){.mcp-anim{animation:none!important}}

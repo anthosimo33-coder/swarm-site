@@ -252,3 +252,36 @@ Une valeur pèse au plus 256 Ko, comptés comme Convex les compte ; un compte é
 quelques champs simples de plus permis (texte court, nombre, oui/non, null), jamais une arborescence (`FORME_INVALIDE`).
 Les identifiants (`id` d'un dossier, d'une règle) sont créés par l'écran (par ex. `Date.now().toString(36)`). Une app
 gardée sous l'ancien slug d'une app fusionnée revient sous le nouveau (`apps:merged`).
+
+## Copier le site d'une app (`copier`, maquettes A + 2A du 02/12/2026)
+
+Le bouton « Copier le site » de la fiche d'une app (FicheA, MFiche) donne un prompt et un zip. Avec eux, un autre Claude
+refait la page d'accueil de l'app au pixel, sous une autre marque. Le kit ne transporte que la géométrie de la page :
+- une fiche de mesures : sections, blocs, typographie, rayons, ombres, animations, points de rupture ;
+- des fils de fer, où les textes sont des barres et les médias des boîtes hachurées.
+
+Aucun texte, image, logo ni code du site d'origine n'y entre.
+
+- Le routeur passe aux écrans `copier` (src/app/copier/actions.js) :
+  - `kit(slug)` : l'état du kit, suivi en direct ;
+  - `request(slug)` : lance la préparation ;
+  - `copy(slug, app, { site, tool })` : met le prompt dans le presse-papiers (src/app/copier/prompt.js) ;
+  - `download(slug, name)` : enregistre le zip.
+- `kits.get(slug)` (convex/kits.ts) rend `null` sans session. Sans abonnement, il rend `{ available, locked: true }`.
+  Sinon, il rend `{ available, status: none|pending|ready|error|nosite, step, site, sections, animations, error, at }`.
+  Un kit prêt ajoute `measure` (JSON), `inv` (fonction des sections en FR/EN), `pitch`, `shots` et `zip` (URL).
+- Le bouton n'apparaît que si `available` est vrai : l'app web a un site connu (`APP_SITE`), ou l'app a une fiche
+  App Store. Dans ce second cas, le site de l'éditeur (`sellerUrl`) est lu à la préparation ; s'il manque, le statut
+  est `nosite`.
+- La préparation (convex/kitBuild.ts) se fait au premier clic d'un abonné. Le kit est gardé 30 jours (`siteKits`).
+  Elle enchaîne trois étapes :
+  - la capture par la fonction Vercel `api/kit.js` (Chromium, ~15 s) ;
+  - la fonction de chaque section, décrite par Claude Haiku 5.5 (≈ 0,005 $, plafond de 3 $ sur 30 jours) ;
+  - le zip, rangé dans le stockage de Convex.
+- Garde-fous :
+  - 20 préparations par compte et par heure ;
+  - une seule préparation à la fois par app ;
+  - la capture n'ouvre que des adresses https publiques (server/kit/guard.mjs).
+- Aucun secret partagé : chaque préparation tire un jeton à usage unique. La capture le fait valider par Convex
+  (`POST /kit/verify`) avant d'ouvrir le site : préparation en cours, même adresse, moins de 10 minutes.
+- Réglage facultatif (Convex) : `KIT_CAPTURE_URL`, par défaut https://kopycat.io/api/kit.

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kopycat, copier le site d’une app (téléphone)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/swarm/tokens.css">
+<link rel="stylesheet" href="ds/swarm/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#05070C}
+@keyframes mcp-spin{to{transform:rotate(360deg)}}
+@keyframes mcp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.mcp-seg button,.mcp-dl,.mcp-done{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion: reduce){.mcp-anim{animation:none!important}}
+</style>
+</helmet>
+<div class="sw" style="position: fixed; inset: 0; z-index: 70; color: var(--ink); font-family: var(--font-body);">
+<button data-sheet-veil="" type="button" aria-label="Fermer" tabindex="-1" onClick="{{close}}" style="position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: default; background: rgba(5,7,12,0.66); touch-action: none; -webkit-tap-highlight-color: transparent;"></button>
+<section data-sheet="" ref="{{setRoot}}" role="dialog" aria-modal="true" aria-labelledby="mcp-t" tabindex="-1" onKeyDown="{{onKey}}" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; border-radius: 28px 28px 0 0; background: #0D111A; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 -20px 60px rgba(0,0,0,0.55); padding: 0 20px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 18px; outline: none;">
+<div data-sheet-handle="" style="display: flex; justify-content: center; padding: 10px 0 0;"><span aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.22);"></span></div>
+
+<div style="display: flex; align-items: center; gap: 12px;">
+<span style="width: 40px; height: 40px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: var(--track); display: inline-flex; align-items: center; justify-content: center;"><sc-if value="{{app.icon}}" hint-placeholder-val="{{true}}"><img src="{{app.icon}}" alt="" style="display: block; width: 40px; height: 40px;"></sc-if><sc-if value="{{app.noIcon}}" hint-placeholder-val="{{false}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--ink-faint);"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></sc-if></span>
+<h2 id="mcp-t" style="flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 23px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em;">{{title}}</h2>
+<button type="button" onClick="{{close}}" aria-label="Fermer" style="width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-muted); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</div>
+
+<p style="margin: -6px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-muted);">{{lead}}</p>
+
+<sc-if value="{{showSettings}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
+<span id="mcp-lg" style="font-size: 15px; font-weight: 600;">Langue</span>
+<span class="mcp-seg" role="radiogroup" aria-labelledby="mcp-lg" style="display: inline-flex; padding: 4px; border-radius: 12px; background: var(--track);">
+<sc-for list="{{langs}}" as="o" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: {{o.bg}}; color: {{o.ink}}; font: inherit; font-size: 14px; font-weight: 600;">{{o.label}}</button></sc-for>
+</span>
+</div>
+</sc-if>
+
+<sc-if value="{{isPrep}}" hint-placeholder-val="{{false}}">
+<div role="status" aria-live="polite" style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 6px;">
+<span style="font-size: 15px; font-weight: 600;">{{prepTitle}}</span>
+<span aria-hidden="true" style="position: relative; display: block; height: 4px; border-radius: 4px; overflow: hidden; background: var(--track);"><span class="mcp-anim" style="position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 4px; background: linear-gradient(90deg, #4C9AFF, #0B6FE0); animation: mcp-bar 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;"></span></span>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px;">
+<sc-for list="{{prep}}" as="p" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 12px; font-size: 15px; color: {{p.ink}};">
+<sc-if value="{{p.done}}" hint-placeholder-val="{{true}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; color: var(--accent);"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+<sc-if value="{{p.now}}" hint-placeholder-val="{{false}}"><span class="mcp-anim" aria-hidden="true" style="flex-shrink: 0; width: 16px; height: 16px; margin: 2px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(76,154,255,0.25); border-top-color: #4C9AFF; animation: mcp-spin 0.8s linear infinite;"></span></sc-if>
+<sc-if value="{{p.todo}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="flex-shrink: 0; width: 8px; height: 8px; margin: 6px; border-radius: 50%; background: var(--line-strong);"></span></sc-if>
+{{p.t}}</li>
+</sc-for>
+</ol>
+</div>
+</sc-if>
+
+<sc-if value="{{isSteps}}" hint-placeholder-val="{{true}}">
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column;">
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line);">
+<span aria-hidden="true" style="flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 12px; background: {{s1.bg}}; color: {{s1.ink}};">{{s1.n}}</span>
+<span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600;">Les captures</span>
+<button class="mcp-dl" type="button" onClick="{{download}}" disabled="{{dlBusy}}" style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--track); color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{s1.label}}</button>
+</li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line);">
+<span aria-hidden="true" style="flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 12px; background: {{s2.bg}}; color: {{s2.ink}};">{{s2.n}}</span>
+<span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600;">Le prompt</span>
+<sc-if value="{{notCopied}}" hint-placeholder-val="{{true}}"><button class="sw-btn sw-btn-primary sw-btn-sm" type="button" onClick="{{copy}}">Copier<span class="sw-btn-tile"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h11v11H8zM5 16V5h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></sc-if>
+<sc-if value="{{isCopied}}" hint-placeholder-val="{{false}}"><button class="mcp-done" type="button" onClick="{{copy}}" aria-label="Prompt copié, le copier à nouveau" style="flex-shrink: 0; height: 44px; padding: 0 16px 0 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid var(--accent-edge); background: var(--accent-soft); color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--accent);"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Copié</button></sc-if>
+</li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px; margin: 8px -12px 0; border-radius: 16px; background: {{s3.rowBg}}; box-shadow: {{s3.rowEdge}};">
+<span aria-hidden="true" style="flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 12px; background: {{s3.bg}}; color: {{s3.ink}};">3</span>
+<span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600;">Colle-le dans Claude</span>
+<a href="https://claude.ai/new" target="_blank" rel="noopener" aria-label="Ouvrir Claude" style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--accent);"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+</li>
+</ol>
+</sc-if>
+
+<sc-if value="{{isErr}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 0 6px; text-align: center;">
+<span aria-hidden="true" style="width: 52px; height: 52px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,122,122,0.10); color: var(--danger);"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+<span style="font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em;">{{errTitle}}</span>
+<span style="font-size: 15px; line-height: 1.5; color: var(--ink-muted);">{{errText}}</span>
+<sc-if value="{{canRetry}}" hint-placeholder-val="{{true}}"><button class="sw-btn sw-btn-primary sw-btn-sm" type="button" onClick="{{retry}}" style="margin-top: 8px;">Réessayer<span class="sw-btn-tile"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></sc-if>
+</div>
+</sc-if>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"app":{"editor":null},"kit":{"editor":null},"request":{"editor":null},"copyPrompt":{"editor":null},"download":{"editor":null},"onClose":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  lang = 'fr'; // la langue de la page
+  componentDidMount() { this.back = document.activeElement; if (this.root) this.root.focus({ preventScroll: true }); }
+  componentWillUnmount() { if (this.back && this.back.focus) try { this.back.focus({ preventScroll: true }); } catch (e) {} }
+  // « Copier le site » sur téléphone (maquette MA, 02/12) : la feuille en trois étapes, sans le choix de l'outil
+  // (on colle dans l'app Claude). Mêmes états que la fenêtre de l’ordinateur (CopierA).
+  live() { return typeof (this.props || {}).request === 'function'; }
+  etat() {
+    const P = this.props || {}, st = this.state || {};
+    if (!this.live()) return st.copied ? 'copie' : 'pret'; // sur le canevas : prête (chaque état a sa maquette sur le canevas « Copier un site »)
+    const K = P.kit;
+    if (!K || K.status === 'none' || K.status === 'pending') return 'prepare';
+    if (K.status === 'ready') return st.copied ? 'copie' : 'pret';
+    return K.status === 'nosite' ? 'nosite' : 'erreur';
+  }
+  // Le bouton cliqué peut disparaître (« Copier le prompt » devient « Prompt copié ») : le focus revient à la fenêtre,
+  // pour qu'Échap la ferme encore.
+  refocus() { const a = document.activeElement; if (this.root && (!a || a === document.body || !this.root.contains(a))) this.root.focus({ preventScroll: true }); }
+  renderVals() {
+    const P = this.props || {}, st = this.state || {};
+    const live = this.live();
+    const K = (live ? P.kit : null) || {};
+    const A = P.app || { name: 'Shortfy', icon: null };
+    const e = this.etat();
+    // Le site à copier (sur le canevas, l'exemple Shortfy) ; sans adresse connue, le nom de l'app.
+    const host = (() => { try { return new URL(K.site || (live ? '' : 'https://shortfy.io/')).hostname.replace(/^www\./, ''); } catch (x) { return A.name; } })();
+    const site = st.site || this.lang;
+    const langs = [['fr', 'Français'], ['en', 'English']].map(([k, l]) => ({ label: l, on: site === k ? 'true' : 'false', bg: site === k ? 'rgba(255,255,255,0.10)' : 'transparent', ink: site === k ? '#FFFFFF' : 'var(--ink-muted)', pick: () => this.setState({ site: k }) }));
+    const copied = e === 'copie';
+    const num = (done) => (done ? { bg: 'var(--accent-soft)', ink: 'var(--accent)' } : { bg: 'var(--track)', ink: 'var(--ink-muted)' });
+    const after = (K.step || 'capture') !== 'capture';
+    const prep = [
+      [this.tr('Page ouverte sur ordinateur et téléphone'), after ? 'done' : 'now'],
+      [K.sections ? this.trp('{n} section mesurée', '{n} sections mesurées', K.sections) : this.tr('Sections mesurées'), after ? 'done' : 'todo'],
+      [this.tr('Plans de la page, sans texte ni image'), after ? 'now' : 'todo'],
+      [this.tr('Prompt écrit'), 'todo'],
+    ].map(([t, s]) => ({ t, done: s === 'done', now: s === 'now', todo: s === 'todo', ink: s === 'todo' ? 'var(--ink-faint)' : 'var(--ink-soft)' }));
+    const close = () => { if (P.onClose) P.onClose(); };
+    return {
+      app: { icon: A.icon || null, noIcon: !A.icon },
+      title: this.tr('Copie le site de {name}', { name: A.name }),
+      lead: this.tr('Claude refait la page de {site} au pixel, sous ta marque : ton nom, tes couleurs, tes images, tes textes.', { site: host }),
+      prepTitle: this.tr('On prépare le kit de {site}', { site: host }),
+      isPrep: e === 'prepare', isSteps: e === 'pret' || e === 'copie', isErr: e === 'erreur' || e === 'nosite',
+      showSettings: e === 'prepare' || e === 'pret' || e === 'copie',
+      notCopied: !copied, isCopied: copied, prep, langs, dlBusy: !!st.dlBusy,
+      s1: Object.assign({ n: st.dl ? '✓' : '1', label: st.dl ? this.tr('Téléchargées') : this.tr('Télécharger') }, num(!!st.dl)),
+      s2: Object.assign({ n: copied ? '✓' : '2' }, num(copied)),
+      s3: copied ? { bg: 'linear-gradient(180deg, #4C9AFF, #0B6FE0)', ink: '#FFFFFF', rowBg: 'var(--accent-soft)', rowEdge: 'inset 0 0 0 1px rgba(76,154,255,0.45)' }
+        : { bg: 'var(--track)', ink: 'var(--ink-muted)', rowBg: 'transparent', rowEdge: 'none' },
+      errTitle: e === 'nosite' ? this.tr('{name} n’a pas de site à copier', { name: A.name }) : this.tr('On n’arrive pas à lire {site}', { site: host }),
+      errText: e === 'nosite' ? this.tr('Sa fiche App Store ne donne pas l’adresse de son site.')
+        : this.tr('Le site n’a pas répondu à temps. Il est peut-être en panne, ou il bloque les visites automatiques.'),
+      canRetry: e === 'erreur',
+      setRoot: (el) => { this.root = el; },
+      close,
+      onKey: (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } },
+      retry: () => { if (live) P.request(); },
+      copy: () => {
+        if (!live) return this.setState({ copied: true });
+        Promise.resolve(P.copyPrompt({ site, tool: 'web' })).then((ok) => { if (ok) this.setState({ copied: true }, () => this.refocus()); });
+      },
+      download: () => {
+        if (!live) return this.setState({ dl: true });
+        this.setState({ dlBusy: true });
+        Promise.resolve(P.download()).then((ok) => this.setState({ dlBusy: false, dl: !!ok || !!(this.state || {}).dl }, () => this.refocus()));
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

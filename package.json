@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/seo.mjs && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "verify": "tsc --noEmit -p convex && npm run check && npm run test:apercu && npm run test:apercu:mutants && npm run test:quota && npm run test:sync && npm run test:cover && npm run test:radar && npm run test:saved && npm run test:imports && npm run test:cache && npm run test:sources && npm run test:image && npm run test:vercel && npm run check:data && npm run test:auth && npm run test:compte && npm run test:paiement && npm run test:public && npm run test:ecrans && npm run test:bf && npm run test:whop && npm run test:comptes && npm run test:mdp && npm run test:app && npm run test:filtres && npm run test:vides && npm run test:generation && npm run test:ab && npm run test:moteur && npm run test:i18n",
+    "verify": "tsc --noEmit -p convex && npm run check && npm run test:apercu && npm run test:apercu:mutants && npm run test:quota && npm run test:sync && npm run test:cover && npm run test:radar && npm run test:saved && npm run test:imports && npm run test:cache && npm run test:sources && npm run test:image && npm run test:vercel && npm run check:data && npm run test:auth && npm run test:compte && npm run test:paiement && npm run test:public && npm run test:ecrans && npm run test:bf && npm run test:whop && npm run test:comptes && npm run test:mdp && npm run test:app && npm run test:filtres && npm run test:vides && npm run test:generation && npm run test:ab && npm run test:moteur && npm run test:i18n && npm run test:kits",
     "check:data": "node scripts/check-data.mjs",
     "test:apercu:mutants": "node scripts/apercu.mutants.mjs",
     "test:cover": "node scripts/cover.test.mjs",
@@ -37,15 +37,19 @@
     "test:generation": "node scripts/generation.test.mjs",
     "test:ab": "node scripts/ab.test.mjs",
     "test:moteur": "vitest run",
-    "test:i18n": "node scripts/i18n.test.mjs"
+    "test:i18n": "node scripts/i18n.test.mjs",
+    "test:kits": "node scripts/kits.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.6.0",
     "@auth/core": "^0.41.3",
     "@convex-dev/auth": "^0.0.96",
+    "@sparticuz/chromium": "153.0.0",
     "convex": "^1.51.0",
+    "fflate": "0.8.2",
     "heic-convert": "^2.1.0",
     "lucia": "^3.2.2",
+    "playwright-core": "1.63.0",
     "preact": "^10.29.8",
     "sharp": "^0.34.3",
     "tinyld": "1.3.4"

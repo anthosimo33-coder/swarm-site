@@ -118,6 +118,9 @@ APP_COMPONENTS = [
     ('FormulesA.dc.html', 'Formules', 'a-for'),
     ('MApercuApps.dc.html', 'MApercuApps', 'm-apr'),
     ('MFormules.dc.html', 'MFormules', 'm-for'),
+    # Copier le site (maquettes A + 2A, 02/12) : la fenêtre en trois étapes, montée par la fiche (FicheA, MFiche).
+    ('CopierA.dc.html', 'CopierA', 'a-cop'),
+    ('MCopier.dc.html', 'MCopier', 'm-cop'),
     # Panneau du compte (19/11) : ouvert par l'avatar de la barre latérale, monté par src/app/main.js.
     ('MenuCompteA.dc.html', 'MenuCompte', 'a-mnu'),
     # Réglages (19/11) : fenêtre sur ordinateur, plein écran (liste puis détail) sur téléphone à /app/compte.

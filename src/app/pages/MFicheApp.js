@@ -2,6 +2,7 @@
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
 import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import MAjout from './MAjout.js';
+import MCopier from './MCopier.js';
 import MPalette from './MPalette.js';
 
 export default class MFicheApp extends DCLogic {
@@ -44,7 +45,30 @@ export default class MFicheApp extends DCLogic {
       next.apps = l.indexOf(fid) >= 0 ? l.filter((x) => x !== fid) : [fid].concat(l);
       P.save('follows', next);
     };
-    return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'app', id: fid, label: b.app.name, cover: (b.a && b.a.logo) || null } : null }, { followYes: f, followNo: !f, followAria: $T('Ne plus suivre {name}', "Unfollow {name}", { name: b.app.name }), followLabel: $T('Suivre {name}', "Follow {name}", { name: b.app.name }),
+    // Copier le site (maquettes A + 2A, 02/12), comme sur l'ordinateur (la fiche FicheA) : la feuille du bas.
+    const C = live ? P.copier : null;
+    const kitV = C && fid ? C.kit(fid) : undefined;
+    const askKit = () => {
+      if (!C || !fid) return;
+      this.setState({ cpFail: null });
+      Promise.resolve(C.request(fid)).catch((e) => this.setState({ cpFail: (e && e.data) || 'erreur' }));
+    };
+    const cpVals = {
+      copyOn: live ? !!(kitV && kitV.available) : true,
+      cp: !!st.cp,
+      cpKit: st.cpFail ? { status: 'error', error: st.cpFail, available: true } : kitV,
+      cpApp: { name: b.app.name, icon: (b.a && b.a.logo) || b.app.icon || null },
+      cpRequest: askKit,
+      cpCopy: (o) => (C ? C.copy(fid, { name: b.app.name }, o) : true),
+      cpDownload: () => (C ? C.download(fid, b.app.name) : true),
+      closeCopy: () => this.setState({ cp: false }),
+      openCopy: () => {
+        if (kitV && kitV.locked) { if (P.onPlans) P.onPlans(); return; }
+        this.setState({ cp: true });
+        if (kitV && kitV.status !== 'ready' && kitV.status !== 'nosite' && kitV.status !== 'error') askKit();
+      },
+    };
+    return Object.assign(cpVals, { followOn: f ? 'true' : 'false', toggleFollow, ajItem: fid ? { kind: 'app', id: fid, label: b.app.name, cover: (b.a && b.a.logo) || null } : null }, { followYes: f, followNo: !f, followAria: $T('Ne plus suivre {name}', "Unfollow {name}", { name: b.app.name }), followLabel: $T('Suivre {name}', "Follow {name}", { name: b.app.name }),
       // La capsule retour (6C) : l'écran d'où l'on vient (history.state.from, posé par tabbar.js), sinon la liste des apps.
       backName: (typeof history !== 'undefined' && history.state && history.state.from && history.state.from.name) || '' || 'Apps',
       // Le libellé de chaque section, dans la langue de la page ; son icône (data-i) se lit sur le nom français.
@@ -690,40 +714,47 @@ export default class MFicheApp extends DCLogic {
           )
         ] : null,
         $h("div", { "data-thumb": "", "style": "position: fixed; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 8px; pointer-events: none;" },
-          $h("a", { "data-thumb-back": "", "href": $p("/app/apps"), "aria-label": $T("Revenir à {0}", "Back to {0}", [$t($v.backName)]), "style": "pointer-events: auto; flex: 0 3 auto; min-width: 50px; height: 50px; box-sizing: border-box; padding: 0 18px 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 25px; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
+          $h("a", { "data-thumb-back": "", "href": $p("/app/apps"), "aria-label": $T("Revenir à {0}", "Back to {0}", [$t($v.backName)]), "style": "pointer-events: auto; flex: 0 100 auto; min-width: 50px; height: 50px; box-sizing: border-box; padding: 0 18px 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 25px; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
             $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
               $h("path", { "d": "M15 6l-6 6 6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })
             ),
-            $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
+            $h("span", { "class": "mfi-back-label", "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
               $t($v.backName)
             )
           ),
           $h("span", { "aria-hidden": "true", "style": "flex: 1 1 0;" }),
-          $h("span", { "data-thumb-act": "", "style": "pointer-events: auto; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;" },
+          $h("span", { "data-thumb-act": "", "style": "pointer-events: auto; flex: 0 0 auto; min-width: 0; display: flex; align-items: center; gap: 8px;" },
             $h("button", { "type": "button", "onClick": $v.openAj, "aria-label": $T("Ajouter à un dossier", "Add to a folder"), "style": "flex-shrink: 0; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
               $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                 $h("path", { "d": "M7 4h10v16l-5-3.5L7 20z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
               )
             ),
             ($v.followNo) ? [
-              $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.toggleFollow, "aria-pressed": "false", "aria-label": $v.followLabel, "style": "flex: 0 1 auto; min-width: 0; height: 50px; padding: 0 5px 0 18px; gap: 10px; font-size: 15px; text-decoration: none;" },
-                $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
-                  $T("Suivre", "Follow")
-                ),
-                $h("span", { "class": "sw-btn-tile", "style": "width: 36px; height: 36px;" },
-                  $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                    $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round" })
-                  )
+              $h("button", { "type": "button", "onClick": $v.toggleFollow, "aria-pressed": "false", "aria-label": $v.followLabel, "style": "flex-shrink: 0; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
+                $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                  $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" })
                 )
               )
             ] : null,
             ($v.followYes) ? [
-              $h("button", { "type": "button", "onClick": $v.toggleFollow, "aria-pressed": "true", "aria-label": $v.followAria, "style": "flex: 0 1 auto; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 20px 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 25px; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;" },
-                $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: var(--accent);" },
+              $h("button", { "type": "button", "onClick": $v.toggleFollow, "aria-pressed": "true", "aria-label": $v.followAria, "style": "flex-shrink: 0; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(22,27,38,0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 36px rgba(0,0,0,0.5); color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent;" },
+                $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                   $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                )
+              )
+            ] : null,
+            ($v.copyOn) ? [
+              $h("button", { "class": "sw-btn sw-btn-primary", "type": "button", "onClick": $v.openCopy, "aria-haspopup": "dialog", "style": "flex: 0 1 auto; min-width: 0; height: 50px; padding: 0 5px 0 18px; gap: 10px; font-size: 15px; text-decoration: none;" },
+                $h("span", { "class": "mfi-cp-long", "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
+                  $T("Copier le site", "Copy site")
                 ),
-                $h("span", { "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
-                  $T("Suivie", "Following")
+                $h("span", { "class": "mfi-cp-short", "style": "min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" },
+                  $T("Copier", "Copy")
+                ),
+                $h("span", { "class": "sw-btn-tile", "style": "width: 40px; height: 40px;" },
+                  $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                    $h("path", { "d": "M8 8h11v11H8zM5 16V5h11", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                  )
                 )
               )
             ] : null
@@ -738,6 +769,9 @@ export default class MFicheApp extends DCLogic {
           $h("div", { "style": "position: fixed; inset: 0; z-index: 70;" },
             $h(MAjout, { "onClose": $v.closeAj, "item": $v.ajItem, "saved": $v.savedFn, "save": $v.saveFn })
           )
+        ] : null,
+        ($v.cp) ? [
+          $h(MCopier, { "app": $v.cpApp, "kit": $v.cpKit, "request": $v.cpRequest, "copyPrompt": $v.cpCopy, "download": $v.cpDownload, "onClose": $v.closeCopy })
         ] : null
       )
     ];

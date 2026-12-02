@@ -1,0 +1,12 @@
+/* Généré par scripts/dc2preact.py depuis design/app/CopierA.dc.html */
+body{margin:0;background:#05070C}
+@keyframes a-cop-cpa-spin{to{transform:rotate(360deg)}}
+@keyframes a-cop-cpa-bar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes a-cop-cpa-in{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%)}}
+.cpa-dialog{animation:a-cop-cpa-in .35s cubic-bezier(.2,.8,.2,1)}
+.cpa-x:hover{background:rgba(255,255,255,.06)!important;color:#FFFFFF!important}
+.cpa-seg button{cursor:pointer}
+.cpa-seg button:focus-visible,.cpa-x:focus-visible,.cpa-dl:focus-visible,.cpa-open:focus-visible,.cpa-done:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cpa-dl:hover{background:rgba(255,255,255,.09)!important}
+.cpa-open:hover{color:#FFFFFF!important}
+@media (prefers-reduced-motion: reduce){.cpa-anim,.cpa-dialog{animation:none!important}}
