@@ -181,6 +181,31 @@ async function fetchTable(src: ExportSource, table: (typeof TABLES)[number], k: 
 }
 
 /**
+ * Une table de l'export rangée en fichiers d'étape au fil de sa lecture (02/12/2026), `per` lignes par fichier, dans
+ * l'ordre : les mêmes fichiers que stageWrite sur la table entière, sans jamais la tenir en entier. Pour les signaux, que
+ * la préparation ne fait que ranger : 71 Mo de tas au banc ×4, la plus grosse table qu'elle tenait (497 Mo en prod le
+ * 02/12, pour une mort à ~537). Rend le nombre de lignes ; les fichiers s'ajoutent à `ids`.
+ */
+export async function fetchTableToStage(ctx: ActionCtx, src: ExportSource, table: (typeof TABLES)[number], k: Slim, per: number, noted: (id: Id<"_storage">) => Promise<void>, ids: Id<"_storage">[]): Promise<number> {
+  let rows: unknown[] = [], n = 0;
+  let cursor: string | null = null;
+  for (let page = 0; page < 3000; page++) {
+    const body = await src(table, cursor);
+    for (const r of body.rows) rows.push(slimRow(table, r, k));
+    n += body.rows.length;
+    while (rows.length >= per) { ids.push(...(await stageWrite(ctx, rows.slice(0, per), per, noted))); rows = rows.slice(per); }
+    if (body.done) {
+      if (rows.length || !ids.length) ids.push(...(await stageWrite(ctx, rows, per, noted))); // une liste vide fait un fichier, comme stageWrite
+      return n;
+    }
+    cursor = body.cursor;
+  }
+  throw new Error(`export ${table} : trop de pages`);
+}
+/** Signaux par fichier d'étape. */
+const SIGNALS_PER_FILE = 2000;
+
+/**
  * Comptes lus par paquets d'apps (01/12/2026), TRACKED_WORKERS paquets à la fois. 4 et non 8 : à 8, avec les fichiers
  * d'étape écrits à 4, la préparation du 01/12 11 h 06 a culminé à 509 Mo (l'action meurt à 512), et le groupe 1, parti
  * dans le même processus, était au-dessus de MEM_STOP avant d'écrire une page.
@@ -668,6 +693,11 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
       size += x.bytes;
     }
     if (batch.length) await send(batch, size);
+    // Ce que l'envoi laisse (textes des empreintes et des pages, copies des arguments) : rendu avant le lot suivant
+    // (02/12/2026). L'étape globale n'écrit que ~150 pages, jamais les 1 000 du ramasse-miettes de la boucle : en prod,
+    // son tas passait de 255 à 335 Mo pendant l'écriture, 500 Mo de mémoire pour un arrêt à 503.
+    notePeaks();
+    gc();
   };
   for (const [key, data] of pages()) {
     if (++seen % 1000 === 0) { gc(); notePeaks(); }
@@ -831,8 +861,9 @@ export const run = internalAction({
 // 14 h 15 UTC : premier passage avec les actions revenues à 512 Mo (étape des pages à part, groupes de 1 500 comptes).
 // 02/12 10 h 30 UTC : contrôle du départ en processus usé (le passage de la nuit du 02/12 est tombé au groupe 11) ; 10 h 45
 // UTC : celui de 10 h 36 UTC est tombé sur une clé non ASCII. 11 h 45 UTC : contrôle des groupes qui ne lisent que leurs
-// formats, une fois fini celui de 10 h 51 UTC (startRun n'en lance pas deux à la fois).
-export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T11:45:00Z");
+// formats, une fois fini celui de 10 h 51 UTC (startRun n'en lance pas deux à la fois). 14 h 10 UTC : contrôle de la
+// préparation (signaux rangés pendant leur lecture) et de l'étape globale (ramasse-miettes après chaque envoi).
+export const SYNC_ONCE_AFTER = Date.parse("2026-12-02T14:10:00Z");
 export const syncOnce = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, number>> => {
@@ -874,18 +905,26 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     const pool = new Map<string, string>();
     const slim: Slim = { intern: (x) => { const y = pool.get(x); if (y) return y; pool.set(x, x); return x; }, now };
     const raw = {} as Omit<Raw, "trackedVideos">;
+    // Audit Q55 (19/11) : les fichiers d'étape étaient rangés DANS l'objet `st`, enregistré seulement à la fin ; une erreur
+    // ou une coupure entre les deux les laissait pour toujours (~45 Mo par préparation). L'étape est enregistrée d'abord,
+    // vide, et chaque fichier y est noté dès qu'il est rangé : une erreur les efface, une coupure les laisse au ménage des
+    // passages suivants (staleStages). Avant l'export depuis le 02/12/2026 : les signaux sont rangés pendant leur lecture.
+    await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: { now, groups: [], fetch: [], outs: [], sizes: {}, extra: [], globals: { apps: [], tracked: [], formats: [], signals: [], stores: [] } } });
+    const note = async (id: Id<"_storage">) => { written.push(id); await ctx.runMutation(internal.radarStore.stageAdd, { id: runId, files: [id] }); };
     // Les apps d'abord (leurs ids découpent la lecture des comptes) ; puis comptes, formats et signaux en même temps
-    // (01/12/2026). Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant.
+    // (01/12/2026). Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant. Les signaux
+    // vont droit dans leurs fichiers d'étape (fetchTableToStage), sans partager les chaînes des autres tables.
     let t0 = lap("menage", runStart);
     raw.apps = (await fetchTable(src, "apps", slim)) as Raw["apps"];
     t0 = lap("exportApps", t0);
     const local = process.env.RADAR_LOCAL === "1";
-    const [tracked, formats, signals] = await Promise.all([
+    const signalFiles: Id<"_storage">[] = [];
+    const [tracked, formats, signalCount] = await Promise.all([
       local ? fetchTrackedByApps(src, slim, raw.apps.map((a) => a.id)) : fetchTable(src, "tracked", slim),
       fetchTable(src, "formats", slim),
-      fetchTable(src, "signals", slim),
+      fetchTableToStage(ctx, src, "signals", { intern: (x) => x, now }, SIGNALS_PER_FILE, note, signalFiles),
     ]);
-    Object.assign(raw, { tracked, formats, signals });
+    Object.assign(raw, { tracked, formats, signals: [] });
     t0 = lap("exportComptesFormatsSignaux", t0);
     gc(); MEMLOG('export'); deadline("export");
     pool.clear();
@@ -923,13 +962,7 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     t0 = lap("groupes", t0);
 
     deadline("groupes");
-    const sizes = { apps: raw.apps.length, tracked: raw.tracked.length, formats: raw.formats.length, signals: raw.signals.length, groups: groups.length };
-    // Audit Q55 (19/11) : les fichiers d'étape étaient rangés DANS l'objet `st`, enregistré seulement à la fin ; une erreur
-    // ou une coupure entre les deux les laissait pour toujours (~45 Mo par préparation). L'étape est enregistrée d'abord,
-    // vide, et chaque fichier y est noté dès qu'il est rangé : une erreur les efface, une coupure les laisse au ménage des
-    // passages suivants (staleStages).
-    await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: { now, groups: [], fetch: [], outs: [], sizes, extra: [], globals: { apps: [], tracked: [], formats: [], signals: [], stores: [] } } });
-    const note = async (id: Id<"_storage">) => { written.push(id); await ctx.runMutation(internal.radarStore.stageAdd, { id: runId, files: [id] }); };
+    const sizes = { apps: raw.apps.length, tracked: raw.tracked.length, formats: raw.formats.length, signals: signalCount, groups: groups.length };
     // Les clés des images rangées (21/11), une fois pour tous les groupes (cf loadStore) : un fichier par page lue, sans
     // garder toute la liste en mémoire. Après l'effacement des icônes changées, juste au-dessus.
     const mediaKeys: Id<"_storage">[] = [];
@@ -962,7 +995,7 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     t0 = lap("pagesFormats", t0);
     const globals = {
       apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
-      signals: await stageWrite(ctx, raw.signals, 2000, note), stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
+      signals: signalFiles, stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
     };
     lap("fichiersEtape", t0);
     st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings, formatPages };

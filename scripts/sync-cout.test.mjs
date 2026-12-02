@@ -588,6 +588,11 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   const last = stages[stages.length - 1] ?? {};
   ok(stages.length >= 2 && last.timings && Object.keys(last.timings).length >= 6 && badKeys.length === 0,
     `étape rangée avec la durée de chaque phase, noms de champ ASCII (${stages.length} enregistrements, ${Object.keys(last.timings ?? {}).join(", ") || "aucune durée"}${badKeys.length ? ` ; refusés par Convex : ${badKeys.join(", ")}` : ""})`);
+  // 02/12/2026 : l'étape est enregistrée avant l'export (les signaux y sont rangés pendant leur lecture, chaque fichier
+  // noté : une coupure les laisse au ménage), et les signaux sont dans ses fichiers.
+  const firstStage = prep.calls.indexOf("setStage"), firstPage = prep.calls.indexOf("page");
+  ok(firstStage >= 0 && firstStage < firstPage && last.globals?.signals?.length === 1 && last.sizes?.signals === 0,
+    `étape enregistrée avant l'export, signaux rangés dans ses fichiers (setStage n° ${firstStage}, 1re lecture n° ${firstPage}, ${last.globals?.signals?.length} fichier de signaux)`);
   // 02/12/2026 : les formats qui ont leur page, choisis une fois pour tous les groupes (ici, sans format : liste vide).
   ok(Array.isArray(last.formatPages) && prep.calls.includes("missPage"), `la préparation range les formats qui ont leur page, après lecture des images introuvables (${JSON.stringify(last.formatPages)})`);
   ok(prep.calls.includes("page") && !prep.calls.includes("saveAppStore"), `la préparation lit les fiches rangées et n'en cherche plus aucune (${prep.calls.filter((c) => c === "saveAppStore").length} enregistrement)`);
@@ -631,6 +636,30 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(noted.length === 10 && new Set(noted).size === 10 && notesMax === 1, `chaque fichier noté une fois, une note à la fois (${noted.length} notes, ${notesMax} en même temps)`);
   const empty = await sync.stageWrite(ctx, [], 10);
   ok(empty.length === 1, "une liste vide fait quand même un fichier");
+}
+
+// ─── 02/12 : les signaux rangés au fil de leur lecture (fetchTableToStage) : mêmes fichiers que stageWrite ──────────
+{
+  const filesOf = async (n, pageSizes, per) => {
+    const files = [];
+    const ctx = { storage: { store: async (blob) => { files.push(await blob.text()); return `f${files.length}`; } } };
+    const rows = Array.from({ length: n }, (_, i) => ({ videoId: `v${i}`, views: i }));
+    let at = 0, p = 0;
+    const src = async (table) => {
+      const size = pageSizes[p++ % pageSizes.length];
+      const page = rows.slice(at, at + size);
+      at += page.length;
+      return { rows: page, cursor: String(at), done: at >= rows.length, table };
+    };
+    const ids = [];
+    const count = await sync.fetchTableToStage(ctx, src, "signals", { intern: (x) => x, now: 0 }, per, async () => {}, ids);
+    const whole = [];
+    const ref = { storage: { store: async (blob) => { whole.push(await blob.text()); return `r${whole.length}`; } } };
+    await sync.stageWrite(ref, rows, per);
+    return { same: files.length === whole.length && files.every((f, i) => f === whole[i]), count, ids: ids.length, files: files.length, whole: whole.length };
+  };
+  const cas = [await filesOf(4321, [500, 1000, 37], 2000), await filesOf(4000, [1000], 2000), await filesOf(0, [1000], 2000), await filesOf(7, [3], 2000)];
+  ok(cas.every((c) => c.same && c.ids === c.files), `signaux rangés pendant la lecture : mêmes fichiers, dans le même ordre, que la table entière rangée d'un coup (${cas.map((c) => `${c.count} lignes → ${c.files}/${c.whole}`).join(" ; ")})`);
 }
 
 // ─── 02/12 : une étape coupée a STEP_RETRIES reprises, même sans page écrite (chacune part dans un processus neuf) ─────
