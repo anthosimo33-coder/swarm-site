@@ -60,7 +60,7 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   ok(pend.status === 'pending' && pend.measure === undefined && pend.site === 'https://shortfy.io/', `get : préparation, sans mesure, avec l’adresse (${pend.site})`);
   // Fin de préparation : le zip d'avant est effacé, le kit passe prêt.
   await w.m.db.patch(kit._id, { zip: 'ancien' });
-  await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{"x":1}', inv: '{"sections":[]}', zip: 'nouveau', shots: 10, sections: 10, animations: 5, costUsd: 0.004, tookMs: 20000 });
+  await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{"x":1}', inv: '{"sections":[]}', zip: 'nouveau', shots: 10, sections: 10, animations: 5, costUsd: 0.004, tookMs: 20000, version: M.CAPTURE_VERSION });
   ok(w.deleted.includes('ancien') && !w.deleted.includes('nouveau'), `done : l’ancien zip est effacé, pas le nouveau (${w.deleted})`);
   const ready = await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' });
   ok(ready.status === 'ready' && ready.measure === '{"x":1}' && ready.zip === 'https://kit.test/nouveau' && ready.shots === 10 && ready.pitch, 'get : prêt, avec la mesure, le zip et la description du produit');
@@ -131,9 +131,24 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
 ok(M.siteUrl('shortfy.io') === 'https://shortfy.io/' && M.siteUrl('https://cheatlove.io/apple-icon-180.png') === 'https://cheatlove.io/' && M.siteUrl(null) === null && M.siteUrl('x y') === null, 'siteUrl : domaine, icône du site, rien');
 ok(M.sellerSite('http://mybearapp.com') === 'https://mybearapp.com/' && M.sellerSite('https://www.artmaster.com/artie') === 'https://www.artmaster.com/artie' && M.sellerSite('') === null && M.sellerSite('ftp://x.com') === null, 'sellerSite : https, chemin gardé, rien sinon');
 const now = 1e12;
-ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - DAY, startedAt: 0 }, now) === 'keep' && M.nextStep({ status: 'ready', at: now - 31 * DAY, startedAt: 0 }, now) === 'build'
+ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - DAY, startedAt: 0, version: M.CAPTURE_VERSION }, now) === 'keep' && M.nextStep({ status: 'ready', at: now - 31 * DAY, startedAt: 0 }, now) === 'build'
   && M.nextStep({ status: 'pending', at: now, startedAt: now - 60_000 }, now) === 'wait' && M.nextStep({ status: 'pending', at: now, startedAt: now - 10 * 60_000 }, now) === 'build'
   && M.nextStep({ status: 'error', at: now, startedAt: now }, now) === 'build', 'nextStep : garder, attendre, refaire');
+
+// ─── version de la capture : un kit fait par une capture plus ancienne se refait au prochain clic ───
+{
+  const C = await import(path.join(root, 'server/kit/capture.mjs'));
+  ok(C.CAPTURE_VERSION === M.CAPTURE_VERSION && M.CAPTURE_VERSION >= 2, `version : la capture et Convex disent la même (${C.CAPTURE_VERSION} / ${M.CAPTURE_VERSION})`);
+  ok(M.nextStep({ status: 'ready', at: now - DAY, startedAt: 0 }, now) === 'build' && M.nextStep({ status: 'ready', at: now - DAY, startedAt: 0, version: M.CAPTURE_VERSION - 1 }, now) === 'build',
+    'nextStep : un kit frais mais d’une capture plus ancienne (ou sans version) est refait');
+  const w = await setup();
+  const id = await w.m.db.insert('siteKits', { slug: 'shortfy', status: 'ready', site: 'https://shortfy.io/', measure: '{}', zip: 'z1', startedAt: Date.now(), at: Date.now(), version: M.CAPTURE_VERSION - 1 });
+  ok((await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'none', 'get : un kit d’une capture plus ancienne est absent');
+  await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
+  ok(w.scheduled.length === 1 && w.m.rows('siteKits')[0].status === 'pending', 'clic sur un kit d’une capture plus ancienne : refait');
+  await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{}', zip: 'z2', shots: 1, sections: 1, animations: 0, costUsd: 0, tookMs: 1, version: M.CAPTURE_VERSION });
+  ok((await w.m.db.get(id)).version === M.CAPTURE_VERSION && (await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'ready', 'done : la version est rangée, le kit refait est prêt');
+}
 
 // ─── fiche de mesures et prompt ───
 const font = { family: 'Inter', size: '16px', weight: '400', lineHeight: '24px', letterSpacing: null, color: 'rgb(19, 19, 19)', align: 'start', transform: null, gradientText: null };

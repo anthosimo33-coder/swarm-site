@@ -11,23 +11,42 @@ export const VIEWS = [
   { name: 'ordinateur', key: 'desktop', viewport: { width: 1440, height: 900 }, mobile: false, slice: 1600 },
   { name: 'telephone', key: 'mobile', viewport: { width: 390, height: 844 }, mobile: true, slice: 1400 },
 ];
+/**
+ * Version de la capture, rangée avec le kit (convex/kitMath.ts, CAPTURE_VERSION) : un kit fait par une capture plus
+ * ancienne se refait au prochain clic. 2 (02/12/2026) : défilement instantané, l'en-tête fixe mesuré en haut.
+ */
+export const CAPTURE_VERSION = 2;
+
 /** Hauteur de page au-delà de laquelle on ne mesure plus (une page infinie ne doit pas tenir la fonction 5 minutes). */
 export const MAX_HEIGHT = 16000;
 
-async function settle(page) {
+async function settle(page, lap = () => {}) {
   await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Défilement instantané. Avec `scroll-behavior: smooth` (shortfy.io), scrollTo anime ; dans Chromium pour serveur,
+    // la page n'était pas revenue en haut quand on la mesurait : l'en-tête fixe tombait à y = 417 en prod le 02/12
+    // (1245 en local avec les réglages du serveur), et l'IA le décrivait comme une bande au milieu de la page.
+    for (const el of [document.documentElement, document.body]) el.style.setProperty('scroll-behavior', 'auto', 'important');
+    const go = (y) => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
     const step = Math.round(window.innerHeight * 0.6);
     for (let y = 0, i = 0; i < 400 && y < document.documentElement.scrollHeight; i++, y += step) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 120));
+      go(y);
+      await wait(120);
     }
-    window.scrollTo(0, document.documentElement.scrollHeight);
-    await new Promise((r) => setTimeout(r, 600));
-    window.scrollTo(0, 0);
-    await new Promise((r) => setTimeout(r, 600));
+    go(document.documentElement.scrollHeight);
+    await wait(600);
+    go(0);
+    // Une page peut redéfiler d'elle-même (bibliothèque de défilement, ancre) : on insiste jusqu'en haut, 3 s au plus.
+    for (let i = 0; i < 30 && (window.scrollY !== 0 || window.scrollX !== 0); i++) {
+      await wait(100);
+      go(0);
+    }
+    await wait(600);
   });
+  lap('defilement');
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.waitForTimeout(800);
+  lap('polices');
 }
 
 function measure() {
@@ -281,10 +300,16 @@ function wireframe() {
  * de chaque section (convex/kits.ts) ; elle n'est ni rangée ni donnée à l'abonné.
  */
 export async function captureKit(launch, url, { timeoutMs = 45000, onPage = null } = {}) {
-  const spec = { url, capturedAt: new Date().toISOString(), views: {}, scrollReveals: [] };
+  const spec = { url, version: CAPTURE_VERSION, capturedAt: new Date().toISOString(), views: {}, scrollReveals: [] };
+  // Durée de chaque étape, par largeur (ms) : la capture prenait 67 s en prod le 02/12 contre 16 s en local.
+  spec.timings = {};
   const one = async (v) => {
     const own = typeof launch === 'function';
+    const timings = (spec.timings[v.key] = {});
+    let t = Date.now();
+    const lap = (k) => { const now = Date.now(); timings[k] = now - t; t = now; };
     const browser = own ? await launch() : launch;
+    lap('navigateur');
     const shots = [];
     const real = [];
     let ctx = null;
@@ -293,21 +318,26 @@ export async function captureKit(launch, url, { timeoutMs = 45000, onPage = null
       const page = await ctx.newPage();
       if (onPage) await onPage(page);
       await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
+      lap('chargement');
       await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+      lap('reseau');
       // État de chaque élément avant le défilement : ce qui change en entrant dans la fenêtre = une apparition.
       const before = v.key === 'desktop' ? await page.evaluate(snapshotBefore) : null;
-      await settle(page);
+      await settle(page, lap);
       spec.views[v.key] = await page.evaluate(measure);
       if (before) spec.scrollReveals = await page.evaluate(revealsSince, before);
+      lap('mesure');
       const height = Math.min(spec.views[v.key].pageHeight, MAX_HEIGHT);
       if (v.key === 'desktop') {
         for (let y = 0, i = 0; y < height; y += v.slice, i++) {
           const jpg = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, animations: 'disabled', clip: { x: 0, y, width: v.viewport.width, height: Math.min(v.slice, height - y) } });
           real.push({ name: `page-${i + 1}.jpg`, jpg });
         }
+        lap('vue_reelle');
       }
       await page.evaluate(wireframe);
       await page.waitForTimeout(300);
+      lap('fil_de_fer');
       const n = Math.ceil(height / v.slice);
       for (let i = 0; i < n; i++) {
         const y = i * v.slice;
@@ -315,6 +345,7 @@ export async function captureKit(launch, url, { timeoutMs = 45000, onPage = null
         const png = await page.screenshot({ fullPage: true, animations: 'disabled', clip: { x: 0, y, width: v.viewport.width, height: h } });
         shots.push({ name: `fil-de-fer-${v.name}-${i + 1}-sur-${n}-y${y}-${y + h}.png`, png });
       }
+      lap('captures');
       return { shots, real };
     } finally {
       // Avec un navigateur à soi, on le ferme sans fermer le contexte d'abord (en processus unique, c'est ce qui le tue).

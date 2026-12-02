@@ -275,7 +275,8 @@ Aucun texte, image, logo ni code du site d'origine n'y entre.
   est `nosite`.
 - La préparation (convex/kitBuild.ts) se fait au premier clic d'un abonné. Le kit est gardé 30 jours (`siteKits`).
   Elle enchaîne trois étapes :
-  - la capture par la fonction Vercel `api/kit.js` (Chromium, ~15 s) ;
+  - la capture par la fonction Vercel `api/kit.js` (Chromium, un navigateur par largeur ; 67 s mesurées en prod le
+    02/12 pour shortfy.io, ~16 s en local) ; la durée de chaque étape est rangée dans `measure.timings` ;
   - la fonction de chaque section, décrite par Claude Haiku 5.5 (≈ 0,005 $, plafond de 3 $ sur 30 jours) ;
   - le zip, rangé dans le stockage de Convex.
 - Garde-fous :
@@ -285,3 +286,5 @@ Aucun texte, image, logo ni code du site d'origine n'y entre.
 - Aucun secret partagé : chaque préparation tire un jeton à usage unique. La capture le fait valider par Convex
   (`POST /kit/verify`) avant d'ouvrir le site : préparation en cours, même adresse, moins de 10 minutes.
 - Réglage facultatif (Convex) : `KIT_CAPTURE_URL`, par défaut https://kopycat.io/api/kit.
+- Test de la capture dans un vrai Chromium, réglages du serveur, page témoin hors ligne : `node scripts/kit-capture.test.mjs`
+  (local seulement, la CI n'installe pas de navigateur).

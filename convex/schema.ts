@@ -140,6 +140,7 @@ export default defineSchema({
     animations: v.optional(v.number()),
     costUsd: v.optional(v.number()),
     tookMs: v.optional(v.number()),
+    version: v.optional(v.number()), // version de la capture (convex/kitMath.ts, CAPTURE_VERSION)
     error: v.optional(v.string()),
     by: v.optional(v.id("users")), // le compte dont le clic a lancé la dernière préparation
     // Jeton à usage unique de la préparation en cours : la capture (api/kit.js) le fait valider par /kit/verify
