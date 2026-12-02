@@ -1,4 +1,4 @@
-import { readdir, rm, stat, statfs } from 'node:fs/promises';
+import { chmod, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -9,6 +9,9 @@ import path from 'node:path';
 //   cleanTmp()  /tmp vidé des restes de Chromium (profils, mémoire partagée, vidages) et sa place libre, en Mo. Le
 //               02/12, après #95 : 117 « ENOSPC: no space left on device » et des Chromium tombés (« browser has been
 //               closed ») ; avec --disable-dev-shm-usage, Chromium écrit sa mémoire partagée dans /tmp (512 Mo).
+//               Après #96, le détail nommait le vrai coupable : des vidages mémoire « core.chromium.<pid> » de 300 Mo à
+//               1,2 Go, laissés par les Chromium qui tombent (processus unique).
+//   withoutCore(exe)  un lanceur qui démarre Chromium sans vidage mémoire (ulimit -c 0)
 //   serial()    une file d'attente : une seule tâche à la fois (deux Chromium par capture, 2 Go par machine) ; une
 //               tâche bloquée est lâchée au bout de `maxRunMs` (Error « Timeout ») pour que la suivante parte
 
@@ -36,7 +39,19 @@ export function serial(maxWaitMs, maxRunMs = Infinity) {
 }
 
 /** Ce qu'une capture laisse dans /tmp et qu'on peut effacer entre deux captures (jamais Chromium lui-même ni ses polices). */
-export const TMP_LEFTOVER = /^(playwright|\.org\.chromium\.|\.com\.google\.Chrome\.|core(\.\d+)?$)/;
+export const TMP_LEFTOVER = /^(playwright|\.org\.chromium\.|\.com\.google\.Chrome\.|core($|\.))/;
+
+/** Un lanceur de Chromium sans vidage mémoire, écrit dans `dir` ; Chromium lui-même si l'écriture échoue. */
+export async function withoutCore(exe, dir = os.tmpdir()) {
+  const file = path.join(dir, 'chromium-sans-vidage.sh');
+  try {
+    await writeFile(file, `#!/bin/sh\nulimit -c 0\nexec "${exe.replace(/["\\$`]/g, '\\$&')}" "$@"\n`);
+    await chmod(file, 0o755);
+    return file;
+  } catch {
+    return exe;
+  }
+}
 
 async function sizeMb(p) {
   try {

@@ -10,6 +10,7 @@ import path from 'node:path';
 import sparticuz from '@sparticuz/chromium';
 import { chromium } from 'playwright-core';
 import { checker, root } from './test-kit.mjs';
+import { withoutCore } from '../server/kit/instance.mjs';
 
 const { ok, end } = checker();
 const { captureKit } = await import(path.resolve(process.argv[2] || path.join(root, 'server/kit/capture.mjs')));
@@ -41,7 +42,9 @@ const PAGE = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
 document.querySelectorAll('.r').forEach((el) => io.observe(el));</script></body></html>`;
 
 const URL = 'https://page-temoin.test/';
-const launch = () => chromium.launch({ executablePath: exe, args: sparticuz.args, headless: true });
+// Lancé comme sur Vercel : par le lanceur sans vidage mémoire (server/kit/instance.mjs, withoutCore).
+const wrapped = await withoutCore(exe);
+const launch = () => chromium.launch({ executablePath: wrapped, args: sparticuz.args, headless: true });
 const onPage = (page) => page.route('**/*', (route) => (route.request().url() === URL
   ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: PAGE })
   : route.abort()));

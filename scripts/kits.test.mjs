@@ -173,8 +173,17 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   const left = fs.readdirSync(d).sort();
   ok(t.removed === 4 && JSON.stringify(left) === JSON.stringify(['al2023', 'chromium', 'fonts', 'libvk_swiftshader.so']) && Number.isFinite(t.freeMb),
     `cleanTmp : profils, mémoire partagée et vidages effacés, Chromium et ses polices gardés (${left}, ${t.freeMb} Mo libres)`);
+  fs.writeFileSync(path.join(d, 'core.chromium.40'), 'x');
+  await I.cleanTmp(d, 0);
+  ok(!fs.existsSync(path.join(d, 'core.chromium.40')) && fs.existsSync(path.join(d, 'chromium')), 'cleanTmp : les vidages mémoire « core.chromium.<pid> » sont effacés');
+  const cp = await import('node:child_process');
+  const wrapper = await I.withoutCore('/bin/sh', d);
+  const limit = (cmd) => cp.execFileSync('/bin/sh', ['-c', `ulimit -c 1000 && ${cmd}`]).toString().trim();
+  ok(limit(`"${wrapper}" -c 'ulimit -c'`) === '0' && limit('ulimit -c') === '1000' && !I.TMP_LEFTOVER.test(path.basename(wrapper)),
+    `withoutCore : Chromium lancé sans vidage mémoire (ulimit -c 0 sous le lanceur, 1000 sans), lanceur gardé au nettoyage`);
+  ok((await I.withoutCore('/bin/sh', path.join(d, 'absent'))) === '/bin/sh', 'withoutCore : sans dossier où écrire, Chromium lui-même');
   const low = await I.cleanTmp(d, 1e12);
-  ok(low.top.length === 4 && low.top.every(([n, mb]) => typeof n === 'string' && Number.isFinite(mb)), 'cleanTmp : place basse, les plus gros contenus de /tmp sont nommés');
+  ok(low.top.length === 5 && low.top.every(([n, mb]) => typeof n === 'string' && Number.isFinite(mb)), 'cleanTmp : place basse, les plus gros contenus de /tmp sont nommés');
   fs.rmSync(d, { recursive: true, force: true });
 }
 
