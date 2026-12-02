@@ -421,6 +421,10 @@ type GroupTail = { used: string[]; need: [string, string][]; keys: string[] };
  * Des lignes rangées en fichiers JSON de `per` lignes (lus un à un : jamais tout le texte à la fois). `noted` reçoit
  * chaque fichier dès qu'il est rangé (audit Q55 : un fichier rangé avant une erreur ou une coupure n'était plus effacé).
  */
+/** Copies de fichiers en attente (Blob, textes hors du tas) assez lourdes pour valoir un ramasse-miettes. */
+const STAGE_GC_BUFFERS = 48e6;
+export const buffersHeavy = (m: { arrayBuffers: number; external: number }) => m.arrayBuffers + m.external > STAGE_GC_BUFFERS;
+
 /**
  * Fichiers d'étape écrits en même temps. 4 le matin du 01/12/2026 pour gagner du temps ; ramené à 1 : chaque fichier en
  * cours tient son texte et sa copie (Blob) en mémoire, et la préparation de 11 h 06 a culminé à 509 Mo sur 512. Écrits un
@@ -438,8 +442,9 @@ export async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, no
     for (let i = next++; i < n; i = next++) {
       const id = await ctx.storage.store(new Blob([JSON.stringify(rows.slice(i * per, i * per + per))], { type: "application/json" }));
       // Le texte et sa copie (Blob) sont jetables une fois rangés ; sans ramasse-miettes, ils s'accumulent hors du tas
-      // (préparation du 01/12 : 57 Mo de copies en attente, 510 Mo au total sur 512).
-      gc();
+      // (préparation du 01/12 : 57 Mo de copies en attente, 510 Mo au total sur 512). Seulement quand elles pèsent
+      // (02/12 : après chaque fichier, la préparation passait de 3 à 6 min, clés des images 137 s au lieu de 30).
+      if (buffersHeavy(process.memoryUsage())) gc();
       ids[i] = id;
       if (noted) notes = notes.then(() => noted(id));
     }
@@ -695,20 +700,23 @@ export async function retryStep(ctx: ActionCtx, id: Id<"syncRuns">, step: string
  * mémoire (ramasse-miettes + 1,5 s n'y changent rien en prod). Une étape qui tombe sur un processus neuf démarre à
  * 120-160 Mo et finit à 430-500 ; sur un processus usé, elle démarre à 400-475 Mo et dépasse MEM_STOP : le groupe 11 de
  * la nuit du 02/12, deux fois de suite, passage abandonné. Au-delà de USED_RSS_MB au départ, l'étape ne travaille pas :
- * elle se replanifie USED_WAIT_MS plus tard (un autre processus du stock la prend souvent), USED_TRIES fois au plus ;
- * ensuite elle travaille quand même. Sans MEM_STOP (le dev), rien à surveiller. Rend vrai si l'étape est replanifiée.
+ * elle se relance tout de suite et GARDE ce processus occupé USED_HOLD_MS ; un processus occupé ne prend pas d'autre
+ * action, la relance part donc dans un autre, neuf. (Se replanifier 30 s plus tard ne suffisait pas : le 02/12 à midi,
+ * le groupe 2 est retombé trois fois de suite sur le même processus, le seul chaud à cette heure.) USED_TRIES fois au
+ * plus, ensuite elle travaille quand même. Sans MEM_STOP (le dev), rien à surveiller. Rend vrai si l'étape est relancée.
  */
 const USED_RSS_MB = Number(process.env.SWARM_USED_RSS_MB) || 300;
-const USED_WAIT_MS = 30_000;
+const USED_HOLD_MS = 20_000;
 const USED_TRIES = 8;
-export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP): Promise<boolean> {
+export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP, hold: (ms: number) => Promise<unknown> = sleep): Promise<boolean> {
   if (!Number.isFinite(memStop) || rssStart <= USED_RSS_MB) return false;
   // Clé ASCII : Convex refuse tout autre caractère dans un nom de champ (stage.retries ; « usé » a fait tomber le
   // passage de contrôle du 02/12 à 11 h 43, comme « clés des images » le 01/12).
   const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: `${step} (processus use)` });
   if (n > USED_TRIES) { console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), ${USED_TRIES} replanifications déjà faites : elle travaille quand même`); return false; }
-  console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), replanifiée dans ${USED_WAIT_MS / 1000} s (${n}/${USED_TRIES})`);
-  await again(USED_WAIT_MS);
+  console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), relancée ailleurs, ce processus tenu ${USED_HOLD_MS / 1000} s (${n}/${USED_TRIES})`);
+  await again(0);
+  await hold(USED_HOLD_MS);
   return true;
 }
 

@@ -645,19 +645,24 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(avance.again === 1 && !avance.error, "des pages écrites : reprise");
 }
 
+// ─── 02/12 : ramasse-miettes des fichiers d'étape seulement quand les copies en attente pèsent ─────────────────────
+ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeavy({ arrayBuffers: 57e6, external: 9e6 }),
+  "fichiers d'étape : ramasse-miettes à 66 Mo de copies en attente (préparation du 01/12), pas à 15 Mo (il doublait la préparation)");
+
 // ─── 02/12 : une étape ne travaille pas dans un processus usé (leaveUsedProcess) ─────────────────────────────────────
 {
   const Mo = 1024 * 1024;
   const cles = [];
   const essai = async (rss, n = 1, memStop = 480 * Mo) => {
     const t = actionCtx({ stepRetry: (args) => { cles.push(args.step); return n; } });
-    const waits = [];
-    const left = await quiet(() => sync.leaveUsedProcess(t.ctx, "run1", "groupe 11", rss, async (ms) => { waits.push(ms); }, memStop));
-    return { left, waits, counted: t.calls.includes("stepRetry") };
+    const waits = [], order = [];
+    const left = await quiet(() => sync.leaveUsedProcess(t.ctx, "run1", "groupe 11", rss, async (ms) => { waits.push(ms); order.push("relance"); }, memStop, async (ms) => { order.push("tenu " + ms); }));
+    return { left, waits, order, counted: t.calls.includes("stepRetry") };
   };
   const neuf = await essai(140), use = await essai(475), use8 = await essai(475, 8), epuise = await essai(475, 9), dev = await essai(475, 1, Infinity);
   ok(!neuf.left && !neuf.counted && !neuf.waits.length, "processus neuf (140 Mo au départ) : l'étape travaille, rien n'est compté");
-  ok(use.left && use.counted && use.waits.join() === "30000", `processus usé (475 Mo au départ) : replanifiée dans 30 s, comptée (${use.waits.join()})`);
+  ok(use.left && use.counted && use.waits.join() === "0" && use.order.join() === "relance,tenu 20000",
+    `processus usé (475 Mo au départ) : relancée tout de suite, puis ce processus tenu 20 s pour qu'elle parte ailleurs (${use.order.join(" → ")})`);
   ok(use8.left && !epuise.left && !epuise.waits.length, "8 replanifications au plus, ensuite elle travaille quand même");
   ok(!dev.left && !dev.counted, "sans seuil de mémoire (le dev) : rien à surveiller");
   // Les noms d'étape deviennent des champs de stage.retries : Convex n'y accepte que l'ASCII (passage de contrôle du
