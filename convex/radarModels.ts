@@ -328,6 +328,29 @@ export const FORMAT_MIN_ACCOUNTS = 3;
 export const FORMAT_DAYS = 21;
 /** Un format montrable : FORMAT_MIN_ACCOUNTS comptes au moins, une reprise dans les FORMAT_DAYS derniers jours. */
 export const isShownFormat = (f: RFormat, now: number) => f.accountCount >= FORMAT_MIN_ACCOUNTS && now - f.lastPostAt <= FORMAT_DAYS * 86_400_000;
+/** Le multiplicateur d'une reprise : le sien, sinon ses vues sur les vues médianes de son compte. */
+export const memberX = (m: RFormatMember, accountMedian: number | null | undefined) =>
+  typeof m.multiplier === "number" ? round(m.multiplier, 1) : accountMedian && accountMedian > 0 ? round(m.views / accountMedian, 1) : null;
+/** L'ordre des formats (liste « formats », fiches d'app) : les plus repris d'abord, puis par multiplicateur médian. */
+export const byFormatRank = (p: { accounts: number; medX: number | null }, q: { accounts: number; medX: number | null }) =>
+  q.accounts - p.accounts || (q.medX ?? 0) - (p.medX ?? 0);
+const formatMedX = (xs: number[]) => roundOrNull(median(xs), 1);
+/**
+ * Les formats qui ont leur page, dans l'ordre de la liste « formats » : les FORMAT_PAGES premiers des formats montrables
+ * qui ont au moins une reprise avec image (`hasCover` : ce que vaut `cover(...) !== null` dans buildBoards). Le même
+ * choix que buildBoards (`shown`), sur les mêmes formats. La synchro le fait une fois à sa préparation : chacun de ses
+ * groupes ne lit ensuite que les formats de ses apps (Part.formatPages, 02/12/2026).
+ */
+export function formatPageIds(formats: readonly RFormat[], now: number, accountMedian: (accountId: string) => number | null | undefined, hasCover: (m: RFormatMember) => boolean): string[] {
+  const isFormat = (f: RFormat) => isShownFormat(f, now);
+  const absorbed = absorbedFormats(formats, isFormat);
+  return formats
+    .filter((f) => !absorbed.has(f.id) && isFormat(f) && f.members.some(hasCover))
+    .map((f) => ({ id: f.id, accounts: f.accountCount, medX: formatMedX(f.members.map((m) => memberX(m, accountMedian(m.accountId))).filter((x): x is number => x !== null)) }))
+    .sort(byFormatRank)
+    .slice(0, FORMAT_PAGES)
+    .map((f) => f.id);
+}
 /**
  * La fiche d'une app montre les formats que SES créateurs reprennent : au moins FICHE_FORMAT_ACCOUNTS de ses comptes,
  * rangés par le nombre de ses comptes. 24/11/2026 : rangés par le nombre de comptes toutes apps confondues, les 8 formats
@@ -431,7 +454,12 @@ export type GroupOut = {
  * à partir des fichiers des groupes, avec les mêmes fonctions (appsListPage, creatorListPages). Ses groupes lui passent
  * alors des créateurs allégés (cf GroupCreatorLight) et pas de listes. Sans : comme avant.
  */
-export type Part = { kind: "group"; apps: Set<string> } | { kind: "global"; outs: GroupOut[]; split?: boolean };
+/**
+ * `formatPages` (groupe, 02/12/2026) : les formats qui ont leur page (formatPageIds), choisis par la préparation sur tous
+ * les formats ; le groupe ne reçoit alors que les formats qui citent ses apps, ses comptes ou ses vidéos. Sans : il
+ * reçoit tous les formats et fait le choix lui-même, comme avant.
+ */
+export type Part = { kind: "group"; apps: Set<string>; formatPages?: ReadonlySet<string> } | { kind: "global"; outs: GroupOut[]; split?: boolean };
 /** Le plan des pages que l'étape globale laisse à l'étape des pages (Part.split). */
 export type PagesPlan = {
   /** Les pays retenus, tels que les pages les portent. */
@@ -901,11 +929,7 @@ export function buildBoards(
   boards.set("apps:top", { updatedAt: now, apps: appsBoard.slice(0, PREVIEW_TOP).map((r) => ({ ...r, standing: standingOf(r) })), total: appsBoard.length });
 
   // ── Formats ──
-  const accountX = (m: RFormatMember) => {
-    if (typeof m.multiplier === "number") return round(m.multiplier, 1);
-    const med = accountById.get(m.accountId)?.medianViews;
-    return med && med > 0 ? round(m.views / med, 1) : null;
-  };
+  const accountX = (m: RFormatMember) => memberX(m, accountById.get(m.accountId)?.medianViews);
   const appMini = (id: string) => {
     const a = canonical(id);
     return a ? appRef(a) : null;
@@ -943,12 +967,12 @@ export function buildBoards(
       return {
         id: f.id, kind: f.kind, label: f.label, title, accounts: f.accountCount, apps: appsOf,
         niche: firstApp ? nicheOf(firstApp) : "Autres", market: majority(f.members.map((m) => mkOf(m.accountId))),
-        maxViews: f.maxViews, medX: roundOrNull(median(xs), 1), wins: xs.filter((x) => x > 1).length, n: f.members.length,
+        maxViews: f.maxViews, medX: formatMedX(xs), wins: xs.filter((x) => x > 1).length, n: f.members.length,
         lastPostAt: f.lastPostAt, firstSeenAt: f.firstSeenAt, _imaged: imaged,
       };
     })
     .filter((f) => f._imaged.length > 0) // un format sans aucune reprise montrable n'apparaît pas
-    .sort((p, q) => q.accounts - p.accounts || (q.medX ?? 0) - (p.medX ?? 0));
+    .sort(byFormatRank);
   type FormatRow = (typeof formatRows)[number];
   const builtMembers = new Map<string, ReturnType<typeof memberRow>[]>();
   const membersOf = (f: FormatRow) => {
@@ -957,11 +981,14 @@ export function buildBoards(
     return ms;
   };
   // Chaque reprise montrée mène à sa vidéo : elle a sa page dans le lecteur.
-  const shown = formatRows.slice(0, FORMAT_PAGES);
+  // Un groupe qui ne reçoit que ses formats tient le choix de la préparation (Part.formatPages) : ses formats qui ont leur
+  // page, dans le même ordre (un filtre garde l'ordre de formatRows).
+  const pageIds = G?.formatPages;
+  const shown = pageIds ? formatRows.filter((f) => pageIds.has(f.id)) : formatRows.slice(0, FORMAT_PAGES);
   // Les formats qui ont leur fiche. Une fiche d'app ou de créateur cite aussi les autres, marqués page:false : l'écran
   // les montre sans lien. Audit Q22 (19/11) : 45 % des formats des fiches app et 70 % de ceux des fiches créateur
   // menaient à « Cette fiche n'est plus dans le Radar ».
-  const hasPage = new Set(shown.map((f) => f.id));
+  const hasPage: ReadonlySet<string> = pageIds ?? new Set(shown.map((f) => f.id));
   const pageFlag = (id: string) => (hasPage.has(id) ? {} : { page: false as const });
   for (const f of shown) for (const m of membersOf(f).slice(0, FORMAT_DOC_MEMBERS)) {
     if (usedVideos.has(m.videoId)) continue;
