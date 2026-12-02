@@ -705,6 +705,29 @@ export async function retryStep(ctx: ActionCtx, id: Id<"syncRuns">, step: string
 }
 
 /**
+ * Erreur passagère de Convex (02/12/2026 : « Transient error while running storage get url », un 502 de Cloudflare à la
+ * lecture d'un fichier d'étape, a fait tomber le passage de contrôle à son 23e et dernier groupe, après 87 min ; tout
+ * était à refaire). L'étape est reprise dans 1 min, STEP_RETRIES fois au plus, au lieu d'abandonner le passage. Une étape
+ * reprise s'arrête d'elle-même si son travail est déjà noté (groupDone, globalDone, pagesDone : l'erreur a pu tomber après),
+ * pour ne jamais lancer deux suites. Rend vrai si l'étape est reprise ; une autre erreur, ou une reprise impossible : faux.
+ */
+const TRANSIENT = /Transient error|try again later/i;
+export const isTransient = (e: unknown) => TRANSIENT.test(e instanceof Error ? e.message : String(e));
+export async function retryTransient(ctx: ActionCtx, id: Id<"syncRuns">, step: string, e: unknown, again: () => Promise<unknown>): Promise<boolean> {
+  if (!isTransient(e)) return false;
+  try {
+    // Clé ASCII (cf leaveUsedProcess).
+    const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: `${step} (erreur passagere)` });
+    if (n > STEP_RETRIES) return false;
+    console.log(`[étape] ${step} : erreur passagère de Convex, reprise dans 1 min (${n}/${STEP_RETRIES}) : ${String(e instanceof Error ? e.message : e).slice(0, 120)}`);
+    await again();
+    return true;
+  } catch {
+    return false; // la reprise elle-même a échoué : le passage est noté raté
+  }
+}
+
+/**
  * Processus usé (02/12/2026). Convex réutilise ses processus d'une étape à l'autre, et un processus ne rend pas sa
  * mémoire (ramasse-miettes + 1,5 s n'y changent rien en prod). Une étape qui tombe sur un processus neuf démarre à
  * 120-160 Mo et finit à 430-500 ; sur un processus usé, elle démarre à 400-475 Mo et dépasse MEM_STOP : le groupe 11 de
@@ -973,6 +996,7 @@ export const runGroup = internalAction({
     const runStart = Date.now();
     const st: Stage | null = await ctx.runQuery(internal.radarStore.getStage, { id });
     if (!st) return; // passage fini ou abandonné entre-temps
+    if (st.outs[i]) return; // déjà fait : reprise après une erreur passagère tombée une fois le groupe noté
     await ctx.runMutation(internal.radarStore.beat, { id });
     resetPeaks();
     const mine: Id<"_storage">[] = []; // fichiers rangés par ce groupe, pas encore rendus (audit Q55)
@@ -1051,8 +1075,9 @@ export const runGroup = internalAction({
       if (i + 1 < st.groups.length) await ctx.scheduler.runAfter(0, internal.radarSync.runGroup, { id, i: i + 1 });
       else await ctx.scheduler.runAfter(0, internal.radarSync.runGlobal, { id });
     } catch (e) {
-      await failRun(ctx, id, e, st);
       await stageDrop(ctx, mine); // rangés avant groupDone (audit Q55)
+      if (await retryTransient(ctx, id, `groupe ${i + 1}`, e, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGroup, { id, i }))) return;
+      await failRun(ctx, id, e, st);
       throw e;
     }
   },
@@ -1063,7 +1088,7 @@ export const runGlobal = internalAction({
   handler: async (ctx, { id }): Promise<void> => {
     const runStart = Date.now();
     const st: Stage | null = await ctx.runQuery(internal.radarStore.getStage, { id });
-    if (!st) return;
+    if (!st || st.globalTail) return; // fini, abandonné, ou déjà fait (reprise après une erreur passagère)
     await ctx.runMutation(internal.radarStore.beat, { id });
     resetPeaks();
     try {
@@ -1123,6 +1148,7 @@ export const runGlobal = internalAction({
       await ctx.runMutation(internal.radarStore.globalDone, { id, tail: tailId, plan: planId });
       await ctx.scheduler.runAfter(0, internal.radarSync.runPages, { id });
     } catch (e) {
+      if (await retryTransient(ctx, id, "global", e, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGlobal, { id }))) return;
       await failRun(ctx, id, e, st);
       throw e;
     }
@@ -1164,7 +1190,7 @@ export const runPages = internalAction({
   handler: async (ctx, { id }): Promise<void> => {
     const runStart = Date.now();
     const st: Stage | null = await ctx.runQuery(internal.radarStore.getStage, { id });
-    if (!st) return;
+    if (!st || st.pagesTail) return; // fini, abandonné, ou déjà fait (reprise après une erreur passagère)
     await ctx.runMutation(internal.radarStore.beat, { id });
     resetPeaks();
     try {
@@ -1226,6 +1252,7 @@ export const runPages = internalAction({
       await ctx.runMutation(internal.radarStore.pagesDone, { id, tail: tailId });
       await ctx.scheduler.runAfter(0, internal.radarSync.runFinish, { id });
     } catch (e) {
+      if (await retryTransient(ctx, id, "pages", e, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runPages, { id }))) return;
       await failRun(ctx, id, e, st);
       throw e;
     }
@@ -1352,6 +1379,7 @@ export const runFinish = internalAction({
       // Ménage des tables de suivi et relevé du stockage (audit Q56, F30), une fois le passage fini.
       await ctx.scheduler.runAfter(15 * 60_000, internal.radarStore.purgeTracking, { runId: id });
     } catch (e) {
+      if (await retryTransient(ctx, id, "fin", e, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runFinish, { id }))) return;
       await failRun(ctx, id, e, st);
       throw e;
     }

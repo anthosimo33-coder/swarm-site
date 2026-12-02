@@ -678,6 +678,36 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   ok(etapes.every((e) => /leaveUsedProcess\(ctx, id,/.test(e) && /\)\) return;/.test(e)), "les quatre étapes (groupes, globale, pages, fin) se replanifient au départ dans un processus usé");
 }
 
+// ─── 02/12 : une erreur passagère de Convex ne fait plus tomber le passage (retryTransient) ─────────────────────────
+// Le passage de contrôle du 02/12 est tombé à son 23e et dernier groupe sur un 502 de Cloudflare à la lecture d'un
+// fichier d'étape (« Transient error while running storage get url ») : tout était à refaire.
+{
+  const message = "Transient error while running storage get url: <!DOCTYPE html> Error code 502 The web server reported a bad gateway error.";
+  ok(sync.isTransient(new Error(message)) && !sync.isTransient(new Error("étape : fichier rangé introuvable")) && !sync.isTransient("groupe 11 : mémoire pleine, abandon"),
+    "erreur passagère reconnue (le 502 du 02/12), pas les autres");
+  const groupe = async (n) => {
+    const t = actionCtx({ stepRetry: n, getStage: { now: 1, groups: [["a1"]], fetch: [["a1"]], outs: [null], sizes: {}, globals: { apps: ["f1"], tracked: ["f2"], formats: ["f3"], signals: ["f4"], stores: ["f5"] } } });
+    t.ctx.storage.get = async () => { throw new Error(message); };
+    let error = "";
+    await quiet(async () => { try { await sync.runGroup.handler(t.ctx, { id: "run1", i: 0 }); } catch (e) { error = String(e); } });
+    return { error, ended: t.calls.includes("endRun"), again: t.scheduled.filter(([p, a]) => p === "radarSync.runGroup" && a.i === 0).length };
+  };
+  const une = await groupe(1), bout = await groupe(4);
+  ok(!une.error && !une.ended && une.again === 1, `groupe : erreur passagère, repris, passage pas clos (${une.error.slice(0, 60) || "pas d'erreur"})`);
+  ok(bout.error.includes("Transient") && bout.ended && bout.again === 0, "au-delà de STEP_RETRIES : le passage est noté raté");
+  // L'erreur a pu tomber une fois l'étape notée : la reprise ne refait rien et ne relance pas la suite (jamais deux suites).
+  const fait = actionCtx({ getStage: { now: 1, groups: [["a1"]], outs: ["o1"], globals: {} } });
+  const glob = actionCtx({ getStage: { now: 1, outs: [], globalTail: "gt", globals: {} } });
+  const pag = actionCtx({ getStage: { now: 1, outs: [], pagesTail: "pt", globals: {} } });
+  for (const [h, x, a] of [[sync.runGroup, fait, { id: "run1", i: 0 }], [sync.runGlobal, glob, { id: "run1" }], [sync.runPages, pag, { id: "run1" }]])
+    await quiet(async () => { try { await h.handler(x.ctx, a); } catch { /* refaite : elle échoue plus loin, vu ci-dessous */ } });
+  ok([fait, glob, pag].every((x) => !x.scheduled.length && !x.calls.includes("beat")), "une étape déjà notée (groupe, globale, pages) ne refait rien");
+  const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
+  const bornes = ["export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"];
+  const etapes = bornes.map((k) => { const i = src.indexOf(k); return src.slice(i, src.indexOf("\nexport ", i + k.length)); });
+  ok(etapes.every((e) => /retryTransient\(ctx, id, [^\n]*\)\) return;\n\s*await failRun\(ctx, id, e, st\);/.test(e)), "les quatre étapes reprennent sur erreur passagère avant de noter le passage raté");
+}
+
 // ─── 01/12 : « mémoire pleine » jugée sur la mémoire rendue (Node la rend par un fil de fond, après le ramasse-miettes) ─
 {
   const real = process.memoryUsage;
