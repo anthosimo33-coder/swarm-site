@@ -1,7 +1,14 @@
+import { readdir, rm, stat, statfs } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
 // Une machine Vercel (Fluid compute) reçoit plusieurs captures à la fois. Le 02/12, avec 4 préparations en parallèle,
 // 657 captures sur 700 ont échoué en moins d'une seconde : @sparticuz/chromium décompresse Chromium dans /tmp au premier
 // appel et renvoie le fichier dès qu'il existe, si bien qu'une deuxième capture lançait un binaire à moitié écrit.
 //   once(f)     f() une seule fois par machine, partagé par les appels en même temps ; refait si f échoue
+//   cleanTmp()  /tmp vidé des restes de Chromium (profils, mémoire partagée, vidages) et sa place libre, en Mo. Le
+//               02/12, après #95 : 117 « ENOSPC: no space left on device » et des Chromium tombés (« browser has been
+//               closed ») ; avec --disable-dev-shm-usage, Chromium écrit sa mémoire partagée dans /tmp (512 Mo).
 //   serial()    une file d'attente : une seule tâche à la fois (deux Chromium par capture, 2 Go par machine) ; une
 //               tâche bloquée est lâchée au bout de `maxRunMs` (Error « Timeout ») pour que la suivante parte
 
@@ -26,4 +33,39 @@ export function serial(maxWaitMs, maxRunMs = Infinity) {
     turn = run.catch(() => {});
     return run;
   };
+}
+
+/** Ce qu'une capture laisse dans /tmp et qu'on peut effacer entre deux captures (jamais Chromium lui-même ni ses polices). */
+export const TMP_LEFTOVER = /^(playwright|\.org\.chromium\.|\.com\.google\.Chrome\.|core(\.\d+)?$)/;
+
+async function sizeMb(p) {
+  try {
+    const s = await stat(p);
+    if (!s.isDirectory()) return s.size / 1e6;
+    let t = 0;
+    for (const e of await readdir(p)) t += await sizeMb(path.join(p, e));
+    return t;
+  } catch {
+    return 0;
+  }
+}
+
+/** Efface les restes de Chromium dans `dir` ; rend { removed, freeMb, top } (top : les plus gros, quand la place manque). */
+export async function cleanTmp(dir = os.tmpdir(), lowMb = 150) {
+  let removed = 0;
+  try {
+    for (const e of await readdir(dir)) {
+      if (!TMP_LEFTOVER.test(e)) continue;
+      await rm(path.join(dir, e), { recursive: true, force: true }).catch(() => {});
+      removed++;
+    }
+  } catch { /* dossier illisible : on mesure quand même */ }
+  let freeMb = null;
+  try { const f = await statfs(dir); freeMb = Math.round((f.bavail * f.bsize) / 1e6); } catch { /* statfs absent */ }
+  let top = [];
+  if (freeMb !== null && freeMb < lowMb) {
+    const entries = await readdir(dir).catch(() => []);
+    top = (await Promise.all(entries.map(async (e) => [e, Math.round(await sizeMb(path.join(dir, e)))]))).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  }
+  return { removed, freeMb, top };
 }

@@ -12,7 +12,7 @@ import chromium from '@sparticuz/chromium';
 import { chromium as pw } from 'playwright-core';
 import { captureKit } from '../server/kit/capture.mjs';
 import { openable, plausibleUrl } from '../server/kit/guard.mjs';
-import { once, serial } from '../server/kit/instance.mjs';
+import { cleanTmp, once, serial } from '../server/kit/instance.mjs';
 
 /** Sous la limite de 4,5 Mo d'une réponse de fonction Vercel, avec de la marge. */
 const MAX_BODY = 4_000_000;
@@ -22,6 +22,10 @@ const MAX_BODY = 4_000_000;
 // ~60 s en prod) : 150 + 140 < 300 s, la limite de la fonction.
 const chromiumPath = once(() => chromium.executablePath());
 const oneAtATime = serial(150_000, 140_000);
+/** Place minimale dans /tmp pour lancer deux Chromium (profils, mémoire partagée écrite dans /tmp). */
+const MIN_TMP_MB = 120;
+/** Pas de cache disque : il remplissait /tmp d'une capture à l'autre. */
+const CHROMIUM_ARGS = [...chromium.args, '--disk-cache-size=1', '--media-cache-size=1'];
 
 /** L'adresse HTTP de Convex (…convex.site), lue dans la configuration publique du site. */
 export function convexSite(text) {
@@ -53,7 +57,7 @@ export default async function handler(req, res) {
   try {
     // Un navigateur par largeur (ordinateur et téléphone, en parallèle) : voir captureKit, processus unique.
     const executablePath = await chromiumPath();
-    const launch = () => pw.launch({ args: chromium.args, executablePath, headless: true });
+    const launch = () => pw.launch({ args: CHROMIUM_ARGS, executablePath, headless: true });
     // Chaque requête de la page passe le même garde : pas de détour vers une IP en clair ou un nom local.
     const guard = async (route) => {
       const u = route.request().url();
@@ -61,9 +65,18 @@ export default async function handler(req, res) {
       return route.abort();
     };
     let t0 = Date.now();
-    const { spec, shots, real } = await oneAtATime((waited) => {
+    const { spec, shots, real } = await oneAtATime(async (waited) => {
       t0 = Date.now();
-      return captureKit(launch, url, { onPage: (page) => page.route('**/*', guard) }).then((r) => ((r.spec.waitMs = waited), r));
+      // Une seule capture tourne sur cette machine : les restes de la précédente peuvent partir.
+      const tmp = await cleanTmp();
+      if (tmp.freeMb !== null && tmp.freeMb < MIN_TMP_MB) throw new Error(`disque : ${tmp.freeMb} Mo libres dans /tmp (${tmp.top.map(([n, mb]) => `${n} ${mb} Mo`).join(', ')})`);
+      try {
+        const r = await captureKit(launch, url, { onPage: (page) => page.route('**/*', guard) });
+        Object.assign(r.spec, { waitMs: waited, tmpFreeMb: tmp.freeMb, tmpRemoved: tmp.removed });
+        return r;
+      } finally {
+        await cleanTmp().catch(() => {});
+      }
     });
     spec.tookMs = Date.now() - t0;
     const body = { spec, shots: shots.map((s) => ({ name: s.name, b64: s.png.toString('base64') })), real: real.map((r) => ({ name: r.name, b64: r.jpg.toString('base64') })) };

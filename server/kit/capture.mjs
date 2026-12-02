@@ -17,6 +17,9 @@ export const VIEWS = [
  */
 export const CAPTURE_VERSION = 2;
 
+/** Une photo d'une tranche de page : 30 s (le défaut) ne suffisaient pas toujours sur Vercel (rendu logiciel), le 02/12. */
+const SHOT_TIMEOUT_MS = 45_000;
+
 /** Hauteur de page au-delà de laquelle on ne mesure plus (une page infinie ne doit pas tenir la fonction 5 minutes). */
 export const MAX_HEIGHT = 16000;
 
@@ -330,7 +333,7 @@ export async function captureKit(launch, url, { timeoutMs = 45000, onPage = null
       const height = Math.min(spec.views[v.key].pageHeight, MAX_HEIGHT);
       if (v.key === 'desktop') {
         for (let y = 0, i = 0; y < height; y += v.slice, i++) {
-          const jpg = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, animations: 'disabled', clip: { x: 0, y, width: v.viewport.width, height: Math.min(v.slice, height - y) } });
+          const jpg = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true, animations: 'disabled', timeout: SHOT_TIMEOUT_MS, clip: { x: 0, y, width: v.viewport.width, height: Math.min(v.slice, height - y) } });
           real.push({ name: `page-${i + 1}.jpg`, jpg });
         }
         lap('vue_reelle');
@@ -342,7 +345,7 @@ export async function captureKit(launch, url, { timeoutMs = 45000, onPage = null
       for (let i = 0; i < n; i++) {
         const y = i * v.slice;
         const h = Math.min(v.slice, height - y);
-        const png = await page.screenshot({ fullPage: true, animations: 'disabled', clip: { x: 0, y, width: v.viewport.width, height: h } });
+        const png = await page.screenshot({ fullPage: true, animations: 'disabled', timeout: SHOT_TIMEOUT_MS, clip: { x: 0, y, width: v.viewport.width, height: h } });
         shots.push({ name: `fil-de-fer-${v.name}-${i + 1}-sur-${n}-y${y}-${y + h}.png`, png });
       }
       lap('captures');
