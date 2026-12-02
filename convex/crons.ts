@@ -18,6 +18,12 @@ crons.interval("carrousels des videos montrees", { minutes: 15 }, internal.radar
 crons.interval("lecture IA des videos", { minutes: 15 }, internal.radarAi.fillVideos, {});
 crons.interval("lecture IA du genre des comptes", { minutes: 15 }, internal.radarAi.fillGender, {});
 
+// « Copier le site » préparé d'avance (convex/kitQueue.ts) : les apps sans kit mises en file toutes les 3 heures (un
+// parcours lit ~4 Mo ; une app nouvelle du Radar attend 3 h au plus), la file vidée toutes les 5 minutes (et à la fin de
+// chaque préparation), 4 kits à la fois.
+crons.interval("kits a mettre en file", { hours: 3 }, internal.kitQueue.enqueue, { cursor: null });
+crons.interval("kits en file", { minutes: 5 }, internal.kitQueue.tick, {});
+
 // Paiement : chaque adhésion Whop avec accès relue chez Whop une fois par jour (audit S9).
 crons.daily("reconciliation des abonnements Whop", { hourUTC: 4, minuteUTC: 0 }, internal.whop.reconcile, {});
 

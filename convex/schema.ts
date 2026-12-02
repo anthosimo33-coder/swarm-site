@@ -123,17 +123,16 @@ export default defineSchema({
     // une liste 8 192 éléments, limites de Convex identiques sur tous les plans ; boards.get la recolle).
     parts: v.optional(v.number()),
   }).index("by_key", ["key"]),
-  // « Copier le site » (convex/kits.ts, kitBuild.ts) : le kit d'une app, préparé au premier clic d'un abonné et gardé
-  // 30 jours. `measure` : la mesure de sa page d'accueil (JSON, server/kit/capture.mjs) ; `inv` : la fonction de chaque
-  // section et ce qu'est le produit, rédigées par l'IA en français et en anglais (JSON) ; `zip` : ses 10 fils de fer.
-  // Aucun texte, image ni code du site d'origine n'y est gardé.
+  // « Copier le site » (convex/kits.ts, kitBuild.ts, kitQueue.ts) : le kit d'une app, préparé d'avance et refait avant
+  // ses 30 jours. Ligne légère, lue sans cesse par la file : la mesure de la page et la fonction des sections sont dans
+  // `siteKitData` ; `zip` : ses fils de fer. Aucun texte, image ni code du site d'origine n'y est gardé.
   siteKits: defineTable({
     slug: v.string(),
-    status: v.union(v.literal("pending"), v.literal("ready"), v.literal("error"), v.literal("nosite")),
+    status: v.union(v.literal("queued"), v.literal("pending"), v.literal("ready"), v.literal("error"), v.literal("nosite")),
     step: v.optional(v.string()), // pendant la préparation : capture, decrire, ranger
     site: v.optional(v.string()),
-    measure: v.optional(v.string()),
-    inv: v.optional(v.string()),
+    measure: v.optional(v.string()), // kits d'avant siteKitData (02/12) seulement
+    inv: v.optional(v.string()), // idem
     zip: v.optional(v.id("_storage")),
     shots: v.optional(v.number()),
     sections: v.optional(v.number()),
@@ -142,13 +141,21 @@ export default defineSchema({
     tookMs: v.optional(v.number()),
     version: v.optional(v.number()), // version de la capture (convex/kitMath.ts, CAPTURE_VERSION)
     error: v.optional(v.string()),
+    attempts: v.optional(v.number()), // échecs de suite (3 au plus avant d'attendre un mois)
+    building: v.optional(v.number()), // un kit prêt refait en arrière-plan depuis (il reste affiché)
+    dueAt: v.optional(v.number()), // quand la file doit le (re)préparer (convex/kitMath.ts, dueAt)
     by: v.optional(v.id("users")), // le compte dont le clic a lancé la dernière préparation
     // Jeton à usage unique de la préparation en cours : la capture (api/kit.js) le fait valider par /kit/verify
     // avant d'ouvrir le site ; effacé dès qu'il a servi.
     nonce: v.optional(v.string()),
     startedAt: v.number(),
     at: v.number(),
-  }).index("by_slug", ["slug"]),
+  }).index("by_slug", ["slug"]).index("by_due", ["dueAt"]),
+  // Ce que l'app lit d'un kit prêt : la mesure de sa page d'accueil (JSON, server/kit/capture.mjs, ~130 Ko) et la
+  // fonction de chaque section avec ce qu'est le produit, rédigées par l'IA en français et en anglais (JSON).
+  siteKitData: defineTable({ slug: v.string(), measure: v.string(), inv: v.optional(v.string()) }).index("by_slug", ["slug"]),
+  // Dépense IA de chaque préparation : le plafond des kits sur 30 jours se lit ici sans relire les kits.
+  kitSpend: defineTable({ slug: v.string(), costUsd: v.number(), at: v.number() }).index("by_at", ["at"]),
   boardParts: defineTable({ key: v.string(), i: v.number(), text: v.string() }).index("by_key_i", ["key", "i"]),
   // L'empreinte de chaque page de boards, à part (≈ 100 o la ligne) : la synchro compare et liste les pages sans les relire
   // entières (20/11 : 11 Go/jour lus en prod rien que pour les empreintes et les clés). Écrite par saveBoards, effacée
