@@ -163,6 +163,19 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   const stuck = capped(() => new Promise(() => {})).catch((e) => e.message);
   const after = capped(async () => 'suivante');
   ok(/^Timeout/.test(await stuck) && (await after) === 'suivante', 'serial : une capture bloquée est lâchée, la suivante part');
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-tmp-'));
+  for (const n of ['playwright_chromiumdev_profile-abc', '.org.chromium.Chromium.x1', 'al2023', 'fonts']) fs.mkdirSync(path.join(d, n));
+  for (const n of ['chromium', 'libvk_swiftshader.so', 'core', '.com.google.Chrome.y2']) fs.writeFileSync(path.join(d, n), 'x');
+  fs.writeFileSync(path.join(d, 'playwright_chromiumdev_profile-abc', 'Cache'), 'x'.repeat(1000));
+  const t = await I.cleanTmp(d, 0);
+  const left = fs.readdirSync(d).sort();
+  ok(t.removed === 4 && JSON.stringify(left) === JSON.stringify(['al2023', 'chromium', 'fonts', 'libvk_swiftshader.so']) && Number.isFinite(t.freeMb),
+    `cleanTmp : profils, mémoire partagée et vidages effacés, Chromium et ses polices gardés (${left}, ${t.freeMb} Mo libres)`);
+  const low = await I.cleanTmp(d, 1e12);
+  ok(low.top.length === 4 && low.top.every(([n, mb]) => typeof n === 'string' && Number.isFinite(mb)), 'cleanTmp : place basse, les plus gros contenus de /tmp sont nommés');
+  fs.rmSync(d, { recursive: true, force: true });
 }
 
 // ─── calculs purs ───
@@ -280,9 +293,9 @@ ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - 
   const k = () => w.m.rows('siteKits')[0];
   const expect = [2 * 3600_000, DAY, M.KIT_TTL_MS];
   for (let i = 1; i <= M.MAX_ATTEMPTS; i++) {
-    await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'capture 502 capture', detail: 'spawn ETXTBSY' });
+    await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'capture 502 capture', detail: 'page.goto: net::ERR_NAME_NOT_RESOLVED' });
     const wait = k().dueAt - Date.now();
-    ok(k().attempts === i && Math.abs(wait - expect[i - 1]) < 60_000 && k().detail === 'spawn ETXTBSY',
+    ok(k().attempts === i && Math.abs(wait - expect[i - 1]) < 60_000 && k().detail === 'page.goto: net::ERR_NAME_NOT_RESOLVED',
       `échec ${i} : nouvel essai ${['dans 2 h', 'le lendemain', 'dans un mois'][i - 1]}, le détail gardé`);
     await w.m.db.patch(k()._id, { status: 'pending', startedAt: Date.now() });
   }
@@ -293,6 +306,18 @@ ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - 
   await w.m.db.patch(k()._id, { status: 'pending', startedAt: Date.now() });
   await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{}', zip: 'z', shots: 1, sections: 1, animations: 0, costUsd: 0, tookMs: 1, version: M.CAPTURE_VERSION });
   ok(k().detail === undefined && k().attempts === undefined, 'réussite : le détail et les échecs sont effacés');
+  // Échec de notre machine de capture (disque plein, Chromium tombé) : il ne compte pas, et repart dans 30 minutes.
+  await w.m.db.patch(k()._id, { status: 'pending', startedAt: Date.now(), attempts: 1 });
+  await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'capture 502 capture', detail: "browserType.launch: ENOSPC: no space left on device, mkdtemp '/tmp/playwright'" });
+  ok(k().attempts === 1 && Math.abs(k().dueAt - Date.now() - M.INFRA_RETRY_MS) < 60_000, `échec de la machine (ENOSPC) : pas compté, nouvel essai dans 30 min (${k().attempts})`);
+  // Les échecs de ce soir, comptés avant cette règle : le parcours rend leurs essais et les avance.
+  await w.m.db.patch(k()._id, { attempts: 2, detail: 'page.goto: Target page, context or browser has been closed', at: Date.now() - 3600_000, dueAt: Date.now() + 20 * 3600_000 });
+  await Q.enqueue.handler(w.ctx(null), { cursor: null });
+  ok(k().attempts === undefined && k().dueAt < Date.now(), 'parcours : un échec de la machine rend ses essais et repart');
+  ok(M.infraFailure('capture 502 capture', undefined) && M.infraFailure('capture 503 occupe', undefined) && M.infraFailure('capture 502 capture', 'disque : 80 Mo libres dans /tmp')
+    && M.infraFailure('capture 502 capture', 'page.goto: net::ERR_INSUFFICIENT_RESOURCES at https://x/') && !M.infraFailure('capture 502 capture', 'page.goto: net::ERR_NAME_NOT_RESOLVED')
+    && !M.infraFailure('capture 502 delai', 'page.screenshot: Timeout 30000ms exceeded.') && !M.infraFailure('vide', undefined) && !M.infraFailure('capture 400 adresse', undefined),
+    'infraFailure : la machine (disque, Chromium tombé, occupée), pas le site (nom introuvable, délai, page vide, adresse refusée)');
   await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'nosite', error: 'site' });
   ok(k().attempts === undefined && Math.abs(k().dueAt - Date.now() - M.KIT_TTL_MS) < 60_000, 'app sans site : regardée de nouveau dans un mois');
   // Kits d'avant la file : une échéance posée au parcours ; un kit d'une capture plus ancienne, dû tout de suite.

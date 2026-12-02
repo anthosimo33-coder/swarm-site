@@ -41,6 +41,17 @@ export const REFRESH_MS = 25 * DAY;
  * échecs d'un soir venaient de la fonction de capture (deux Chromium sur une machine), pas des sites.
  */
 export const MAX_ATTEMPTS = 3;
+/**
+ * Un échec de notre machine de capture, pas du site (disque /tmp plein, Chromium tombé, binaire à moitié écrit, machine
+ * occupée) : il ne compte pas parmi les 3 essais et repart dans 30 minutes. Le 02/12, ces échecs avaient usé les essais
+ * de ~900 apps en une soirée. Un échec « capture 502 capture » sans détail date d'avant #95 : c'était la même cause.
+ */
+export const INFRA_RETRY_MS = 30 * 60_000;
+export function infraFailure(error: string | undefined, detail: string | undefined): boolean {
+  if (!error || !error.startsWith("capture")) return false;
+  if (!detail) return error === "capture 502 capture" || error === "capture 503 occupe";
+  return /ENOSPC|ETXTBSY|ENOMEM|EAGAIN|ERR_INSUFFICIENT_RESOURCES|browser has been closed|Target crashed|^disque/.test(detail);
+}
 export function retryIn(attempts: number): number {
   return attempts <= 1 ? 2 * 3600_000 : attempts < MAX_ATTEMPTS ? DAY : KIT_TTL_MS;
 }
@@ -58,12 +69,12 @@ export function queueParallel(env: string | undefined): number {
  * préparation en cours quand elle est tenue pour perdue. Rangé dans `siteKits.dueAt` ; le parcours des apps
  * (kitQueue.enqueue) l'avance quand une règle plus courte s'applique à un kit déjà rangé.
  */
-export function dueAt(kit: { status: string; at: number; startedAt: number; version?: number; attempts?: number; building?: number }): number {
+export function dueAt(kit: { status: string; at: number; startedAt: number; version?: number; attempts?: number; building?: number; error?: string; detail?: string }): number {
   if (kit.building) return kit.building + PENDING_MS;
   switch (kit.status) {
     case "ready": return (kit.version ?? 1) < CAPTURE_VERSION ? kit.at : kit.at + REFRESH_MS;
     case "pending": return kit.startedAt + PENDING_MS;
-    case "error": return kit.at + retryIn(kit.attempts ?? 1);
+    case "error": return kit.at + (infraFailure(kit.error, kit.detail) ? INFRA_RETRY_MS : retryIn(kit.attempts ?? 1));
     case "nosite": return kit.at + KIT_TTL_MS;
     default: return kit.at;
   }

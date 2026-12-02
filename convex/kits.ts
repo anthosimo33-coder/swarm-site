@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { httpAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { takeHit } from "./authLimits";
-import { AI_BUDGET_USD, KIT_TTL_MS, kitStale, MAX_ATTEMPTS, NONCE_MS, nextStep, PENDING_MS, REFRESH_MS, REQUESTS_PER_HOUR, retryIn } from "./kitMath";
+import { AI_BUDGET_USD, INFRA_RETRY_MS, infraFailure, KIT_TTL_MS, kitStale, MAX_ATTEMPTS, NONCE_MS, nextStep, PENDING_MS, REFRESH_MS, REQUESTS_PER_HOUR, retryIn } from "./kitMath";
 import { kitOf, sourceOf } from "./kitSource";
 import { liveUserId } from "./session";
 
@@ -131,15 +131,17 @@ export const fail = internalMutation({
     const kit = await kitOf(ctx, slug);
     if (!kit) return;
     const now = Date.now();
-    const attempts = k.status === "error" ? (kit.attempts ?? 0) + 1 : undefined;
+    // Un échec de notre machine de capture ne compte pas parmi les essais : il repart dans 30 minutes.
+    const infra = k.status === "error" && infraFailure(k.error, k.detail);
+    const attempts = k.status !== "error" ? undefined : infra ? kit.attempts : (kit.attempts ?? 0) + 1;
     if (kit.building && kit.status === "ready" && !kitStale(kit, now)) {
       // Le kit refait en arrière-plan a échoué : l'ancien, encore valable, reste affiché. Nouvel essai selon retryIn, ou
       // à son expiration après 3 échecs (la file le refait alors comme un kit absent, le clic aussi).
-      await ctx.db.patch(kit._id, { building: undefined, nonce: undefined, attempts: attempts ?? kit.attempts, detail: k.detail,
-        dueAt: attempts !== undefined && attempts < MAX_ATTEMPTS ? now + retryIn(attempts) : kit.at + KIT_TTL_MS });
+      await ctx.db.patch(kit._id, { building: undefined, nonce: undefined, attempts, detail: k.detail,
+        dueAt: infra ? now + INFRA_RETRY_MS : attempts !== undefined && attempts < MAX_ATTEMPTS ? now + retryIn(attempts) : kit.at + KIT_TTL_MS });
     } else {
       await ctx.db.patch(kit._id, { ...k, step: undefined, nonce: undefined, building: undefined, attempts,
-        at: now, dueAt: now + (attempts !== undefined ? retryIn(attempts) : KIT_TTL_MS) });
+        at: now, dueAt: now + (infra ? INFRA_RETRY_MS : attempts !== undefined ? retryIn(attempts) : KIT_TTL_MS) });
     }
     await ctx.scheduler.runAfter(0, internal.kitQueue.tick, {});
   },

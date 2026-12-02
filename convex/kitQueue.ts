@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { backgroundOff } from "./background";
-import { dueAt, kitStale, PENDING_MS, queueParallel } from "./kitMath";
+import { dueAt, infraFailure, kitStale, PENDING_MS, queueParallel } from "./kitMath";
 import { kitOf, sourceOfApp } from "./kitSource";
 
 /**
@@ -32,7 +32,9 @@ export const enqueue = internalMutation({
         // dueAt ne sait pas dater.
         const due = dueAt(kit);
         const sooner = due < (kit.dueAt ?? Infinity) && (kit.status === "error" || (kit.status === "ready" && !kit.building && kitStale(kit, now)));
-        if (kit.dueAt === undefined || sooner) await ctx.db.patch(kit._id, { dueAt: due });
+        // Un échec de notre machine de capture rend les essais qu'il avait comptés (règle du 02/12).
+        const giveBack = kit.status === "error" && !!kit.attempts && infraFailure(kit.error, kit.detail);
+        if (kit.dueAt === undefined || sooner || giveBack) await ctx.db.patch(kit._id, { dueAt: due, ...(giveBack ? { attempts: undefined } : {}) });
         continue;
       }
       const src = await sourceOfApp(ctx, app);
