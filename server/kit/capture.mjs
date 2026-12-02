@@ -271,18 +271,25 @@ function wireframe() {
 }
 
 /**
- * Capture le kit d'une adresse. `browser` : un navigateur Playwright déjà lancé.
+ * Capture le kit d'une adresse. `launch` : une fonction qui lance un navigateur Playwright (un par largeur, lancés en
+ * parallèle et fermés à la fin), ou un navigateur déjà lancé (une page à la fois, en local).
+ * Pourquoi un navigateur par largeur : Chromium pour serveur (@sparticuz/chromium) tourne en processus unique
+ * (--single-process, obligatoire), où fermer un contexte tue le navigateur ; un second contexte se figeait alors
+ * jusqu'à la coupure de la fonction (prod, 02/12/2026 : 290 s sans réponse).
  * Rend { spec, shots: [{ name, png }], real: [{ name, jpg }] } : la mesure des deux largeurs, les fils de fer découpés en
  * tranches, et (ordinateur seulement) la page telle qu'elle est, en JPEG : elle ne sert qu'à l'IA qui nomme la fonction
  * de chaque section (convex/kits.ts) ; elle n'est ni rangée ni donnée à l'abonné.
  */
-export async function captureKit(browser, url, { timeoutMs = 45000, onPage = null } = {}) {
+export async function captureKit(launch, url, { timeoutMs = 45000, onPage = null } = {}) {
   const spec = { url, capturedAt: new Date().toISOString(), views: {}, scrollReveals: [] };
-  const shots = [];
-  const real = [];
-  for (const v of VIEWS) {
-    const ctx = await browser.newContext({ viewport: v.viewport, deviceScaleFactor: 1, isMobile: v.mobile, hasTouch: v.mobile, locale: 'en-US' });
+  const one = async (v) => {
+    const own = typeof launch === 'function';
+    const browser = own ? await launch() : launch;
+    const shots = [];
+    const real = [];
+    let ctx = null;
     try {
+      ctx = await browser.newContext({ viewport: v.viewport, deviceScaleFactor: 1, isMobile: v.mobile, hasTouch: v.mobile, locale: 'en-US' });
       const page = await ctx.newPage();
       if (onPage) await onPage(page);
       await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
@@ -308,11 +315,16 @@ export async function captureKit(browser, url, { timeoutMs = 45000, onPage = nul
         const png = await page.screenshot({ fullPage: true, animations: 'disabled', clip: { x: 0, y, width: v.viewport.width, height: h } });
         shots.push({ name: `fil-de-fer-${v.name}-${i + 1}-sur-${n}-y${y}-${y + h}.png`, png });
       }
+      return { shots, real };
     } finally {
-      await ctx.close();
+      // Avec un navigateur à soi, on le ferme sans fermer le contexte d'abord (en processus unique, c'est ce qui le tue).
+      if (own) await browser.close().catch(() => {});
+      else if (ctx) await ctx.close().catch(() => {});
     }
-  }
-  return { spec, shots, real };
+  };
+  // Un navigateur par largeur : en parallèle. Un navigateur partagé : l'une après l'autre.
+  const parts = typeof launch === 'function' ? await Promise.all(VIEWS.map(one)) : await VIEWS.reduce(async (acc, v) => [...(await acc), await one(v)], Promise.resolve([]));
+  return { spec, shots: parts.flatMap((p) => p.shots), real: parts.flatMap((p) => p.real) };
 }
 
 function snapshotBefore() {

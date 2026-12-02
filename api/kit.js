@@ -43,9 +43,10 @@ export default async function handler(req, res) {
   if (!site) return res.status(500).json({ error: 'config' });
   if (!(await allowed(site, { ...b, url }))) return res.status(401).json({ error: 'jeton' });
   if (!(await openable(url))) return res.status(400).json({ error: 'adresse' });
-  let browser = null;
   try {
-    browser = await pw.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true });
+    // Un navigateur par largeur (ordinateur et téléphone, en parallèle) : voir captureKit, processus unique.
+    const executablePath = await chromium.executablePath();
+    const launch = () => pw.launch({ args: chromium.args, executablePath, headless: true });
     // Chaque requête de la page passe le même garde : pas de détour vers une IP en clair ou un nom local.
     const guard = async (route) => {
       const u = route.request().url();
@@ -53,7 +54,7 @@ export default async function handler(req, res) {
       return route.abort();
     };
     const t0 = Date.now();
-    const { spec, shots, real } = await captureKit(browser, url, { onPage: (page) => page.route('**/*', guard) });
+    const { spec, shots, real } = await captureKit(launch, url, { onPage: (page) => page.route('**/*', guard) });
     spec.tookMs = Date.now() - t0;
     const body = { spec, shots: shots.map((s) => ({ name: s.name, b64: s.png.toString('base64') })), real: real.map((r) => ({ name: r.name, b64: r.jpg.toString('base64') })) };
     // Une réponse de fonction Vercel s'arrête à 4,5 Mo : sur une page très lourde, la vue réelle (pour l'IA) saute d'abord.
@@ -63,7 +64,5 @@ export default async function handler(req, res) {
   } catch (e) {
     const msg = String((e && e.message) || e).slice(0, 300);
     return res.status(502).json({ error: /Timeout|timeout/.test(msg) ? 'delai' : 'capture', detail: msg });
-  } finally {
-    if (browser) await browser.close().catch(() => {});
   }
 }

@@ -25,14 +25,14 @@ function localChromium() {
 }
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: localChromium() });
+// Un navigateur par largeur, comme sur Vercel (server/kit/capture.mjs).
+const exe = localChromium();
+const launch = () => chromium.launch({ executablePath: exe });
 const t0 = Date.now();
-try {
-  const { spec, shots } = await captureKit(browser, url);
+{
+  const { spec, shots } = await captureKit(launch, url);
   writeFileSync(path.join(out, 'spec.json'), JSON.stringify(spec));
   for (const s of shots) writeFileSync(path.join(out, s.name), s.png);
   const d = spec.views.desktop, m = spec.views.mobile;
   console.log(`${((Date.now() - t0) / 1000).toFixed(1)} s · ordinateur ${d.pageHeight} px, ${d.sections.length} sections, ${d.texts.length} textes · téléphone ${m.pageHeight} px · ${shots.length} fils de fer · ${spec.scrollReveals.length} apparitions · ${out}`);
-} finally {
-  await browser.close();
 }
