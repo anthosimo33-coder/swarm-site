@@ -8,7 +8,7 @@ import { kitOf, sourceOfApp } from "./kitSource";
 /**
  * « Copier le site » préparé d'avance (02/12/2026, accord du fondateur : « ça doit être pré-fait, 3 s max ») : chaque app
  * du Radar qui a un site ou une fiche App Store (~1 821 sur 2 387) a son kit prêt avant qu'un abonné clique.
- *   enqueue  parcourt les apps (100 par appel, à la chaîne) et met en file celles qui n'ont pas de kit ; chaque jour
+ *   enqueue  parcourt les apps (100 par appel, à la chaîne) et met en file celles qui n'ont pas de kit ; toutes les 3 h
  *   tick     lance les kits dus (`siteKits.dueAt`), KIT_PARALLEL à la fois (4 par défaut, 0 = arrêt) ; toutes les 5 min
  *            et à la fin de chaque préparation (convex/kits.ts:done, fail), pour garder la file pleine
  * Un kit prêt est refait en arrière-plan à 25 jours (`building`) : l'ancien reste affiché jusqu'au nouveau. Rien ne

@@ -274,7 +274,7 @@ Aucun texte, image, logo ni code du site d'origine n'y entre.
   App Store. Dans ce second cas, le site de l'éditeur (`sellerUrl`) est lu à la préparation ; s'il manque, le statut
   est `nosite`.
 - Les kits sont préparés d'avance (convex/kitQueue.ts, 02/12/2026) : le clic trouve un kit prêt, en moins de 3 s.
-  - chaque jour à 19 h UTC, `kitQueue.enqueue` met en file les apps du Radar qui ont un site ou une fiche App Store et
+  - toutes les 3 heures, `kitQueue.enqueue` met en file les apps du Radar qui ont un site ou une fiche App Store et
     pas encore de kit (~1 821 sur 2 387 le 02/12) ;
   - toutes les 5 minutes, et à la fin de chaque préparation, `kitQueue.tick` lance les kits dus (`siteKits.dueAt`),
     `KIT_PARALLEL` à la fois (variable Convex, 4 par défaut, 0 = arrêt) ;
