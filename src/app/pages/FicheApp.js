@@ -2,6 +2,7 @@
 import { h as $h } from 'preact';  // $h : jamais masqué par une variable de boucle
 import { DCLogic, $t, $l, $u, $T, $P, $p, $tr, $loc, $lang, $num } from '../../runtime.js';
 import AjoutDossier from './AjoutDossier.js';
+import CopierA from './CopierA.js';
 import Palette from './Palette.js';
 
 export default class FicheApp extends DCLogic {
@@ -75,6 +76,31 @@ export default class FicheApp extends DCLogic {
     mkVals.kfTabs = [['all', $T('Tous les types', "All types"), DV.length]].concat(kTypes.map((k) => [k, KN[k], kCount[k]])).map(([k, l, n]) => ({ l, n: String(n),
       on: kfCur === k ? 'true' : 'false', bg: kfCur === k ? 'var(--accent-soft)' : 'var(--track)', ink: kfCur === k ? 'var(--accent)' : 'var(--ink-muted)', fw: kfCur === k ? 600 : 500,
       pick: () => this.setState({ kf: k }) }));
+    // Copier le site (maquettes A + 2A, 02/12) : le bouton se montre si l'app a un site à copier (convex/kits.ts:get) ;
+    // sans abonnement, il ouvre la fenêtre des formules ; sinon la fenêtre en trois étapes, qui demande le kit au serveur
+    // (préparé une fois, gardé 30 jours). Sur le canevas, la fenêtre s'ouvre à l'état « prêt ».
+    const C = live ? P.copier : null;
+    const kitV = C && slug ? C.kit(slug) : undefined;
+    const cpKit = st.cpFail ? { status: 'error', error: st.cpFail, available: true } : kitV;
+    const askKit = () => {
+      if (!C || !slug) return;
+      this.setState({ cpFail: null });
+      Promise.resolve(C.request(slug)).catch((e) => this.setState({ cpFail: (e && e.data) || 'erreur' }));
+    };
+    mkVals.copyOn = live ? !!(kitV && kitV.available) : true;
+    mkVals.cp = !!st.cp;
+    mkVals.cpOpen = st.cp ? 'true' : 'false';
+    mkVals.cpKit = cpKit;
+    mkVals.cpApp = { name: b.app.name, icon: b.app.icon || null };
+    mkVals.cpRequest = askKit;
+    mkVals.cpCopy = (o) => (C ? C.copy(slug, { name: b.app.name }, o) : true);
+    mkVals.cpDownload = () => (C ? C.download(slug, b.app.name) : true);
+    mkVals.closeCopy = () => this.setState({ cp: false });
+    mkVals.openCopy = () => {
+      if (kitV && kitV.locked) { if (P.onPlans) P.onPlans(); return; }
+      this.setState({ cp: true });
+      if (kitV && kitV.status !== 'ready' && kitV.status !== 'nosite' && kitV.status !== 'error') askKit();
+    };
     return Object.assign({ followOn: f ? 'true' : 'false', toggleFollow }, mkVals, { followLabel: $T('Suivre {name}', "Follow {name}", { name: b.app.name }), followYes: f, followNo: !f, followAria: $T('Ne plus suivre {name}', "Unfollow {name}", { name: b.app.name }),
       // Ce que fait le suivi, et rien de plus (aucune alerte ni notification) : l'app entre dans « Apps suivies » à l'accueil.
       followTitle: f ? $T('Tu suis {name} : elle est dans « Apps suivies » sur ton accueil. Clique pour ne plus la suivre.', "You follow {name}: it’s under “Following” on Home. Click to unfollow.", { name: b.app.name }) : $T('Suivre {name} : elle apparaîtra dans « Apps suivies » sur ton accueil.', "Follow {name}: it’ll show up under “Following” on Home.", { name: b.app.name }),
@@ -382,13 +408,11 @@ export default class FicheApp extends DCLogic {
                 ] : null
               ),
               ($v.followNo) ? [
-                $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm", "type": "button", "onClick": $v.toggleFollow, "aria-pressed": "false", "title": $v.followTitle },
-                  $t($v.followLabel),
-                  $h("span", { "class": "sw-btn-tile" },
-                    $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round" })
-                    )
-                  )
+                $h("button", { "class": "sw-btn sw-btn-ghost sw-btn-sm", "type": "button", "onClick": $v.toggleFollow, "aria-pressed": "false", "aria-label": $v.followLabel, "title": $v.followTitle, "style": "gap: 8px;" },
+                  $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0;" },
+                    $h("path", { "d": "M12 5v14M5 12h14", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" })
+                  ),
+                  $T("Suivre", "Follow")
                 )
               ] : null,
               ($v.followYes) ? [
@@ -403,9 +427,22 @@ export default class FicheApp extends DCLogic {
                     $T("Ne plus suivre", "Unfollow")
                   )
                 )
+              ] : null,
+              ($v.copyOn) ? [
+                $h("button", { "class": "sw-btn sw-btn-primary sw-btn-sm", "type": "button", "onClick": $v.openCopy, "aria-haspopup": "dialog", "aria-expanded": $v.cpOpen },
+                  $T("Copier le site", "Copy site"),
+                  $h("span", { "class": "sw-btn-tile" },
+                    $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                      $h("path", { "d": "M8 8h11v11H8zM5 16V5h11", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                    )
+                  )
+                )
               ] : null
             )
           ),
+          ($v.cp) ? [
+            $h(CopierA, { "app": $v.cpApp, "kit": $v.cpKit, "request": $v.cpRequest, "copyPrompt": $v.cpCopy, "download": $v.cpDownload, "onClose": $v.closeCopy })
+          ] : null,
           $h("div", { "class": "fi-bar", "data-fi-bar": "true" },
             $h("nav", { "class": "fi-tabs", "aria-label": $T("Sections de la fiche", "Page sections") },
               ($l($v.tabs)).map((t) => [

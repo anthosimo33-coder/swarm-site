@@ -123,6 +123,28 @@ export default defineSchema({
     // une liste 8 192 éléments, limites de Convex identiques sur tous les plans ; boards.get la recolle).
     parts: v.optional(v.number()),
   }).index("by_key", ["key"]),
+  // « Copier le site » (convex/kits.ts, kitBuild.ts) : le kit d'une app, préparé au premier clic d'un abonné et gardé
+  // 30 jours. `measure` : la mesure de sa page d'accueil (JSON, server/kit/capture.mjs) ; `inv` : la fonction de chaque
+  // section et ce qu'est le produit, rédigées par l'IA en français et en anglais (JSON) ; `zip` : ses 10 fils de fer.
+  // Aucun texte, image ni code du site d'origine n'y est gardé.
+  siteKits: defineTable({
+    slug: v.string(),
+    status: v.union(v.literal("pending"), v.literal("ready"), v.literal("error"), v.literal("nosite")),
+    step: v.optional(v.string()), // pendant la préparation : capture, decrire, ranger
+    site: v.optional(v.string()),
+    measure: v.optional(v.string()),
+    inv: v.optional(v.string()),
+    zip: v.optional(v.id("_storage")),
+    shots: v.optional(v.number()),
+    sections: v.optional(v.number()),
+    animations: v.optional(v.number()),
+    costUsd: v.optional(v.number()),
+    tookMs: v.optional(v.number()),
+    error: v.optional(v.string()),
+    by: v.optional(v.id("users")), // le compte dont le clic a lancé la dernière préparation
+    startedAt: v.number(),
+    at: v.number(),
+  }).index("by_slug", ["slug"]),
   boardParts: defineTable({ key: v.string(), i: v.number(), text: v.string() }).index("by_key_i", ["key", "i"]),
   // L'empreinte de chaque page de boards, à part (≈ 100 o la ligne) : la synchro compare et liste les pages sans les relire
   // entières (20/11 : 11 Go/jour lus en prod rien que pour les empreintes et les clés). Écrite par saveBoards, effacée

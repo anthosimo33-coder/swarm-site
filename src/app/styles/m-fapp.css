@@ -1,2 +1,7 @@
 /* Généré par scripts/dc2preact.py depuis design/app/MFiche.dc.html */
+/* Copier le site : sous 380 px de large, le bouton dit « Copier » (le retour, réduit à sa flèche, ne suffit plus). */
+.mfi-cp-short{display:none}
+@media (max-width: 379px){.mfi-cp-long{display:none}.mfi-cp-short{display:inline}}
+/* Sous 420 px, le retour devient un rond avec sa flèche (maquette A) plutôt qu’un nom coupé (« ‹ A… »). */
+@media (max-width: 419px){.mfi-back-label{display:none}[data-thumb-back]{width:50px;padding:0!important;justify-content:center}}
 @media (hover: hover){a:hover{color:#FFFFFF}}
