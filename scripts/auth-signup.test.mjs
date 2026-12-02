@@ -114,4 +114,23 @@ ok(!!later.ok?.userId && later.ok.userId !== victimId, "11 min plus tard : une n
   ok(!got.length, `S28 : longueur et mots de passe courants refusés avec leur code (${got.length ? got.join(" ; ") : `${cases.length} cas`})`);
 }
 
+// 02/12/2026 : « Continuer avec Google » caché tant que Google n'est pas branché (VITE_AUTH_GOOGLE=1 sur Vercel, avec
+// AUTH_GOOGLE_ID et AUTH_GOOGLE_SECRET sur Convex) : en prod, chaque clic finissait sur « La connexion avec Google n'a pas
+// marché », jusque sur l'inscription de /plan. Le bouton ET son séparateur (« Ou avec ton e-mail », « ou ») en dépendent.
+{
+  const src = (f) => fs.readFileSync(path.join(root, f), "utf8");
+  const pont = src("src/auth.js");
+  const bad = [];
+  if (!/export const GOOGLE_ON = \(import\.meta\.env\?\.VITE_AUTH_GOOGLE[^\n]*=== '1';/.test(pont) || !/googleOn: GOOGLE_ON,/.test(pont)) bad.push("src/auth.js");
+  for (const f of ["Connexion", "Inscription", "Plan", "PlanMobile"]) {
+    const s = src(`src/pages/${f}.js`);
+    const i = s.indexOf("($v.googleOn) ? [");
+    const j = i < 0 ? -1 : s.indexOf("] : null", i);
+    const inside = i < 0 || j < 0 ? "" : s.slice(i, j);
+    const outside = i < 0 || j < 0 ? s : s.slice(0, i) + s.slice(j);
+    if (!/"onClick": \$v\.google\b/.test(inside) || /"onClick": \$v\.google\b/.test(outside) || !/(sw-divider|pd-or|pm-or)/.test(inside)) bad.push(f);
+  }
+  ok(!bad.length, `Google : bouton et séparateur seulement si VITE_AUTH_GOOGLE vaut 1 (${bad.length ? "en défaut : " + bad.join(", ") : "Connexion, Inscription, /plan ordinateur et téléphone"})`);
+}
+
 end();
