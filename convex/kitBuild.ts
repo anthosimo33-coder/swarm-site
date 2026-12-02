@@ -81,9 +81,9 @@ async function describe(spec: KitSpec, real: Shot[], pitch: string | null): Prom
   }
 }
 
-async function fail(ctx: ActionCtx, slug: string, status: "error" | "nosite", error: string, site?: string, costUsd?: number) {
-  console.log(`[kit] ${slug} : ${status} (${error})`);
-  await ctx.runMutation(internal.kits.fail, { slug, status, error, ...(site ? { site } : {}), ...(costUsd ? { costUsd } : {}) });
+async function fail(ctx: ActionCtx, slug: string, status: "error" | "nosite", error: string, site?: string, detail?: string) {
+  console.log(`[kit] ${slug} : ${status} (${error}${detail ? ` : ${detail}` : ""})`);
+  await ctx.runMutation(internal.kits.fail, { slug, status, error, ...(site ? { site } : {}), ...(detail ? { detail: detail.slice(0, 300) } : {}) });
 }
 
 export const build = internalAction({
@@ -103,12 +103,12 @@ export const build = internalAction({
       const r = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ url: site, slug, nonce }), signal: AbortSignal.timeout(CAPTURE_TIMEOUT_MS) });
       if (!r.ok) {
-        const j = (await r.json().catch(() => ({}))) as { error?: string };
-        return fail(ctx, slug, "error", `capture ${r.status} ${j.error ?? ""}`.trim(), site);
+        const j = (await r.json().catch(() => ({}))) as { error?: string; detail?: string };
+        return fail(ctx, slug, "error", `capture ${r.status} ${j.error ?? ""}`.trim(), site, j.detail);
       }
       cap = (await r.json()) as Capture;
     } catch (e) {
-      return fail(ctx, slug, "error", e instanceof Error && e.name === "TimeoutError" ? "delai" : "capture", site);
+      return fail(ctx, slug, "error", e instanceof Error && e.name === "TimeoutError" ? "delai" : "capture", site, e instanceof Error ? e.message : String(e));
     }
     const spec = cap.spec;
     const sections = spec.views.desktop.sections.length;

@@ -138,6 +138,33 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   ok(mob.site === null && mob.storeId === '123', 'source : une app de l’App Store donne son numéro de fiche');
 }
 
+// ─── une machine Vercel, plusieurs captures (server/kit/instance.mjs) ───
+{
+  const I = await import(path.join(root, 'server/kit/instance.mjs'));
+  let n = 0;
+  const path1 = I.once(async () => { n++; await new Promise((r) => setTimeout(r, 30)); return '/tmp/chromium'; });
+  const got = await Promise.all([path1(), path1(), path1()]);
+  ok(n === 1 && got.every((p) => p === '/tmp/chromium'), `once : Chromium décompressé une seule fois pour 3 captures en même temps (${n})`);
+  let k = 0;
+  const flaky = I.once(async () => { if (k++ === 0) throw new Error('raté'); return 'ok'; });
+  ok((await err(() => flaky())) === 'raté' && (await flaky()) === 'ok', 'once : un échec n’est pas gardé, l’appel suivant refait');
+  const one = I.serial(10_000);
+  let running = 0, peak = 0;
+  const task = () => one(async () => { running++; peak = Math.max(peak, running); await new Promise((r) => setTimeout(r, 20)); running--; return 'fait'; });
+  const r3 = await Promise.all([task(), task(), task()]);
+  ok(peak === 1 && r3.every((x) => x === 'fait'), `serial : une capture à la fois (${peak} au plus)`);
+  const r4 = await Promise.all([one(async () => { throw new Error('casse'); }).catch((e) => e.message), one(async () => 'après')]);
+  ok(r4[0] === 'casse' && r4[1] === 'après', 'serial : un échec ne bloque pas la file');
+  const short = I.serial(15);
+  const slow = short(() => new Promise((r) => setTimeout(() => r('long'), 40)));
+  const late = await short(async () => 'jamais').catch((e) => e.message);
+  ok((await slow) === 'long' && late === 'occupe', `serial : trop attendu, refusé « occupe » sans tourner (${late})`);
+  const capped = I.serial(10_000, 20);
+  const stuck = capped(() => new Promise(() => {})).catch((e) => e.message);
+  const after = capped(async () => 'suivante');
+  ok(/^Timeout/.test(await stuck) && (await after) === 'suivante', 'serial : une capture bloquée est lâchée, la suivante part');
+}
+
 // ─── calculs purs ───
 ok(M.siteUrl('shortfy.io') === 'https://shortfy.io/' && M.siteUrl('https://cheatlove.io/apple-icon-180.png') === 'https://cheatlove.io/' && M.siteUrl(null) === null && M.siteUrl('x y') === null, 'siteUrl : domaine, icône du site, rien');
 ok(M.sellerSite('http://mybearapp.com') === 'https://mybearapp.com/' && M.sellerSite('https://www.artmaster.com/artie') === 'https://www.artmaster.com/artie' && M.sellerSite('') === null && M.sellerSite('ftp://x.com') === null, 'sellerSite : https, chemin gardé, rien sinon');
@@ -233,8 +260,11 @@ ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - 
   ok(k().sections === 10 && k().at === now - 26 * DAY && k().nonce === N, 'progression en arrière-plan : le kit affiché ne bouge pas, seul le jeton est posé');
   ok(await K.claim.handler(w.ctx(null), { slug: 'shortfy', nonce: N, url: 'https://shortfy.io/' }) === true, 'jeton d’un kit refait en arrière-plan : permis');
   await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'delai', site: 'https://shortfy.io/' });
-  ok(k().status === 'ready' && !k().building && k().attempts === 1 && k().dueAt > Date.now() + DAY - 60_000 && k().error === undefined,
-    'échec en arrière-plan : l’ancien kit reste prêt, nouvel essai demain');
+  ok(k().status === 'ready' && !k().building && k().attempts === 1 && Math.abs(k().dueAt - Date.now() - M.retryIn(1)) < 60_000 && k().error === undefined,
+    'échec en arrière-plan : l’ancien kit reste prêt, nouvel essai dans 2 h');
+  const dueAfterFail = k().dueAt;
+  await Q.enqueue.handler(w.ctx(null), { cursor: null });
+  ok(k().dueAt === dueAfterFail, 'parcours : l’échéance d’un refait qui a échoué n’est pas avancée');
   await w.m.db.patch(id, { dueAt: Date.now() - 1 });
   await Q.tick.handler(w.ctx(null), {});
   await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{"nouveau":1}', zip: 'z2', shots: 10, sections: 9, animations: 4, costUsd: 0.003, tookMs: 1, version: M.CAPTURE_VERSION });
@@ -248,13 +278,21 @@ ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - 
   const w = await setup();
   await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
   const k = () => w.m.rows('siteKits')[0];
+  const expect = [2 * 3600_000, DAY, M.KIT_TTL_MS];
   for (let i = 1; i <= M.MAX_ATTEMPTS; i++) {
-    await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'capture' });
+    await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'error', error: 'capture 502 capture', detail: 'spawn ETXTBSY' });
     const wait = k().dueAt - Date.now();
-    ok(k().attempts === i && (i < M.MAX_ATTEMPTS ? Math.abs(wait - M.RETRY_MS) < 60_000 : Math.abs(wait - M.KIT_TTL_MS) < 60_000),
-      `échec ${i} : nouvel essai ${i < M.MAX_ATTEMPTS ? 'le lendemain' : 'dans un mois'}`);
+    ok(k().attempts === i && Math.abs(wait - expect[i - 1]) < 60_000 && k().detail === 'spawn ETXTBSY',
+      `échec ${i} : nouvel essai ${['dans 2 h', 'le lendemain', 'dans un mois'][i - 1]}, le détail gardé`);
     await w.m.db.patch(k()._id, { status: 'pending', startedAt: Date.now() });
   }
+  // Un échec rangé avec l'ancienne règle (le lendemain) est avancé à 2 h par le parcours.
+  await w.m.db.patch(k()._id, { status: 'error', attempts: 1, at: Date.now() - 3 * 3600_000, dueAt: Date.now() + 21 * 3600_000 });
+  await Q.enqueue.handler(w.ctx(null), { cursor: null });
+  ok(k().dueAt < Date.now(), `parcours : un échec d’hier soir rangé « le lendemain » est avancé à 2 h, donc dû (${Math.round((k().dueAt - Date.now()) / 60_000)} min)`);
+  await w.m.db.patch(k()._id, { status: 'pending', startedAt: Date.now() });
+  await K.done.handler(w.ctx(null), { slug: 'shortfy', site: 'https://shortfy.io/', measure: '{}', zip: 'z', shots: 1, sections: 1, animations: 0, costUsd: 0, tookMs: 1, version: M.CAPTURE_VERSION });
+  ok(k().detail === undefined && k().attempts === undefined, 'réussite : le détail et les échecs sont effacés');
   await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'nosite', error: 'site' });
   ok(k().attempts === undefined && Math.abs(k().dueAt - Date.now() - M.KIT_TTL_MS) < 60_000, 'app sans site : regardée de nouveau dans un mois');
   // Kits d'avant la file : une échéance posée au parcours ; un kit d'une capture plus ancienne, dû tout de suite.

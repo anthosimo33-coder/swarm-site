@@ -12,9 +12,16 @@ import chromium from '@sparticuz/chromium';
 import { chromium as pw } from 'playwright-core';
 import { captureKit } from '../server/kit/capture.mjs';
 import { openable, plausibleUrl } from '../server/kit/guard.mjs';
+import { once, serial } from '../server/kit/instance.mjs';
 
 /** Sous la limite de 4,5 Mo d'une réponse de fonction Vercel, avec de la marge. */
 const MAX_BODY = 4_000_000;
+
+// Plusieurs captures sur une même machine (server/kit/instance.mjs) : Chromium décompressé une fois, une capture à la
+// fois. Une capture attend 150 s au plus son tour, sinon « occupe » (503), et tourne 140 s au plus (une capture prend
+// ~60 s en prod) : 150 + 140 < 300 s, la limite de la fonction.
+const chromiumPath = once(() => chromium.executablePath());
+const oneAtATime = serial(150_000, 140_000);
 
 /** L'adresse HTTP de Convex (…convex.site), lue dans la configuration publique du site. */
 export function convexSite(text) {
@@ -45,7 +52,7 @@ export default async function handler(req, res) {
   if (!(await openable(url))) return res.status(400).json({ error: 'adresse' });
   try {
     // Un navigateur par largeur (ordinateur et téléphone, en parallèle) : voir captureKit, processus unique.
-    const executablePath = await chromium.executablePath();
+    const executablePath = await chromiumPath();
     const launch = () => pw.launch({ args: chromium.args, executablePath, headless: true });
     // Chaque requête de la page passe le même garde : pas de détour vers une IP en clair ou un nom local.
     const guard = async (route) => {
@@ -53,8 +60,11 @@ export default async function handler(req, res) {
       if (/^(data|blob|about):/.test(u) || plausibleUrl(u.replace(/^http:/, 'https:'))) return route.continue();
       return route.abort();
     };
-    const t0 = Date.now();
-    const { spec, shots, real } = await captureKit(launch, url, { onPage: (page) => page.route('**/*', guard) });
+    let t0 = Date.now();
+    const { spec, shots, real } = await oneAtATime((waited) => {
+      t0 = Date.now();
+      return captureKit(launch, url, { onPage: (page) => page.route('**/*', guard) }).then((r) => ((r.spec.waitMs = waited), r));
+    });
     spec.tookMs = Date.now() - t0;
     const body = { spec, shots: shots.map((s) => ({ name: s.name, b64: s.png.toString('base64') })), real: real.map((r) => ({ name: r.name, b64: r.jpg.toString('base64') })) };
     // Une réponse de fonction Vercel s'arrête à 4,5 Mo : sur une page très lourde, la vue réelle (pour l'IA) saute d'abord.
@@ -63,6 +73,8 @@ export default async function handler(req, res) {
     return res.status(200).json(body);
   } catch (e) {
     const msg = String((e && e.message) || e).slice(0, 300);
+    console.error(`[kit] ${url} : ${msg}`);
+    if (msg === 'occupe') return res.status(503).json({ error: 'occupe' });
     return res.status(502).json({ error: /Timeout|timeout/.test(msg) ? 'delai' : 'capture', detail: msg });
   }
 }

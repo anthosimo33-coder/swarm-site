@@ -36,9 +36,14 @@ export const AI_BUDGET_USD = 8;
 // ─── la file de préparation d'avance (convex/kitQueue.ts) ───
 /** Un kit prêt est refait en arrière-plan à 25 jours, avant d'expirer : l'abonné ne le voit jamais en préparation. */
 export const REFRESH_MS = 25 * DAY;
-/** Un échec est retenté le lendemain, 3 fois de suite au plus ; ensuite, une fois par mois. */
-export const RETRY_MS = DAY;
+/**
+ * Un échec est retenté 2 h plus tard, puis le lendemain ; après 3 échecs de suite, une fois par mois. Le 02/12, 657
+ * échecs d'un soir venaient de la fonction de capture (deux Chromium sur une machine), pas des sites.
+ */
 export const MAX_ATTEMPTS = 3;
+export function retryIn(attempts: number): number {
+  return attempts <= 1 ? 2 * 3600_000 : attempts < MAX_ATTEMPTS ? DAY : KIT_TTL_MS;
+}
 /** Préparations de la file en même temps (Chromium sur Vercel) ; KIT_PARALLEL sur le déploiement Convex, 0 = arrêt. */
 export const QUEUE_PARALLEL = 4;
 export function queueParallel(env: string | undefined): number {
@@ -49,16 +54,16 @@ export function queueParallel(env: string | undefined): number {
 
 /**
  * Quand la file doit (re)préparer un kit, d'après son état : un kit en file tout de suite, un kit prêt à 25 jours (tout
- * de suite s'il vient d'une capture plus ancienne), un échec le lendemain, une app sans site dans un mois, une
- * préparation en cours quand elle est tenue pour perdue. Rangé dans `siteKits.dueAt` ; le recalcul ne sert qu'aux kits
- * d'avant la file.
+ * de suite s'il vient d'une capture plus ancienne), un échec selon retryIn, une app sans site dans un mois, une
+ * préparation en cours quand elle est tenue pour perdue. Rangé dans `siteKits.dueAt` ; le parcours des apps
+ * (kitQueue.enqueue) l'avance quand une règle plus courte s'applique à un kit déjà rangé.
  */
 export function dueAt(kit: { status: string; at: number; startedAt: number; version?: number; attempts?: number; building?: number }): number {
   if (kit.building) return kit.building + PENDING_MS;
   switch (kit.status) {
     case "ready": return (kit.version ?? 1) < CAPTURE_VERSION ? kit.at : kit.at + REFRESH_MS;
     case "pending": return kit.startedAt + PENDING_MS;
-    case "error": return kit.at + ((kit.attempts ?? 1) < MAX_ATTEMPTS ? RETRY_MS : KIT_TTL_MS);
+    case "error": return kit.at + retryIn(kit.attempts ?? 1);
     case "nosite": return kit.at + KIT_TTL_MS;
     default: return kit.at;
   }
