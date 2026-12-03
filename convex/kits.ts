@@ -25,9 +25,11 @@ export const get = query({
     const userId = await liveUserId(ctx);
     if (!userId) return null;
     const src = await sourceOf(ctx, slug);
-    const available = !!src && (!!src.site || !!src.storeId);
-    if ((await ctx.db.get(userId))?.pro !== true) return { available, locked: true as const };
     const kit = await kitOf(ctx, slug);
+    // Pas de bouton pour une app dont on sait qu'elle n'a pas de site (fiche App Store sans site de l'éditeur : 508 apps
+    // le 03/12) ; la file la revoit chaque mois, et le bouton revient si un site apparaît.
+    const available = !!src && (!!src.site || !!src.storeId) && kit?.status !== "nosite";
+    if ((await ctx.db.get(userId))?.pro !== true) return { available, locked: true as const };
     // En file (pas encore préparé) ou périmé : la fenêtre le traite comme absent, le clic le prépare tout de suite.
     if (!kit || kit.status === "queued" || kitStale(kit, Date.now())) return { available, status: "none" as const };
     const data = kit.status === "ready" ? await dataOf(ctx, slug) : null;
