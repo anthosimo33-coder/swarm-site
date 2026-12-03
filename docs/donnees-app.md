@@ -272,7 +272,7 @@ Aucun texte, image, logo ni code du site d'origine n'y entre.
   Un kit prêt ajoute `measure` (JSON), `inv` (fonction des sections en FR/EN), `pitch`, `shots` et `zip` (URL).
 - Le bouton n'apparaît que si `available` est vrai : l'app web a un site connu (`APP_SITE`), ou l'app a une fiche
   App Store. Dans ce second cas, le site de l'éditeur (`sellerUrl`) est lu à la préparation ; s'il manque, le statut
-  est `nosite`.
+  est `nosite` et le bouton disparaît (508 apps le 03/12) ; la file revoit ces apps chaque mois.
 - Les kits sont préparés d'avance (convex/kitQueue.ts, 02/12/2026) : le clic trouve un kit prêt, en moins de 3 s.
   - toutes les 3 heures, `kitQueue.enqueue` met en file les apps du Radar qui ont un site ou une fiche App Store et
     pas encore de kit (~1 821 sur 2 387 le 02/12) ;

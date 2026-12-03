@@ -329,6 +329,12 @@ ok(M.nextStep(null, now) === 'build' && M.nextStep({ status: 'ready', at: now - 
     'infraFailure : la machine (disque, Chromium tombé, occupée), pas le site (nom introuvable, délai, page vide, adresse refusée)');
   await K.fail.handler(w.ctx(null), { slug: 'shortfy', status: 'nosite', error: 'site' });
   ok(k().attempts === undefined && Math.abs(k().dueAt - Date.now() - M.KIT_TTL_MS) < 60_000, 'app sans site : regardée de nouveau dans un mois');
+  const g1 = await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' });
+  const g2 = await K.get.handler(w.ctx(w.free), { slug: 'shortfy' });
+  ok(g1.available === false && g2.available === false, `app sans site : pas de bouton, abonné ou non (${g1.available}, ${g2.available})`);
+  await w.m.db.patch(k()._id, { status: 'ready', version: M.CAPTURE_VERSION, at: Date.now() });
+  ok((await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).available === true && (await K.get.handler(w.ctx(w.free), { slug: 'shortfy' })).available === true,
+    'un site trouvé au passage suivant : le bouton revient');
   // Kits d'avant la file : une échéance posée au parcours ; un kit d'une capture plus ancienne, dû tout de suite.
   const w2 = await setup();
   const old = await w2.m.db.insert('siteKits', { slug: 'shortfy', status: 'ready', measure: '{"x":1}', zip: 'z', startedAt: 0, at: Date.now() - DAY });
