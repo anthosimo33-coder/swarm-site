@@ -5,7 +5,9 @@
 // Réponse : { spec, shots: [{ name, b64 }], real: [{ name, b64 }] } — la mesure de la page, ses fils de fer en PNG (sans
 // texte ni image d'origine) et la page telle qu'elle est en JPEG (pour l'IA qui nomme les sections ; jamais rangée).
 // Le navigateur est Chromium pour serveur (@sparticuz/chromium), piloté par playwright-core. Durée (300 s) et
-// fichiers inclus (Chromium, .env.production) : vercel.json, « functions ».
+// fichiers inclus (Chromium, .env.production) : vercel.json, « functions ». Sans Fluid compute (vercel.json, « fluid »:
+// false, 02/12) : une capture par machine. Avec Fluid, Vercel empilait les captures sur les mêmes machines ; à 8 en
+// parallèle, autant de kits qu'à 4 (32 en 20 min), deux fois plus lents, et des refus « occupe ».
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import chromium from '@sparticuz/chromium';

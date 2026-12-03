@@ -1,10 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "fluid": false,
   "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "dist",
   "functions": {
-    "api/kit.js": { "maxDuration": 300, "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,.env.production}" }
+    "api/kit.js": { "maxDuration": 300, "memory": 2048, "includeFiles": "{node_modules/@sparticuz/chromium/bin/**,.env.production}" }
   },
   "cleanUrls": true,
   "trailingSlash": false,

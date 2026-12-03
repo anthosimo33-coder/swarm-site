@@ -295,5 +295,7 @@ Aucun texte, image, logo ni code du site d'origine n'y entre.
 - Aucun secret partagé : chaque préparation tire un jeton à usage unique. La capture le fait valider par Convex
   (`POST /kit/verify`) avant d'ouvrir le site : préparation en cours, même adresse, moins de 10 minutes.
 - Réglage facultatif (Convex) : `KIT_CAPTURE_URL`, par défaut https://kopycat.io/api/kit.
+- Vercel : `"fluid": false` (une capture par machine ; avec Fluid, les captures s'empilaient sur les mêmes machines)
+  et 2 Go de mémoire pour `api/kit.js` (deux Chromium par capture).
 - Test de la capture dans un vrai Chromium, réglages du serveur, page témoin hors ligne : `node scripts/kit-capture.test.mjs`
   (local seulement, la CI n'installe pas de navigateur).
