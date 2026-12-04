@@ -2,8 +2,9 @@
 // Les lignes brutes viennent de convex/mesure.ts (detail, personne) ; les règles de la mesure, de convex/mesureMath.ts.
 //
 // Définitions :
-// - un visiteur du test = un navigateur tiré au sort (bras A ou B) pendant la mesure, hors bras imposé (?bras=) et hors
-//   comptes de test. Un ancien visiteur qui revient, ou un compte d'avant qui voit le paywall, a aussi un parcours (et
+// - un visiteur du test = un navigateur tiré au sort (bras A ou B) pendant la mesure, hors bras imposé (?bras=), hors
+//   comptes de test et hors robots (convex/abMath.ts, estRobot : retirés des parcours par convex/mesure.ts, comptés à
+//   part dans `robots`, depuis le 04/12/2026). Un ancien visiteur qui revient, ou un compte d'avant qui voit le paywall, a aussi un parcours (et
 //   son bras) : sans tirage pendant la mesure (`x`), il n'entre pas dans le test ;
 // - un visiteur de Provenance = un navigateur arrivé sur le site public pendant la mesure (son origine est lue à
 //   l'arrivée ; un compte déjà connecté n'en a pas) ;
@@ -208,6 +209,10 @@ export function computeAB(data, { hideTests = true, langue = null, appareil = nu
   const all = data.parcours.filter((p) => p.b && p.x && !p.f && (() => { const u = R.userOf(p); return !u || R.ok(u); })());
   const ps = all.filter((p) => (!langue || p.langue === langue) && (!appareil || p.appareil === appareil));
   const [A, B] = ARMS.map((X) => armStats(ps, R, X));
+  // Les robots tirés au sort, écartés du test : comptés par bras, sous les mêmes filtres.
+  const rob = (data.robots || []).filter((r) => (!langue || r.langue === langue) && (!appareil || r.appareil === appareil));
+  const robots = { A: rob.filter((r) => r.b === 'A').length, B: rob.filter((r) => r.b === 'B').length };
+  const nRob = robots.A + robots.B;
   const debut = all.length ? Math.min(...all.map((p) => p.t0)) : null;
   const jours = debut === null ? 0 : jourParis(now) - jourParis(debut) + 1;
   const ch = {
@@ -277,7 +282,8 @@ export function computeAB(data, { hideTests = true, langue = null, appareil = nu
     };
   };
   const rows = [
-    row('Visiteurs entrés dans le test', 'Tirés au sort à l’arrivée', A.vis, B.vis, null, { first: true, noDelta: true }),
+    row('Visiteurs entrés dans le test', nRob ? `Tirés au sort, hors ${num(nRob)} robot${nRob > 1 ? 's' : ''} (A ${num(robots.A)}, B ${num(robots.B)})` : 'Tirés au sort à l’arrivée',
+      A.vis, B.vis, null, { first: true, noDelta: true }),
     row('Ont vu l’écran d’inscription', 'En A, c’est le premier écran', A.insc, B.insc, null, { noDelta: true }),
     row('Inscrits', 'Compte créé', A.ins, B.ins, ch.ins),
     row('Ont vu le paywall', 'Formules ou aperçu', A.pw, B.pw, ch.pw),
@@ -331,7 +337,7 @@ export function computeAB(data, { hideTests = true, langue = null, appareil = nu
     juge: j === null ? null : Math.round(j * 100),
     progres: cible ? `${num(total)} sur ~${num(cible)}` : `${num(total)} visiteur${total > 1 ? 's' : ''}`,
     progresW: (progres * 100).toFixed(0) + '%',
-    rows, courbe, delais, A, B,
+    rows, courbe, delais, A, B, robots,
     segments: [seg('Par langue', 'langue', LANGUES), seg('Par appareil', 'appareil', APPAREILS)],
   };
 }

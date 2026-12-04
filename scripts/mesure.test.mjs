@@ -55,6 +55,10 @@ const sp = (t) => String(t).replace(/\s/g, ' ');
   ok(p.b === 'A' && p.f === true, 'un bras imposé (?bras=) remplace le tirage et sort le visiteur de l\'analyse');
   const q = applyPage(null, { event: 'arrivee', visitor: V2, bras: null, forced: false, props: { origine: 'pirate', page: 'x'.repeat(80) } }, T);
   ok(q.origine === undefined && q.page.length === 40, 'origine inconnue ignorée ; page coupée à 40 caractères');
+  let r = applyPage(null, { event: 'ab_exposition', visitor: V2, bras: 'A', forced: false, props: {}, robot: true }, T);
+  r = applyPage(r, { event: 'paywall_vu', visitor: V2, bras: 'A', forced: false, props: {} }, T + 1000);
+  ok(r.robot === true && r.b === 'A' && r.x === T, 'un robot : marqué dès son premier événement, et il le reste');
+  ok(!('robot' in applyPage(null, { event: 'arrivee', visitor: V2, bras: null, forced: false, props: {}, robot: false }, T)), 'une personne : aucune marque');
 }
 
 // ─── Les jours de Paris ───
@@ -129,7 +133,7 @@ async function world({ email = 'lea@gmail.com', ageMs = MIN } = {}) {
   const sessionId = await m.db.insert('authSessions', { userId, expirationTime: Infinity });
   return { m, userId, ctx: { db: m.db, __userId: userId, __sessionId: sessionId } };
 }
-const page = (ctx, e, v, b, p = {}, f = false) => mods.mesure.page.handler(ctx, { e, v, b, f, p });
+const page = (ctx, e, v, b, p = {}, f = false, robot) => mods.mesure.page.handler(ctx, { e, v, b, f, p, ...(robot === undefined ? {} : { robot }) });
 {
   const w = await world();
   await page(w.ctx, 'arrivee', V, null, { origine: 'google', page: '/' });
@@ -182,7 +186,12 @@ const page = (ctx, e, v, b, p = {}, f = false) => mods.mesure.page.handler(ctx, 
   delete process.env.ADMIN_EMAILS;
   ok((await mods.mesure.detail.handler(w.ctx, {})) === null && (await mods.mesure.personne.handler(w.ctx, { u: lea })) === null, 'hors ADMIN_EMAILS : rien');
   process.env.ADMIN_EMAILS = 'autre@x.fr, admin@kopycat.app';
+  await page(w.ctx, 'arrivee', V2, null, { origine: 'direct', page: '/inscription', langue: 'fr', appareil: 'ordinateur' }, false, true);
+  await page(w.ctx, 'ab_exposition', V2, 'A', { langue: 'fr', appareil: 'ordinateur' }, false, true);
+  ok(w.m.rows('parcours').find((p) => p.v === V2).robot === true && w.m.rows('traces').filter((t) => t.v === V2).length === 2, 'un robot : son parcours est gardé, marqué, avec ses traces');
   const d = await mods.mesure.detail.handler(w.ctx, {});
+  ok(d.robots.length === 1 && d.robots[0].b === 'A' && d.robots[0].langue === 'fr' && d.robots[0].appareil === 'ordinateur' && !d.parcours.some((p) => p.v === V2),
+    'le détail retire le robot des parcours et le compte à part (bras, langue, appareil)');
   ok(d.users.length === 2 && d.parcours.length === 1 && d.parcours[0].origine === 'tiktok' && d.parcours[0].x === null && d.users.find((u) => u.id === lea).visiteur === V,
     'le détail rend les comptes et les parcours');
   ok(d.paiements.length === 1 && d.paiements[0].total === 29.99 && d.clics.length === 1 && d.clics[0].t === 4 && d.abonnes[0].actif === true && d.abonnes[0].annuel === false,
@@ -251,6 +260,12 @@ function dataset() {
   ok(ab.courbe.insA.at(-1) === 1 && ab.courbe.insB.at(-1) === 1 && ab.courbe.jours.length === 6, 'la courbe cumule les inscrits jour par jour');
   ok(M.computeAB(D, { hideTests: false }).B.vis === 4, 'avec les comptes de test : un visiteur B de plus');
   ok(M.computeAB(D, { hideTests: true, langue: 'en' }).B.vis === 1 && M.computeAB(D, { hideTests: true, appareil: 'ordinateur' }).A.vis === 1, 'filtres langue et appareil');
+  ok(ab.robots.A === 0 && ab.robots.B === 0 && ab.rows[0].sub === 'Tirés au sort à l’arrivée', 'sans robot : la première ligne ne change pas');
+  const DR = { ...D, robots: [{ b: 'A', langue: 'fr', appareil: 'ordinateur' }, { b: 'A', langue: 'en', appareil: 'ordinateur' }, { b: 'B', langue: 'fr', appareil: 'telephone' }] };
+  const abR = M.computeAB(DR, { hideTests: true });
+  ok(abR.A.vis === 2 && abR.B.vis === 3 && abR.robots.A === 2 && abR.robots.B === 1, 'les robots tirés au sort restent hors du test, comptés par bras');
+  ok(sp(abR.rows[0].sub) === 'Tirés au sort, hors 3 robots (A 2, B 1)', `la première ligne dit combien de robots sont écartés (${abR.rows[0].sub})`);
+  ok(sp(M.computeAB(DR, { hideTests: true, langue: 'en' }).rows[0].sub) === 'Tirés au sort, hors 1 robot (A 1, B 0)', 'sous les mêmes filtres que les visiteurs');
 
   const ob = M.computeOnboarding(D, { hideTests: true });
   const INS = M.ECRANS.findIndex((e) => e[0] === 'inscription');

@@ -78,6 +78,8 @@ const row = (event, distinct, t, bras, o = {}) => [event, distinct, t, bras, o.f
   ok(f.langue === 'fr' && f.appareil === 'telephone' && f.t0 === T && f.dernier === T + 600 * MIN && f.x === T, 'langue du premier passage, appareil connu seulement depuis, t0 et tirage d\'avant');
   const force = M.fusionner(avant, applyPage(null, { event: 'ab_exposition', visitor: V1, bras: 'A', forced: true, props: {} }, T + 700 * MIN));
   ok(force.b === 'A' && force.f === true && force.x === T, 'un bras imposé ensuite (?bras=) remplace le tiré et sort le visiteur de l\'analyse');
+  const robot = M.fusionner(avant, applyPage(null, { event: 'arrivee', visitor: V1, bras: null, forced: false, props: {}, robot: true }, T + 700 * MIN));
+  ok(robot.robot === true && f.robot === undefined, 'un robot repéré depuis la mesure le reste après la fusion ; personne d\'autre n\'est marqué');
 }
 
 // ─── L'écriture (base en mémoire) ───

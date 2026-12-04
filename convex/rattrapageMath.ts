@@ -124,5 +124,6 @@ export function fusionner(ancien: ParcoursDoc, actuel: ParcoursDoc): ParcoursDoc
   if (paywall !== undefined) d.paywall = paywall;
   const payer = ancien.payer ?? actuel.payer;
   if (payer !== undefined) d.payer = payer;
+  if (ancien.robot || actuel.robot) d.robot = true;
   return d;
 }

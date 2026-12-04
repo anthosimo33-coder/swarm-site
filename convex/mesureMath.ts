@@ -46,6 +46,8 @@ export type ParcoursDoc = {
   reponses?: Record<string, string>;
   paywall?: number;
   payer?: number;
+  /** Un robot (convex/abMath.ts, estRobot) : il le reste, hors du test et de l'admin. */
+  robot?: boolean;
 };
 
 /**
@@ -54,7 +56,7 @@ export type ParcoursDoc = {
  */
 export function applyPage(
   cur: ParcoursDoc | null,
-  e: { event: string; visitor: string; bras: Bras | null; forced: boolean; props: Props },
+  e: { event: string; visitor: string; bras: Bras | null; forced: boolean; props: Props; robot?: boolean },
   now: number,
 ): ParcoursDoc {
   const d: ParcoursDoc = cur ? { ...cur } : { v: e.visitor, t0: now, dernier: now, n: 0 };
@@ -63,6 +65,7 @@ export function applyPage(
   // Le bras : celui du tirage, gardé. Un bras imposé (?bras=, essais) le remplace et sort le visiteur de l'analyse.
   if (e.bras && (!d.b || e.forced)) d.b = e.bras;
   if (e.forced) d.f = true;
+  if (e.robot) d.robot = true;
   const p = e.props;
   if (!d.langue && (p.langue === "fr" || p.langue === "en")) d.langue = p.langue;
   if (!d.appareil && typeof p.appareil === "string" && APPAREILS.has(p.appareil)) d.appareil = p.appareil;
