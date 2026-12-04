@@ -164,14 +164,24 @@ const planOf = (r) => r.url?.split('/').pop() ?? r.code;
     await checkout(await world(), 'mensuel', NOV25, origin);
     return whop.calls.find((c) => c.path === '/checkout_configurations')?.body?.redirect_url ?? null;
   };
-  ok((await back('https://kopycat-paiement.example')) === 'https://kopycat.example/app?paiement=ok', `S6 : un site tiers en https est remplacé par SITE_URL (${await back('https://kopycat-paiement.example')})`);
+  const KC = 'https://www.kopycat.io/app?paiement=ok';
+  ok((await back('https://kopycat-paiement.example')) === KC, `S6 : un site tiers en https est remplacé par www.kopycat.io (${await back('https://kopycat-paiement.example')})`);
+  ok((await back('https://kopycat.example')) === 'https://kopycat.example/app?paiement=ok', 'S6 : SITE_URL est gardé');
   ok((await back('https://swarm-site-one.vercel.app')) === 'https://swarm-site-one.vercel.app/app?paiement=ok', 'S6 : le domaine Vercel du site est gardé');
-  ok((await back('http://localhost:5173')) === 'https://kopycat.example/app?paiement=ok', 'S6 : localhost refusé en prod');
-  ok((await back('https://swarm-site-abc123-anthosimo33-coders-projects.vercel.app')) === 'https://kopycat.example/app?paiement=ok', 'S6 : une préversion Vercel refusée en prod');
+  ok((await back('http://localhost:5173')) === KC, 'S6 : localhost refusé en prod');
+  ok((await back('https://swarm-site-abc123-anthosimo33-coders-projects.vercel.app')) === KC, 'S6 : une préversion Vercel refusée en prod');
   process.env.SWARM_DEV_ORIGINS = '1';
   ok((await back('http://localhost:5173')) === 'http://localhost:5173/app?paiement=ok' && (await back('https://swarm-site-abc123-anthosimo33-coders-projects.vercel.app')) === 'https://swarm-site-abc123-anthosimo33-coders-projects.vercel.app/app?paiement=ok', 'S6 : localhost et préversions du projet acceptés sur le dev (SWARM_DEV_ORIGINS=1)');
-  ok((await back('https://swarm-site-abc.evil.vercel.app')) === 'https://kopycat.example/app?paiement=ok', 'S6 : même sur le dev, une préversion d\'un autre projet est refusée');
-  delete process.env.SWARM_DEV_ORIGINS; delete process.env.SITE_URL;
+  ok((await back('https://swarm-site-abc.evil.vercel.app')) === KC, 'S6 : même sur le dev, une préversion d\'un autre projet est refusée');
+  delete process.env.SWARM_DEV_ORIGINS;
+  // Le cas de la prod jusqu'au 04/12 : SITE_URL = le domaine Vercel, et le paiement lancé depuis www.kopycat.io
+  // revenait sur Vercel, où la session n'existe pas.
+  process.env.SITE_URL = 'https://swarm-site-one.vercel.app';
+  ok((await back('https://www.kopycat.io')) === KC, `S6 : un paiement lancé depuis www.kopycat.io y revient, même si SITE_URL est le domaine Vercel (${await back('https://www.kopycat.io')})`);
+  ok((await back('https://kopycat.io')) === 'https://kopycat.io/app?paiement=ok', 'S6 : kopycat.io sans www est gardé (il renvoie lui-même vers www)');
+  ok((await back('https://kopycat.io.evil.example')) === KC, 'S6 : un domaine qui commence par kopycat.io est refusé');
+  delete process.env.SITE_URL;
+  ok((await back('https://www.kopycat.io')) === KC && (await back('https://evil.example')) === KC, 'S6 : sans SITE_URL, kopycat.io est gardé et le reste y est renvoyé');
 }
 
 // ─── F6 : un compte ne crée pas de liens de paiement en boucle chez Whop ───

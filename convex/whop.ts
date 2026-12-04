@@ -291,18 +291,25 @@ export const saveLink = internalMutation({
   },
 });
 
+/** Le site de Kopycat. kopycat.io (sans www) y renvoie en 308. */
+export const KOPYCAT = "https://www.kopycat.io";
+
 /**
  * L'adresse où Whop renvoie après paiement (audit S6) : seulement le site de Kopycat. Avant, tout hôte https passait :
- * un vrai lien Whop de Kopycat pouvait renvoyer la personne qui paie vers une page d'hameçonnage. En prod : SITE_URL et
- * le domaine Vercel du site. Sur le dev (SWARM_DEV_ORIGINS=1) : aussi localhost et les préversions de CE projet Vercel.
- * Toute autre origine : SITE_URL.
+ * un vrai lien Whop de Kopycat pouvait renvoyer la personne qui paie vers une page d'hameçonnage. En prod : kopycat.io
+ * (avec ou sans www), SITE_URL et le domaine Vercel du site. Sur le dev (SWARM_DEV_ORIGINS=1) : aussi localhost et les
+ * préversions de CE projet Vercel. Toute autre origine : www.kopycat.io.
+ *
+ * Jusqu'au 04/12/2026, www.kopycat.io n'était pas dans la liste : SITE_URL vaut en prod le domaine Vercel (posé à
+ * l'installation, et Convex Auth s'en sert aussi), donc chaque paiement lancé depuis kopycat.io revenait sur
+ * swarm-site-one.vercel.app. La session (localStorage) n'existe pas sur cette autre origine : il fallait se reconnecter.
  */
 export function returnSite(origin: string): string {
-  const site = (process.env.SITE_URL || "https://swarm-site-one.vercel.app").replace(/\/+$/, "");
-  if (origin === site || origin === "https://swarm-site-one.vercel.app") return origin;
+  const site = (process.env.SITE_URL || "").replace(/\/+$/, "");
+  if (origin === KOPYCAT || origin === "https://kopycat.io" || origin === "https://swarm-site-one.vercel.app" || (site && origin === site)) return origin;
   if (process.env.SWARM_DEV_ORIGINS === "1"
     && (/^http:\/\/localhost(:\d{2,5})?$/.test(origin) || /^https:\/\/swarm-site-[a-z0-9-]+-anthosimo33-coders-projects\.vercel\.app$/.test(origin))) return origin;
-  return site;
+  return KOPYCAT;
 }
 
 /**
