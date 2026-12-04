@@ -91,6 +91,8 @@ import type * as radarRegions from "../radarRegions.js";
 import type * as radarSlides from "../radarSlides.js";
 import type * as radarStore from "../radarStore.js";
 import type * as radarSync from "../radarSync.js";
+import type * as rattrapage from "../rattrapage.js";
+import type * as rattrapageMath from "../rattrapageMath.js";
 import type * as saved from "../saved.js";
 import type * as session from "../session.js";
 import type * as stats from "../stats.js";
@@ -190,6 +192,8 @@ declare const fullApi: ApiFromModules<{
   radarSlides: typeof radarSlides;
   radarStore: typeof radarStore;
   radarSync: typeof radarSync;
+  rattrapage: typeof rattrapage;
+  rattrapageMath: typeof rattrapageMath;
   saved: typeof saved;
   session: typeof session;
   stats: typeof stats;
