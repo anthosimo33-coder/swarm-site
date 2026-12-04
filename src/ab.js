@@ -11,8 +11,9 @@
 // L'interrupteur : le tirage ne tourne qu'avec VITE_AB_ONBOARDING=1 au build (Vercel). Sans lui, tout le monde reste en A
 // (le parcours d'avant) et seul ?bras= ouvre /plan : le site peut partir avant le backend et la clé PostHog.
 //
-// La mesure : chaque événement part à convex.site/e (déjà permis par la CSP), qui le relaie à PostHog. Aucun cookie, aucun
-// script PostHog dans la page ; deux clés du stockage local : le bras et un identifiant anonyme tiré au hasard.
+// La mesure : chaque événement part à convex.site/e (déjà permis par la CSP), qui le relaie à PostHog et le garde pour
+// l'admin › Détail (convex/mesure.ts). Aucun cookie, aucun script PostHog dans la page ; trois clés du stockage local : le
+// bras, un identifiant anonyme tiré au hasard, et « arrivée déjà comptée ».
 
 import { getLang } from './i18n.js';
 
@@ -63,20 +64,67 @@ const ENV = import.meta.env || {}; // hors de Vite (tests) : vide
 const ON = ENV.VITE_AB_ONBOARDING === '1';
 const SITE = (ENV.VITE_CONVEX_SITE_URL || (ENV.VITE_CONVEX_URL || '').replace(/\.convex\.cloud\/?$/, '.convex.site')).replace(/\/+$/, '');
 
+/** Le type d'appareil, pour la mesure : « telephone » (écran tactile ou navigateur mobile) ou « ordinateur ». */
+export function appareil() {
+  try {
+    if (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return 'telephone';
+    return window.matchMedia('(pointer: coarse)').matches ? 'telephone' : 'ordinateur';
+  } catch {
+    return 'ordinateur';
+  }
+}
+
 /**
- * Envoie un événement du test. `arm` et `user` (id du compte) : ceux du compte connecté, quand la page les connaît (l'app) ;
- * sinon le bras de ce navigateur. Hors du test (aucun bras) : rien ne part.
+ * D'où vient un visiteur (mesure détaillée, convex/mesureMath.ts) : le navigateur intégré de TikTok ou d'Instagram (qui
+ * n'envoient souvent aucune page d'origine), la recherche Google, un autre site, ou rien (accès direct). Sans effet de
+ * bord (testé par scripts/mesure.test.mjs). Rend { origine, hote } ; `hote` : le site d'origine, sans son chemin.
+ */
+export function origineDe({ referrer = '', ua = '', search = '', host = '' }) {
+  const utm = (new URLSearchParams(search).get('utm_source') || '').toLowerCase();
+  let hote = '';
+  try { hote = referrer ? new URL(referrer).hostname.replace(/^www\./, '').toLowerCase() : ''; } catch { hote = ''; }
+  const own = host.replace(/^www\./, '').toLowerCase();
+  if (hote && own && (hote === own || hote.endsWith('.' + own))) hote = ''; // une page du site vers une autre
+  if (/BytedanceWebview|musical_ly|TikTok/i.test(ua) || utm.includes('tiktok') || /(^|\.)tiktok\.com$/.test(hote)) return { origine: 'tiktok', hote };
+  if (/Instagram/i.test(ua) || utm.includes('instagram') || /(^|\.)instagram\.com$/.test(hote)) return { origine: 'instagram', hote };
+  if (/(^|\.)google\.[a-z.]+$/.test(hote) || utm === 'google') return { origine: 'google', hote };
+  if (hote) return { origine: 'autre', hote: hote.slice(0, 60) };
+  return { origine: 'direct', hote: '' };
+}
+
+/** Les événements qui partent sans bras (la mesure détaillée seulement, pas PostHog) : convex/abMath.ts, MESURE_EVENTS. */
+const SANS_BRAS = new Set(['arrivee']);
+
+/**
+ * Envoie un événement. Ceux du test (ab_exposition, onboarding_vu…) : `arm` et `user` (id du compte) sont ceux du compte
+ * connecté quand la page les connaît (l'app), sinon le bras de ce navigateur ; hors du test (aucun bras), rien ne part.
+ * `arrivee` part même sans bras.
  */
 export function track(event, props = {}, { arm = currentArm(), user = null, forced = isForced() } = {}) {
-  if ((arm !== 'A' && arm !== 'B') || !SITE.includes('.convex.site') || (robot() && !forced)) return;
+  const hasArm = arm === 'A' || arm === 'B';
+  if ((!hasArm && !SANS_BRAS.has(event)) || !SITE.includes('.convex.site') || (robot() && !forced)) return;
   // La langue de la page (« fr » ou « en ») part avec chaque événement : les anglophones entrent dans le test (décision du
-  // 01/12/2026), l'analyse peut les séparer. Propriété « langue » (convex/abMath.ts accepte jusqu'à 8 propriétés).
-  const body = JSON.stringify({ e: event, v: visitorId(), b: arm, ...(user ? { u: user } : {}), ...(forced ? { f: true } : {}), p: { ...props, langue: getLang() } });
+  // 01/12/2026), l'analyse peut les séparer. L'appareil aussi (mesure détaillée). convex/abMath.ts accepte 8 propriétés.
+  const body = JSON.stringify({ e: event, v: visitorId(), ...(hasArm ? { b: arm } : {}), ...(user ? { u: user } : {}), ...(forced ? { f: true } : {}), p: { ...props, langue: getLang(), appareil: appareil() } });
   try {
     if (navigator.sendBeacon && navigator.sendBeacon(`${SITE}/e`, new Blob([body], { type: 'text/plain' }))) return;
   } catch { /* repli ci-dessous */ }
   fetch(`${SITE}/e`, { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, keepalive: true }).catch(() => {});
 }
+
+/**
+ * La première page vue par ce navigateur (mesure détaillée, admin › Détail › Provenance) : son origine et la page, une
+ * fois pour toutes. Une personne déjà connectée n'est pas une nouvelle visite : rien ne part.
+ */
+export function arrivee() {
+  try {
+    if (signedIn() || read(ARRIVEE)) return;
+    const { origine, hote } = origineDe({ referrer: document.referrer, ua: navigator.userAgent, search: location.search, host: location.hostname });
+    track('arrivee', { origine, page: location.pathname.slice(0, 40), ...(hote ? { hote } : {}) }, { arm: currentArm() });
+    write(ARRIVEE, '1');
+  } catch { /* stockage ou adresse illisibles : pas d'arrivée comptée */ }
+}
+const ARRIVEE = 'kc.arrivee';
 
 /** Le bras de ce navigateur, tiré et annoncé (ab_exposition) à la première arrivée sur le parcours. */
 export function armFor(search = typeof location !== 'undefined' ? location.search : '') {

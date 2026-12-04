@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useConvexAuth, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api.js';
 import Radar from './Radar.js';
+import Detail from './Detail.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -252,9 +253,11 @@ export default function Admin() {
   const data = useQuery(api.admin.data, isAuthenticated ? { since: 0 } : 'skip');
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : 'skip');
   const [period, setPeriod] = useState('30');
-  // Onglet Mesure ou Radar (20/11/2026, le Radar déménagé de Jarvia) ; #radar dans l'adresse ouvre le Radar.
-  const [tab, setTabState] = useState(typeof location !== 'undefined' && location.hash === '#radar' ? 'radar' : 'mesure');
-  const setTab = (t) => { setTabState(t); history.replaceState(null, '', t === 'radar' ? '#radar' : location.pathname); };
+  // Onglet Mesure, Détail (04/12/2026, la mesure détaillée) ou Radar (20/11/2026, le Radar déménagé de Jarvia) ; #detail
+  // ou #radar dans l'adresse ouvre l'onglet.
+  const tabOf = (hash) => (hash === '#radar' ? 'radar' : hash.startsWith('#detail') ? 'detail' : 'mesure');
+  const [tab, setTabState] = useState(typeof location !== 'undefined' ? tabOf(location.hash) : 'mesure');
+  const setTab = (t) => { setTabState(t); history.replaceState(null, '', t === 'radar' ? '#radar' : t === 'detail' ? '#detail' : location.pathname); };
   const [hideTests, setHideTests] = useState(true);
   const [all, setAll] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -274,21 +277,23 @@ export default function Admin() {
 
   const { r, k, series, activeCurve, events } = c;
   const initial = ((viewer && (viewer.name || viewer.email)) || 'A').charAt(0).toUpperCase();
+  // Sur téléphone (maquette « Mesure détaillée », 04/12/2026) : le logo, les trois onglets sur toute la largeur et
+  // « Sans tests » ; le lien du simulateur « film » et l'avatar restent sur ordinateur.
   return h('div', { class: 'ad' },
     h('header', { class: 'ad-top' },
-      h('a', { class: 'ad-brand', href: '/app', 'aria-label': 'Retour à Kopycat' }, logo(narrow ? 28 : 32), narrow ? h('span', { class: 'ad-brand-t' }, 'Mesure') : h('span', { class: 'ad-brand-t' }, 'kopycat')),
-      h('span', { class: 'ad-tag' }, 'ADMIN'),
-      h('div', { class: 'ad-seg', role: 'tablist', 'aria-label': 'Section' }, [['mesure', 'Mesure'], ['radar', 'Radar']].map(([k, label]) =>
+      h('a', { class: 'ad-brand', href: '/app', 'aria-label': 'Retour à Kopycat' }, logo(narrow ? 28 : 32), narrow ? null : h('span', { class: 'ad-brand-t' }, 'kopycat')),
+      narrow ? null : h('span', { class: 'ad-tag' }, 'ADMIN'),
+      h('div', { class: 'ad-seg', role: 'tablist', 'aria-label': 'Section' }, [['mesure', 'Mesure'], ['detail', 'Détail'], ['radar', 'Radar']].map(([k, label]) =>
         h('button', { type: 'button', role: 'tab', class: tab === k ? 'on' : '', 'aria-selected': tab === k, onClick: () => setTab(k) }, label))),
-      h('span', { class: 'ad-grow' }),
+      narrow ? null : h('span', { class: 'ad-grow' }),
       // Le simulateur public en version « film » (toutes les apps en clair, ni verrou ni prix) : /simulateur?film=1 ne
       // l'ouvre qu'aux adresses d'ADMIN_EMAILS (src/simulateur-film.js), les autres voient la version normale.
-      h('a', { class: 'ad-link', href: '/simulateur?film=1', style: { whiteSpace: 'nowrap', textDecoration: 'none' } }, narrow ? 'Film' : 'Simulateur, version film'),
-      tab === 'radar' ? null : h('button', { type: 'button', class: 'ad-tests', 'aria-pressed': hideTests, onClick: () => setHideTests(!hideTests) },
+      narrow ? null : h('a', { class: 'ad-link', href: '/simulateur?film=1', style: { whiteSpace: 'nowrap', textDecoration: 'none' } }, 'Simulateur, version film'),
+      tab === 'radar' ? null : h('button', { type: 'button', class: 'ad-tests', 'aria-pressed': hideTests, 'aria-label': narrow ? `Sans les ${k.tests} comptes de test` : undefined, onClick: () => setHideTests(!hideTests) },
         h('span', { class: 'ad-box' + (hideTests ? ' on' : '') }, hideTests ? icon(ICONS.check, 11) : null),
-        narrow ? `Sans tests (${k.tests})` : `Sans les ${k.tests} comptes de test`),
+        narrow ? 'Sans tests' : `Sans les ${k.tests} comptes de test`),
       narrow ? null : h('a', { class: 'ad-avatar', href: '/app', title: 'Retour à Kopycat' }, initial)),
-    tab === 'radar' ? h('main', { class: 'ad-main' }, h(Radar)) : h('main', { class: 'ad-main' },
+    tab === 'radar' ? h('main', { class: 'ad-main' }, h(Radar)) : tab === 'detail' ? h(Detail, { hideTests, narrow }) : h('main', { class: 'ad-main' },
       h('div', { class: 'ad-head' },
         narrow ? null : h('div', null, h('h1', null, 'Mesure'), h('p', null, r.text)),
         h(Segmented, { value: period, onChange: setPeriod, short: narrow })),

@@ -4,8 +4,9 @@
  * - `enroll` : à l'inscription, la page envoie le bras tiré dans le navigateur (src/ab.js) ; il est écrit sur le compte
  *   s'il vient d'être créé (moins de 30 min), une seule fois, et l'événement `inscription` part avec l'identifiant anonyme
  *   du navigateur rattaché au compte. Un compte d'avant, ou de test, reste hors du test.
- * - `events` (POST /e sur convex.site) : les événements des pages (onboarding_vu, paywall_vu…), relayés à PostHog. Aucun
- *   script PostHog ni cookie dans les pages ; la clé reste ici.
+ * - `events` (POST /e sur convex.site) : les événements des pages (onboarding_vu, paywall_vu…), relayés à PostHog, et
+ *   gardés avec `arrivee` dans la mesure détaillée (convex/mesure.ts). Aucun script PostHog ni cookie dans les pages ;
+ *   la clé reste ici.
  * - `capture` : l'envoi à PostHog. Sans POSTHOG_KEY dans l'environnement du déploiement, rien ne part.
  * Le paiement (`paiement`) part de convex/whop.ts, à la réception du paiement.
  */
@@ -13,7 +14,7 @@ import { v } from "convex/values";
 import { httpAction, internalAction, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { liveUserId } from "./session";
-import { ENROLL_WINDOW_MS, VISITOR_RE, batchBody, isTestEmail, parsePageEvent, testProps } from "./abMath";
+import { ENROLL_WINDOW_MS, PAGE_EVENTS, VISITOR_RE, batchBody, isTestEmail, parsePageEvent, testProps } from "./abMath";
 
 const HOST = () => (process.env.POSTHOG_HOST || "https://eu.i.posthog.com").replace(/\/+$/, "");
 
@@ -52,9 +53,17 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods
 export const events = httpAction(async (ctx, request) => {
   const e = parsePageEvent(await request.text());
   if (e) {
-    await ctx.scheduler.runAfter(0, internal.ab.capture, {
-      events: [{ event: e.event, distinctId: e.user ?? e.visitor, properties: { ...e.props, ...testProps(e.bras, e.forced) } }],
-    });
+    // Les événements du test partent aussi à PostHog ; tous sont gardés dans la mesure détaillée (convex/mesure.ts).
+    if (e.bras && PAGE_EVENTS.has(e.event)) {
+      await ctx.scheduler.runAfter(0, internal.ab.capture, {
+        events: [{ event: e.event, distinctId: e.user ?? e.visitor, properties: { ...e.props, ...testProps(e.bras, e.forced) } }],
+      });
+    }
+    try {
+      await ctx.runMutation(internal.mesure.page, { e: e.event, v: e.visitor, b: e.bras, f: e.forced, p: e.props });
+    } catch (err) {
+      console.error("mesure.page", String(err).slice(0, 200));
+    }
   }
   // Même réponse que l'événement soit gardé ou non : la page n'en fait rien.
   return new Response(null, { status: 204, headers: CORS });

@@ -30,6 +30,8 @@ import type * as kitSource from "../kitSource.js";
 import type * as kits from "../kits.js";
 import type * as mail from "../mail.js";
 import type * as mailTemplates from "../mailTemplates.js";
+import type * as mesure from "../mesure.js";
+import type * as mesureMath from "../mesureMath.js";
 import type * as passwordPolicy from "../passwordPolicy.js";
 import type * as passwordReset from "../passwordReset.js";
 import type * as radar_apifyItem from "../radar/apifyItem.js";
@@ -127,6 +129,8 @@ declare const fullApi: ApiFromModules<{
   kits: typeof kits;
   mail: typeof mail;
   mailTemplates: typeof mailTemplates;
+  mesure: typeof mesure;
+  mesureMath: typeof mesureMath;
   passwordPolicy: typeof passwordPolicy;
   passwordReset: typeof passwordReset;
   "radar/apifyItem": typeof radar_apifyItem;

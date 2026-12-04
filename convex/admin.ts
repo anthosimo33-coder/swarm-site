@@ -12,11 +12,11 @@ import { hasAccess } from "./whop";
  */
 
 /** Comptes de test : les domaines réservés aux exemples. En prod, les 16 comptes de test sont en @exemple.fr et @ex.fr. */
-const TEST = /@(exemple\.fr|ex\.fr|example\.(com|org|net))$/i;
+export const TEST = /@(exemple\.fr|ex\.fr|example\.(com|org|net))$/i;
 /** Combien des dernières inscriptions portent leur e-mail et leur moyen de connexion (le fil « En direct »). */
 const RECENT = 30;
 
-async function isAdmin(ctx: QueryCtx): Promise<boolean> {
+export async function isAdmin(ctx: QueryCtx): Promise<boolean> {
   const userId = await liveUserId(ctx);
   if (userId === null) return false;
   const email = (await ctx.db.get(userId))?.email?.toLowerCase();
