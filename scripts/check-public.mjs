@@ -12,6 +12,9 @@ const dir = path.resolve(process.argv[2] ?? path.join(root, 'dist/assets'));
 const SAMPLE = /\/media\/app\/|\/_blob\/|\b7\d{18}\b|["'`]@[A-Za-z0-9._]{2,30}["'`]/g;
 const norm = (x) => x.replace(/^["'`]|["'`]$/g, ''); // le minifieur peut changer de guillemets
 const always = (x) => x === '/media/app/' || x === '/_blob/';
+// Des mots-clés de syntaxe, jamais des pseudos : règles CSS (« @import »…) et clés JSON-LD (« @type »…). L'enregistreur
+// des replays de PostHog (src/replay.js) les contient.
+const SYNTAXE = new Set(['@import', '@media', '@font-face', '@keyframes', '@supports', '@charset', '@layer', '@container', '@type', '@id', '@graph', '@context']);
 
 const site = path.join(root, 'src/pages');
 const shown = new Set(fs.readdirSync(site).filter((f) => f.endsWith('.js'))
@@ -21,7 +24,7 @@ const shown = new Set(fs.readdirSync(site).filter((f) => f.endsWith('.js'))
 let bad = 0;
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort()) {
   const hits = [...new Set([...fs.readFileSync(path.join(dir, f), 'utf8').matchAll(SAMPLE)].map((m) => norm(m[0])))]
-    .filter((x) => always(x) || !shown.has(x));
+    .filter((x) => always(x) || (!shown.has(x) && !SYNTAXE.has(x)));
   if (!hits.length) continue;
   bad++;
   console.error(`${f} : ${hits.slice(0, 6).join(', ')}${hits.length > 6 ? ' …' : ''} (${hits.length})`);

@@ -44,6 +44,7 @@ import { client, mount } from '../auth.js';
 import { track } from '../ab.js';
 // La mesure de l'usage (admin › Détail › Activation, voir le fichier).
 import { act, actionOfRoute, actionOfSave, connectMesure, verrouOf } from './mesure.js';
+import { demarrerReplay, identifier, masquer } from '../replay.js';
 import { MOBILE_QUERY, $T, $lang, $p } from '../runtime.js';
 import { goLang } from '../i18n.js';
 import { ROUTES } from './routes.js';
@@ -151,6 +152,7 @@ const savedEntry = (key) => watcher.watch(api.saved.get, `saved:${key}`, { key }
 // Copier le site (maquettes A + 2A, 02/12) : le kit d'une app, sa préparation, le prompt et le zip (src/app/copier/).
 const copierBase = createCopier({ client, api, watcher, lang: $lang });
 connectMesure(client, api.mesure.action);
+demarrerReplay();
 // Une copie réussie (prompt ou zip) compte comme une action dans la mesure.
 const copierCore = {
   ...copierBase,
@@ -204,6 +206,9 @@ function ready(key) {
 /** Ce que les écrans savent de la personne : prénom (si Google l'a donné), e-mail, initiale, abonnée ou non. */
 function toUser(viewer) {
   const email = viewer.email ?? '';
+  // Les replays (src/replay.js) : le nom et l'e-mail masqués AVANT qu'ils ne s'affichent, le replay rattaché au compte.
+  masquer(viewer.name, email);
+  identifier(viewer.id);
   const prenom = viewer.name ? viewer.name.trim().split(/\s+/)[0] : null;
   // L'initiale : le premier caractère entier, jamais la moitié d'un émoji (audit Q38).
   return { prenom, nom: viewer.name ?? '', email, initiale: (Array.from(prenom || email || '?')[0] || '?').toUpperCase(), pro: viewer.pro === true,

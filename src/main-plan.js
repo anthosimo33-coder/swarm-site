@@ -18,6 +18,7 @@ import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
 import './styles/pl.css';
 import './styles/plm.css';
+import { demarrerReplay, identifier, masquer } from './replay.js';
 
 const AFTER_SIGNUP = ['inscription', 'app', 'engagement', 'paywall'];
 const firstName = (name) => (typeof name === 'string' && name.trim() ? name.trim().split(/\s+/)[0].slice(0, 24) : '');
@@ -31,6 +32,7 @@ function PlanHost({ first, calme }) {
   const auth = useAuthBridge();
   const { isLoading, isAuthenticated } = useConvexAuth();
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : 'skip');
+  if (viewer) { masquer(viewer.name, viewer.email); identifier(viewer.id); } // replays (src/replay.js), avant le rendu
   const [Page, setPage] = useState(() => first);
   const enrolled = useRef(false);
 
@@ -82,3 +84,5 @@ if (signedIn() && !(readPlan() && AFTER_SIGNUP.includes(readPlan().step))) {
     mount(h(PlanHost, { first, calme }));
   });
 }
+// Les replays de PostHog (src/replay.js), après le chargement de la page.
+demarrerReplay();

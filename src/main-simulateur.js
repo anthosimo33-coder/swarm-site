@@ -5,6 +5,7 @@ import './styles/ds/bundle.css';
 // Les deux feuilles restent chargées d'office : le pré-rendu (scripts/prerender.mjs) montre l'une ou l'autre avant le JS.
 import './styles/sim.css';
 import './styles/simm.css';
+import { demarrerReplay } from './replay.js';
 
 // Le simulateur (26/11/2026) : une seule version chargée, l'autre si l'écran bascule (audit F23, comme la landing et les
 // tarifs). Ses données sont dans la page (relevé du Radar du 26/11) : aucun appel au backend pour une visite.
@@ -25,3 +26,5 @@ if (new URLSearchParams(window.location.search).get('film') === '1') {
     .then((admin) => { if (admin) { paywall = false; redraw(); } })
     .catch(() => {});
 }
+// Les replays de PostHog (src/replay.js), après le chargement de la page.
+demarrerReplay();

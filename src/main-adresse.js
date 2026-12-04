@@ -9,6 +9,7 @@ import { api } from '../convex/_generated/api.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
 import './styles/adr.css';
+import { demarrerReplay } from './replay.js';
 
 const token = new URLSearchParams(window.location.search).get('t') || '';
 if (token) window.history.replaceState(null, '', window.location.pathname);
@@ -28,3 +29,5 @@ function Page() {
 }
 
 mount(h(Page));
+// Les replays de PostHog (src/replay.js), après le chargement de la page.
+demarrerReplay();

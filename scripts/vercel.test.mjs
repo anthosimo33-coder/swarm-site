@@ -42,6 +42,7 @@ for (const p of PATHS) {
   const convex = (readFileSync(path.join(root, '.env.production'), 'utf8').match(/VITE_CONVEX_URL=(\S+)/) ?? [])[1];
   const site = convex?.replace('.convex.cloud', '.convex.site');
   const html = ['index.html', 'app.html', 'tarifs.html', 'simulateur.html', 'connexion.html', 'inscription.html', 'mot-de-passe-oublie.html', 'confirmer-adresse.html', 'admin.html'].map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n');
+  const replay = readFileSync(path.join(root, 'src/replay.js'), 'utf8');
   const pages = ['design/app/VideoA.dc.html', 'design/app/MVideo.dc.html', 'src/app/main.js'].map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n');
   const need = [
     ['style-src', 'https://fonts.googleapis.com', /fonts\.googleapis\.com/.test(html)],
@@ -50,9 +51,12 @@ for (const p of PATHS) {
     ['img-src', convex, !!convex], ['img-src', site, !!site], // copies rangées, /cover et /avatar
     ['frame-src', 'https://www.tiktok.com', /https:\/\/www\.tiktok\.com\/player/.test(pages)],
     ['frame-src', 'https://www.instagram.com', /https:\/\/www\.instagram\.com\/reel\/.*embed/.test(pages)],
+    // Les replays (src/replay.js) : l'envoi à PostHog EU et sa configuration distante (servie par eu-assets).
+    ['connect-src', 'https://eu.i.posthog.com', /eu\.i\.posthog\.com/.test(replay)],
+    ['connect-src', 'https://eu-assets.i.posthog.com', /eu\.i\.posthog\.com/.test(replay)],
   ];
   const refused = need.filter(([, , used]) => used).filter(([dir, o]) => !allows(dir, o)).map(([dir, o]) => `${dir} ${o}`);
-  ok(!refused.length, `la CSP permet ce que les pages chargent (polices, backend Convex en https et wss, images, lecteurs TikTok et Instagram)${refused.length ? ` ; refusé : ${refused.join(', ')}` : ''}`);
+  ok(!refused.length, `la CSP permet ce que les pages chargent (polices, backend Convex en https et wss, images, lecteurs TikTok et Instagram, PostHog EU)${refused.length ? ` ; refusé : ${refused.join(', ')}` : ''}`);
   // Aucun script en ligne dans les pages HTML (script-src 'self' les refuserait).
   const files = [...['index.html', 'app.html', 'tarifs.html', 'simulateur.html', 'connexion.html', 'inscription.html', 'mot-de-passe-oublie.html', 'confirmer-adresse.html', 'admin.html'].map((f) => path.join(root, f)),
     ...readdirSync(path.join(root, 'public')).filter((f) => f.endsWith('.html')).map((f) => path.join(root, 'public', f))];
