@@ -70,21 +70,35 @@ export const sonder = internalAction({
 });
 
 export const rattraper = internalAction({
-  args: { ecrire: v.boolean() },
-  handler: async (ctx, { ecrire }): Promise<Resultat> => {
+  // page : la taille d'une page d'événements (5 000 ; les tests en prennent de toutes petites).
+  args: { ecrire: v.boolean(), page: v.optional(v.number()) },
+  handler: async (ctx, { ecrire, page = PAGE }): Promise<Resultat> => {
     const { debut, comptes }: Etat = await ctx.runQuery(internal.rattrapage.etat, {});
     if (debut === null) throw new Error("aucun événement gardé par Convex : la mesure n'a pas commencé");
     const lignes: Ligne[] = [];
+    const vus = new Set<string>();
     let illisibles = 0;
-    for (let offset = 0; ; offset += PAGE) {
-      const rows = await hogql(requeteEvenements(LANCEMENT, debut, offset, PAGE));
+    let depuis = LANCEMENT;
+    let exclus: string[] = []; // les uuid déjà lus à la milliseconde `depuis`
+    for (let pages = 0; ; pages++) {
+      if (pages > 400) throw new Error("plus de 400 pages d'événements : arrêt par prudence");
+      const rows = await hogql(requeteEvenements(depuis, debut, page, exclus));
+      let dernier = depuis;
+      const lus: { uuid: string; t: number }[] = [];
       for (const r of rows) {
+        const uuid = String(r[r.length - 1]);
+        const t = Number(r[2]);
+        if (Number.isFinite(t)) { dernier = Math.max(dernier, t); lus.push({ uuid, t }); }
+        if (vus.has(uuid)) continue;
+        vus.add(uuid);
         const l = lireLigne(r);
         if (l) lignes.push(l);
         else illisibles++;
       }
-      if (rows.length < PAGE) break;
-      if (offset > 400_000) throw new Error("plus de 400 000 événements : arrêt par prudence");
+      if (rows.length < page) break;
+      const aDernier = lus.filter((x) => x.t === dernier).map((x) => x.uuid);
+      exclus = dernier === depuis ? [...exclus, ...aDernier] : aDernier;
+      depuis = dernier;
     }
     const visiteurDuCompte = new Map<string, string>(comptes.map((c) => [c.id, c.visiteur]));
     const { parVisiteur, sansVisiteur, sansBras } = rejouer(lignes, (d) => visiteurDuCompte.get(d) ?? null);

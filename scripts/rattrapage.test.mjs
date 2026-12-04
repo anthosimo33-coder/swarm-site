@@ -15,7 +15,8 @@ const V3 = '33333333-3333-4333-8333-333333333333';
 const T = Date.UTC(2026, 10, 28, 10, 0, 0);
 const MIN = 60_000;
 // Une ligne telle que HogQL la rend : event, distinct_id, ms, bras, force, langue, appareil, ecran, question, reponse, formule.
-const row = (event, distinct, t, bras, o = {}) => [event, distinct, t, bras, o.force ?? null, o.langue ?? 'fr', o.appareil ?? null, o.ecran ?? null, o.question ?? null, o.reponse ?? null, o.formule ?? null];
+let uuid = 0;
+const row = (event, distinct, t, bras, o = {}) => [event, distinct, t, bras, o.force ?? null, o.langue ?? 'fr', o.appareil ?? null, o.ecran ?? null, o.question ?? null, o.reponse ?? null, o.formule ?? null, `u-${String(++uuid).padStart(6, '0')}`];
 
 // ─── Les règles pures ───
 {
@@ -25,9 +26,11 @@ const row = (event, distinct, t, bras, o = {}) => [event, distinct, t, bras, o.f
   ok(M.lireLigne(['x']) === null && M.lireLigne(row('ab_exposition', '', T, 'A')) === null && M.lireLigne(row('ab_exposition', V1, 'pas une date', 'A')) === null, 'une ligne illisible est écartée');
   ok(M.lireLigne(row('ab_exposition', V1, String(T), 'C')).bras === null, 'un bras inconnu se lit null (puis écarté au rejeu)');
 
-  const q = M.requeteEvenements(M.LANCEMENT, T, 5000, 5000);
-  ok(q.includes(`>= ${M.LANCEMENT}`) && q.includes(`< ${T}`) && q.includes('LIMIT 5000 OFFSET 5000') && q.includes("'ab_exposition'") && q.includes("'paiement_commence'") && !q.includes("'inscription'"),
-    'la requête : du lancement au début de la mesure, par pages, les seuls événements de page du test');
+  const q = M.requeteEvenements(M.LANCEMENT, T, 5000);
+  const qx = M.requeteEvenements(T, T + 1, 10, ['0193a1b2-aaaa-7bbb-8ccc-0123456789ab', "x'); DROP --"]);
+  ok(qx.includes("NOT IN ('0193a1b2-aaaa-7bbb-8ccc-0123456789ab', 'xDROP--')"), `les événements déjà lus à la même milliseconde sont exclus, uuid nettoyés (${qx.slice(qx.indexOf('NOT IN'), qx.indexOf('ORDER'))})`);
+  ok(q.includes(`>= ${M.LANCEMENT}`) && q.includes(`< ${T}`) && q.includes('LIMIT 5000') && !q.includes('OFFSET') && q.includes("'ab_exposition'") && q.includes("'paiement_commence'") && !q.includes("'inscription'") && /toString\(uuid\) FROM/.test(q),
+    'la requête : du lancement au début de la mesure, par pages sans OFFSET (refusé par PostHog), uuid en dernière colonne');
   ok(M.LANCEMENT === Date.UTC(2026, 10, 27), 'le lancement : le 27/11/2026');
 
   // Rejeu : dans l'ordre du temps, un compte (événement envoyé depuis l'app) ramené à son visiteur.
@@ -117,15 +120,21 @@ const world = () => {
   const ROWS = [
     row('ab_exposition', V1, T, 'A'), row('paywall_vu', 'users|1', T + 6 * MIN, 'A'), row('paiement_commence', 'users|1', T + 7 * MIN, 'A', { formule: 'mensuel' }),
     row('ab_exposition', V2, T + MIN, 'B'), row('onboarding_vu', V2, T + 2 * MIN, 'B', { ecran: 'bienvenue' }),
+    row('onboarding_reponse', V2, T + 2 * MIN, 'B', { question: 'niche', reponse: 'sante' }), row('onboarding_vu', V2, T + 2 * MIN, 'B', { ecran: 'niche' }),
     row('ab_exposition', V3, T + 3 * MIN, 'B', { force: 'true' }),
   ];
   const appels = [];
   const fetchAvant = globalThis.fetch;
+  // Le faux PostHog pagine comme le vrai : sur l'heure, avec une limite (ici 2 lignes par page, pour en faire plusieurs).
   globalThis.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
-    appels.push({ url, auth: init.headers.Authorization, q: body.query.query });
-    const m = /LIMIT (\d+) OFFSET (\d+)/.exec(body.query.query);
-    const results = m ? ROWS.slice(Number(m[2]), Number(m[2]) + Number(m[1])) : [['ab_exposition', 'A', 0, 1, 1]];
+    const q = body.query.query;
+    appels.push({ url, auth: init.headers.Authorization, q });
+    if (/OFFSET/.test(q)) return { ok: false, status: 400, text: async () => '{"detail":"OFFSET is not supported"}' };
+    const depuis = Number(/>= (\d+)/.exec(q)?.[1] ?? 0), fin = Number(/< (\d+)/.exec(q)?.[1] ?? Infinity), lim = Number(/LIMIT (\d+)/.exec(q)?.[1] ?? 1e9);
+    const exclus = new Set([.../NOT IN \(([^)]*)\)/.exec(q)?.[1].matchAll(/'([^']*)'/g) ?? []].map((m) => m[1]));
+    const results = /GROUP BY/.test(q) ? [['ab_exposition', 'A', 0, 1, 1]]
+      : ROWS.filter((r) => r[2] >= depuis && r[2] < fin && !exclus.has(r[11])).sort((a, b) => a[2] - b[2] || a[11].localeCompare(b[11])).slice(0, lim);
     return { ok: true, status: 200, text: async () => JSON.stringify({ results }) };
   };
   const call = async (ref, args) => {
@@ -136,23 +145,23 @@ const world = () => {
   const actx = { db: w.m.db, runQuery: call, runMutation: call };
   delete process.env.POSTHOG_LECTURE;
   let err = '';
-  try { await R.rattraper.handler(actx, { ecrire: false }); } catch (e) { err = String(e); }
+  try { await R.rattraper.handler(actx, { ecrire: false, page: 2 }); } catch (e) { err = String(e); }
   ok(/POSTHOG_LECTURE absente/.test(err) && !appels.length, 'sans clé : arrêt net, aucun appel');
   process.env.POSTHOG_LECTURE = 'phx_cle_de_test';
-  const sec = await R.rattraper.handler(actx, { ecrire: false });
+  const sec = await R.rattraper.handler(actx, { ecrire: false, page: 2 });
   ok(sec.ecrit === null && w.m.rows('parcours').length === 0 && w.m.rows('traces').length === 1, 'à blanc : tout calculé, rien d\'écrit');
   ok(appels.every((a) => a.url === 'https://eu.posthog.com/api/projects/370480/query/' && a.auth === 'Bearer phx_cle_de_test') && appels[0].q.includes(`< ${DEBUT}`),
     'requête au projet Kopycat (EU), clé en en-tête, jusqu\'au début de la mesure');
-  ok(sec.evenements === 6 && sec.visiteurs === 3 && sec.bilan.A.tires === 1 && sec.bilan.A.paywall === 1 && sec.bilan.A.payer === 1 && sec.bilan.A.comptes === 1 && sec.bilan.B.tires === 1 && sec.bilan.B.onboarding === 1,
-    `le bilan : tirés par bras hors bras imposés, paywall, payer, comptes, onboarding (${JSON.stringify(sec.bilan)})`);
+  ok(sec.evenements === 8 && sec.visiteurs === 3 && appels.length >= 5 && sec.bilan.A.tires === 1 && sec.bilan.A.paywall === 1 && sec.bilan.A.payer === 1 && sec.bilan.A.comptes === 1 && sec.bilan.B.tires === 1 && sec.bilan.B.onboarding === 1,
+    `par pages de 2 (trois événements à la même milliseconde à cheval) : les 8 lus une fois chacun ; le bilan par bras (${sec.evenements} événements, ${appels.length} appels, ${JSON.stringify(sec.bilan)})`);
   ok(!JSON.stringify(sec).includes('phx_') && !JSON.stringify(sec).includes(V1) && !JSON.stringify(sec).includes('@'), 'le bilan ne rend ni la clé, ni un identifiant, ni un e-mail');
-  const vrai = await R.rattraper.handler(actx, { ecrire: true });
+  const vrai = await R.rattraper.handler(actx, { ecrire: true, page: 2 });
   const p1 = w.m.rows('parcours').find((d) => d.v === V1);
   ok(vrai.ecrit.nouveaux === 3 && p1.u === 'users|1' && p1.payer === T + 7 * MIN, `pour de vrai : 3 parcours, le compte d'avant relié (${JSON.stringify(vrai.ecrit)})`);
   const tr1 = w.m.rows('traces').filter((t) => t.v === V1).map((t) => t.e);
   ok(tr1.includes('inscription') && !w.m.rows('traces').some((t) => t.v === V2 && t.e === 'inscription'),
     'la trace d\'inscription d\'un compte d\'avant la mesure est ajoutée ; pas pour un compte créé depuis (déjà gardée en direct)');
-  const encore = await R.rattraper.handler(actx, { ecrire: true });
+  const encore = await R.rattraper.handler(actx, { ecrire: true, page: 2 });
   ok(encore.ecrit.dejaRattrapes === 3 && encore.ecrit.nouveaux === 0 && w.m.rows('parcours').length === 3, 'relancé : rien de doublé');
   globalThis.fetch = fetchAvant;
 }

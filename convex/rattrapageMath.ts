@@ -19,13 +19,19 @@ export const EVENEMENTS = ["ab_exposition", "onboarding_vu", "onboarding_reponse
 /** Les propriétés relues : celles que applyPage lit, plus la formule (pour le fil de la personne). */
 export const PROPRIETES = ["langue", "appareil", "ecran", "question", "reponse", "formule"] as const;
 
-/** La requête HogQL d'une page d'événements, entre deux instants (ms), dans l'ordre. */
-export function requeteEvenements(debut: number, fin: number, offset: number, limite: number): string {
+/**
+ * La requête HogQL d'une page d'événements, de `depuis` (inclus) à `fin` (exclu), en ms, dans l'ordre. PostHog refuse
+ * OFFSET avec une clé personnelle : on pagine sur l'heure. La page suivante part de la dernière heure lue, sans les
+ * événements déjà lus à cette heure-là (`exclus` : leurs uuid, rendus en dernière colonne).
+ */
+export function requeteEvenements(depuis: number, fin: number, limite: number, exclus: string[] = []): string {
   const cols = PROPRIETES.map((k) => `properties.${k}`).join(", ");
-  return `SELECT event, distinct_id, toUnixTimestamp64Milli(timestamp), properties.bras, properties.force, ${cols}`
+  const ids = exclus.map((u) => u.replace(/[^0-9A-Za-z-]/g, "")).filter(Boolean);
+  return `SELECT event, distinct_id, toUnixTimestamp64Milli(timestamp), properties.bras, properties.force, ${cols}, toString(uuid)`
     + ` FROM events WHERE event IN (${EVENEMENTS.map((e) => `'${e}'`).join(", ")})`
-    + ` AND toUnixTimestamp64Milli(timestamp) >= ${Math.floor(debut)} AND toUnixTimestamp64Milli(timestamp) < ${Math.floor(fin)}`
-    + ` ORDER BY timestamp, uuid LIMIT ${Math.floor(limite)} OFFSET ${Math.floor(offset)}`;
+    + ` AND toUnixTimestamp64Milli(timestamp) >= ${Math.floor(depuis)} AND toUnixTimestamp64Milli(timestamp) < ${Math.floor(fin)}`
+    + (ids.length ? ` AND toString(uuid) NOT IN (${ids.map((u) => `'${u}'`).join(", ")})` : "")
+    + ` ORDER BY timestamp, uuid LIMIT ${Math.floor(limite)}`;
 }
 
 /** La requête HogQL des comptes par événement et par bras (pour sonder, et pour contrôler le rattrapage). */
