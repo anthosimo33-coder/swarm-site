@@ -107,6 +107,45 @@ export default defineSchema({
   // Visites du site public (admin › Mesure) : un compteur par heure, sans cookie, sans identifiant, sans adresse IP.
   visits: defineTable({ hour: v.number(), n: v.number() }).index("by_hour", ["hour"]),
 
+  // Mesure détaillée (admin › Détail, maquette validée le 04/12/2026 ; convex/mesure.ts, mesureMath.ts). Rien qui
+  // nomme la personne avant son inscription : l'identifiant anonyme tiré par le navigateur (src/ab.js).
+  // Un visiteur : arrivée, bras du test, écrans de l'onboarding B et réponses, paywall, clic sur payer ; `u` : le compte
+  // créé depuis ce navigateur.
+  parcours: defineTable({
+    v: v.string(),
+    t0: v.number(),
+    dernier: v.number(),
+    n: v.number(),
+    u: v.optional(v.id("users")),
+    b: v.optional(v.union(v.literal("A"), v.literal("B"))),
+    f: v.optional(v.boolean()),
+    x: v.optional(v.number()),
+    langue: v.optional(v.string()),
+    appareil: v.optional(v.string()),
+    origine: v.optional(v.string()),
+    page: v.optional(v.string()),
+    ecrans: v.optional(v.record(v.string(), v.number())),
+    reponses: v.optional(v.record(v.string(), v.string())),
+    paywall: v.optional(v.number()),
+    payer: v.optional(v.number()),
+  }).index("by_v", ["v"]).index("by_u", ["u"]).index("by_t0", ["t0"]),
+  // Un compte dans l'app : première action utile, jours d'activité (jours de Paris), compteurs, verrous de l'aperçu.
+  usages: defineTable({
+    u: v.id("users"),
+    jours: v.array(v.number()),
+    dernier: v.number(),
+    n: v.record(v.string(), v.number()),
+    premiere: v.optional(v.object({ e: v.string(), t: v.number() })),
+    verrous: v.optional(v.record(v.string(), v.number())),
+  }).index("by_u", ["u"]),
+  // Le fil brut (un événement par ligne), lu seulement pour le parcours d'une personne.
+  traces: defineTable({
+    v: v.optional(v.string()),
+    u: v.optional(v.id("users")),
+    e: v.string(),
+    p: v.optional(v.record(v.string(), v.union(v.string(), v.number(), v.boolean()))),
+  }).index("by_v", ["v"]).index("by_u", ["u"]),
+
   saved: defineTable({
     userId: v.id("users"),
     key: v.string(),

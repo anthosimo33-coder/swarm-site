@@ -10,8 +10,13 @@
 export const TEST = "onboarding-avant-paywall";
 export type Bras = "A" | "B";
 
-/** Les événements qu'une page peut envoyer. Les autres (inscription, paiement) ne partent que du serveur. */
+/** Les événements du test qu'une page peut envoyer, relayés à PostHog. Les autres (inscription, paiement) ne partent que du serveur. */
 export const PAGE_EVENTS = new Set(["ab_exposition", "onboarding_vu", "onboarding_reponse", "paywall_vu", "paiement_commence"]);
+/**
+ * Les événements hors du test (mesure détaillée, convex/mesureMath.ts), gardés dans Convex seulement, sans bras exigé :
+ * `arrivee`, la première page vue par un navigateur (origine, appareil, page).
+ */
+export const MESURE_EVENTS = new Set(["arrivee"]);
 
 /** L'identifiant anonyme d'un navigateur : un UUID tiré par la page (crypto.randomUUID). */
 export const VISITOR_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -23,7 +28,8 @@ export const isTestEmail = (email: string | null | undefined) => !!email && TEST
 /** Un compte n'entre dans le test qu'à sa création : passé ce délai, c'est un compte d'avant (hors test). */
 export const ENROLL_WINDOW_MS = 30 * 60 * 1000;
 
-export type PageEvent = { event: string; visitor: string; user: string | null; bras: Bras; props: Record<string, string | number | boolean>; forced: boolean };
+/** `bras` : celui du test ; null seulement pour un événement de MESURE_EVENTS envoyé avant tout tirage. */
+export type PageEvent = { event: string; visitor: string; user: string | null; bras: Bras | null; props: Record<string, string | number | boolean>; forced: boolean };
 
 /**
  * Lit ce qu'une page envoie à /e (texte JSON : { e, v, b, u?, f?, p? } ; u : l'id du compte connecté, s'il l'est). Rend null pour tout ce qui ne colle pas : événement
@@ -35,9 +41,10 @@ export function parsePageEvent(body: string): PageEvent | null {
   try { j = JSON.parse(body); } catch { return null; }
   if (!j || typeof j !== "object" || Array.isArray(j)) return null;
   const o = j as Record<string, unknown>;
-  if (typeof o.e !== "string" || !PAGE_EVENTS.has(o.e)) return null;
+  if (typeof o.e !== "string" || !(PAGE_EVENTS.has(o.e) || MESURE_EVENTS.has(o.e))) return null;
   if (typeof o.v !== "string" || !VISITOR_RE.test(o.v)) return null;
-  if (o.b !== "A" && o.b !== "B") return null;
+  const bras: Bras | null = o.b === "A" || o.b === "B" ? o.b : null;
+  if (bras === null && (o.b !== undefined || PAGE_EVENTS.has(o.e))) return null;
   const props: Record<string, string | number | boolean> = {};
   if (o.p !== undefined) {
     if (!o.p || typeof o.p !== "object" || Array.isArray(o.p)) return null;
@@ -52,7 +59,7 @@ export function parsePageEvent(body: string): PageEvent | null {
     }
   }
   const user = typeof o.u === "string" && /^[a-z0-9]{20,40}$/.test(o.u) ? o.u : null;
-  return { event: o.e, visitor: o.v, user, bras: o.b, props, forced: o.f === true };
+  return { event: o.e, visitor: o.v, user, bras, props, forced: o.f === true };
 }
 
 /**

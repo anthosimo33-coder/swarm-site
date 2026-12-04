@@ -42,6 +42,8 @@ import { ConvexError } from 'convex/values';
 import { api } from '../../convex/_generated/api.js';
 import { client, mount } from '../auth.js';
 import { track } from '../ab.js';
+// La mesure de l'usage (admin › Détail › Activation, voir le fichier).
+import { act, actionOfRoute, actionOfSave, connectMesure, verrouOf } from './mesure.js';
 import { MOBILE_QUERY, $T, $lang, $p } from '../runtime.js';
 import { goLang } from '../i18n.js';
 import { ROUTES } from './routes.js';
@@ -147,9 +149,32 @@ const who = { pro: false }; // tenu par App, lu par les laissez-passer
 const { board } = createBoards({ client, watcher, get: api.boards.get, passes: api.boards.passes, isPro: () => who.pro });
 const savedEntry = (key) => watcher.watch(api.saved.get, `saved:${key}`, { key });
 // Copier le site (maquettes A + 2A, 02/12) : le kit d'une app, sa préparation, le prompt et le zip (src/app/copier/).
-const copierCore = createCopier({ client, api, watcher, lang: $lang });
+const copierBase = createCopier({ client, api, watcher, lang: $lang });
+connectMesure(client, api.mesure.action);
+// Une copie réussie (prompt ou zip) compte comme une action dans la mesure.
+const copierCore = {
+  ...copierBase,
+  copy: (slug, app, opts) => {
+    const r = copierBase.copy(slug, app, opts);
+    Promise.resolve(r).then((ok) => { if (ok) act('copie', { slug }); }, () => {});
+    return r;
+  },
+  download: (slug, name) => copierBase.download(slug, name).then((ok) => { if (ok) act('copie', { slug, zip: true }); return ok; }),
+};
+// Le dernier élément cliqué : dit quel verrou de l'aperçu a ouvert les formules (mesure).
+let lastClick = null;
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => { lastClick = e.target; }, true);
+function verrouClique(fallback) {
+  const el = lastClick && lastClick.closest ? lastClick : null;
+  if (el && el.closest('.apr-bf, .mapr-bf')) return 'promo';
+  if (el && el.closest('.apr-strip, .mapr-strip')) return 'liste';
+  return fallback;
+}
 /** Enregistre ce que la personne garde ; l'écran le voit aussitôt (mise à jour optimiste). */
 function save(key, value) {
+  // Un suivi ou une alerte ajoutés comptent comme une action dans la mesure.
+  const added = actionOfSave(key, savedEntry(key).value, value);
+  if (added) act(added[0], added[1] || undefined);
   return client
     .mutation(api.saved.set, { key, value }, { optimisticUpdate: (store) => store.setQuery(api.saved.get, { key }, value) })
     .catch(() => {}); // refus (hors ligne, session finie) : la valeur revient à celle du serveur
@@ -300,7 +325,10 @@ function App() {
       // Aperçu : un écran fermé ouvre la fenêtre des formules sans quitter l'écran ; Accueil mène à Apps.
       if (lastUser.current && !proRef.current && !isOpen(clean(url.pathname))) {
         event.preventDefault();
-        if (clean(url.pathname) !== HOME) setPlans(true);
+        if (clean(url.pathname) !== HOME) {
+          act('verrou', { quoi: verrouOf(clean(url.pathname)) });
+          setPlans(true);
+        }
         else if (here() !== APERCU) {
           scroll.remember();
           window.history.pushState(null, '', APERCU);
@@ -559,10 +587,24 @@ function App() {
   const lockedData = !!(view && view.eject && isOpen(screen.path.split('?')[0]));
   useEffect(() => {
     if (!lockedData) return;
+    act('verrou', { quoi: 'app' });
     window.history.replaceState(null, '', APERCU);
     setPath(APERCU);
     setPlans(true);
   }, [lockedData]);
+
+  // La mesure (src/app/mesure.js) : l'app ouverte, une fois par chargement ; puis chaque fiche ou vidéo affichée, une fois
+  // par navigation (une bascule de mise en page ne recompte pas).
+  useEffect(() => { if (known) act('session'); }, [known]);
+  const measured = useRef(null);
+  useEffect(() => {
+    if (!screen || !screen.route || !known || lockedData) return;
+    const id = `${screen.n}${screen.path}`;
+    if (measured.current === id) return;
+    measured.current = id;
+    const a = actionOfRoute(screen.route.path, screen.params || {});
+    if (a) act(a[0], a[1]);
+  }, [screen, known, lockedData]);
 
   // Le cadre et les squelettes (maquette 1A, src/app/skeleton.js). Au démarrage, tant que l'écran de l'adresse n'est pas
   // là (session, code, document), son squelette ; puis, à chaque changement d'écran qui dure plus de 150 ms, celui de
@@ -598,7 +640,10 @@ function App() {
   if (quota) return h(Quota, { until: quota });
   // Document absent : jamais l'exemple du canevas à la place des données.
   if (data === null) return h(Missing, { fiche: Object.keys(screen.params).length > 0 });
-  const onPlans = () => setPlans(true);
+  const onPlans = () => {
+    act('verrou', { quoi: verrouClique(screen.route.path === APERCU ? 'apercu' : Object.keys(screen.params).length ? 'fiche' : 'autre') });
+    setPlans(true);
+  };
   const loaded = () => redraw((n) => n + 1); // un écran secondaire vient d'arriver (audit F4)
   let page;
   if (!user.pro && (screen.route.path === APERCU || (data && data.locked))) {
@@ -631,7 +676,7 @@ function App() {
   const sheet = Sheet ? h(Sheet, { onClose: () => setPlans(false), checkout: CHECKOUT, total }) : null;
   const Menu = menu && !screen.mobile ? MenuCompte(loaded) : null;
   const account = Menu
-    ? h(Menu, { user, total: (board('apps').value || {}).total, onClose: () => setMenu(false), onPlans: () => { setMenu(false); setPlans(true); },
+    ? h(Menu, { user, total: (board('apps').value || {}).total, onClose: () => setMenu(false), onPlans: () => { act('verrou', { quoi: 'menu' }); setMenu(false); setPlans(true); },
         onSettings: (section) => { setMenu(false); setSettings(section); } })
     : null;
   // Réglages : les actions passent par le serveur (convex/users.ts) ; le prénom revient par viewer, qui suit.

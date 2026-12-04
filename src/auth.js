@@ -68,9 +68,13 @@ export const mount = (child) => render(h(ConvexAuthProvider, { client }, child),
  */
 export async function enrollAb() {
   const bras = currentArm();
-  if (!bras) return;
+  const visiteur = visitorId();
   await Promise.race([
-    client.mutation(api.ab.enroll, { bras, visiteur: visitorId(), ...(isForced() ? { force: true } : {}) }).catch(() => {}),
+    Promise.all([
+      bras ? client.mutation(api.ab.enroll, { bras, visiteur, ...(isForced() ? { force: true } : {}) }).catch(() => {}) : null,
+      // La mesure détaillée (convex/mesure.ts) : le compte tout juste créé rattaché au parcours de ce navigateur, bras ou non.
+      client.mutation(api.mesure.lier, { visiteur }).catch(() => {}),
+    ]),
     new Promise((r) => setTimeout(r, 1500)),
   ]);
 }

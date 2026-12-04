@@ -200,6 +200,8 @@ export default class Plan extends DCLogic {
     this.seen = (step) => {
       const i = K.ORDER.indexOf(step);
       this.track("onboarding_vu", { etape: i + 1, ecran: step });
+      // L'objectif se règle au curseur, sans bouton de réponse : il part quand on arrive à l'écran suivant (admin › Détail).
+      if (step === "niche") this.track("onboarding_reponse", { question: "objectif", reponse: String(K.AMOUNTS[this.state.amountIdx]) });
       if (step === "paywall") this.track("paywall_vu", { ecran: "plan" });
     };
   }

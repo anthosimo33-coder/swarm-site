@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useConvexAuth, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api.js';
 import { enrollAb, mount, useAuthBridge } from './auth.js';
-import { armFor, readPlan, savePlan, signedIn, track } from './ab.js';
+import { armFor, arrivee, readPlan, savePlan, signedIn, track } from './ab.js';
 import { MOBILE_QUERY, $p } from './runtime.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
@@ -67,6 +67,7 @@ function PlanHost({ first, calme }) {
   });
 }
 
+arrivee(); // admin › Détail › Provenance : avant le tirage, l'origine de la première page vue
 if (signedIn() && !(readPlan() && AFTER_SIGNUP.includes(readPlan().step))) {
   window.location.replace('/app');
 } else if (!signedIn() && armFor() === 'A') {
