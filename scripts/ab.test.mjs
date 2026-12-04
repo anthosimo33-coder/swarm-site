@@ -112,13 +112,70 @@ const V = '3f2a8c1e-9b4d-4e7a-8f1c-2d3e4f5a6b7c';
 // ─── /e : relayé seulement s'il est valide, toujours 204 ───
 {
   const scheduled = [];
-  const ctx = { scheduler: { runAfter: async (ms, ref, a) => { scheduled.push(a); } } };
-  const send = (body) => mods.ab.events(ctx, new Request('https://x.convex.site/e', { method: 'POST', body }));
+  const ctx = { scheduler: { runAfter: async (ms, ref, a) => { scheduled.push(a); } }, runMutation: async () => {} };
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+  const send = (body) => mods.ab.events(ctx, new Request('https://x.convex.site/e', { method: 'POST', body, headers: { 'User-Agent': IPHONE } }));
   const r1 = await send(JSON.stringify({ e: 'paywall_vu', v: V, b: 'B', p: { ecran: 'plan' } }));
   const r2 = await send(JSON.stringify({ e: 'paiement', v: V, b: 'B' }));
   ok(r1.status === 204 && r2.status === 204 && r1.headers.get('Access-Control-Allow-Origin') === '*', '/e répond 204 dans tous les cas');
   ok(scheduled.length === 1 && scheduled[0].events[0].distinctId === V && scheduled[0].events[0].properties.ecran === 'plan', '/e ne relaie que l\'événement valide, au nom du navigateur');
   ok(convexSafe(scheduled[0]), '/e : arguments planifiés conformes à Convex');
+}
+
+// ─── Les robots (04/12/2026) : repérés au User-Agent, gardés dans la mesure, jamais envoyés à PostHog ───
+{
+  const { estRobot } = mods.abMath;
+  const PERSONNES = {
+    'iPhone, Safari': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    'TikTok, iPhone': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_35.1.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/fr Region/FR isDarkMode/0 WKWebView/1 RevealType/Dialog BytedanceWebview/d8a21c6',
+    'TikTok, Android': 'Mozilla/5.0 (Linux; Android 13; SM-A536B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.6099.230 Mobile Safari/537.36 trill_330104 JsSdk/1.0 NetType/WIFI Channel/googleplay AppName/trill app_version/33.1.4 ByteLocale/fr ByteFullLocale/fr Region/FR Spark/1.4.6.3-bugfix AppVersion/33.1.4 BytedanceWebview/d8a21c6',
+    'Instagram, iPhone': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0.3.24.90 (iPhone14,5; iOS 17_4; fr_FR; fr; scale=3.00; 1170x2532; 593393467)',
+    'Facebook, Android': 'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A.240805.005; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/128.0.6613.127 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0.0.42.83;]',
+    'Snapchat, iPhone': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Snapchat/13.10.0.42 (like Safari/8618.3.11.10.5, panda)',
+    'Chrome, Android': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    'Samsung Internet': 'Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36',
+    'téléphone CUBOT': 'Mozilla/5.0 (Linux; Android 11; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Mobile Safari/537.36',
+    'Firefox, Mac': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0',
+    'Edge, Windows': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
+  };
+  const ROBOTS = {
+    'Googlebot (rendu, téléphone)': 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.69 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'Google-InspectionTool': 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)',
+    'GoogleOther': 'GoogleOther',
+    'bingbot': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36',
+    'Bytespider': 'Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)',
+    'AhrefsBot': 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)',
+    'aperçu iMessage': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0',
+    'meta-externalagent': 'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
+    'Slackbot': 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
+    'Discordbot': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+    'TelegramBot': 'TelegramBot (like TwitterBot)',
+    'aperçu WhatsApp': 'WhatsApp/2.23.20.0 A',
+    'Applebot': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)',
+    'GPTBot': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)',
+    'Claude-User': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)',
+    'HeadlessChrome': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36',
+    'Lighthouse': 'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse',
+    'UptimeRobot': 'Mozilla/5.0+(compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)',
+    'curl': 'curl/8.7.1',
+    'python-requests': 'python-requests/2.32.3',
+    'sans User-Agent': '',
+  };
+  const fauxRobots = Object.entries(PERSONNES).filter(([, ua]) => estRobot(ua)).map(([k]) => k);
+  ok(!fauxRobots.length, `les personnes, y compris dans TikTok, Instagram, Facebook ou Snapchat, ne sont jamais des robots${fauxRobots.length ? ` ; à tort : ${fauxRobots.join(', ')}` : ''}`);
+  const rates = Object.entries(ROBOTS).filter(([, ua]) => !estRobot(ua)).map(([k]) => k);
+  ok(!rates.length, `les ${Object.keys(ROBOTS).length} robots connus sont repérés${rates.length ? ` ; ratés : ${rates.join(', ')}` : ''}`);
+  ok(estRobot(null) && estRobot(undefined) && estRobot('   '), 'sans User-Agent : un robot');
+
+  const scheduled = [], pages = [];
+  const ctx = { scheduler: { runAfter: async (ms, ref, a) => { scheduled.push(a); } }, runMutation: async (ref, a) => { pages.push(a); } };
+  const send = (ua, body) => mods.ab.events(ctx, new Request('https://x.convex.site/e', { method: 'POST', body, headers: { 'User-Agent': ua } }));
+  const r = await send(ROBOTS['Googlebot (rendu, téléphone)'], JSON.stringify({ e: 'ab_exposition', v: V, b: 'A', p: { langue: 'fr' } }));
+  ok(r.status === 204 && scheduled.length === 0, 'un robot tiré au sort : rien ne part à PostHog, même réponse 204');
+  ok(pages.length === 1 && pages[0].robot === true && pages[0].b === 'A' && pages[0].e === 'ab_exposition', 'il est gardé dans la mesure, marqué robot');
+  await send(PERSONNES['TikTok, iPhone'], JSON.stringify({ e: 'ab_exposition', v: V, b: 'B', p: { langue: 'fr' } }));
+  ok(scheduled.length === 1 && pages.length === 2 && pages[1].robot === false, 'une personne dans TikTok : envoyée à PostHog, gardée sans marque');
+  ok(convexSafe(pages[0]) && convexSafe(pages[1]), '/e → mesure.page : arguments conformes à Convex');
 }
 
 // ─── PostHog : rien sans clé ; un envoi groupé avec la clé ───

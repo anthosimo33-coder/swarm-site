@@ -21,6 +21,27 @@ export const MESURE_EVENTS = new Set(["arrivee"]);
 /** L'identifiant anonyme d'un navigateur : un UUID tiré par la page (crypto.randomUUID). */
 export const VISITOR_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/**
+ * Un robot, d'après l'en-tête User-Agent de la requête qui porte l'événement (POST /e) : moteurs de recherche, aperçus de
+ * lien, robots d'IA, outils de mesure, navigateurs sans écran, scripts. Lu à la volée, jamais gardé : seul le oui ou non
+ * l'est (le parcours porte `robot`). Ajouté le 04/12/2026 : 30 visiteurs tirés en A contre 13 en B, tout l'écart venant
+ * de visiteurs A qui n'ont rien fait d'autre que le tirage. Un robot qui exécute /inscription sans suivre la redirection
+ * vers /plan compte en A et ne laisse rien en B. Un navigateur piloté (navigator.webdriver) n'envoie déjà rien (src/ab.js).
+ *
+ * Prudent : les navigateurs intégrés de TikTok, Instagram, Facebook ou Snapchat sont des personnes, jamais des robots. Une
+ * adresse de contact (« +http… », « …@… ») ne figure que dans un robot. « bot » collé à un nom de modèle de téléphone
+ * (CUBOT) n'en est pas un.
+ */
+const ROBOT_RE = new RegExp([
+  "(?<!cu)bot(?![a-z])", "spider", "crawl", "slurp", "scrap", "archiver", "fetcher", "externalhit", "externalagent",
+  "headless", "lighthouse", "pagespeed", "ptst/", "gtmetrix", "pingdom", "uptime", "monitor", "inspectiontool",
+  "googleother", "google-[a-z]", "apis-google", "mediapartners", "url ?preview", "uri ?preview", "link ?preview",
+  "web ?preview", "bingpreview", "^whatsapp/", "iframely", "embedly", "^python", "python-", "^curl/", "^wget",
+  "go-http", "okhttp", "^java/", "libwww", "httpclient", "^axios", "node-fetch", "undici", "phantomjs", "selenium",
+  "puppeteer", "playwright", "cypress", "\\+https?:", "@[a-z0-9-]+\\.[a-z]{2,}",
+].join("|"), "i");
+export const estRobot = (ua: string | null | undefined): boolean => !ua || !ua.trim() || ROBOT_RE.test(ua);
+
 /** Les comptes de test (domaines réservés aux exemples, cf. convex/mail.ts) n'entrent pas dans le test. */
 const TEST_DOMAINS = new Set(["exemple.fr", "ex.fr", "exemple.com", "example.com", "example.org", "example.net"]);
 export const isTestEmail = (email: string | null | undefined) => !!email && TEST_DOMAINS.has(email.split("@").pop()!.toLowerCase());

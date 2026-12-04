@@ -14,7 +14,7 @@ import { v } from "convex/values";
 import { httpAction, internalAction, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { liveUserId } from "./session";
-import { ENROLL_WINDOW_MS, PAGE_EVENTS, VISITOR_RE, batchBody, isTestEmail, parsePageEvent, testProps } from "./abMath";
+import { ENROLL_WINDOW_MS, PAGE_EVENTS, VISITOR_RE, batchBody, estRobot, isTestEmail, parsePageEvent, testProps } from "./abMath";
 
 const HOST = () => (process.env.POSTHOG_HOST || "https://eu.i.posthog.com").replace(/\/+$/, "");
 
@@ -53,14 +53,17 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods
 export const events = httpAction(async (ctx, request) => {
   const e = parsePageEvent(await request.text());
   if (e) {
+    // Un robot (estRobot, d'après le User-Agent lu ici et jamais gardé) : gardé dans la mesure détaillée, marqué, et hors du
+    // test ; rien ne part à PostHog.
+    const robot = estRobot(request.headers.get("user-agent"));
     // Les événements du test partent aussi à PostHog ; tous sont gardés dans la mesure détaillée (convex/mesure.ts).
-    if (e.bras && PAGE_EVENTS.has(e.event)) {
+    if (e.bras && PAGE_EVENTS.has(e.event) && !robot) {
       await ctx.scheduler.runAfter(0, internal.ab.capture, {
         events: [{ event: e.event, distinctId: e.user ?? e.visitor, properties: { ...e.props, ...testProps(e.bras, e.forced) } }],
       });
     }
     try {
-      await ctx.runMutation(internal.mesure.page, { e: e.event, v: e.visitor, b: e.bras, f: e.forced, p: e.props });
+      await ctx.runMutation(internal.mesure.page, { e: e.event, v: e.visitor, b: e.bras, f: e.forced, p: e.props, robot });
     } catch (err) {
       console.error("mesure.page", String(err).slice(0, 200));
     }

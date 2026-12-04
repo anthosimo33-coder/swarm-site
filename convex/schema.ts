@@ -130,6 +130,8 @@ export default defineSchema({
     payer: v.optional(v.number()),
     // Rattrapé depuis PostHog (convex/rattrapage.ts) : l'heure du rattrapage. Un visiteur n'est rattrapé qu'une fois.
     r: v.optional(v.number()),
+    // Un robot (convex/abMath.ts, estRobot) : hors du test A/B et de l'admin › Détail, compté à part.
+    robot: v.optional(v.boolean()),
   }).index("by_v", ["v"]).index("by_u", ["u"]).index("by_t0", ["t0"]),
   // Un compte dans l'app : première action utile, jours d'activité (jours de Paris), compteurs, verrous de l'aperçu.
   usages: defineTable({

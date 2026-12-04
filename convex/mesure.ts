@@ -29,7 +29,7 @@ function defined<T extends Record<string, unknown>>(o: T): T {
 const parcoursOf = (ctx: QueryCtx, visiteur: string) => ctx.db.query("parcours").withIndex("by_v", (q) => q.eq("v", visiteur)).first();
 
 export const page = internalMutation({
-  args: { e: v.string(), v: v.string(), b: v.union(v.literal("A"), v.literal("B"), v.null()), f: v.boolean(), p: propsV },
+  args: { e: v.string(), v: v.string(), b: v.union(v.literal("A"), v.literal("B"), v.null()), f: v.boolean(), p: propsV, robot: v.optional(v.boolean()) },
   handler: async (ctx, a) => {
     const cur = await parcoursOf(ctx, a.v);
     let kept: ParcoursDoc | null = null;
@@ -37,7 +37,7 @@ export const page = internalMutation({
       const { _id, _creationTime, u, ...rest } = cur;
       kept = rest;
     }
-    const next = applyPage(kept, { event: a.e, visitor: a.v, bras: a.b, forced: a.f, props: a.p }, Date.now());
+    const next = applyPage(kept, { event: a.e, visitor: a.v, bras: a.b, forced: a.f, props: a.p, robot: a.robot === true }, Date.now());
     if (cur) await ctx.db.replace(cur._id, defined({ ...next, u: cur.u }));
     else await ctx.db.insert("parcours", defined(next));
     await ctx.db.insert("traces", defined({ v: a.v, e: a.e, p: Object.keys(a.p).length ? a.p : undefined }));
@@ -93,7 +93,12 @@ export const detail = query({
       id: u._id as string, t: u._creationTime, email: u.email ?? "", test: TEST.test(u.email ?? ""),
       bras: u.abOnboarding ?? null, force: u.abForce === true, visiteur: u.abVisiteur ?? null,
     }));
-    const parcours = (await ctx.db.query("parcours").collect()).map((p) => ({
+    const tous = await ctx.db.query("parcours").collect();
+    // Les robots (convex/abMath.ts, estRobot) : hors de tous les calculs ; seuls ceux tirés au sort sont comptés, pour
+    // la page A/B (bras, langue, appareil).
+    const robots = tous.filter((p) => p.robot === true && p.b && p.x !== undefined && !p.f)
+      .map((p) => ({ b: p.b ?? null, langue: p.langue ?? null, appareil: p.appareil ?? null }));
+    const parcours = tous.filter((p) => p.robot !== true).map((p) => ({
       v: p.v, t0: p.t0, dernier: p.dernier, u: (p.u as string | undefined) ?? null, b: p.b ?? null, f: p.f === true, x: p.x ?? null,
       langue: p.langue ?? null, appareil: p.appareil ?? null, origine: p.origine ?? null, page: p.page ?? null,
       ecrans: p.ecrans ?? null, reponses: p.reponses ?? null, paywall: p.paywall ?? null, payer: p.payer ?? null,
@@ -123,7 +128,7 @@ export const detail = query({
       for (const r of rows) if ((r.t ?? r._creationTime) >= since) n[r.e] = (n[r.e] ?? 0) + 1; // pas un événement rattrapé
       semaine.push({ u, n });
     }
-    return { now, users, parcours, usages, clics: [...clics].map(([u, t]) => ({ u, t })), paiements, abonnes, semaine };
+    return { now, users, parcours, robots, usages, clics: [...clics].map(([u, t]) => ({ u, t })), paiements, abonnes, semaine };
   },
 });
 
