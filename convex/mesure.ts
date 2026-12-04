@@ -120,7 +120,7 @@ export const detail = query({
     for (const u of new Set(abonnes.filter((s) => s.actif).map((s) => s.u))) {
       const rows = await ctx.db.query("traces").withIndex("by_u", (q) => q.eq("u", u as Id<"users">).gte("_creationTime", since)).take(2000);
       const n: Record<string, number> = {};
-      for (const r of rows) n[r.e] = (n[r.e] ?? 0) + 1;
+      for (const r of rows) if ((r.t ?? r._creationTime) >= since) n[r.e] = (n[r.e] ?? 0) + 1; // pas un événement rattrapé
       semaine.push({ u, n });
     }
     return { now, users, parcours, usages, clics: [...clics].map(([u, t]) => ({ u, t })), paiements, abonnes, semaine };
@@ -141,7 +141,7 @@ export const personne = query({
     const seen = new Set<string>();
     const traces = [...avant, ...apres]
       .filter((r) => (seen.has(r._id) ? false : (seen.add(r._id), true)))
-      .map((r) => ({ t: r._creationTime, e: r.e, p: r.p ?? null }))
+      .map((r) => ({ t: r.t ?? r._creationTime, e: r.e, p: r.p ?? null })) // t : l'heure d'un événement rattrapé (convex/rattrapage.ts)
       .sort((a, b) => a.t - b.t);
     const google = (await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", u)).collect()).some((a) => a.provider === "google");
     return { traces, google, inscrit: user._creationTime };

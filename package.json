@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/seo.mjs && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "verify": "tsc --noEmit -p convex && npm run check && npm run test:apercu && npm run test:apercu:mutants && npm run test:quota && npm run test:sync && npm run test:cover && npm run test:radar && npm run test:saved && npm run test:imports && npm run test:cache && npm run test:sources && npm run test:image && npm run test:vercel && npm run check:data && npm run test:auth && npm run test:compte && npm run test:paiement && npm run test:public && npm run test:ecrans && npm run test:bf && npm run test:whop && npm run test:comptes && npm run test:mdp && npm run test:app && npm run test:filtres && npm run test:vides && npm run test:generation && npm run test:ab && npm run test:mesure && npm run test:replay && npm run test:moteur && npm run test:i18n && npm run test:kits",
+    "verify": "tsc --noEmit -p convex && npm run check && npm run test:apercu && npm run test:apercu:mutants && npm run test:quota && npm run test:sync && npm run test:cover && npm run test:radar && npm run test:saved && npm run test:imports && npm run test:cache && npm run test:sources && npm run test:image && npm run test:vercel && npm run check:data && npm run test:auth && npm run test:compte && npm run test:paiement && npm run test:public && npm run test:ecrans && npm run test:bf && npm run test:whop && npm run test:comptes && npm run test:mdp && npm run test:app && npm run test:filtres && npm run test:vides && npm run test:generation && npm run test:ab && npm run test:mesure && npm run test:replay && npm run test:rattrapage && npm run test:moteur && npm run test:i18n && npm run test:kits",
     "check:data": "node scripts/check-data.mjs",
     "test:apercu:mutants": "node scripts/apercu.mutants.mjs",
     "test:cover": "node scripts/cover.test.mjs",
@@ -38,6 +38,7 @@
     "test:ab": "node scripts/ab.test.mjs",
     "test:mesure": "node scripts/mesure.test.mjs",
     "test:replay": "node scripts/replay.test.mjs",
+    "test:rattrapage": "node scripts/rattrapage.test.mjs",
     "test:moteur": "vitest run",
     "test:i18n": "node scripts/i18n.test.mjs",
     "test:kits": "node scripts/kits.test.mjs"

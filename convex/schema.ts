@@ -128,6 +128,8 @@ export default defineSchema({
     reponses: v.optional(v.record(v.string(), v.string())),
     paywall: v.optional(v.number()),
     payer: v.optional(v.number()),
+    // Rattrapé depuis PostHog (convex/rattrapage.ts) : l'heure du rattrapage. Un visiteur n'est rattrapé qu'une fois.
+    r: v.optional(v.number()),
   }).index("by_v", ["v"]).index("by_u", ["u"]).index("by_t0", ["t0"]),
   // Un compte dans l'app : première action utile, jours d'activité (jours de Paris), compteurs, verrous de l'aperçu.
   usages: defineTable({
@@ -144,6 +146,8 @@ export default defineSchema({
     u: v.optional(v.id("users")),
     e: v.string(),
     p: v.optional(v.record(v.string(), v.union(v.string(), v.number(), v.boolean()))),
+    // L'heure de l'événement quand elle n'est pas celle de l'écriture : un événement rattrapé depuis PostHog.
+    t: v.optional(v.number()),
   }).index("by_v", ["v"]).index("by_u", ["u"]),
 
   saved: defineTable({
