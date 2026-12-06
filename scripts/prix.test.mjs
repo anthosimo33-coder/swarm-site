@@ -121,7 +121,10 @@ globalThis.fetch = async (url, init = {}) => {
   const method = init.method ?? 'GET', body = init.body ? JSON.parse(init.body) : null;
   calls.push({ method, url: String(url), body });
   if (/\/variants\?/.test(url)) return json({ data: variants });
-  if (/\/variants$/.test(url) && method === 'POST') { const v = { id: `plan_cree${variants.length}`, product: { id: PRODUCT }, ...body }; variants.push(v); return json(v); }
+  if (/\/variants$/.test(url) && method === 'POST') {
+    const k = KEYS.find((k) => { const p = PLANS[k]; return p.currency === body.currency && p.price === body.renewal_price && p.days === body.billing_period && (p.trialDays ?? 0) === (body.trial_period_days ?? 0); });
+    const v = { id: k ? PLANS[k].id : `plan_cree${variants.length}`, product: { id: PRODUCT }, ...body }; variants.push(v); return json(v);
+  }
   const m = String(url).match(/\/variants\/([^/?]*)$/);
   if (m) { const v = variants.find((x) => x.id === m[1]); return v ? json(v) : json({ error: 'introuvable' }, 404); }
   if (/\/checkout_configurations$/.test(url)) return json({ purchase_url: 'https://whop.com/checkout/' + body.variant_id });
@@ -136,7 +139,9 @@ variants = [
 calls = [];
 const KEYS = ['mensuel19', 'annuel19', 'mensuel19Usd', 'annuel19Usd', 'moitie19', 'moitie19Usd'];
 {
-  ok(KEYS.every((k) => PLANS[k] && PLANS[k].id === ''), `les six tarifs du bras « 19 » attendent leur id (${KEYS.map((k) => PLANS[k]?.id ?? 'absent').join(', ')})`);
+  const CREES = { mensuel19: 'plan_fVcQD6lt31Iy8', annuel19: 'plan_9fOZuMvONF1Ji', mensuel19Usd: 'plan_r9eDDhACaX57Y',
+    annuel19Usd: 'plan_NVuiBUgNyktVW', moitie19: 'plan_Zis8G0nKqoxYi', moitie19Usd: 'plan_ITaNxkzNXpqEY' }; // créés chez Whop le 06/12/2026, relus ok
+  ok(KEYS.every((k) => PLANS[k]?.id === CREES[k]), `les six tarifs du bras « 19 » portent les ids créés chez Whop le 06/12 (${KEYS.map((k) => PLANS[k]?.id ?? 'absent').join(', ')})`);
   const dry = await mods.whop.creerTarifsPrix19.handler({}, {});
   const want = { mensuel19: [19.99, 19.99, 30, 'eur', 0], annuel19: [239.88, 239.88, 365, 'eur', 0], mensuel19Usd: [19.99, 19.99, 30, 'usd', 0],
     annuel19Usd: [239.88, 239.88, 365, 'usd', 0], moitie19: [19.99, 9.99, 30, 'eur', 30], moitie19Usd: [19.99, 9.99, 30, 'usd', 30] };
@@ -145,9 +150,8 @@ const KEYS = ['mensuel19', 'annuel19', 'mensuel19Usd', 'annuel19Usd', 'moitie19'
   ok(!calls.some((c) => c.method === 'POST') && !bad.length, `sans apply : rien de créé ; les six envois aux bons prix, masqués, taxe et titre recopiés${bad.length ? ' — faux : ' + bad.join(', ') + ' ' + JSON.stringify(dry[bad[0]]) : ''}`);
   const made = await mods.whop.creerTarifsPrix19.handler({}, { apply: true });
   const again = await mods.whop.creerTarifsPrix19.handler({}, { apply: true });
-  ok(KEYS.every((k) => made[k]?.ok === true && made[k]?.cree) && calls.filter((c) => c.method === 'POST').length === 6 && KEYS.every((k) => again[k]?.deja === made[k].cree),
-    'apply : six tarifs créés et relus ok ; relancé, aucun de plus');
-  for (const k of KEYS) PLANS[k].id = made[k]?.cree ?? `plan_${k}`;
+  ok(KEYS.every((k) => made[k]?.ok === true && made[k]?.cree === PLANS[k].id) && calls.filter((c) => c.method === 'POST').length === 6 && KEYS.every((k) => again[k]?.deja === made[k].cree),
+    'apply : six tarifs créés et relus ok, chacun reconnu à son prix ; relancé, aucun de plus');
   variants.find((x) => x.id === PLANS.mensuel19.id).visibility = 'hidden';
   calls = [];
   const throwsModel = await quiet(() => mods.whop.creerTarifsPrix19.handler({}, {}).then(() => 'rien', (e) => String(e)));
@@ -210,6 +214,16 @@ async function pay(prix, formule, devise) {
     `bilan : comptes et payeurs par bras, hors comptes de test et bras imposés (${JSON.stringify({ '19': b['19'], '29': b['29'] })})`);
   ok(b['19'].visiteurs === 2 && b['19'].visiteursInscrits === 1 && b['29'].visiteurs === 2 && b['29'].visiteursInscrits === 1 && b['19'].onboarding.B.payeurs === 1,
     'bilan : visiteurs tirés par bras (hors robots et bras imposés), et croisé avec l’onboarding');
+  // Une adhésion n'ouvre Pro qu'à un tarif connu (audit Q26) : les six du bras « 19 » en sont.
+  const sansPro = [];
+  for (const k of KEYS) {
+    const userId = await m.db.insert('users', { email: `${k.toLowerCase()}@gmail.com`, abPrix: '19' });
+    const p = PLANS[k];
+    await quiet(() => mods.whop.saveMembership.handler(ctx, { membershipId: `mem_${k}`, userKey: userId, variantId: p.id, productId: PRODUCT, status: 'active',
+      periodDays: p.days, price: p.price.toFixed(2), currency: p.currency, periodEnd: DEC06 + 30 * 864e5, cancelAtPeriodEnd: false, manageUrl: null }));
+    if ((await m.db.get(userId)).pro !== true) sansPro.push(k);
+  }
+  ok(!sansPro.length, `une adhésion à l’un des six tarifs du bras « 19 » donne Pro${sansPro.length ? ' — sans Pro : ' + sansPro.join(', ') : ''}`);
 }
 
 // ─── 7. Les écrans : chaque prix affiché suit le bras ───

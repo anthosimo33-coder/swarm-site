@@ -39,6 +39,13 @@ function resetWhop() {
       // L'offre des e-mails de relance (créée le 06/12/2026) : essai payant de 30 j à 14,99, puis 29,99.
       plan_QlMjVQu2Z7jra: { id: 'plan_QlMjVQu2Z7jra', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 14.99, trial_period_days: 30, currency: 'eur', visibility: 'hidden' },
       plan_seUZQv4mNvvho: { id: 'plan_seUZQv4mNvvho', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 14.99, trial_period_days: 30, currency: 'usd', visibility: 'hidden' },
+      // Le bras « 19 » du test de prix (créés le 06/12/2026, masqués) : 19,99/mois, 239,88/an, relance 9,99 puis 19,99.
+      plan_fVcQD6lt31Iy8: { id: 'plan_fVcQD6lt31Iy8', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 0, currency: 'eur', visibility: 'hidden' },
+      plan_9fOZuMvONF1Ji: { id: 'plan_9fOZuMvONF1Ji', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 239.88, initial_price: 0, currency: 'eur', visibility: 'hidden' },
+      plan_r9eDDhACaX57Y: { id: 'plan_r9eDDhACaX57Y', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 0, currency: 'usd', visibility: 'hidden' },
+      plan_NVuiBUgNyktVW: { id: 'plan_NVuiBUgNyktVW', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 239.88, initial_price: 0, currency: 'usd', visibility: 'hidden' },
+      plan_Zis8G0nKqoxYi: { id: 'plan_Zis8G0nKqoxYi', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 9.99, trial_period_days: 30, currency: 'eur', visibility: 'hidden' },
+      plan_ITaNxkzNXpqEY: { id: 'plan_ITaNxkzNXpqEY', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 9.99, trial_period_days: 30, currency: 'usd', visibility: 'hidden' },
     },
     memberships: {}, payments: {},
   };

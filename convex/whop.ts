@@ -105,14 +105,14 @@ export const PLANS = {
   moitieUsd: { id: "plan_seUZQv4mNvvho", price: USD_PRICES.mensuel.price, days: 30, currency: "usd", initial: 14.99, trialDays: 30 },
   // Le bras « 19 » du test de prix (décision du fondateur, 06/12/2026, convex/abMath.ts TEST_PRIX) : le mensuel à 19,99,
   // l'annuel à 239,88 (12 mois au prix du mensuel, comme 359,88 = 12 × 29,99), la relance à 9,99 puis 19,99. Masqués,
-  // vendus seulement aux comptes du bras (planFor, offerPlan). Créés par creerTarifsPrix19 ; sans id, un compte du bras ne
-  // peut pas payer (TARIF_INDISPONIBLE) : le tirage du site ne doit s'ouvrir qu'une fois les six ids rangés ici.
-  mensuel19: { id: "", price: 19.99, days: 30, currency: "eur" },
-  annuel19: { id: "", price: 239.88, days: 365, currency: "eur" },
-  mensuel19Usd: { id: "", price: 19.99, days: 30, currency: "usd" },
-  annuel19Usd: { id: "", price: 239.88, days: 365, currency: "usd" },
-  moitie19: { id: "", price: 19.99, days: 30, currency: "eur", initial: 9.99, trialDays: 30 },
-  moitie19Usd: { id: "", price: 19.99, days: 30, currency: "usd", initial: 9.99, trialDays: 30 },
+  // vendus seulement aux comptes du bras (planFor, offerPlan). Créés le 06/12/2026 par creerTarifsPrix19 et relus ok ; un id
+  // vidé ici, et un compte du bras ne peut plus payer (TARIF_INDISPONIBLE) au lieu de payer 29,99.
+  mensuel19: { id: "plan_fVcQD6lt31Iy8", price: 19.99, days: 30, currency: "eur" },
+  annuel19: { id: "plan_9fOZuMvONF1Ji", price: 239.88, days: 365, currency: "eur" },
+  mensuel19Usd: { id: "plan_r9eDDhACaX57Y", price: 19.99, days: 30, currency: "usd" },
+  annuel19Usd: { id: "plan_NVuiBUgNyktVW", price: 239.88, days: 365, currency: "usd" },
+  moitie19: { id: "plan_Zis8G0nKqoxYi", price: 19.99, days: 30, currency: "eur", initial: 9.99, trialDays: 30 },
+  moitie19Usd: { id: "plan_ITaNxkzNXpqEY", price: 19.99, days: 30, currency: "usd", initial: 9.99, trialDays: 30 },
 } satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
 /** Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). */
