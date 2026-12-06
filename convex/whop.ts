@@ -99,9 +99,10 @@ export const PLANS = {
   // L'offre des e-mails de relance (décision du fondateur, 06/12/2026, convex/relance.ts) : le 1er mois à -50 %, puis le
   // mensuel au prix normal. Chez Whop, un essai PAYANT : 30 jours d'essai, `initial_price` 14,99 (seul dû pendant l'essai,
   // d'après la doc des variants), puis 29,99 tous les 30 jours. Masqués, vendus seulement par le lien des e-mails. Créés
-  // par creerTarifsMoitie : tant que leur id est vide, la relance n'envoie rien (relance.offreDispo).
-  moitie: { id: "", price: 29.99, days: 30, currency: "eur", initial: 14.99, trialDays: 30 },
-  moitieUsd: { id: "", price: USD_PRICES.mensuel.price, days: 30, currency: "usd", initial: 14.99, trialDays: 30 },
+  // par creerTarifsMoitie le 06/12/2026 (relus : masqués, taxe incluse, 14,99 puis 29,99, essai 30 j). Sans id, la relance
+  // n'envoie rien (relance.tick). Page Whop vue le 06/12 : « €14.99, then €29.99 per month starting <date> ».
+  moitie: { id: "plan_QlMjVQu2Z7jra", price: 29.99, days: 30, currency: "eur", initial: 14.99, trialDays: 30 },
+  moitieUsd: { id: "plan_seUZQv4mNvvho", price: USD_PRICES.mensuel.price, days: 30, currency: "usd", initial: 14.99, trialDays: 30 },
 } satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
 /** Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). */
