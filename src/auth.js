@@ -10,7 +10,7 @@ import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react';
 import { ConvexError } from 'convex/values';
 import { AUTH_ERRORS } from '../convex/authErrors.ts';
 import { api } from '../convex/_generated/api.js';
-import { currentArm, isForced, visitorId } from './ab.js';
+import { currentArm, currentPrix, isForced, isPrixForced, visitorId } from './ab.js';
 import { $P, $T, $lang } from './runtime.js';
 
 // Audit F27 (19/11) : au chargement, le client renvoyait tout de suite un jeton neuf après le jeton gardé, et le serveur
@@ -68,10 +68,13 @@ export const mount = (child) => render(h(ConvexAuthProvider, { client }, child),
  */
 export async function enrollAb() {
   const bras = currentArm();
+  // Le test de prix (src/ab.js) : le bras de ce navigateur s'écrit aussi sur le compte, celui que le serveur lira au paiement.
+  const prix = currentPrix();
   const visiteur = visitorId();
   await Promise.race([
     Promise.all([
-      bras ? client.mutation(api.ab.enroll, { bras, visiteur, ...(isForced() ? { force: true } : {}) }).catch(() => {}) : null,
+      bras || prix ? client.mutation(api.ab.enroll, { visiteur, ...(bras ? { bras } : {}), ...(bras && isForced() ? { force: true } : {}),
+        ...(prix ? { prix } : {}), ...(prix && isPrixForced() ? { prixForce: true } : {}) }).catch(() => {}) : null,
       // La mesure détaillée (convex/mesure.ts) : le compte tout juste créé rattaché au parcours de ce navigateur, bras ou non.
       client.mutation(api.mesure.lier, { visiteur }).catch(() => {}),
     ]),

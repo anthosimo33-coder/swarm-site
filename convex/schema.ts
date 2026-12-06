@@ -33,6 +33,11 @@ export default defineSchema({
     abOnboarding: v.optional(v.union(v.literal("A"), v.literal("B"))),
     abVisiteur: v.optional(v.string()),
     abForce: v.optional(v.boolean()),
+    // Le test de prix (06/12/2026, convex/abMath.ts TEST_PRIX) : le bras du compte, écrit à l'inscription (« 19 » : mensuel
+    // à 19,99 ; « 29 » : 29,99), et `abPrixForce` s'il a été imposé par ?prix= (essai, hors analyse). Absent : compte d'avant
+    // le test, ou de test : il paie 29,99. C'est ce bras que le serveur lit pour choisir le tarif Whop (convex/whop.ts).
+    abPrix: v.optional(v.union(v.literal("19"), v.literal("29"))),
+    abPrixForce: v.optional(v.boolean()),
     // La langue du compte (01/12/2026, site bilingue : src/i18n.js) : celle de la page d'inscription, ou du premier
     // passage dans l'app d'un compte qui n'en a pas (Google, comptes d'avant). Choisit la langue des e-mails.
     lang: v.optional(v.union(v.literal("fr"), v.literal("en"))),
@@ -157,6 +162,9 @@ export default defineSchema({
     r: v.optional(v.number()),
     // Un robot (convex/abMath.ts, estRobot) : hors du test A/B et de l'admin › Détail, compté à part.
     robot: v.optional(v.boolean()),
+    // Le test de prix (convex/abMath.ts, TEST_PRIX) : le bras du visiteur ; `pf` : imposé par ?prix=, hors de l'analyse.
+    px: v.optional(v.union(v.literal("19"), v.literal("29"))),
+    pf: v.optional(v.boolean()),
   }).index("by_v", ["v"]).index("by_u", ["u"]).index("by_t0", ["t0"]),
   // Un compte dans l'app : première action utile, jours d'activité (jours de Paris), compteurs, verrous de l'aperçu.
   usages: defineTable({

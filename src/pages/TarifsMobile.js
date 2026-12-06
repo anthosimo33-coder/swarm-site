@@ -48,6 +48,13 @@ export default class TarifsMobile extends DCLogic {
     // Black Friday (19/11) : jusqu’au 30 novembre minuit, heure de Paris (même fin que TrendTrack). Bandeau et
     // décompte disparaissent d’eux-mêmes ensuite.
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
+    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
+    // maquette), les prix d’avant. Le pré-rendu passe `prix: null` : les prix y sont cachés, le JS les montre au bras près.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
+    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    const pVis = prixP.prix === null ? 'hidden' : 'visible';
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = Math.floor(bfLeft / 864e5) + 'j ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
     const el = Math.max(0, (st.now || 0) - (this.t0 || 0));
@@ -90,8 +97,9 @@ export default class TarifsMobile extends DCLogic {
       // « Passer Pro » (19/11) : l’écran de paiement de l’app, formule choisie ici (connexion demandée d’abord).
       payHref: annual ? '/app/payer/annuel' : '/app/payer/mensuel',
       bfOn: bfLeft > 0, bfOff: bfLeft === 0, bfTime,
-      // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans réduction.
-      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"), annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
+      // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois (359,88 € ; 239,88 € au bras « 19 »).
+      pMois, pVis,
+      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : pMois, annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé {p} par an', "Billed {p} a year", { p: pAn }),
       bfGo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ bill: 'y' }); const el = typeof document !== 'undefined' && document.getElementById('bf-prix'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
       bfPill: $T('−{n} %', "{n}% off", { n: 50 }), bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
       thumbL: annual ? '50%' : '5px',
@@ -288,8 +296,8 @@ export default class TarifsMobile extends DCLogic {
                   $h("div", { "style": "position: relative; height: 128px;" },
                     $h("div", { "style": `position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 32px; box-sizing: border-box; opacity: ${$t($v.oM)}; transform: ${$t($v.trM)}; transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);` },
                       $h("span", { "style": "display: flex; align-items: baseline; gap: 8px;" },
-                        $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: 64px; font-weight: 700; letter-spacing: -0.06em; line-height: 0.95;" },
-                          $T("29,99 €", "$29.99")
+                        $h("span", { "style": `font-family: 'Inter Tight', sans-serif; font-size: 64px; font-weight: 700; letter-spacing: -0.06em; line-height: 0.95; visibility: ${$t($v.pVis)};` },
+                          $t($v.pMois)
                         ),
                         $h("span", { "style": "font-size: 16px; color: #9AA3B2;" },
                           $T("/ mois", "/ month")
@@ -303,7 +311,7 @@ export default class TarifsMobile extends DCLogic {
                       $h("span", { "style": "display: flex; align-items: center; gap: 8px;" },
                         ($v.bfOn) ? [
                           $h("span", { "style": "font-size: 17px; font-weight: 600; color: #6B7385; text-decoration: line-through; text-decoration-color: rgba(255,138,76,0.9); text-decoration-thickness: 2px;" },
-                            $T("29,99 €", "$29.99")
+                            $t($v.pMois)
                           )
                         ] : null,
                         ($v.bfOn) ? [
@@ -313,14 +321,14 @@ export default class TarifsMobile extends DCLogic {
                         ] : null
                       ),
                       $h("span", { "style": "display: flex; align-items: baseline; gap: 8px; white-space: nowrap;" },
-                        $h("span", { "style": "font-family: 'Inter Tight', sans-serif; font-size: 64px; font-weight: 700; letter-spacing: -0.06em; line-height: 0.95;" },
+                        $h("span", { "style": `font-family: 'Inter Tight', sans-serif; font-size: 64px; font-weight: 700; letter-spacing: -0.06em; line-height: 0.95; visibility: ${$t($v.pVis)};` },
                           $t($v.annualPrice)
                         ),
                         $h("span", { "style": "font-size: 16px; color: #9AA3B2;" },
                           $T("/ mois", "/ month")
                         )
                       ),
-                      $h("span", { "style": "font-size: 14px; color: #9AA3B2;" },
+                      $h("span", { "style": `font-size: 14px; color: #9AA3B2; visibility: ${$t($v.pVis)};` },
                         $t($v.annualBilled), "."
                       )
                     )

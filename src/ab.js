@@ -20,6 +20,8 @@ import { getLang } from './i18n.js';
 const ARM = 'kc.ab.onboarding';
 const FORCED = 'kc.ab.force';
 const VISITOR = 'kc.visiteur';
+const PRIX = 'kc.ab.prix';
+const PRIX_FORCE = 'kc.ab.prix.force';
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* stockage refusé : le bras se retire à chaque visite */ } };
@@ -60,6 +62,35 @@ export function signedIn() {
   try { return Object.keys(localStorage).some((k) => k.startsWith('__convexAuthJWT')); } catch { return false; }
 }
 
+// ─── Le test de prix (06/12/2026, convex/abMath.ts TEST_PRIX) ───
+// « 19 » : le mensuel à 19,99 et l'annuel à 239,88 ; « 29 » : 29,99 et 359,88, les prix d'avant. Tiré à la première page vue
+// du site, indépendamment du bras de l'onboarding, une fois pour toutes dans ce navigateur, puis écrit sur le compte à
+// l'inscription (ab.enroll) : c'est le compte que le serveur lit pour choisir le tarif Whop, jamais la page. Un navigateur
+// qui garde déjà une session (un compte d'avant le test) n'est pas tiré : il voit 29,99, comme son compte paie. ?prix=19 ou
+// ?prix=29 impose le bras (essais, hors analyse), gardé d'une page à l'autre.
+//
+// L'interrupteur : PRIX_ON. Éteint, plus aucun tirage et le bras gardé n'est plus lu (tout le monde voit 29,99), sauf bras
+// imposé. Ne l'allumer qu'une fois les six tarifs Whop du bras « 19 » créés et rangés (convex/whop.ts) et le backend déployé.
+export const PRIX_ON = true;
+
+/**
+ * Le bras de prix, sans effet de bord (testé par scripts/ab.test.mjs). `stored` : le bras gardé ; `forced` : ?prix= ;
+ * `storedForced` : le bras gardé avait été imposé ; `signedIn` : une session est gardée. Rend { prix, fresh, forced }.
+ */
+export function decidePrix({ stored, forced, storedForced = false, random, robot: isRobot = false, signedIn: session = false, on = PRIX_ON }) {
+  if (forced === '19' || forced === '29') return { prix: forced, fresh: stored !== forced || !storedForced, forced: true };
+  if ((stored === '19' || stored === '29') && (on || storedForced)) return { prix: stored, fresh: false, forced: storedForced };
+  if (!on || isRobot || session) return { prix: '29', fresh: false, forced: false };
+  return { prix: random() < 0.5 ? '29' : '19', fresh: true, forced: false };
+}
+
+/** Le bras de prix gardé dans ce navigateur, s'il compte (tirage ouvert ou bras imposé) ; null sinon. */
+export function currentPrix() {
+  const px = read(PRIX);
+  return (px === '19' || px === '29') && (PRIX_ON || read(PRIX_FORCE) === '1') ? px : null;
+}
+export const isPrixForced = () => read(PRIX_FORCE) === '1';
+
 const ENV = import.meta.env || {}; // hors de Vite (tests) : vide
 const ON = ENV.VITE_AB_ONBOARDING === '1';
 const SITE = (ENV.VITE_CONVEX_SITE_URL || (ENV.VITE_CONVEX_URL || '').replace(/\.convex\.cloud\/?$/, '.convex.site')).replace(/\/+$/, '');
@@ -93,19 +124,19 @@ export function origineDe({ referrer = '', ua = '', search = '', host = '' }) {
 }
 
 /** Les événements qui partent sans bras (la mesure détaillée seulement, pas PostHog) : convex/abMath.ts, MESURE_EVENTS. */
-const SANS_BRAS = new Set(['arrivee']);
+const SANS_BRAS = new Set(['arrivee', 'prix_exposition']);
 
 /**
  * Envoie un événement. Ceux du test (ab_exposition, onboarding_vu…) : `arm` et `user` (id du compte) sont ceux du compte
  * connecté quand la page les connaît (l'app), sinon le bras de ce navigateur ; hors du test (aucun bras), rien ne part.
  * `arrivee` part même sans bras.
  */
-export function track(event, props = {}, { arm = currentArm(), user = null, forced = isForced() } = {}) {
+export function track(event, props = {}, { arm = currentArm(), user = null, forced = isForced(), prix = currentPrix(), prixForced = isPrixForced() } = {}) {
   const hasArm = arm === 'A' || arm === 'B';
   if ((!hasArm && !SANS_BRAS.has(event)) || !SITE.includes('.convex.site') || (robot() && !forced)) return;
   // La langue de la page (« fr » ou « en ») part avec chaque événement : les anglophones entrent dans le test (décision du
   // 01/12/2026), l'analyse peut les séparer. L'appareil aussi (mesure détaillée). convex/abMath.ts accepte 8 propriétés.
-  const body = JSON.stringify({ e: event, v: visitorId(), ...(hasArm ? { b: arm } : {}), ...(user ? { u: user } : {}), ...(forced ? { f: true } : {}), p: { ...props, langue: getLang(), appareil: appareil() } });
+  const body = JSON.stringify({ e: event, v: visitorId(), ...(hasArm ? { b: arm } : {}), ...(user ? { u: user } : {}), ...(forced ? { f: true } : {}), p: { ...props, langue: getLang(), appareil: appareil(), ...(prix === '19' || prix === '29' ? { prix } : {}), ...(prix && prixForced ? { prix_force: true } : {}) } });
   try {
     if (navigator.sendBeacon && navigator.sendBeacon(`${SITE}/e`, new Blob([body], { type: 'text/plain' }))) return;
   } catch { /* repli ci-dessous */ }
@@ -117,6 +148,7 @@ export function track(event, props = {}, { arm = currentArm(), user = null, forc
  * fois pour toutes. Une personne déjà connectée n'est pas une nouvelle visite : rien ne part.
  */
 export function arrivee() {
+  prixArm(); // le bras de prix tiré avant : l'arrivée le porte
   try {
     if (signedIn() || read(ARRIVEE)) return;
     const { origine, hote } = origineDe({ referrer: document.referrer, ua: navigator.userAgent, search: location.search, host: location.hostname });
@@ -137,6 +169,20 @@ export function armFor(search = typeof location !== 'undefined' ? location.searc
     track('ab_exposition', {}, { arm: r.arm, forced: r.forced });
   }
   return r.arm;
+}
+
+/**
+ * Le bras de prix de ce navigateur (« 19 » ou « 29 »), tiré à la première page vue et annoncé (prix_exposition, gardé
+ * dans la mesure détaillée seulement). Les pages qui montrent un prix le passent en prop `prix` (design/Tarifs…).
+ */
+export function prixArm(search = typeof location !== 'undefined' ? location.search : '') {
+  const r = decidePrix({ stored: read(PRIX), forced: new URLSearchParams(search).get('prix'), storedForced: read(PRIX_FORCE) === '1', random: Math.random, robot: robot(), signedIn: signedIn() });
+  if (r.fresh) {
+    write(PRIX, r.prix);
+    if (r.forced) write(PRIX_FORCE, '1');
+    track('prix_exposition', {}, { prix: r.prix, prixForced: r.forced });
+  }
+  return r.prix;
 }
 
 // La progression de l'onboarding B, gardée dans ce navigateur : un rechargement ou le retour de Google reprend au même écran.

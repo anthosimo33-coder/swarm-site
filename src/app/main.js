@@ -282,8 +282,12 @@ function App() {
   // Test A/B de l'onboarding (26/11, src/ab.js) : la fenêtre des formules ouverte, et le départ vers le paiement, avec le
   // bras écrit sur le compte. Un compte hors du test (bras absent) n'envoie rien.
   const bras = viewer ? viewer.bras : null;
-  useEffect(() => { if (plans && bras) track('paywall_vu', { ecran: 'formules' }, { arm: bras, user: viewer.id, forced: viewer.force }); }, [plans, bras]);
-  useEffect(() => { if (pay && bras) track('paiement_commence', { formule: pay }, { arm: bras, user: viewer.id, forced: viewer.force }); }, [pay, bras]);
+  // Le test de prix (06/12, src/ab.js) : le bras du compte choisit les prix affichés, comme le tarif Whop (convex/whop.ts) ;
+  // un compte d'avant le test (null) voit 29,99. Il part aussi avec les événements du test.
+  const prix = viewer && viewer.prix === '19' ? '19' : '29';
+  const prixMesure = viewer ? { prix: viewer.prix, prixForced: viewer.prixForce === true } : {};
+  useEffect(() => { if (plans && bras) track('paywall_vu', { ecran: 'formules' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [plans, bras]);
+  useEffect(() => { if (pay && bras) track('paiement_commence', { formule: pay }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [pay, bras]);
   // Un compte déjà Pro qui suit un lien de paiement : Réglages › Formule à la place (compteur : chaque lien rouvre).
   const [toPlan, setToPlan] = useState(0);
   const [planMobile, setPlanMobile] = useState(false);
@@ -302,7 +306,7 @@ function App() {
   const free = !!user && !user.pro;
   // Bras A du test : l'aperçu porte la carte « Tout débloquer », c'est son paywall.
   const onApercu = free && clean(path.split('?')[0]) === APERCU;
-  useEffect(() => { if (onApercu && bras) track('paywall_vu', { ecran: 'apercu' }, { arm: bras, user: viewer.id, forced: viewer.force }); }, [onApercu, bras]);
+  useEffect(() => { if (onApercu && bras) track('paywall_vu', { ecran: 'apercu' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [onApercu, bras]);
   useEffect(() => { if (free) (MOBILE.matches ? MApercuApps : Apercu).preload(); }, [free]);
 
   // Liens internes, ⌘K, largeur de l'écran.
@@ -656,7 +660,7 @@ function App() {
     const apps = screen.route.path === APERCU ? data : get('apps');
     const ApercuPage = (screen.mobile ? MApercuApps : Apercu)(loaded);
     page = apps && !apps.locked && ApercuPage
-      ? h(ApercuPage, { key: `${screen.mobile ? 'm' : 'd'}/apercu`, user, data: apps, onPlans, checkout: CHECKOUT })
+      ? h(ApercuPage, { key: `${screen.mobile ? 'm' : 'd'}/apercu`, user, data: apps, onPlans, checkout: CHECKOUT, prix })
       : null;
   } else if (!screen.Page) {
     page = null; // l'abonnement vient d'arriver sur l'aperçu : le code d'Apps arrive (l'effet de l'adresse le charge)
@@ -678,7 +682,7 @@ function App() {
   }
   const total = (!user.pro && (board('apps').value || {}).total) || undefined;
   const Sheet = plans ? (screen.mobile ? MFormules : Formules)(loaded) : null;
-  const sheet = Sheet ? h(Sheet, { onClose: () => setPlans(false), checkout: CHECKOUT, total }) : null;
+  const sheet = Sheet ? h(Sheet, { onClose: () => setPlans(false), checkout: CHECKOUT, total, prix }) : null;
   const Menu = menu && !screen.mobile ? MenuCompte(loaded) : null;
   const account = Menu
     ? h(Menu, { user, total: (board('apps').value || {}).total, onClose: () => setMenu(false), onPlans: () => { act('verrou', { quoi: 'menu' }); setMenu(false); setPlans(true); },
@@ -686,6 +690,7 @@ function App() {
     : null;
   // Réglages : les actions passent par le serveur (convex/users.ts) ; le prénom revient par viewer, qui suit.
   const settingsProps = {
+    prix,
     user, sessions, abo, total: (!user.pro && (board('apps').value || {}).total) || undefined, checkout: CHECKOUT,
     onCancel: (cancel, reason) => client.action(api.whop.setCancel, reason ? { cancel, reason } : { cancel }),
     onSaveName: (name) => client.mutation(api.users.setName, { name }),

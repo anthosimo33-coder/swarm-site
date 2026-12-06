@@ -14,9 +14,10 @@ export type Bras = "A" | "B";
 export const PAGE_EVENTS = new Set(["ab_exposition", "onboarding_vu", "onboarding_reponse", "paywall_vu", "paiement_commence"]);
 /**
  * Les événements hors du test (mesure détaillée, convex/mesureMath.ts), gardés dans Convex seulement, sans bras exigé :
- * `arrivee`, la première page vue par un navigateur (origine, appareil, page).
+ * `arrivee`, la première page vue par un navigateur (origine, appareil, page) ; `prix_exposition`, le tirage du bras du test
+ * de prix (TEST_PRIX), porté par sa propriété `prix`.
  */
-export const MESURE_EVENTS = new Set(["arrivee"]);
+export const MESURE_EVENTS = new Set(["arrivee", "prix_exposition"]);
 
 /** L'identifiant anonyme d'un navigateur : un UUID tiré par la page (crypto.randomUUID). */
 export const VISITOR_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -90,14 +91,29 @@ export function parsePageEvent(body: string): PageEvent | null {
  */
 export const testProps = (bras: Bras, forced: boolean) => ({ test: TEST, bras, ...(forced ? { force: true } : {}) });
 
+/**
+ * Le test de prix (06/12/2026) : le mensuel à 19,99 contre 29,99 (l'actuel), l'annuel à 239,88 contre 359,88 (12 mois au
+ * prix du mensuel), la relance à 9,99 puis 19,99 contre 14,99 puis 29,99. Croisé avec celui de l'onboarding : deux tirages
+ * indépendants dans le navigateur (src/ab.js), à la première page vue ; le bras est écrit sur le compte à l'inscription
+ * (ab.enroll) et c'est lui que le serveur lit pour choisir le tarif Whop (convex/whop.ts, planFor). Un compte d'avant le
+ * test n'a pas de bras : il paie 29,99.
+ */
+export const TEST_PRIX = "prix-mensuel-19-vs-29";
+export type Prix = "19" | "29";
+export const isPrix = (x: unknown): x is Prix => x === "19" || x === "29";
+/** Les propriétés du test de prix sur un événement. `prix_force` : le bras imposé par ?prix= (à exclure de l'analyse). */
+export const prixProps = (prix: Prix, forced: boolean) => ({ test_prix: TEST_PRIX, prix, ...(forced ? { prix_force: true } : {}) });
+
 /** Le corps d'un envoi groupé à PostHog (POST {hôte}/batch/). `alias` : l'identifiant anonyme à rattacher au compte. */
 export function batchBody(apiKey: string, events: { event: string; distinctId: string; properties: Record<string, unknown>; alias?: string }[], now = new Date()) {
   const batch: Record<string, unknown>[] = [];
   for (const e of events) {
     if (e.alias) batch.push({ event: "$identify", distinct_id: e.distinctId, properties: { $anon_distinct_id: e.alias }, timestamp: now.toISOString() });
     // Le bras posé aussi sur la personne (propriété « bras_onboarding »), pour découper n'importe quelle analyse par bras.
-    const bras = (e.properties as { bras?: unknown }).bras;
-    const properties = bras === "A" || bras === "B" ? { ...e.properties, $set: { bras_onboarding: bras } } : e.properties;
+    // Le bras du test de prix aussi (« bras_prix »).
+    const { bras, prix } = e.properties as { bras?: unknown; prix?: unknown };
+    const set = { ...(bras === "A" || bras === "B" ? { bras_onboarding: bras } : {}), ...(isPrix(prix) ? { bras_prix: prix } : {}) };
+    const properties = Object.keys(set).length ? { ...e.properties, $set: set } : e.properties;
     batch.push({ event: e.event, distinct_id: e.distinctId, properties, timestamp: now.toISOString() });
   }
   return { api_key: apiKey, batch };

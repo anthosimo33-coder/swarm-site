@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { isTestAddress, sendMail } from "./mail";
 import { offerMail, parisHour, unsubscribePage, type Lang } from "./mailTemplates";
 import { KOPYCAT, PLANS, hasAccess, isOfferPlan, offerPlan, paymentLink } from "./whop";
+import type { Prix } from "./abMath";
 
 /**
  * Les e-mails de relance (décision du fondateur, 06/12/2026) : un compte inscrit qui n'a pas payé reçoit, à partir de
@@ -127,7 +128,8 @@ export const due = internalQuery({
     (await ctx.db.query("relances").withIndex("by_etat_next", (q) => q.eq("etat", "en_cours").lte("nextAt", now)).take(limit)).map((r) => r._id),
 });
 
-type Job = { mail: 1 | 2 | 3; to: string; lang: Lang; token: string | null; endsAt: number };
+/** `prix` : le bras du test de prix du compte (convex/abMath.ts) ; « 19 » reçoit l'offre à 9,99 puis 19,99. */
+type Job = { mail: 1 | 2 | 3; to: string; lang: Lang; token: string | null; endsAt: number; prix: Prix };
 
 /**
  * Prend un e-mail dû (verrou de 10 min contre un double envoi) et dit lequel envoyer ; null s'il n'y a rien à envoyer.
@@ -143,7 +145,7 @@ export const claim = internalMutation({
     const why = await blocker(ctx, r.userId);
     if (why) return await stop(why);
     const u = (await ctx.db.get(r.userId))!;
-    const base = { to: u.email!, lang: (u.lang ?? "fr") as Lang, token: r.token ?? null };
+    const base = { to: u.email!, lang: (u.lang ?? "fr") as Lang, token: r.token ?? null, prix: (u.abPrix === "19" ? "19" : "29") as Prix };
     let job: Job;
     if (r.step === 0) {
       if (!inWindow(now)) { await ctx.db.patch(id, { nextAt: nextMorning(now) }); return null; }
@@ -195,8 +197,15 @@ export const tick = internalAction({
         break;
       }
       const token = job.token ?? newToken();
-      const plan = job.lang === "en" ? plans.usd : plans.eur;
+      // Le tarif de l'offre suit le bras de prix du compte ; celui du bras « 19 » pas encore créé : l'e-mail attend.
+      const plan = offerPlan(job.lang === "en" ? "usd" : "eur", job.prix);
       const at = Date.now();
+      if (!plan) {
+        console.error(`[relance] pas de tarif d'offre pour le bras ${job.prix} (${job.lang}) : e-mail ${job.mail} remis à plus tard`);
+        await ctx.runMutation(internal.relance.failed, { id, at });
+        rates++;
+        continue;
+      }
       try {
         const mail = offerMail({ step: job.mail, email: job.to, now: at, endsAt: job.endsAt, href: offerUrl(token), unsub: unsubUrl(token), offre: plan.initial!, normal: plan.price, lang: job.lang });
         await sendMail(job.to, mail, `offre-moitie-${job.mail}`, { "List-Unsubscribe": `<${unsubUrl(token)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
@@ -226,7 +235,7 @@ export const click = internalMutation({
     if (!r || !u) return null;
     await ctx.db.patch(r._id, { clics: (r.clics ?? 0) + 1, dernierClic: now });
     const subs = await ctx.db.query("subscriptions").withIndex("by_user", (q) => q.eq("userId", r.userId)).collect();
-    return { userId: r.userId, lang: (u.lang ?? "fr") as Lang, pro: u.pro === true || subs.some(hasAccess), open: !!r.endsAt && now < r.endsAt };
+    return { userId: r.userId, lang: (u.lang ?? "fr") as Lang, pro: u.pro === true || subs.some(hasAccess), open: !!r.endsAt && now < r.endsAt, prix: (u.abPrix === "19" ? "19" : "29") as Prix };
   },
 });
 
@@ -246,7 +255,7 @@ export const offre = httpAction(async (ctx, req) => {
   const pricing = `${KOPYCAT}${r?.lang === "en" ? "/en/pricing" : "/tarifs"}`;
   if (!r) return redirect(pricing);
   if (r.pro) return redirect(`${KOPYCAT}/app`);
-  const plan = offerPlan(r.lang === "en" ? "usd" : "eur");
+  const plan = offerPlan(r.lang === "en" ? "usd" : "eur", r.prix);
   if (!r.open || !plan) return redirect(pricing);
   try {
     return redirect(await paymentLink(ctx, r.userId, plan, KOPYCAT, Date.now()));
@@ -315,7 +324,7 @@ export const bilan = internalQuery({
     return {
       relances: rows.length, parEtat: count((r) => r.etat), emailsEnvoyes: count((r) => r.step), fins: count((r) => r.fin ?? "-"),
       cliqueurs: rows.filter((r) => (r.clics ?? 0) > 0).length, payesAuTarifDeLOffre: payes,
-      tarifs: { eur: PLANS.moitie.id || null, usd: PLANS.moitieUsd.id || null },
+      tarifs: { eur: PLANS.moitie.id || null, usd: PLANS.moitieUsd.id || null, eur19: PLANS.moitie19.id || null, usd19: PLANS.moitie19Usd.id || null },
     };
   },
 });

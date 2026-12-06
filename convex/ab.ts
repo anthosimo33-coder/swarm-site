@@ -11,10 +11,11 @@
  * Le paiement (`paiement`) part de convex/whop.ts, à la réception du paiement.
  */
 import { v } from "convex/values";
-import { httpAction, internalAction, mutation } from "./_generated/server";
+import { httpAction, internalAction, internalQuery, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { liveUserId } from "./session";
-import { ENROLL_WINDOW_MS, PAGE_EVENTS, VISITOR_RE, batchBody, estRobot, isTestEmail, parsePageEvent, testProps } from "./abMath";
+import { ENROLL_WINDOW_MS, PAGE_EVENTS, TEST_PRIX, VISITOR_RE, batchBody, estRobot, isPrix, isTestEmail, parsePageEvent, prixProps, testProps, type Prix } from "./abMath";
+import type { Doc } from "./_generated/dataModel";
 
 const HOST = () => (process.env.POSTHOG_HOST || "https://eu.i.posthog.com").replace(/\/+$/, "");
 
@@ -31,20 +32,36 @@ export const capture = internalAction({
   },
 });
 
+/**
+ * À l'inscription : les bras tirés dans ce navigateur (onboarding `bras`, prix `prix`) s'écrivent sur le compte s'il vient
+ * d'être créé, chacun une seule fois et indépendamment de l'autre. `bras` est facultatif depuis le test de prix (06/12) :
+ * un visiteur peut n'avoir que le bras du prix (il n'est pas passé par /inscription ni /plan avant de créer son compte).
+ */
 export const enroll = mutation({
-  args: { bras: v.union(v.literal("A"), v.literal("B")), visiteur: v.string(), force: v.optional(v.boolean()) },
-  handler: async (ctx, { bras, visiteur, force }) => {
+  args: {
+    bras: v.optional(v.union(v.literal("A"), v.literal("B"))), visiteur: v.string(), force: v.optional(v.boolean()),
+    prix: v.optional(v.union(v.literal("19"), v.literal("29"))), prixForce: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { bras, visiteur, force, prix, prixForce }) => {
     const userId = await liveUserId(ctx);
     if (userId === null) return null;
     const user = await ctx.db.get(userId);
     if (user === null) return null;
-    if (user.abOnboarding) return user.abOnboarding;
-    if (Date.now() - user._creationTime > ENROLL_WINDOW_MS || isTestEmail(user.email) || !VISITOR_RE.test(visiteur)) return null;
-    await ctx.db.patch(userId, { abOnboarding: bras, abVisiteur: visiteur, ...(force ? { abForce: true } : {}) });
-    await ctx.scheduler.runAfter(0, internal.ab.capture, {
-      events: [{ event: "inscription", distinctId: userId, properties: testProps(bras, !!force), alias: visiteur }],
-    });
-    return bras;
+    const fresh = Date.now() - user._creationTime <= ENROLL_WINDOW_MS && !isTestEmail(user.email) && VISITOR_RE.test(visiteur);
+    const patch: Partial<Doc<"users">> = {};
+    if (fresh && bras && !user.abOnboarding) Object.assign(patch, { abOnboarding: bras, abVisiteur: visiteur }, force ? { abForce: true } : {});
+    if (fresh && prix && !user.abPrix) Object.assign(patch, { abPrix: prix }, prixForce ? { abPrixForce: true } : {}, user.abVisiteur ? {} : { abVisiteur: visiteur });
+    if (Object.keys(patch).length) {
+      await ctx.db.patch(userId, patch);
+      const b = user.abOnboarding ?? patch.abOnboarding;
+      const px = user.abPrix ?? patch.abPrix;
+      await ctx.scheduler.runAfter(0, internal.ab.capture, {
+        events: [{ event: "inscription", distinctId: userId, alias: visiteur, properties: {
+          ...(b ? testProps(b, (user.abForce ?? patch.abForce) === true) : {}), ...(px ? prixProps(px, (user.abPrixForce ?? patch.abPrixForce) === true) : {}),
+        } }],
+      });
+    }
+    return user.abOnboarding ?? patch.abOnboarding ?? null;
   },
 });
 
@@ -73,3 +90,34 @@ export const events = httpAction(async (ctx, request) => {
 });
 
 export const eventsPreflight = httpAction(async () => new Response(null, { status: 204, headers: CORS }));
+
+/**
+ * Le bilan du test de prix (lecture seule), par bras : les visiteurs tirés (parcours, hors robots et bras imposés), ceux
+ * d'entre eux qui ont créé un compte, les comptes du bras (hors comptes de test et bras imposés), ceux qui ont payé et ce
+ * qu'ils ont payé, par devise ; puis les mêmes comptes croisés avec le bras de l'onboarding. Usage (prod) :
+ * scripts/convex-prod.sh run ab:bilanPrix '{}'.
+ */
+export const bilanPrix = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const parcours = await ctx.db.query("parcours").collect();
+    const users = (await ctx.db.query("users").collect()).filter((u) => isPrix(u.abPrix) && u.abPrixForce !== true && !isTestEmail(u.email));
+    const paid = (await ctx.db.query("whopPayments").collect()).filter((p) => p.status === "paid" && p.userId);
+    const bras = (px: Prix) => {
+      const vis = parcours.filter((p) => p.px === px && p.pf !== true && p.robot !== true);
+      const comptes = users.filter((u) => u.abPrix === px);
+      const payeurs = comptes.filter((u) => paid.some((p) => p.userId === u._id));
+      const revenu: Record<string, number> = {};
+      for (const p of paid) if (comptes.some((u) => u._id === p.userId)) {
+        const d = (p.currency ?? "eur").toLowerCase();
+        revenu[d] = Math.round(((revenu[d] ?? 0) + (Number(p.total) || 0)) * 100) / 100;
+      }
+      const onboarding = Object.fromEntries((["A", "B"] as const).map((b) => {
+        const c = comptes.filter((u) => u.abOnboarding === b && u.abForce !== true);
+        return [b, { comptes: c.length, payeurs: c.filter((u) => payeurs.includes(u)).length }];
+      }));
+      return { visiteurs: vis.length, visiteursInscrits: vis.filter((p) => p.u).length, comptes: comptes.length, payeurs: payeurs.length, revenu, onboarding };
+    };
+    return { test: TEST_PRIX, "19": bras("19"), "29": bras("29") };
+  },
+});

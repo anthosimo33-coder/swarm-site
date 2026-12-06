@@ -340,6 +340,15 @@ export default class SimulateurMobile extends DCLogic {
     const { NICHES, NNBSP, NBSP, AMOUNTS, QUICK, TIMES, BUDGETS, CODES, MARKETS, RADAR_BIG, RADAR_SMALL, PARTICLES, grp, fmtDur, vuesTxt, clean, bgOf, embed, profil, cut, count, paysNom, range, plural, trd, LANG, NUM } = this.constructor.K;
     const tr = this.tr;
     const en = this.lang === "en";
+    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
+    // maquette), les prix d’avant. Le pré-rendu passe `prix: null` : les prix y sont cachés, le JS les montre au bras près.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
+    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    const pVis = prixP.prix === null ? 'hidden' : 'visible';
+    const pSans = $T('{p} par mois, sans engagement', "{p} a month, no commitment", { p: pMois });
+    const pNum = p19 ? $T('19,99', "19.99") : $T('29,99', "29.99");
     const s = this.state;
     const pw = this.isPaywall();
     const step = s.step;
@@ -349,6 +358,7 @@ export default class SimulateurMobile extends DCLogic {
     const nTop = apps.length;
     const P = this.plan(nd);
     const v = {};
+    Object.assign(v, { pMois, pVis, pSans, pNum });
     for (let i = 1; i <= 9; i++) v["isStep" + i] = step === i;
     v.paywall = pw; v.film = !pw;
     v.scrollRef = this.scrollRef; v.rvRef = this.rvRef; v.onScroll = this.onScroll;
@@ -2005,8 +2015,8 @@ export default class SimulateurMobile extends DCLogic {
                       $h("p", { "style": "margin: 12px 0 0; font-size: 17px; font-weight: 700; color: var(--ink);" },
                         $t($v.moreTxt)
                       ),
-                      $h("p", { "style": "margin: 4px 0 0; font-size: 15px; color: var(--ink-muted);" },
-                        $T("29,99 € par mois, sans engagement", "$29.99 a month, no commitment")
+                      $h("p", { "style": `margin: 4px 0 0; font-size: 15px; color: var(--ink-muted); visibility: ${$t($v.pVis)};` },
+                        $t($v.pSans)
                       ),
                       $h("span", { "class": "kpm-cta", "style": "margin-top: 20px;" },
                         $h("a", { "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "href": $p("/inscription") },
@@ -2403,8 +2413,8 @@ export default class SimulateurMobile extends DCLogic {
                           )
                         )
                       ),
-                      $h("p", { "style": "margin: 14px 0 0; font-size: 15px; color: var(--ink-muted);" },
-                        $T("29,99 € par mois, sans engagement", "$29.99 a month, no commitment")
+                      $h("p", { "style": `margin: 14px 0 0; font-size: 15px; color: var(--ink-muted); visibility: ${$t($v.pVis)};` },
+                        $t($v.pSans)
                       )
                     )
                   )
@@ -2530,13 +2540,13 @@ export default class SimulateurMobile extends DCLogic {
                 $T("Kopycat Pro", "Kopycat Pro")
               ),
               $h("p", { "style": "margin: 16px 0 0; display: flex; align-items: baseline; gap: 8px; justify-content: center;" },
-                $h("span", { "style": "font-family: var(--font-display); font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.06em; color: #0E0F12; white-space: nowrap;" },
+                $h("span", { "style": `font-family: var(--font-display); font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.06em; color: #0E0F12; white-space: nowrap; visibility: ${$t($v.pVis)};` },
                   ($v.usd) ? [
                     $h("span", { "class": "kpm-gt" },
                       "$"
                     )
                   ] : null,
-                  $T("29,99", "29.99"), "\u00a0",
+                  $t($v.pNum), " ",
                   ($v.eur) ? [
                     $h("span", { "class": "kpm-gt" },
                       "€"

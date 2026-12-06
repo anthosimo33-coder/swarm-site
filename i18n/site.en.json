@@ -41,13 +41,10 @@
   "200 vues, tu lâches": "200 views and you quit",
   "29,99": "29.99",
   "29,99 €": "$29.99",
-  "29,99 € par mois · annulable en un clic": "$29.99 a month · cancel in one click",
-  "29,99 € par mois, sans engagement": "$29.99 a month, no commitment",
   "3 h +": "3+ hrs",
   "3 h et +": "3+ hrs",
   "30 000 €": "$30,000",
   "30 min": "30 min",
-  "359,88 € par an": "$359.88 a year",
   "4 682×": "4,682×",
   "4 682× sa normale": "4,682× its usual",
   "4,8 / 5": "4.8 / 5",
@@ -187,7 +184,6 @@
   "Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment.": "Being on camera builds the strongest connection. Here are talking-head hooks that are working right now.",
   "Facturation": "Billing",
   "Facturé 179,88 € par an": "Billed $179.88 a year",
-  "Facturé 359,88 € par an": "Billed $359.88 a year",
   "Facturé chaque mois.": "Billed monthly.",
   "Faisable avec ton temps": "Doable with the time you have",
   "Faisable avec une créatrice": "Doable with one creator",
@@ -611,7 +607,6 @@
   "« Ma routine, c’est de filtrer par marché, de regarder les vidéos repérées dans leurs premières heures, puis les hooks. Comme ça, je vois un format avant qu’il soit saturé. »": "“My routine: filter by market, watch the videos spotted in their first hours, then the hooks. That way I catch a format before it’s saturated.”",
   "« Si t’hésites, prends un mois et regarde juste les apps qui explosent dans ton pays. Tu vas voir qu’il y a de la place partout. »": "“If you’re on the fence, take one month and just look at the apps blowing up in your country. You’ll see there’s room everywhere.”",
   "« {q} »": "“{q}”",
-  "· 29,99 € par mois, sans engagement": "· $29.99 a month, no commitment",
   "· note moyenne des membres": "· average member rating",
   "Ça marche sur quels marchés ?": "Which markets does it cover?",
   "Ça n’a pas marché. Réessaie dans un instant.": "That didn’t work. Try again in a moment.",
@@ -632,5 +627,12 @@
     "Plan": "50% OFF",
     "PlanMobile": "50% OFF"
   },
-  "−{n} %": "{n}% off"
+  "−{n} %": "{n}% off",
+  "19,99": "19.99",
+  "19,99 €": "$19.99",
+  "239,88 €": "$239.88",
+  "359,88 €": "$359.88",
+  "Facturé {p} par an": "Billed {p} a year",
+  "{p} par an": "{p} a year",
+  "{p} par mois, sans engagement": "{p} a month, no commitment"
 }

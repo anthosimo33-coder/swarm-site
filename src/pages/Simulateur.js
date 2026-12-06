@@ -384,6 +384,15 @@ export default class Simulateur extends DCLogic {
     const { DATA, RADAR, NSP, NB, STEPS, QUICK, TIMES, MAIN_POS, MAIN_DELAY, OTHER_POS, OTHER_DELAY, PARTS, fmtInt, money, plural, fmtDur, fmtVues, bg, vuesLabel, clean, embed, profile, initial, pays, trd, NUM } = this.constructor.K;
     const tr = this.tr;
     const en = this.lang === "en";
+    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
+    // maquette), les prix d’avant. Le pré-rendu passe `prix: null` : les prix y sont cachés, le JS les montre au bras près.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
+    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    const pVis = prixP.prix === null ? 'hidden' : 'visible';
+    const pSans = $T('{p} par mois, sans engagement', "{p} a month, no commitment", { p: pMois });
+    const pNum = p19 ? $T('19,99', "19.99") : $T('29,99', "29.99");
     const s = this.state;
     const pw = this.props.paywall ?? true;
     const film = !pw;
@@ -559,6 +568,7 @@ export default class Simulateur extends DCLogic {
     const preview = apps.filter((_, i) => i !== ai).slice(0, 2).map((a) => ({ bg: bg(a.logo), nom: a.nom }));
 
     return {
+      pMois, pVis, pSans, pNum,
       paywall: pw,
       film: film,
       // Version film : « App suivante » seulement s'il y en a une autre dans la niche.
@@ -2081,7 +2091,10 @@ export default class Simulateur extends DCLogic {
                         $h("strong", { "style": "font-weight: 700; color: var(--ink);" },
                           $t($v.moreTxt)
                         ),
-                        "\u00a0\u00a0", $T("·  29,99 € par mois, sans engagement", "· $29.99 a month, no commitment")
+                        "  ·  ",
+                        $h("span", { "style": `visibility: ${$t($v.pVis)};` },
+                          $t($v.pSans)
+                        )
                       )
                     ),
                     $h("span", { "class": "kp-ctaw", "style": "flex-shrink: 0;" },
@@ -2431,8 +2444,8 @@ export default class Simulateur extends DCLogic {
                             )
                           )
                         ),
-                        $h("p", { "style": "margin: 16px 0 0; font-size: 15px; color: var(--ink-muted);" },
-                          $T("29,99 € par mois, sans engagement", "$29.99 a month, no commitment")
+                        $h("p", { "style": `margin: 16px 0 0; font-size: 15px; color: var(--ink-muted); visibility: ${$t($v.pVis)};` },
+                          $t($v.pSans)
                         )
                       )
                     )
@@ -2479,8 +2492,8 @@ export default class Simulateur extends DCLogic {
                 $T("Kopycat Pro", "Kopycat Pro")
               ),
               $h("p", { "style": "margin: 20px 0 0; display: flex; align-items: baseline; justify-content: center; gap: 10px;" },
-                $h("span", { "style": "font-family: var(--font-display); font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; color: #0E0F12; font-variant-numeric: tabular-nums;" },
-                  $T("29,99 €", "$29.99")
+                $h("span", { "style": `font-family: var(--font-display); font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; color: #0E0F12; font-variant-numeric: tabular-nums; visibility: ${$t($v.pVis)};` },
+                  $t($v.pMois)
                 ),
                 $h("span", { "style": "font-size: 17px; font-weight: 600; color: var(--ink-soft);" },
                   $T("par mois", "a month")

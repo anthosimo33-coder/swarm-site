@@ -1,5 +1,5 @@
 import { mountResponsive } from './runtime.js';
-import { arrivee } from './ab.js';
+import { arrivee, prixArm } from './ab.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
 // Les deux feuilles restent chargées d'office : le pré-rendu (scripts/prerender.mjs) montre l'une ou l'autre avant le JS.
@@ -14,11 +14,13 @@ import { demarrerReplay } from './replay.js';
 // (les adresses d'ADMIN_EMAILS, comme /admin). Sans compte admin, la version normale, sans message.
 // La première page vue par ce navigateur, avec son origine (admin › Détail › Provenance) : un seul envoi, sans réponse attendue.
 arrivee();
+// Le test de prix (src/ab.js) : le bras de ce navigateur choisit le prix affiché.
+const prix = prixArm();
 let paywall = true;
 const redraw = mountResponsive(document.getElementById('app'), {
   desktop: () => import('./pages/Simulateur.js'),
   mobile: () => import('./pages/SimulateurMobile.js'),
-}, () => ({ paywall }));
+}, () => ({ paywall, prix }));
 
 if (new URLSearchParams(window.location.search).get('film') === '1') {
   import('./simulateur-film.js')
