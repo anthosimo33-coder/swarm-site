@@ -16,11 +16,11 @@
     },
     {
       "source": "/offre/:t",
-      "destination": "https://useful-owl-794.convex.site/offre/:t"
+      "destination": "https://useful-owl-794.eu-west-1.convex.site/offre/:t"
     },
     {
       "source": "/desinscription/:t",
-      "destination": "https://useful-owl-794.convex.site/desinscription/:t"
+      "destination": "https://useful-owl-794.eu-west-1.convex.site/desinscription/:t"
     }
   ],
   "headers": [
