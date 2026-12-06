@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useConvexAuth, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api.js';
 import { enrollAb, mount, useAuthBridge } from './auth.js';
-import { armFor, arrivee, readPlan, savePlan, signedIn, track } from './ab.js';
+import { armFor, arrivee, prixArm, readPlan, savePlan, signedIn, track } from './ab.js';
 import { MOBILE_QUERY, $p } from './runtime.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
@@ -58,6 +58,8 @@ function PlanHost({ first, calme }) {
 
   return h(Page, {
     calme,
+    // Le test de prix (src/ab.js) : le prix du paywall de fin est celui du bras de ce navigateur, écrit sur le compte.
+    prix: prixArm(),
     auth,
     authed: isAuthenticated,
     user: viewer ? { prenom: firstName(viewer.name) } : null,

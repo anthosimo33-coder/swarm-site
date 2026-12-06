@@ -152,6 +152,7 @@ cgv = page("cgv", "Conditions générales de vente",
 <li>Sur le site en anglais, les mêmes formules en dollars américains : 29,99 $ US par mois et 359,88 $ US par an, toutes taxes comprises.</li>
 </ul>
 <p>Les prix sont indiqués en euros, toutes taxes comprises (TVA française de 20 % incluse), ou en dollars américains toutes taxes comprises sur le site en anglais. JARVIA STUDIO peut modifier ses prix ; un nouveau prix ne s’applique qu’à la période d’abonnement suivante, après information du Membre.</p>
+<p>Pendant un test de prix ouvert le 6 décembre 2026, une partie des nouveaux visiteurs, tirée au hasard, se voit proposer Kopycat Pro à 19,99 € TTC par mois ou 239,88 € TTC par an (19,99 $ US et 239,88 $ US toutes taxes comprises sur le site en anglais). Le prix applicable est celui affiché au Membre au moment de la souscription.</p>
 
 <h2>4. Commande et paiement</h2>
 <p>L’abonnement se souscrit en ligne depuis la page Tarifs, après création d’un compte. Le paiement se fait par carte bancaire, au moment de la souscription puis à chaque renouvellement, par l’intermédiaire de Whop (Whop, Inc.), prestataire de paiement sécurisé : JARVIA STUDIO n’a jamais accès aux numéros de carte. Une facture est disponible pour chaque paiement.</p>
@@ -181,7 +182,7 @@ cgv = page("cgv", "Conditions générales de vente",
 
 <h2>12. Modification des CGV</h2>
 <p>JARVIA STUDIO peut faire évoluer les CGV. Les CGV applicables sont celles en vigueur à la date de la souscription ou du renouvellement ; le Membre est informé de toute modification avant qu’elle s’applique à lui.</p>
-""", maj="1er décembre 2026")  # prix en dollars du site anglais
+""", maj="6 décembre 2026")  # test de prix 19,99 (convex/abMath.ts, TEST_PRIX) ; avant : prix en dollars, 1er déc.
 
 conf = page("confidentialite", "Politique de confidentialité",
   "Les données que Kopycat utilise, pourquoi, avec qui, combien de temps, et vos droits.", f"""
@@ -273,6 +274,7 @@ terms_en = page("terms", "Terms of sale",
 <li>On the English-language website, the same plans in US dollars: $29.99 per month and $359.88 per year, taxes included.</li>
 </ul>
 <p>Prices are shown including all taxes: in euros (20% French VAT included) or, on the English-language website, in US dollars. JARVIA STUDIO may change its prices; a new price only applies from the next subscription period, after the Member has been informed.</p>
+<p>During a price test opened on December 6, 2026, some new visitors, picked at random, are offered Kopycat Pro at €19.99 per month or €239.88 per year, taxes included ($19.99 and $239.88, taxes included, on the English-language website). The applicable price is the one shown to the Member when subscribing.</p>
 
 <h2>4. Ordering and payment</h2>
 <p>Subscriptions are purchased online from the Pricing page, after creating an account. Payment is made by credit or debit card, when subscribing and then at each renewal, through Whop (Whop, Inc.), a secure payment provider; JARVIA STUDIO never has access to card numbers. An invoice is available for each payment.</p>
@@ -302,7 +304,7 @@ terms_en = page("terms", "Terms of sale",
 
 <h2>12. Changes to the Terms</h2>
 <p>JARVIA STUDIO may update the Terms. The applicable Terms are those in force on the date of subscription or renewal; the Member is informed of any change before it applies to them.</p>
-""", maj="December 1, 2026", lang='en')  # prices in US dollars
+""", maj="December 6, 2026", lang='en')  # price test at 19.99 (convex/abMath.ts) ; before: prices in US dollars, Dec 1
 
 privacy_en = page("privacy", "Privacy policy",
   "What data Kopycat uses, why, who it’s shared with, how long it’s kept, and your rights.", f"""

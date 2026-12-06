@@ -67,7 +67,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 <div class="apr-card" style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 32px; padding: 28px 32px;">
 <span class="apr-lockic" style="width: 52px; height: 52px; border-radius: 16px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-edge); color: var(--accent); display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
 <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0;"><h2 style="margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15;">{{moreTxt}} autres apps t’attendent</h2><span style="font-size: 14px; line-height: 1.5; color: var(--ink-muted);">Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés.</span></span>
-<span class="apr-price" style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-left: 32px; border-left: 1px solid var(--line);"><span style="display: flex; align-items: baseline; gap: 6px; white-space: nowrap;"><span class="stat-xl" style="font-size: 32px; font-variant-numeric: tabular-nums;">29,99 €</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></span><span style="font-size: 13px; color: var(--ink-faint);">Sans engagement</span></span>
+<span class="apr-price" style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-left: 32px; border-left: 1px solid var(--line);"><span style="display: flex; align-items: baseline; gap: 6px; white-space: nowrap;"><span class="stat-xl" style="font-size: 32px; font-variant-numeric: tabular-nums;">{{pMois}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></span><span style="font-size: 13px; color: var(--ink-faint);">Sans engagement</span></span>
 <a href="{{monthly}}" class="sw-btn sw-btn-primary sw-btn-lg" style="text-decoration: none; white-space: nowrap;">Tout débloquer<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></a>
 </div>
 <sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><button class="apr-strip" type="button" onClick="{{openPlans}}" style="display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 32px; border-top: 1px solid rgba(255,138,76,0.2); background: linear-gradient(90deg, rgba(255,106,31,0.12), rgba(255,106,31,0.03) 70%); font-size: 14px; color: #C9CED8;"><svg width="14" height="16" viewBox="0 0 20 23" aria-hidden="true"><path d="M11.2 0.8c.5 3.2-1.3 5.1-3 6.9C6.3 9.7 4 11.9 4 15.4 4 19.4 6.9 22.2 10.3 22.2s6.3-2.8 6.3-6.7c0-2.5-1.1-4.3-2.4-5.8-.3 1.6-1.1 2.9-2.4 3.4.5-4.5-.7-8.7-3.2-12.3z" fill="url(#aprFlame)"></path></svg><span><span style="color: #FFFFFF; font-weight: 700;">Black Friday</span> · l’annuel à 14,99 € / mois au lieu de 29,99 €</span><span class="apr-go" style="margin-left: auto; color: #FF8A4C; font-weight: 700;">J’en profite →</span></button></sc-if>
@@ -126,11 +126,18 @@ class Component extends DCLogic {
     }));
     // Black Friday : jusqu’au 30 novembre minuit, heure de Paris (même fin que la landing et les tarifs).
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
+    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? this.tr('19,99 €') : this.tr('29,99 €');
+    const pAn = p19 ? this.tr('239,88 €') : this.tr('359,88 €');
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = this.tr('{d}j {t}', { d: Math.floor(bfLeft / 864e5), t: bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60) });
     const locked = [[this.tr('Formats'), 'FormatsB.dc.html'], [this.tr('Créateurs'), 'CreateursA.dc.html'], [this.tr('Alertes'), 'AlertesA.dc.html'], [this.tr('Dossiers'), 'DossiersA.dc.html']].map((x) => ({ label: x[0], href: x[1] }));
     const checkout = p.checkout || {};
     return {
+      pMois,
       me, top, ghosts, locked,
       totalTxt: int(total), moreTxt: int(Math.max(0, total - apps.length)),
       bfOn: bfLeft > 0, bfTime, rootCls: bfLeft > 0 ? 'apr-bfon' : '',

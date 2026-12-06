@@ -29,21 +29,28 @@ export default class Formules extends DCLogic {
   renderVals() {
     // La fenêtre des formules (19/11) : ouverte par « J’en profite » (bandeau, carte) et par un onglet verrouillé.
     // Annuel = l’offre Black Friday (−50 %), Mensuel = « Tout débloquer ». Après le 30/11 minuit (audit Q1, décision du
-    // 20/11) : le haut Black Friday, le −50 % et le prix barré disparaissent, l’annuel repasse à 29,99 € / mois, facturé
-    // 359,88 € par an (mêmes prix que la page Tarifs ; le serveur choisit le tarif Whop par date, convex/whop.ts).
+    // 20/11) : le haut Black Friday, le −50 % et le prix barré disparaissent, l’annuel repasse au prix du mensuel, facturé
+    // 12 mois (mêmes prix que la page Tarifs ; le serveur choisit le tarif Whop par date, convex/whop.ts).
     const p = this.props || {};
     const st = this.state || {};
     const close = () => { if (p.onClose) p.onClose(); };
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
+    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
+    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
     const bf2 = (n) => String(n).padStart(2, '0');
     const dd = Math.floor(bfLeft / 864e5), hh = Math.floor(bfLeft / 36e5) % 24, mm = Math.floor(bfLeft / 6e4) % 60, ss = Math.floor(bfLeft / 1e3) % 60;
     const tiles = [[dd, $T('Jours', "Days")], [hh, $T('Heures', "Hours")], [mm, $T('Min', "Mins")], [ss, $T('Sec', "Secs")]].map((x) => ({ v: bf2(x[0]), l: x[1] }));
     const total = typeof p.total === 'number' ? p.total : 516;
     const checkout = p.checkout || {};
     return {
+      pMois,
       bfOn: bfLeft > 0, tiles,
-      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99"),
-      annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé 359,88 € par an', "Billed $359.88 a year"),
+      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : pMois,
+      annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé {p} par an', "Billed {p} a year", { p: pAn }),
       bfAria: [$P('{n} jour', '{n} jours', "{n} day", "{n} days", dd), $P('{n} heure', '{n} heures', "{n} hour", "{n} hours", hh), $P('{n} minute', '{n} minutes', "{n} minute", "{n} minutes", mm)].join(', '),
       titleId: bfLeft > 0 ? 'for-sous-titre' : 'for-titre',
       annualCta: bfLeft > 0 ? $T('J’en profite', "Grab it") : $T('Choisir l’annuel', "Choose yearly"),
@@ -120,7 +127,7 @@ export default class Formules extends DCLogic {
                 $h("div", { "style": "display: flex; align-items: baseline; gap: 8px;" },
                   ($v.bfOn) ? [
                     $h("span", { "style": "font-size: 16px; color: var(--ink-faint); text-decoration: line-through; font-variant-numeric: tabular-nums;" },
-                      $T("29,99 €", "$29.99")
+                      $t($v.pMois)
                     )
                   ] : null,
                   $h("span", { "style": "font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;" },
@@ -148,7 +155,7 @@ export default class Formules extends DCLogic {
                 ),
                 $h("div", { "style": "display: flex; align-items: baseline; gap: 8px;" },
                   $h("span", { "style": "font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;" },
-                    $T("29,99 €", "$29.99")
+                    $t($v.pMois)
                   ),
                   $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
                     $T("/ mois", "/ month")

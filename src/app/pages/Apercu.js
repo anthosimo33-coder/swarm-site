@@ -50,11 +50,18 @@ export default class Apercu extends DCLogic {
     }));
     // Black Friday : jusqu’au 30 novembre minuit, heure de Paris (même fin que la landing et les tarifs).
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
+    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
+    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = $T('{d}j {t}', "{d}d {t}", { d: Math.floor(bfLeft / 864e5), t: bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60) });
     const locked = [[$T('Formats', "Formats"), '/app/formats'], [$T('Créateurs', "Creators"), '/app/createurs'], [$T('Alertes', "Alerts"), '/app/alertes'], [$T('Dossiers', "Folders"), '/app/dossiers']].map((x) => ({ label: x[0], href: x[1] }));
     const checkout = p.checkout || {};
     return {
+      pMois,
       me, top, ghosts, locked,
       totalTxt: int(total), moreTxt: int(Math.max(0, total - apps.length)),
       bfOn: bfLeft > 0, bfTime, rootCls: bfLeft > 0 ? 'apr-bfon' : '',
@@ -253,7 +260,7 @@ export default class Apercu extends DCLogic {
                   $h("span", { "class": "apr-price", "style": "display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-left: 32px; border-left: 1px solid var(--line);" },
                     $h("span", { "style": "display: flex; align-items: baseline; gap: 6px; white-space: nowrap;" },
                       $h("span", { "class": "stat-xl", "style": "font-size: 32px; font-variant-numeric: tabular-nums;" },
-                        $T("29,99 €", "$29.99")
+                        $t($v.pMois)
                       ),
                       $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
                         $T("/ mois", "/ month")

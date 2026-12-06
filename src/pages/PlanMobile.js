@@ -295,12 +295,19 @@ export default class PlanMobile extends DCLogic {
     const planA = { sel: st.plan === "annuel", cls: "pm-plan" + (st.plan === "annuel" ? " is-sel" : "") };
     const planM = { sel: st.plan === "mensuel", cls: "pm-plan" + (st.plan === "mensuel" ? " is-sel" : "") };
     // Le Black Friday (−50 % sur l'annuel) a pris fin le 1er décembre 2026 à minuit, heure de Paris : la même date que le
-    // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 359,88 € par an.
+    // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 12 mois au prix du mensuel.
+    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
+    // maquette), les prix d’avant. (Le paywall n’est pas dans le pré-rendu.)
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
+    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
     const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
-    const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("359,88 € par an", "$359.88 a year"), month: bf ? $T("14,99 €", "$14.99") : $T("29,99 €", "$29.99") };
+    const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("{p} par an", "{p} a year", { p: pAn }), month: bf ? $T("14,99 €", "$14.99") : pMois };
     const prenom = (this.props.user && this.props.user.prenom) || this.props.prenom || "";
     return {
       v: {
+        pMois,
         s, pct, progW: pct + "%",
         asking: isQ ? !answered : false, answered: isQ ? answered : false,
         amountIdx: st.amountIdx, amountP: (st.amountIdx / 10).toFixed(3), amountTxt: K.grp(amount), tier,
@@ -1467,7 +1474,7 @@ export default class PlanMobile extends DCLogic {
                     )
                   ),
                   $h("div", { "class": "pm-pp" },
-                    $T("29,99 €", "$29.99"),
+                    $t($v.v?.pMois),
                     $h("small", null,
                       $T("par mois", "a month")
                     )

@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { liveUserId, liveUserIdInAction } from "./session";
 import { backgroundOff } from "./background";
 import { internal } from "./_generated/api";
-import { testProps } from "./abMath";
+import { prixProps, testProps, type Prix } from "./abMath";
 import type { Id } from "./_generated/dataModel";
 import {
   action,
@@ -103,24 +103,42 @@ export const PLANS = {
   // n'envoie rien (relance.tick). Page Whop vue le 06/12 : « €14.99, then €29.99 per month starting <date> ».
   moitie: { id: "plan_QlMjVQu2Z7jra", price: 29.99, days: 30, currency: "eur", initial: 14.99, trialDays: 30 },
   moitieUsd: { id: "plan_seUZQv4mNvvho", price: USD_PRICES.mensuel.price, days: 30, currency: "usd", initial: 14.99, trialDays: 30 },
+  // Le bras « 19 » du test de prix (décision du fondateur, 06/12/2026, convex/abMath.ts TEST_PRIX) : le mensuel à 19,99,
+  // l'annuel à 239,88 (12 mois au prix du mensuel, comme 359,88 = 12 × 29,99), la relance à 9,99 puis 19,99. Masqués,
+  // vendus seulement aux comptes du bras (planFor, offerPlan). Créés par creerTarifsPrix19 ; sans id, un compte du bras ne
+  // peut pas payer (TARIF_INDISPONIBLE) : le tirage du site ne doit s'ouvrir qu'une fois les six ids rangés ici.
+  mensuel19: { id: "", price: 19.99, days: 30, currency: "eur" },
+  annuel19: { id: "", price: 239.88, days: 365, currency: "eur" },
+  mensuel19Usd: { id: "", price: 19.99, days: 30, currency: "usd" },
+  annuel19Usd: { id: "", price: 239.88, days: 365, currency: "usd" },
+  moitie19: { id: "", price: 19.99, days: 30, currency: "eur", initial: 9.99, trialDays: 30 },
+  moitie19Usd: { id: "", price: 19.99, days: 30, currency: "usd", initial: 9.99, trialDays: 30 },
 } satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
 /** Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). */
 export type Plan = { id: string; price: number; days: number; currency: Devise; initial?: number; trialDays?: number };
 export const KNOWN_PLANS: ReadonlyMap<string, Plan> = new Map(Object.values(PLANS as Record<string, Plan>).filter((p) => p.id).map((p) => [p.id, p]));
-/** Le tarif de l'offre du 1er mois à -50 %, dans la devise du compte ; null tant qu'il n'est pas créé chez Whop. */
-export const offerPlan = (devise: Devise): Plan | null => {
-  const p: Plan = devise === "usd" ? PLANS.moitieUsd : PLANS.moitie;
+/**
+ * Le tarif de l'offre du 1er mois à -50 %, dans la devise et le bras de prix du compte (convex/abMath.ts : « 19 » →
+ * 9,99 puis 19,99) ; null tant qu'il n'est pas créé chez Whop.
+ */
+export const offerPlan = (devise: Devise, prix: Prix = "29"): Plan | null => {
+  const p: Plan = prix === "19" ? (devise === "usd" ? PLANS.moitie19Usd : PLANS.moitie19) : devise === "usd" ? PLANS.moitieUsd : PLANS.moitie;
   return p.id ? p : null;
 };
-/** Une adhésion à l'offre : pendant son essai payant (le 1er mois, déjà payé), elle est montrée « active ». */
-export const isOfferPlan = (variantId: string | null | undefined) => !!variantId && (variantId === PLANS.moitie.id || variantId === PLANS.moitieUsd.id);
+/** Une adhésion à l'offre (les deux bras du test de prix) : pendant son essai payant (le 1er mois, déjà payé), elle est montrée « active ». */
+export const isOfferPlan = (variantId: string | null | undefined) =>
+  !!variantId && [PLANS.moitie, PLANS.moitieUsd, PLANS.moitie19, PLANS.moitie19Usd].some((p: Plan) => !!p.id && p.id === variantId);
 export const PRICES = { mensuel: PLANS.mensuel.price, annuelBlackFriday: PLANS.annuelBlackFriday.price, annuel: PLANS.annuel.price };
-/** Le tarif d'une formule à cette date, dans la devise de la page (le dollar n'a pas eu de Black Friday). */
-export const planFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur"): Plan =>
-  devise === "usd" ? (formule === "mensuel" ? PLANS.mensuelUsd : PLANS.annuelUsd)
+/**
+ * Le tarif d'une formule à cette date, dans la devise de la page (le dollar n'a pas eu de Black Friday) et le bras de prix
+ * du compte (convex/abMath.ts ; absent : « 29 », les tarifs d'avant le test).
+ */
+export const planFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur", prix: Prix = "29"): Plan =>
+  prix === "19" ? (devise === "usd" ? (formule === "mensuel" ? PLANS.mensuel19Usd : PLANS.annuel19Usd) : formule === "mensuel" ? PLANS.mensuel19 : PLANS.annuel19)
+    : devise === "usd" ? (formule === "mensuel" ? PLANS.mensuelUsd : PLANS.annuelUsd)
     : formule === "mensuel" ? PLANS.mensuel : now < BF_END ? PLANS.annuelBlackFriday : PLANS.annuel;
-export const priceFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur") => planFor(formule, now, devise).price;
+export const priceFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur", prix: Prix = "29") => planFor(formule, now, devise, prix).price;
 const cents = (x: unknown) => Math.round(Number(x) * 100);
 
 /** Les tarifs du produit, masqués compris (par account_id : la liste par product_ids seul ne rend que les visibles). */
@@ -131,6 +149,7 @@ async function listVariants(): Promise<Variant[]> {
 
 /** Le tarif `plan` relu chez Whop ; null s'il n'existe pas, est archivé, ou ne correspond plus (produit, prix, période, devise). */
 async function checkedVariant(plan: Plan): Promise<Variant | null> {
+  if (!plan.id) return null; // pas encore créé chez Whop (les tarifs du test de prix avant creerTarifsPrix19)
   let x: Variant & { product_id?: string };
   try {
     x = await whopApi(`/variants/${plan.id}`);
@@ -245,6 +264,50 @@ export const creerTarifsMoitie = internalAction({
         ...(from.tax_type ? { tax_type: from.tax_type } : {}), ...(from.title ? { title: from.title } : {}),
       };
       if (!apply) { out[nom] = { envoi: body, copieDe: { id: from.id, tax_type: from.tax_type ?? null, title: from.title ?? null } }; continue; }
+      const created = await whopApi("/variants", { method: "POST", body });
+      const id = typeof created?.id === "string" ? created.id : null;
+      const back: Variant | null = id ? await whopApi(`/variants/${id}`) : null;
+      out[nom] = { cree: id, ok: !!back && same(back) && back.visibility === "hidden", relu: back ? { prix: back.renewal_price ?? null, initial: back.initial_price ?? null, essai: back.trial_period_days ?? null, devise: back.currency ?? null, jours: back.billing_period ?? null, visibilite: back.visibility ?? null, taxe: back.tax_type ?? null } : null };
+    }
+    return out;
+  },
+});
+
+/**
+ * Crée chez Whop les six tarifs du bras « 19 » du test de prix (PLANS.mensuel19, annuel19, mensuel19Usd, annuel19Usd,
+ * moitie19, moitie19Usd), chacun recopié du tarif du bras « 29 » qui lui répond (même devise, même période) : type de taxe,
+ * titre, et le prix d'entrée de la même façon (égal au prix si le modèle l'a égal au sien ; l'offre : 9,99 et l'essai payant
+ * de 30 jours). Masqués. Sans `apply`, rend ce qui serait envoyé. Ne crée jamais deux fois : un tarif non archivé aux mêmes
+ * devise, prix, prix d'entrée, essai et période est rendu tel quel. Chaque tarif créé est RELU : son id ne se range dans
+ * PLANS que si la relecture dit `ok`. Usage (prod) : scripts/convex-prod.sh run whop:creerTarifsPrix19 '{"apply":true}'.
+ */
+export const creerTarifsPrix19 = internalAction({
+  args: { apply: v.optional(v.boolean()) },
+  handler: async (_ctx, { apply }): Promise<Json> => {
+    const all = await listVariants();
+    const out: Record<string, Json> = {};
+    const liste = [
+      ["mensuel19", PLANS.mensuel19, PLANS.mensuel], ["annuel19", PLANS.annuel19, PLANS.annuel],
+      ["mensuel19Usd", PLANS.mensuel19Usd, PLANS.mensuelUsd], ["annuel19Usd", PLANS.annuel19Usd, PLANS.annuelUsd],
+      ["moitie19", PLANS.moitie19, PLANS.moitie], ["moitie19Usd", PLANS.moitie19Usd, PLANS.moitieUsd],
+    ] as const;
+    for (const [nom, plan, model] of liste) {
+      const from = await checkedVariant(model);
+      if (!from) throw new Error(`${nom} : le tarif modèle ${model.id} est introuvable ou ne correspond plus, rien à recopier`);
+      const p: Plan = plan;
+      const initial = p.initial ?? (cents(from.initial_price) === cents(from.renewal_price) ? p.price : Number(from.initial_price ?? 0));
+      const trial = p.trialDays ?? 0;
+      const same = (x: Variant) => String(x.currency ?? "").toLowerCase() === p.currency && x.visibility !== "archived" && (x.billing_type ?? "renewal") === "renewal"
+        && cents(x.renewal_price) === cents(p.price) && cents(x.initial_price) === cents(initial) && (x.trial_period_days ?? 0) === trial
+        && Math.abs((x.billing_period ?? 0) - p.days) <= 1;
+      const found = all.find(same);
+      if (found) { out[nom] = { deja: found.id, visibilite: found.visibility ?? null }; continue; }
+      const body: Json = {
+        account_id: ACCOUNT, product_id: PRODUCT, billing_type: "renewal", billing_period: p.days, renewal_price: p.price,
+        initial_price: initial, ...(trial ? { trial_period_days: trial } : {}), currency: p.currency, visibility: "hidden",
+        ...(from.tax_type ? { tax_type: from.tax_type } : {}), ...(from.title ? { title: from.title } : {}),
+      };
+      if (!apply) { out[nom] = { envoi: body, copieDe: { id: from.id, initial: from.initial_price ?? null, tax_type: from.tax_type ?? null, title: from.title ?? null } }; continue; }
       const created = await whopApi("/variants", { method: "POST", body });
       const id = typeof created?.id === "string" ? created.id : null;
       const back: Variant | null = id ? await whopApi(`/variants/${id}`) : null;
@@ -372,6 +435,12 @@ export const alreadyPro = internalQuery({
   },
 });
 
+/** Le bras de prix d'un compte (convex/abMath.ts, TEST_PRIX) : « 29 » pour un compte d'avant le test. */
+export const prixOf = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, { userId }): Promise<Prix> => ((await ctx.db.get(userId))?.abPrix === "19" ? "19" : "29"),
+});
+
 /**
  * Crée le lien de paiement Whop de la formule choisie et rend l'adresse vers laquelle envoyer la personne. Pas d'écran
  * d'accord avant Whop (choix de l'user, 19/11) : la renonciation au délai de rétractation au paiement est dans les CGV.
@@ -389,7 +458,9 @@ export const checkout = action({
     if (pro === null) throw new Error("Non connecté");
     if (pro) throw new ConvexError({ code: "DEJA_ABONNE" });
     const now = Date.now();
-    return { url: await paymentLink(ctx, userId, planFor(formule, now, devise), returnSite(origin), now) };
+    // Le test de prix : le tarif du bras écrit sur le compte, jamais celui que la page dirait.
+    const prix: Prix = await ctx.runQuery(internal.whop.prixOf, { userId });
+    return { url: await paymentLink(ctx, userId, planFor(formule, now, devise, prix), returnSite(origin), now) };
   },
 });
 
@@ -577,13 +648,16 @@ export const savePayment = internalMutation({
     const row = { paymentId: a.paymentId, userId: userId ?? old?.userId ?? null, membershipId: a.membershipId ?? old?.membershipId ?? null, total: a.total ?? old?.total ?? null, currency: a.currency ?? old?.currency ?? null, status: nextPaymentStatus(old?.status, a.status), createdAt: old?.createdAt ?? a.createdAt };
     if (old) await ctx.db.patch(old._id, row);
     else await ctx.db.insert("whopPayments", row);
-    // Test A/B de l'onboarding (convex/ab.ts) : le premier passage d'un paiement à « payé » part à PostHog, avec le bras
-    // du compte. Un compte hors du test (bras absent) n'envoie rien.
+    // Tests A/B (convex/ab.ts, onboarding et prix) : le premier passage d'un paiement à « payé » part à PostHog, avec les
+    // bras du compte. Un compte hors des deux tests (aucun bras) n'envoie rien.
     if (row.status === "paid" && old?.status !== "paid" && row.userId) {
       const user = await ctx.db.get(row.userId);
-      if (user?.abOnboarding) {
+      if (user?.abOnboarding || user?.abPrix) {
         await ctx.scheduler.runAfter(0, internal.ab.capture, {
-          events: [{ event: "paiement", distinctId: row.userId, properties: { ...testProps(user.abOnboarding, user.abForce === true), montant: row.total, devise: row.currency } }],
+          events: [{ event: "paiement", distinctId: row.userId, properties: {
+            ...(user.abOnboarding ? testProps(user.abOnboarding, user.abForce === true) : {}),
+            ...(user.abPrix ? prixProps(user.abPrix, user.abPrixForce === true) : {}), montant: row.total, devise: row.currency,
+          } }],
         });
       }
     }

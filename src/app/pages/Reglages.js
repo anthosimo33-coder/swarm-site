@@ -126,6 +126,12 @@ export default class Reglages extends DCLogic {
     // Formule
     const now = st.now || Date.now();
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - now);
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
+    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
+    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = $T('{n}j', "{n}d", { n: Math.floor(bfLeft / 864e5) }) + ' ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
     const bill = st.bill || 'y';
@@ -279,12 +285,12 @@ export default class Reglages extends DCLogic {
       bfOn: bfLeft > 0, bfTime,
       billM: bill === 'm' ? 'true' : 'false', billY: bill === 'y' ? 'true' : 'false',
       pickM: () => this.setState({ bill: 'm' }), pickY: () => this.setState({ bill: 'y' }),
-      // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel à 29,99 € / mois, facturé 359,88 € par an, sans
+      // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois, sans
       // réduction ni prix barré (le serveur choisit le tarif Whop par date, convex/whop.ts).
-      strikeOn: bill === 'y' && bfLeft > 0,
-      price: bill === 'y' ? (bfLeft > 0 ? $T('14,99 €', "$14.99") : $T('29,99 €', "$29.99")) : $T('29,99 €', "$29.99"),
-      priceSub: bill === 'y' ? $T('{p} aujourd’hui, puis chaque année. Annulable en un clic.', "{p} today, then every year. Cancel in one click.", { p: bfLeft > 0 ? $T('179,88 €', "$179.88") : $T('359,88 €', "$359.88") }) : $T('29,99 € aujourd’hui, puis chaque mois. Sans engagement.', "$29.99 today, then every month. No commitment."),
-      ctaLabel: $T('Passer Pro · {p}', "Go Pro · {p}", { p: bill === 'y' ? (bfLeft > 0 ? $T('179,88 €', "$179.88") : $T('359,88 €', "$359.88")) : $T('29,99 €', "$29.99") }),
+      strikeOn: bill === 'y' && bfLeft > 0, pMois,
+      price: bill === 'y' && bfLeft > 0 ? $T('14,99 €', "$14.99") : pMois,
+      priceSub: bill === 'y' ? $T('{p} aujourd’hui, puis chaque année. Annulable en un clic.', "{p} today, then every year. Cancel in one click.", { p: bfLeft > 0 ? $T('179,88 €', "$179.88") : pAn }) : $T('{p} aujourd’hui, puis chaque mois. Sans engagement.', "{p} today, then every month. No commitment.", { p: pMois }),
+      ctaLabel: $T('Passer Pro · {p}', "Go Pro · {p}", { p: bill === 'y' ? (bfLeft > 0 ? $T('179,88 €', "$179.88") : pAn) : pMois }),
       ctaHref: (bill === 'y' ? checkout.annuel : checkout.mensuel) || '/tarifs',
       ctaStyle: orange ? 'background: linear-gradient(180deg, #FF9A4D, #FF641A); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 22px rgba(255,106,31,0.3);' : 'background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 8px 22px rgba(11,111,224,0.3);',
       inc: [$T('Les {n} apps et leur classement', "All {n} apps and their ranking", { n: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) }), $T('Les formats qui explosent', "The formats blowing up"), $T('Les créateurs derrière chaque app', "The creators behind every app"), $T('Tous les marchés', "Every market"), $T('Les alertes « vidéo qui explose »', "“Video blowing up” alerts"), $T('Tes dossiers, sans limite', "Unlimited folders")],
@@ -838,7 +844,7 @@ export default class Reglages extends DCLogic {
                       $h("span", { "style": "display: flex; align-items: baseline; gap: 8px;" },
                         ($v.strikeOn) ? [
                           $h("span", { "style": "font-size: 16px; color: var(--ink-faint); text-decoration: line-through;" },
-                            $T("29,99 €", "$29.99")
+                            $t($v.pMois)
                           )
                         ] : null,
                         $h("span", { "style": "font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;" },

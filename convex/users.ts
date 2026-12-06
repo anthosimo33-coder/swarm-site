@@ -24,10 +24,13 @@ export const viewer = query({
     // `name` : le prénom choisi (displayName, audit Q36), sinon le nom Google. `password` : le compte a un identifiant « mot
     // de passe » (Réglages le demande pour fermer le compte, audit S27).
     const login = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", PASSWORD)).first();
-    // `id` et `bras` : la mesure du test A/B de l'onboarding (convex/ab.ts) ; `bras` null hors du test.
+    // `id` et `bras` : la mesure du test A/B de l'onboarding (convex/ab.ts) ; `bras` null hors du test. `prix` : idem pour
+    // le test de prix.
     // `lang` : la langue du compte (users.lang), null si jamais posée (l'app la pose à son premier passage, setLang).
     return { email: user.email ?? null, name: user.displayName ?? user.name ?? null, pro: user.pro === true, emailVerified: !!user.emailVerificationTime,
-      password: !!login, id: userId, bras: user.abOnboarding ?? null, force: user.abForce === true, lang: user.lang ?? null };
+      password: !!login, id: userId, bras: user.abOnboarding ?? null, force: user.abForce === true, lang: user.lang ?? null,
+      // Le test de prix (convex/abMath.ts) : le bras du compte, null pour un compte d'avant le test (il voit et paie 29,99).
+      prix: user.abPrix ?? null, prixForce: user.abPrixForce === true };
   },
 });
 

@@ -39,12 +39,12 @@ body{margin:0;background:#05070C}
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch;">
 <div style="display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,106,31,0.14), rgba(255,106,31,0.03) 75%); box-shadow: inset 0 0 0 1px rgba(255,138,76,0.5);">
 <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;"><span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 16px; font-weight: 700;">Annuel</span><span style="font-size: 13px; color: var(--ink-muted);">{{annualBilled}}</span></span><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="height: 26px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; background: #FF6A1F; color: #FFFFFF; font-size: 12px; font-weight: 700;">−50 %</span></sc-if></div>
-<div style="display: flex; align-items: baseline; gap: 8px;"><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 16px; color: var(--ink-faint); text-decoration: line-through; font-variant-numeric: tabular-nums;">29,99 €</span></sc-if><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{annualPrice}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></div>
+<div style="display: flex; align-items: baseline; gap: 8px;"><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 16px; color: var(--ink-faint); text-decoration: line-through; font-variant-numeric: tabular-nums;">{{pMois}}</span></sc-if><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{annualPrice}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></div>
 <a class="for-cta" href="{{annual}}" style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; background: linear-gradient(180deg, #FF9A4D, #FF641A); box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 10px 28px rgba(255,106,31,0.3); color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none;">{{annualCta}}<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
 </div>
 <div style="display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);">
 <span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 16px; font-weight: 700;">Mensuel</span><span style="font-size: 13px; color: var(--ink-muted);">Facturé chaque mois, sans engagement</span></span>
-<div style="display: flex; align-items: baseline; gap: 8px;"><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">29,99 €</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></div>
+<div style="display: flex; align-items: baseline; gap: 8px;"><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{pMois}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></div>
 <a class="for-cta" href="{{monthly}}" style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; background: #F4F5F7; color: #0B0E14; font-size: 15px; font-weight: 700; text-decoration: none;">Tout débloquer<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
 </div>
 </div>
@@ -80,21 +80,28 @@ class Component extends DCLogic {
   renderVals() {
     // La fenêtre des formules (19/11) : ouverte par « J’en profite » (bandeau, carte) et par un onglet verrouillé.
     // Annuel = l’offre Black Friday (−50 %), Mensuel = « Tout débloquer ». Après le 30/11 minuit (audit Q1, décision du
-    // 20/11) : le haut Black Friday, le −50 % et le prix barré disparaissent, l’annuel repasse à 29,99 € / mois, facturé
-    // 359,88 € par an (mêmes prix que la page Tarifs ; le serveur choisit le tarif Whop par date, convex/whop.ts).
+    // 20/11) : le haut Black Friday, le −50 % et le prix barré disparaissent, l’annuel repasse au prix du mensuel, facturé
+    // 12 mois (mêmes prix que la page Tarifs ; le serveur choisit le tarif Whop par date, convex/whop.ts).
     const p = this.props || {};
     const st = this.state || {};
     const close = () => { if (p.onClose) p.onClose(); };
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
+    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
+    const prixP = this.props || {};
+    const p19 = prixP.prix === '19';
+    const pMois = p19 ? this.tr('19,99 €') : this.tr('29,99 €');
+    const pAn = p19 ? this.tr('239,88 €') : this.tr('359,88 €');
     const bf2 = (n) => String(n).padStart(2, '0');
     const dd = Math.floor(bfLeft / 864e5), hh = Math.floor(bfLeft / 36e5) % 24, mm = Math.floor(bfLeft / 6e4) % 60, ss = Math.floor(bfLeft / 1e3) % 60;
     const tiles = [[dd, this.tr('Jours')], [hh, this.tr('Heures')], [mm, this.tr('Min')], [ss, this.tr('Sec')]].map((x) => ({ v: bf2(x[0]), l: x[1] }));
     const total = typeof p.total === 'number' ? p.total : 516;
     const checkout = p.checkout || {};
     return {
+      pMois,
       bfOn: bfLeft > 0, tiles,
-      annualPrice: bfLeft > 0 ? this.tr('14,99 €') : this.tr('29,99 €'),
-      annualBilled: bfLeft > 0 ? this.tr('Facturé 179,88 € par an') : this.tr('Facturé 359,88 € par an'),
+      annualPrice: bfLeft > 0 ? this.tr('14,99 €') : pMois,
+      annualBilled: bfLeft > 0 ? this.tr('Facturé 179,88 € par an') : this.tr('Facturé {p} par an', { p: pAn }),
       bfAria: [this.trp('{n} jour', '{n} jours', dd), this.trp('{n} heure', '{n} heures', hh), this.trp('{n} minute', '{n} minutes', mm)].join(', '),
       titleId: bfLeft > 0 ? 'for-sous-titre' : 'for-titre',
       annualCta: bfLeft > 0 ? this.tr('J’en profite') : this.tr('Choisir l’annuel'),

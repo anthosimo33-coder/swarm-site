@@ -10,7 +10,7 @@
  * - `usages` : un compte. Sa première action utile dans l'app, ses jours d'activité (jours de Paris), ses compteurs
  *   d'actions, et les verrous de l'aperçu qu'il a touchés.
  */
-import type { Bras } from "./abMath";
+import { isPrix, type Bras, type Prix } from "./abMath";
 
 /** D'où vient un visiteur, lu par la page à son arrivée (src/ab.js, origineDe). */
 export const ORIGINES = new Set(["tiktok", "instagram", "google", "direct", "autre"]);
@@ -48,6 +48,9 @@ export type ParcoursDoc = {
   payer?: number;
   /** Un robot (convex/abMath.ts, estRobot) : il le reste, hors du test et de l'admin. */
   robot?: boolean;
+  /** Le bras du test de prix (convex/abMath.ts, TEST_PRIX) ; `pf` : imposé par ?prix=, hors de l'analyse. */
+  px?: Prix;
+  pf?: boolean;
 };
 
 /**
@@ -67,6 +70,10 @@ export function applyPage(
   if (e.forced) d.f = true;
   if (e.robot) d.robot = true;
   const p = e.props;
+  // Le bras du test de prix (convex/abMath.ts, TEST_PRIX), porté par chaque événement de la page : celui du tirage, gardé ;
+  // un bras imposé (?prix=) le remplace et sort le visiteur de l'analyse du prix.
+  if (isPrix(p.prix) && (!d.px || p.prix_force === true)) d.px = p.prix;
+  if (p.prix_force === true) d.pf = true;
   if (!d.langue && (p.langue === "fr" || p.langue === "en")) d.langue = p.langue;
   if (!d.appareil && typeof p.appareil === "string" && APPAREILS.has(p.appareil)) d.appareil = p.appareil;
   if (e.event === "arrivee") {

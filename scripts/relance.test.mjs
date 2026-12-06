@@ -24,6 +24,9 @@ globalThis.setTimeout = (f) => { f(); return 0; }; // l'espacement des envois (R
 const { PLANS } = mods.whop;
 PLANS.moitie.id = 'plan_moitie';
 PLANS.moitieUsd.id = 'plan_moitie_usd';
+// Le bras « 19 » du test de prix (convex/abMath.ts) : 9,99 puis 19,99, tels que creerTarifsPrix19 les crée.
+PLANS.moitie19.id = 'plan_moitie19';
+PLANS.moitie19Usd.id = 'plan_moitie19_usd';
 
 // ─── Le faux Whop et le faux Resend ───
 const PRODUCT = 'prod_WtWqNkTHQMRA9';
@@ -34,6 +37,8 @@ function resetNet() {
     variants: {
       plan_moitie: { id: 'plan_moitie', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 14.99, trial_period_days: 30, currency: 'eur', visibility: 'hidden' },
       plan_moitie_usd: { id: 'plan_moitie_usd', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 14.99, trial_period_days: 30, currency: 'usd', visibility: 'hidden' },
+      plan_moitie19: { id: 'plan_moitie19', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 9.99, trial_period_days: 30, currency: 'eur', visibility: 'hidden' },
+      plan_moitie19_usd: { id: 'plan_moitie19_usd', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 9.99, trial_period_days: 30, currency: 'usd', visibility: 'hidden' },
     },
   };
 }
@@ -268,6 +273,42 @@ const tagOf = (x) => x.tags[0].value;
 {
   const welcome = mods.mailTemplates.welcomeMail('a@mail.test');
   ok(!/Ne plus recevoir nos offres/.test(welcome.html) && !/desinscription/.test(welcome.html), 'bienvenue : pas de lien de désinscription (e-mail du compte, pas une offre)');
+}
+
+// ─── Le test de prix (06/12) : le bras « 19 » reçoit l'offre à 9,99 puis 19,99, et paie ce tarif-là ───
+{
+  resetNet();
+  const w = world();
+  const a29 = await w.user('vingtneuf@mail.test', T0 - 30 * H, { lang: 'fr', abPrix: '29' });
+  const a19 = await w.user('dixneuf@mail.test', T0 - 30 * H, { lang: 'fr', abPrix: '19' });
+  const e19 = await w.user('nineteen@mail.test', T0 - 30 * H, { lang: 'en', abPrix: '19' });
+  await w.tick(T0);
+  const m29 = mailsTo('vingtneuf@mail.test')[0], m19 = mailsTo('dixneuf@mail.test')[0], n19 = mailsTo('nineteen@mail.test')[0];
+  ok(m29 && /14,99 €/.test(m29.html) && /29,99 €/.test(m29.html) && !/19,99|9,99 €/.test(m29.html.replace(/29,99|14,99/g, '')), 'bras « 29 » : l’offre d’avant, 14,99 € puis 29,99 €');
+  ok(m19 && /9,99 € au lieu de 19,99 €/.test(m19.html) && !/29,99|14,99/.test(m19.html) && /9,99 € au lieu de 19,99 €/.test(m19.text),
+    `bras « 19 » : 9,99 € au lieu de 19,99 €, jamais 29,99 (${m19 ? (m19.html.match(/\d+,\d+ €/g) || []).join(' ') : 'aucun e-mail'})`);
+  ok(n19 && /\$9\.99 instead of \$19\.99/.test(n19.html) && !/29\.99|14\.99/.test(n19.html), 'bras « 19 », en anglais : $9.99 instead of $19.99');
+  let r = await w.http('offre', T0 + H, `https://useful-owl-794.eu-west-1.convex.site/offre/${(await w.row(a19)).token}`);
+  ok(r.headers.get('location') === 'https://whop.com/checkout/plan_moitie19/1' && net.checkouts[0]?.metadata?.kopycat_user === a19, `bras « 19 » : le lien ouvre le tarif à 9,99 puis 19,99 (${r.headers.get('location')})`);
+  r = await w.http('offre', T0 + H, `https://useful-owl-794.eu-west-1.convex.site/offre/${(await w.row(e19)).token}`);
+  ok(r.headers.get('location') === 'https://whop.com/checkout/plan_moitie19_usd/2', 'bras « 19 », en anglais : le tarif en dollars');
+  r = await w.http('offre', T0 + H, `https://useful-owl-794.eu-west-1.convex.site/offre/${(await w.row(a29)).token}`);
+  ok(r.headers.get('location') === 'https://whop.com/checkout/plan_moitie/3', 'bras « 29 » : le tarif d’avant');
+}
+{
+  // Le tarif du bras « 19 » pas encore créé : ses e-mails attendent (jamais l'offre à 14,99 vendue à un compte à 19,99),
+  // ceux du bras « 29 » partent.
+  resetNet();
+  const w = world();
+  PLANS.moitie19.id = '';
+  try {
+    const a19 = await w.user('dixneuf@mail.test', T0 - 30 * H, { abPrix: '19' });
+    await w.user('vingtneuf@mail.test', T0 - 30 * H, { abPrix: '29' });
+    await w.tick(T0);
+    const r19 = await w.row(a19);
+    ok(!mailsTo('dixneuf@mail.test').length && mailsTo('vingtneuf@mail.test').length === 1 && r19.step === 0 && r19.nextAt > T0,
+      'tarif du bras « 19 » absent : son e-mail attend (remis à plus tard), le bras « 29 » reçoit le sien');
+  } finally { PLANS.moitie19.id = 'plan_moitie19'; }
 }
 
 end();
