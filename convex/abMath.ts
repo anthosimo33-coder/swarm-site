@@ -99,6 +99,12 @@ export const testProps = (bras: Bras, forced: boolean) => ({ test: TEST, bras, .
  * test n'a pas de bras : il paie 29,99.
  */
 export const TEST_PRIX = "prix-mensuel-19-vs-29";
+/**
+ * L'ouverture du test (#108, en ligne le 06/12/2026 à 17 h 45, heure de Paris). Un visiteur arrivé avant, sans compte, est
+ * tiré à sa visite suivante alors qu'il a pu voir 29,99 : il sort du bilan (décision du fondateur, 06/12), lui et le compte
+ * qu'il ouvre.
+ */
+export const PRIX_DEBUT = Date.UTC(2026, 11, 6, 16, 45);
 export type Prix = "19" | "29";
 export const isPrix = (x: unknown): x is Prix => x === "19" || x === "29";
 /** Les propriétés du test de prix sur un événement. `prix_force` : le bras imposé par ?prix= (à exclure de l'analyse). */

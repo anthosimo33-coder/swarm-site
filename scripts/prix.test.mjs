@@ -206,14 +206,24 @@ async function pay(prix, formule, devise) {
   ok(ev?.event === 'paiement' && ev.properties.prix === '19' && ev.properties.bras === 'B' && ev.properties.montant === '19.99', `« paiement » part avec le bras de prix et celui de l'onboarding (${JSON.stringify(ev?.properties ?? null)})`);
   await mods.whop.savePayment.handler(ctx, { paymentId: 'pay_2', userKey: u29, membershipId: null, total: '29.99', currency: 'eur', status: 'paid', createdAt: DEC06 });
   ok(scheduled[1]?.events?.[0]?.properties?.prix === '29' && !('bras' in scheduled[1].events[0].properties), 'un compte au seul bras de prix : l’événement part aussi');
-  for (const [v, px, u, pf, robot] of [['v1', '19', u19], ['v2', '19'], ['v3', '29', u29], ['v4', '29'], ['v5', '19', undefined, true], ['v6', '29', undefined, false, true]]) {
-    await m.db.insert('parcours', { v, t0: 1, dernier: 1, n: 1, px, ...(u ? { u } : {}), ...(pf ? { pf } : {}), ...(robot ? { robot } : {}) });
+  // Venus avant l'ouverture (17 h 45 le 06/12, Paris) puis tirés à leur visite suivante : hors du bilan, eux et leur compte
+  // (relié par le navigateur qui l'a ouvert, abVisiteur, ou par un parcours, u). Leur paiement ne compte pas.
+  const AVANT = Date.parse('2026-12-06T17:44:00+01:00'), APRES = Date.parse('2026-12-06T17:46:00+01:00');
+  const g19 = await m.db.insert('users', { email: 'g@gmail.com', abPrix: '19', abVisiteur: 'v8' });
+  const h29 = await m.db.insert('users', { email: 'h@gmail.com', abPrix: '29' });
+  await mods.whop.savePayment.handler(ctx, { paymentId: 'pay_3', userKey: g19, membershipId: null, total: '19.99', currency: 'eur', status: 'paid', createdAt: DEC06 });
+  for (const [v, px, u, pf, robot, t0 = APRES] of [['v1', '19', u19], ['v2', '19'], ['v3', '29', u29], ['v4', '29'], ['v5', '19', undefined, true], ['v6', '29', undefined, false, true],
+    ['v7', '19', undefined, false, false, AVANT], ['v8', '19', undefined, false, false, AVANT], ['v9', '29', h29, false, false, AVANT]]) {
+    await m.db.insert('parcours', { v, t0, dernier: t0, n: 1, px, ...(u ? { u } : {}), ...(pf ? { pf } : {}), ...(robot ? { robot } : {}) });
   }
   const b = await mods.ab.bilanPrix.handler(ctx, {});
   ok(b['19'].comptes === 2 && b['19'].payeurs === 1 && b['19'].revenu.eur === 19.99 && b['29'].comptes === 1 && b['29'].payeurs === 1 && b['29'].revenu.eur === 29.99,
     `bilan : comptes et payeurs par bras, hors comptes de test et bras imposés (${JSON.stringify({ '19': b['19'], '29': b['29'] })})`);
   ok(b['19'].visiteurs === 2 && b['19'].visiteursInscrits === 1 && b['29'].visiteurs === 2 && b['29'].visiteursInscrits === 1 && b['19'].onboarding.B.payeurs === 1,
     'bilan : visiteurs tirés par bras (hors robots et bras imposés), et croisé avec l’onboarding');
+  const av = (x) => JSON.stringify(x?.avantOuverture ?? null);
+  ok(b.depuis === '2026-12-06T16:45:00.000Z' && av(b['19']) === '{"visiteurs":2,"comptes":1}' && av(b['29']) === '{"visiteurs":1,"comptes":1}',
+    `bilan : les visiteurs venus avant l’ouverture (17 h 45) et leurs comptes sont comptés à part, leurs paiements hors du revenu (${b.depuis} ${av(b['19'])} ${av(b['29'])})`);
   // Une adhésion n'ouvre Pro qu'à un tarif connu (audit Q26) : les six du bras « 19 » en sont.
   const sansPro = [];
   for (const k of KEYS) {

@@ -14,7 +14,7 @@ import { v } from "convex/values";
 import { httpAction, internalAction, internalQuery, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { liveUserId } from "./session";
-import { ENROLL_WINDOW_MS, PAGE_EVENTS, TEST_PRIX, VISITOR_RE, batchBody, estRobot, isPrix, isTestEmail, parsePageEvent, prixProps, testProps, type Prix } from "./abMath";
+import { ENROLL_WINDOW_MS, PAGE_EVENTS, PRIX_DEBUT, TEST_PRIX, VISITOR_RE, batchBody, estRobot, isPrix, isTestEmail, parsePageEvent, prixProps, testProps, type Prix } from "./abMath";
 import type { Doc } from "./_generated/dataModel";
 
 const HOST = () => (process.env.POSTHOG_HOST || "https://eu.i.posthog.com").replace(/\/+$/, "");
@@ -101,10 +101,17 @@ export const bilanPrix = internalQuery({
   args: {},
   handler: async (ctx) => {
     const parcours = await ctx.db.query("parcours").collect();
-    const users = (await ctx.db.query("users").collect()).filter((u) => isPrix(u.abPrix) && u.abPrixForce !== true && !isTestEmail(u.email));
+    // Venu avant l'ouverture (PRIX_DEBUT) : son navigateur, et le compte relié à ce navigateur (abVisiteur) ou à l'un de ses
+    // parcours (u), sortent du bilan ; comptés à part.
+    const avantV = new Set(parcours.filter((p) => p.t0 < PRIX_DEBUT).map((p) => p.v));
+    const avantU = new Set(parcours.filter((p) => p.t0 < PRIX_DEBUT && p.u).map((p) => p.u));
+    const avant = (u: Doc<"users">) => avantU.has(u._id) || (!!u.abVisiteur && avantV.has(u.abVisiteur));
+    const tires = (await ctx.db.query("users").collect()).filter((u) => isPrix(u.abPrix) && u.abPrixForce !== true && !isTestEmail(u.email));
+    const users = tires.filter((u) => !avant(u));
     const paid = (await ctx.db.query("whopPayments").collect()).filter((p) => p.status === "paid" && p.userId);
     const bras = (px: Prix) => {
-      const vis = parcours.filter((p) => p.px === px && p.pf !== true && p.robot !== true);
+      const tous = parcours.filter((p) => p.px === px && p.pf !== true && p.robot !== true);
+      const vis = tous.filter((p) => p.t0 >= PRIX_DEBUT);
       const comptes = users.filter((u) => u.abPrix === px);
       const payeurs = comptes.filter((u) => paid.some((p) => p.userId === u._id));
       const revenu: Record<string, number> = {};
@@ -116,8 +123,9 @@ export const bilanPrix = internalQuery({
         const c = comptes.filter((u) => u.abOnboarding === b && u.abForce !== true);
         return [b, { comptes: c.length, payeurs: c.filter((u) => payeurs.includes(u)).length }];
       }));
-      return { visiteurs: vis.length, visiteursInscrits: vis.filter((p) => p.u).length, comptes: comptes.length, payeurs: payeurs.length, revenu, onboarding };
+      const avantOuverture = { visiteurs: tous.length - vis.length, comptes: tires.filter((u) => u.abPrix === px && avant(u)).length };
+      return { visiteurs: vis.length, visiteursInscrits: vis.filter((p) => p.u).length, comptes: comptes.length, payeurs: payeurs.length, revenu, onboarding, avantOuverture };
     };
-    return { test: TEST_PRIX, "19": bras("19"), "29": bras("29") };
+    return { test: TEST_PRIX, depuis: new Date(PRIX_DEBUT).toISOString(), "19": bras("19"), "29": bras("29") };
   },
 });
