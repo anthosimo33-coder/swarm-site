@@ -70,7 +70,7 @@ const moneyCurrency = (m: any, fallback: any): string | null => (m && typeof m =
 
 // ─── Les tarifs (variants) du produit Kopycat Pro ───
 
-type Variant = { id: string; title?: string | null; billing_period?: number | null; billing_type?: string; visibility?: string; renewal_price?: number; initial_price?: number; currency?: string; tax_type?: string; product?: { id?: string } };
+type Variant = { id: string; title?: string | null; billing_period?: number | null; billing_type?: string; visibility?: string; renewal_price?: number; initial_price?: number; trial_period_days?: number | null; currency?: string; tax_type?: string; product?: { id?: string } };
 
 /**
  * Black Friday (audit du 19/11, Q1 ; décision du 20/11) : l'annuel à 179,88 € jusqu'au 30/11 à minuit (Paris), puis au
@@ -96,10 +96,24 @@ export const PLANS = {
   // (masqués, taxe incluse et prix initial recopiés des tarifs en euros, relus après création).
   mensuelUsd: { id: "plan_dufL2sMMZiLe9", price: USD_PRICES.mensuel.price, days: USD_PRICES.mensuel.days, currency: "usd" },
   annuelUsd: { id: "plan_1PNPDY6FCTWuU", price: USD_PRICES.annuel.price, days: USD_PRICES.annuel.days, currency: "usd" },
-} as const;
-type Plan = (typeof PLANS)[keyof typeof PLANS];
+  // L'offre des e-mails de relance (décision du fondateur, 06/12/2026, convex/relance.ts) : le 1er mois à -50 %, puis le
+  // mensuel au prix normal. Chez Whop, un essai PAYANT : 30 jours d'essai, `initial_price` 14,99 (seul dû pendant l'essai,
+  // d'après la doc des variants), puis 29,99 tous les 30 jours. Masqués, vendus seulement par le lien des e-mails. Créés
+  // par creerTarifsMoitie : tant que leur id est vide, la relance n'envoie rien (relance.offreDispo).
+  moitie: { id: "", price: 29.99, days: 30, currency: "eur", initial: 14.99, trialDays: 30 },
+  moitieUsd: { id: "", price: USD_PRICES.mensuel.price, days: 30, currency: "usd", initial: 14.99, trialDays: 30 },
+} satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
-export const KNOWN_PLANS: ReadonlyMap<string, Plan> = new Map(Object.values(PLANS).map((p) => [p.id, p]));
+/** Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). */
+export type Plan = { id: string; price: number; days: number; currency: Devise; initial?: number; trialDays?: number };
+export const KNOWN_PLANS: ReadonlyMap<string, Plan> = new Map(Object.values(PLANS as Record<string, Plan>).filter((p) => p.id).map((p) => [p.id, p]));
+/** Le tarif de l'offre du 1er mois à -50 %, dans la devise du compte ; null tant qu'il n'est pas créé chez Whop. */
+export const offerPlan = (devise: Devise): Plan | null => {
+  const p: Plan = devise === "usd" ? PLANS.moitieUsd : PLANS.moitie;
+  return p.id ? p : null;
+};
+/** Une adhésion à l'offre : pendant son essai payant (le 1er mois, déjà payé), elle est montrée « active ». */
+export const isOfferPlan = (variantId: string | null | undefined) => !!variantId && (variantId === PLANS.moitie.id || variantId === PLANS.moitieUsd.id);
 export const PRICES = { mensuel: PLANS.mensuel.price, annuelBlackFriday: PLANS.annuelBlackFriday.price, annuel: PLANS.annuel.price };
 /** Le tarif d'une formule à cette date, dans la devise de la page (le dollar n'a pas eu de Black Friday). */
 export const planFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur"): Plan =>
@@ -124,20 +138,14 @@ async function checkedVariant(plan: Plan): Promise<Variant | null> {
     throw e;
   }
   const product = x.product?.id ?? x.product_id ?? null;
+  // L'offre du 1er mois : son prix d'entrée et la durée de son essai payant sont relus aussi (un essai devenu gratuit, ou
+  // un prix d'entrée changé, vendrait autre chose que ce que disent les e-mails).
+  const offer = plan.initial === undefined || (cents(x.initial_price) === cents(plan.initial) && (x.trial_period_days ?? 0) === plan.trialDays);
   const fine = (!product || product === PRODUCT) && (x.billing_type ?? "renewal") === "renewal" && x.visibility !== "archived"
-    && cents(x.renewal_price) === cents(plan.price) && Math.abs((x.billing_period ?? 0) - plan.days) <= 1 && String(x.currency ?? "eur").toLowerCase() === plan.currency;
-  if (!fine) console.error(`[whop] tarif ${plan.id} ne correspond plus : ${JSON.stringify({ product, prix: x.renewal_price, jours: x.billing_period, devise: x.currency, visibilite: x.visibility })}`);
+    && cents(x.renewal_price) === cents(plan.price) && Math.abs((x.billing_period ?? 0) - plan.days) <= 1 && String(x.currency ?? "eur").toLowerCase() === plan.currency
+    && offer;
+  if (!fine) console.error(`[whop] tarif ${plan.id} ne correspond plus : ${JSON.stringify({ product, prix: x.renewal_price, initial: x.initial_price ?? null, essai: x.trial_period_days ?? null, jours: x.billing_period, devise: x.currency, visibilite: x.visibility })}`);
   return fine ? x : null;
-}
-
-/**
- * Le tarif Whop de la formule, au prix affiché à cette date (planFor) : un tarif à un autre prix n'est jamais pris
- * (audit Q14 / Q26). Introuvable ou changé : ConvexError TARIF_INDISPONIBLE, plutôt que de vendre à un prix non affiché.
- */
-async function variantFor(formule: "mensuel" | "annuel", now: number, devise: Devise): Promise<Variant> {
-  const found = await checkedVariant(planFor(formule, now, devise));
-  if (!found) throw new ConvexError({ code: "TARIF_INDISPONIBLE" });
-  return found;
 }
 
 /**
@@ -210,6 +218,41 @@ export const creerTarifsDollar = internalAction({
   },
 });
 
+/**
+ * Crée chez Whop les deux tarifs de l'offre des e-mails de relance (PLANS.moitie, PLANS.moitieUsd) : masqués, mensuels,
+ * 29,99 tous les 30 jours après un essai PAYANT de 30 jours à 14,99. Type de taxe et titre recopiés du mensuel de la même
+ * devise. Sans `apply`, rend ce qui serait envoyé. Ne crée jamais deux fois : un tarif non archivé aux mêmes prix, période
+ * et essai est rendu tel quel. Chaque tarif créé est RELU (un champ inconnu de l'API est accepté puis ignoré) : son id ne
+ * se range dans PLANS que si la relecture dit `ok`. Usage (prod) : scripts/convex-prod.sh run whop:creerTarifsMoitie.
+ */
+export const creerTarifsMoitie = internalAction({
+  args: { apply: v.optional(v.boolean()) },
+  handler: async (_ctx, { apply }): Promise<Json> => {
+    const all = await listVariants();
+    const out: Record<string, Json> = {};
+    for (const [nom, plan, model] of [["moitie", PLANS.moitie, PLANS.mensuel], ["moitieUsd", PLANS.moitieUsd, PLANS.mensuelUsd]] as const) {
+      const same = (x: Variant) => String(x.currency ?? "").toLowerCase() === plan.currency && x.visibility !== "archived" && (x.billing_type ?? "renewal") === "renewal"
+        && cents(x.renewal_price) === cents(plan.price) && cents(x.initial_price) === cents(plan.initial) && (x.trial_period_days ?? 0) === plan.trialDays
+        && Math.abs((x.billing_period ?? 0) - plan.days) <= 1;
+      const found = all.find(same);
+      if (found) { out[nom] = { deja: found.id, visibilite: found.visibility ?? null }; continue; }
+      const from = await checkedVariant(model);
+      if (!from) throw new Error(`tarif mensuel ${model.currency} introuvable : rien à recopier`);
+      const body: Json = {
+        account_id: ACCOUNT, product_id: PRODUCT, billing_type: "renewal", billing_period: plan.days, renewal_price: plan.price,
+        initial_price: plan.initial, trial_period_days: plan.trialDays, currency: plan.currency, visibility: "hidden",
+        ...(from.tax_type ? { tax_type: from.tax_type } : {}), ...(from.title ? { title: from.title } : {}),
+      };
+      if (!apply) { out[nom] = { envoi: body, copieDe: { id: from.id, tax_type: from.tax_type ?? null, title: from.title ?? null } }; continue; }
+      const created = await whopApi("/variants", { method: "POST", body });
+      const id = typeof created?.id === "string" ? created.id : null;
+      const back: Variant | null = id ? await whopApi(`/variants/${id}`) : null;
+      out[nom] = { cree: id, ok: !!back && same(back) && back.visibility === "hidden", relu: back ? { prix: back.renewal_price ?? null, initial: back.initial_price ?? null, essai: back.trial_period_days ?? null, devise: back.currency ?? null, jours: back.billing_period ?? null, visibilite: back.visibility ?? null, taxe: back.tax_type ?? null } : null };
+    }
+    return out;
+  },
+});
+
 /** Masque un tarif sur Whop s'il ne l'est pas encore ; rend ce qui a changé. */
 async function hide(plan: Plan): Promise<string | null> {
   const x: Variant = await whopApi(`/variants/${plan.id}`);
@@ -241,7 +284,8 @@ export const masquerTarifs = internalAction({
   args: {},
   handler: async (): Promise<string[]> => {
     const done: string[] = [];
-    for (const plan of Object.values(PLANS)) { const r = await hide(plan); if (r) done.push(r); }
+    // Les tarifs créés seulement (KNOWN_PLANS) : ceux de l'offre n'ont pas d'id avant creerTarifsMoitie.
+    for (const plan of KNOWN_PLANS.values()) { const r = await hide(plan); if (r) done.push(r); }
     console.log(`[whop] tarifs masqués : ${done.join(", ") || "rien à changer"}`);
     return done;
   },
@@ -343,27 +387,34 @@ export const checkout = action({
     // Audit S27 : un compte effacé ne crée plus de lien de paiement (payé, il aurait donné accès à personne).
     if (pro === null) throw new Error("Non connecté");
     if (pro) throw new ConvexError({ code: "DEJA_ABONNE" });
-    // Audit F6 : chaque appel créait un objet chez Whop, sans limite. Le même lien est resservi pendant 1 h (même
-    // compte, même tarif, donc jamais un lien Black Friday après la fin, même site de retour) ; au-delà de 10 liens
-    // neufs par heure, TROP_DE_DEMANDES.
     const now = Date.now();
-    const key = `${planFor(formule, now, devise).id}|${returnSite(origin)}`;
-    const reuse: string | null = await ctx.runQuery(internal.whop.linkFor, { userId, key, now });
-    if (reuse) return { url: reuse };
-    if (!(await ctx.runMutation(internal.authLimits.hit, { key: `checkout:${userId}`, max: LINKS_PER_HOUR, windowMs: 3_600_000 }))) {
-      throw new ConvexError({ code: "TROP_DE_DEMANDES" });
-    }
-    const variant = await variantFor(formule, now, devise);
-    const site = returnSite(origin);
-    const conf = await whopApi("/checkout_configurations", {
-      method: "POST",
-      body: { account_id: ACCOUNT, variant_id: variant.id, metadata: { kopycat_user: userId }, redirect_url: `${site}/app?paiement=ok` },
-    });
-    if (typeof conf?.purchase_url !== "string") throw new Error("Whop n'a pas rendu de lien de paiement");
-    await ctx.runMutation(internal.whop.saveLink, { userId, key, url: conf.purchase_url, now });
-    return { url: conf.purchase_url };
+    return { url: await paymentLink(ctx, userId, planFor(formule, now, devise), returnSite(origin), now) };
   },
 });
+
+/**
+ * Le lien de paiement Whop d'un compte pour un tarif fixé (l'app : `checkout` ; les e-mails de relance : convex/relance.ts).
+ * Audit F6 : chaque appel créait un objet chez Whop, sans limite. Le même lien est resservi pendant 1 h (même compte, même
+ * tarif, donc jamais un lien Black Friday après la fin, même site de retour) ; au-delà de 10 liens neufs par heure,
+ * TROP_DE_DEMANDES. Le tarif est relu chez Whop : changé ou introuvable, TARIF_INDISPONIBLE (audit Q14 / Q26).
+ */
+export async function paymentLink(ctx: ActionCtx, userId: Id<"users">, plan: Plan, site: string, now: number): Promise<string> {
+  const key = `${plan.id}|${site}`;
+  const reuse: string | null = await ctx.runQuery(internal.whop.linkFor, { userId, key, now });
+  if (reuse) return reuse;
+  if (!(await ctx.runMutation(internal.authLimits.hit, { key: `checkout:${userId}`, max: LINKS_PER_HOUR, windowMs: 3_600_000 }))) {
+    throw new ConvexError({ code: "TROP_DE_DEMANDES" });
+  }
+  const variant = await checkedVariant(plan);
+  if (!variant) throw new ConvexError({ code: "TARIF_INDISPONIBLE" });
+  const conf = await whopApi("/checkout_configurations", {
+    method: "POST",
+    body: { account_id: ACCOUNT, variant_id: variant.id, metadata: { kopycat_user: userId }, redirect_url: `${site}/app?paiement=ok` },
+  });
+  if (typeof conf?.purchase_url !== "string") throw new Error("Whop n'a pas rendu de lien de paiement");
+  await ctx.runMutation(internal.whop.saveLink, { userId, key, url: conf.purchase_url, now });
+  return conf.purchase_url;
+}
 
 // ─── L'état de l'abonnement, tenu à jour par les webhooks ───
 
@@ -808,7 +859,8 @@ export const mine = query({
     const payments = (await ctx.db.query("whopPayments").withIndex("by_user", (q) => q.eq("userId", userId)).collect())
       .filter((p) => p.status !== "failed").sort((a, b) => b.createdAt - a.createdAt).slice(0, 24);
     return {
-      sub: s ? { formule: (s.periodDays ?? 0) >= 360 ? "annuel" : "mensuel", status: s.status, active: hasAccess(s), price: s.price, currency: s.currency, periodEnd: s.periodEnd, cancelAtPeriodEnd: s.cancelAtPeriodEnd, manageUrl: s.manageUrl } : null,
+      // L'offre du 1er mois à -50 % est un essai PAYANT chez Whop : ce mois-là est payé, Réglages le dit « Actif ».
+      sub: s ? { formule: (s.periodDays ?? 0) >= 360 ? "annuel" : "mensuel", status: s.status === "trialing" && isOfferPlan(s.variantId) ? "active" : s.status, active: hasAccess(s), price: s.price, currency: s.currency, periodEnd: s.periodEnd, cancelAtPeriodEnd: s.cancelAtPeriodEnd, manageUrl: s.manageUrl } : null,
       payments: payments.map((p) => ({ id: p.paymentId, total: p.total, currency: p.currency, status: p.status, at: p.createdAt })),
     };
   },

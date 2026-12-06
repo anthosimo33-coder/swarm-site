@@ -194,6 +194,7 @@ conf = page("confidentialite", "Politique de confidentialité",
 <li><strong>Pourquoi</strong> : créer et sécuriser votre compte, vous donner accès au service et à votre abonnement (exécution du contrat) ; tenir la comptabilité (obligation légale) ; prévenir les abus (intérêt légitime).</li>
 <li><strong>Combien de temps</strong> : tant que votre compte existe ; il est supprimé, avec ce que vous y gardez, quand vous en faites la demande. Les factures sont conservées 10 ans, comme l’exige la loi.</li>
 <li><strong>Paiement</strong> : vos données de carte sont traitées directement par notre prestataire de paiement, Whop ; nous n’y avons jamais accès. Pour relier votre abonnement à votre compte, nous lui transmettons l’identifiant de votre compte Kopycat.</li>
+<li><strong>Offres par e-mail</strong> : si votre compte n’a pas d’abonnement, nous pouvons vous envoyer par e-mail des offres sur l’abonnement Kopycat Pro (intérêt légitime). Chacun de ces e-mails contient un lien pour ne plus en recevoir ; vous pouvez aussi le demander à l’adresse de contact.</li>
 </ul>
 
 <h2>Les données des créateurs affichés</h2>
@@ -207,7 +208,7 @@ conf = page("confidentialite", "Politique de confidentialité",
 <li>Vercel Inc. (États-Unis) : hébergement du site ;</li>
 <li>Convex, Inc. (États-Unis) : base de données du service, sur des serveurs situés dans l’Union européenne (Irlande) ;</li>
 <li>Anthropic PBC (États-Unis) : lecture automatique des miniatures de vidéos publiques ;</li>
-<li>Resend, Inc. (États-Unis) : envoi des e-mails du service, comme le code qui permet de changer un mot de passe oublié ;</li>
+<li>Resend, Inc. (États-Unis) : envoi des e-mails du service, comme le code qui permet de changer un mot de passe oublié, et des offres ;</li>
 <li>Google (si vous choisissez la connexion avec Google) ;</li>
 <li>Whop, Inc. (États-Unis) : paiement et gestion de l’abonnement, quand vous vous abonnez ;</li>
 <li>PostHog, Inc. (États-Unis) : mesure de l’usage du parcours d’inscription, sur des serveurs situés dans l’Union européenne.</li>
@@ -222,7 +223,7 @@ conf = page("confidentialite", "Politique de confidentialité",
 
 <h2>Vos droits</h2>
 <p>Vous pouvez à tout moment accéder à vos données, les faire rectifier ou supprimer, en limiter le traitement, vous y opposer et en demander la portabilité, en écrivant à l’adresse de contact. Vous pouvez aussi adresser une réclamation à la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
-""", maj="1er décembre 2026")  # cookie de langue (kp_lang)
+""", maj="6 décembre 2026")  # offres par e-mail (convex/relance.ts)
 
 for name, html in [("mentions-legales.html", mentions), ("cgv.html", cgv), ("confidentialite.html", conf)]:
     open(f"{OUT}/{name}", "w").write(html)
@@ -314,6 +315,7 @@ privacy_en = page("privacy", "Privacy policy",
 <li><strong>Why</strong>: to create and secure your account and give you access to the service and your subscription (performance of a contract); to keep our accounting records (legal obligation); to prevent abuse (legitimate interests).</li>
 <li><strong>How long</strong>: as long as your account exists; it is deleted, along with what you saved in it, when you ask us to. Invoices are kept for 10 years, as required by law.</li>
 <li><strong>Payment</strong>: your card details are processed directly by our payment provider, Whop; we never have access to them. To link your subscription to your account, we send Whop your Kopycat account ID.</li>
+<li><strong>Offers by email</strong>: if your account has no subscription, we may email you offers on the Kopycat Pro subscription (legitimate interests). Each of these emails has a link to stop receiving them; you can also ask at the contact address.</li>
 </ul>
 
 <h2>Data about the creators shown</h2>
@@ -327,7 +329,7 @@ privacy_en = page("privacy", "Privacy policy",
 <li>Vercel Inc. (United States): website hosting;</li>
 <li>Convex, Inc. (United States): the service’s database, on servers located in the European Union (Ireland);</li>
 <li>Anthropic PBC (United States): automated reading of public video thumbnails;</li>
-<li>Resend, Inc. (United States): sending the service’s emails, such as the code used to reset a forgotten password;</li>
+<li>Resend, Inc. (United States): sending the service’s emails, such as the code used to reset a forgotten password, and offers;</li>
 <li>Google (if you choose to log in with Google);</li>
 <li>Whop, Inc. (United States): payment and subscription management, when you subscribe;</li>
 <li>PostHog, Inc. (United States): measuring how the sign-up flow is used, on servers located in the European Union.</li>
@@ -342,7 +344,7 @@ privacy_en = page("privacy", "Privacy policy",
 
 <h2>Your rights</h2>
 <p>At any time, you can access your data, have it corrected or deleted, restrict or object to its processing, and request its portability, by writing to the contact address. You can also file a complaint with the CNIL, the French data protection authority (<a href="https://www.cnil.fr/en">cnil.fr</a>).</p>
-""", maj="December 1, 2026", lang='en')  # language cookie (kp_lang)
+""", maj="December 6, 2026", lang='en')  # offers by email (convex/relance.ts)
 
 import os
 os.makedirs(f"{OUT}/en", exist_ok=True)

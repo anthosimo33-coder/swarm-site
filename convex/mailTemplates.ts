@@ -30,7 +30,7 @@ const typo = (lang: Lang) => (s: string) => (lang === "en" ? s : fr(s));
 /** L'adresse d'une page publique dans la langue du mail (src/i18n.js, PATHS). */
 const page = (lang: Lang, frPath: string, enPath: string) => `${SITE}${lang === "en" ? enPath : frPath}`;
 
-function layout({ title, preview, body, reason, lang = "fr" }: { title: string; preview: string; body: string; reason: string; lang?: Lang }): string {
+function layout({ title, preview, body, reason, lang = "fr", unsub }: { title: string; preview: string; body: string; reason: string; lang?: Lang; unsub?: string }): string {
   const ty = typo(lang);
   return `<!doctype html>
 <html lang="${lang}">
@@ -61,7 +61,7 @@ ${body}
 </td></tr>
 <tr><td style="padding:24px 8px 0;font-family:${SANS};font-size:13px;line-height:1.5;color:${MUTED};">
 ${esc(ty(reason))}<br>
-Kopycat · <a href="${SITE}" style="color:${MUTED};">www.kopycat.io</a><br>
+${unsub ? `<a href="${esc(unsub)}" style="color:${MUTED};">${lang === "en" ? "Unsubscribe from offers" : "Ne plus recevoir nos offres"}</a><br>\n` : ""}Kopycat · <a href="${SITE}" style="color:${MUTED};">www.kopycat.io</a><br>
 ${lang === "en" ? `Kopycat is operated by ${esc(EDITEUR)}, France.` : `Kopycat est édité par ${esc(EDITEUR)}.`}
 </td></tr>
 </table>
@@ -270,4 +270,114 @@ export function emailChangedMail(to: string, next: string, at: number, lang: Lan
       ? [lines.title, "", lines.moved, "", `Before: ${to}`, `Now: ${next}`, `When: ${when}`, "", `Didn’t make this change? Email us right away at ${SUPPORT}.`, "", ...footText(reason, lang)].join("\n")
       : [fr(lines.title), "", fr(lines.moved), "", `Avant : ${to}`, `Maintenant : ${next}`, fr(`Quand : ${when}`), "", fr(`Pas toi ? Écris-nous tout de suite à ${SUPPORT}.`), "", ...footText(reason)].join("\n"),
   };
+}
+
+// ─── L'offre des e-mails de relance (06/12/2026, convex/relance.ts) ───
+
+const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+/** Jour, mois, année, heure, minute et jour de la semaine d'une date, à l'heure de Paris. */
+function paris(ms: number) {
+  const x = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" })
+    .formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  const y = Number(x.year), m = Number(x.month), d = Number(x.day);
+  return { y, m, d, h: Number(x.hour), min: Number(x.minute), wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay(), day: Date.UTC(y, m - 1, d) / 864e5 };
+}
+/** L'heure de Paris d'une date (0 à 23). */
+export const parisHour = (ms: number) => paris(ms).h;
+/**
+ * La fin de l'offre vue depuis `now`, à l'heure de Paris : « aujourd’hui à 15 h », « demain à 9 h 30 », sinon « mardi
+ * 9 décembre à 15 h ».
+ */
+export function parisDeadline(endsAt: number, now: number): string {
+  const e = paris(endsAt), n = paris(now);
+  const at = `${e.h} h${e.min ? ` ${String(e.min).padStart(2, "0")}` : ""}`;
+  const gap = e.day - n.day;
+  return gap === 0 ? `aujourd’hui à ${at}` : gap === 1 ? `demain à ${at}` : `${DAYS[e.wd]} ${e.d} ${MONTHS[e.m - 1]} à ${at}`;
+}
+/** Les heures pleines qui restent avant la fin (au moins 1). */
+export const hoursLeft = (endsAt: number, now: number) => Math.max(1, Math.floor((endsAt - now) / 3_600_000));
+
+const money = (x: number, lang: Lang) => (lang === "en" ? `$${x.toFixed(2)}` : `${x.toFixed(2).replace(".", ",")} €`);
+
+/**
+ * Les 3 e-mails de l'offre « 1er mois à -50 % » envoyés à un compte sans abonnement : 1 à J+1 (l'offre, 72 h), 2 quand il
+ * reste 24 h, 3 le dernier jour. `href` : le lien qui ouvre le paiement à ce prix ; `unsub` : la désinscription des
+ * offres (aussi dans l'en-tête List-Unsubscribe, convex/relance.ts). En anglais, la fin se dit en heures (le lecteur n'est
+ * pas à l'heure de Paris).
+ */
+export function offerMail(a: { step: 1 | 2 | 3; email: string; now: number; endsAt: number; href: string; unsub: string; offre: number; normal: number; lang?: Lang }): Mail {
+  const lang = a.lang ?? "fr", en = lang === "en", ty = typo(lang);
+  const O = money(a.offre, lang), N = money(a.normal, lang);
+  const h = hoursLeft(a.endsAt, a.now), hours = `${h} hour${h > 1 ? "s" : ""}`;
+  const when = parisDeadline(a.endsAt, a.now);
+  const reason = en ? `You’re getting this email because you have a Kopycat account with ${a.email}.` : `Tu reçois cet e-mail parce que tu as un compte Kopycat avec ${a.email}.`;
+  // Le ton (demande du fondateur, 06/12) : l'envie de gagner sa vie sans patron, pas les fonctions de Kopycat. Aucune
+  // promesse de gain : l'e-mail parle de ceux qui y arrivent, jamais de ce que la personne gagnera.
+  const cta = en ? "I’m in" : "Je me lance";
+  let subject: string, preview: string, title: string, paras: string[], rows: [string, string][] = [];
+  if (a.step === 1) {
+    subject = en ? "50% off to start your own thing" : "-50 % pour lancer ton propre business";
+    preview = en ? `Your first month at ${O} instead of ${N}, for the next ${hours}.` : `Ton 1er mois à ${O} au lieu de ${N}, jusqu’au ${when}.`;
+    title = en ? "Your first month, 50% off" : "Ton premier mois à -50 %";
+    paras = en ? ["You want to make a living with no boss. The people who pull it off aren’t smarter than you: they spot what’s already working, and they copy it.", "Kopycat shows you what’s working right now. The launching part is on you."]
+      : ["Tu veux gagner ta vie sans patron. Ceux qui y arrivent ne sont pas plus malins que toi : ils repèrent ce qui marche déjà, et ils le copient.", "Kopycat te montre ce qui marche en ce moment. Le reste, c’est toi qui le lances."];
+    rows = en ? [["First month", `${O} instead of ${N}`], ["After that", `${N} a month, cancel anytime`], ["Ends in", hours]]
+      : [["Ton 1er mois", `${O} au lieu de ${N}`], ["Ensuite", `${N} par mois, sans engagement`], ["Jusqu’au", when]];
+  } else if (a.step === 2) {
+    subject = en ? `${hours} left for your first month at 50% off` : `Plus que ${h} h pour ton mois à -50 %`;
+    preview = en ? `Your offer ends in ${hours}.` : `Ton offre se termine ${when}.`;
+    title = en ? `${hours} left` : `Plus que ${h} heure${h > 1 ? "s" : ""}`;
+    paras = en ? ["A year from now, you can be right where you are. Or you can have your own thing up and running.", `Your first month of Kopycat Pro at ${O} instead of ${N} ends in ${hours}.`]
+      : ["Dans un an, tu peux être au même point. Ou avoir lancé ton truc à toi.", `Ton premier mois de Kopycat Pro à ${O} au lieu de ${N} se termine ${when}.`];
+  } else {
+    subject = en ? "Last hours for your first month at 50% off" : "Dernières heures pour ton mois à -50 %";
+    preview = en ? `Your offer ends in ${hours}.` : `Ton offre se termine ${when}.`;
+    title = en ? `Your offer ends in ${hours}` : `Ton offre se termine ${when}`;
+    paras = en ? ["You can keep watching other people get rich online. Or do what they do, at half the price.", `After that, your first month of Kopycat Pro goes back to ${N}.`]
+      : ["Tu peux continuer à regarder les autres s’enrichir sur les réseaux. Ou faire comme eux, à moitié prix.", `Après, ton premier mois de Kopycat Pro repasse à ${N}.`];
+  }
+  const body = h1(title, ty) + paras.map((t) => p(t, 16, SOFT, false, ty)).join("") + (rows.length ? facts(rows, ty) : "")
+    + button(cta, a.href, ty).replace("margin:0 0 24px;", "margin:0;");
+  const unsubLine = en ? `Unsubscribe from offers: ${a.unsub}` : fr(`Ne plus recevoir nos offres : ${a.unsub}`);
+  return {
+    subject,
+    html: layout({ title, preview, body, reason, lang, unsub: a.unsub }),
+    text: [ty(title), "", ...paras.flatMap((t) => [ty(t), ""]), ...rows.map(([k, v]) => ty(`${k}${en ? ":" : " :"} ${v}`)), ...(rows.length ? [""] : []),
+      `${ty(cta)}${en ? ":" : " :"} ${a.href}`, "", ...footText(reason, lang).slice(0, 2), unsubLine, ...footText(reason, lang).slice(2)].join("\n"),
+  };
+}
+
+/**
+ * La page de désinscription des offres (convex/relance.ts, servie sur www.kopycat.io/desinscription/<clé>) : « ask » avant
+ * le clic (un bouton qui envoie le formulaire : un robot qui suit les liens d'un e-mail ne désinscrit personne), « done »
+ * après, « unknown » pour une clé inconnue. Même carte que les e-mails ; pas de script (la CSP du site n'en permet aucun).
+ */
+export function unsubscribePage(state: "ask" | "done" | "unknown", lang: Lang = "fr", email = ""): string {
+  const en = lang === "en", ty = typo(lang);
+  const t = {
+    ask: en ? ["Unsubscribe from offers?", `No more offer emails will be sent to ${email}.`] : ["Ne plus recevoir nos offres ?", `Plus aucun e-mail d’offre ne partira à ${email}.`],
+    done: en ? ["You’re unsubscribed", `You won’t get our offers at ${email} anymore.`] : ["C’est noté", `Tu ne recevras plus nos offres à ${email}.`],
+    unknown: en ? ["This link no longer works", `To stop getting our emails, write to ${SUPPORT}.`] : ["Ce lien ne marche plus", `Pour ne plus recevoir nos e-mails, écris à ${SUPPORT}.`],
+  }[state];
+  const submit = state === "ask"
+    ? `<form method="post" style="margin:0;"><button type="submit" style="display:inline-block;cursor:pointer;padding:6px 6px 6px 24px;border-radius:999px;border:1px solid #0A63C9;background:#0B6FE0;background-image:linear-gradient(180deg,#4C9AFF 0%,#0B6FE0 100%);font-family:${SANS};font-size:16px;line-height:40px;font-weight:600;color:#FFFFFF;">${esc(en ? "Unsubscribe" : "Me désinscrire")}<span style="display:inline-block;width:38px;height:38px;margin-left:12px;border-radius:50%;background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.45);text-align:center;line-height:38px;font-size:17px;vertical-align:top;">&rarr;</span></button></form>`
+    : `<p style="margin:0;font-size:15px;line-height:1.6;"><a href="${SITE}" style="color:${MUTED};">www.kopycat.io</a></p>`;
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light only">
+<title>${esc(ty(t[0]))} · Kopycat</title>
+</head>
+<body style="margin:0;padding:0;background:${GROUND};">
+<div style="max-width:520px;margin:0 auto;padding:48px 16px;">
+<div style="display:flex;align-items:center;gap:9px;margin:0 0 24px;"><img src="${LOGO}" width="26" height="26" alt=""><span style="font-family:${DISPLAY};font-size:21px;line-height:1;font-weight:800;letter-spacing:-0.03em;color:${INK};">kopycat</span></div>
+<div style="background:#FFFFFF;border:1px solid ${LINE};border-radius:16px;padding:40px 36px;font-family:${SANS};">
+${h1(t[0], ty)}${p(t[1], 16, SOFT, false, ty)}${submit}
+</div>
+</div>
+</body>
+</html>`;
 }

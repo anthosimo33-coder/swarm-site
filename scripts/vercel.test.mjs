@@ -88,6 +88,9 @@ const CASES = [
   ['/en', { url: '/en.html' }], ['/en/pricing', { url: '/en/pricing.html' }], ['/en/calculator', { url: '/en/calculator.html' }], ['/en/plan', { url: '/en/plan.html' }],
   ['/en/signup', { url: '/en/signup.html' }], ['/en/login', { url: '/en/login.html' }], ['/en/forgot-password', { url: '/en/forgot-password.html' }],
   ['/en/terms', { url: '/en/terms.html' }], ['/en/privacy', { url: '/en/privacy.html' }], ['/en/legal', { url: '/en/legal.html' }],
+  // Les liens des e-mails de relance (convex/relance.ts) : relayés au backend Convex de la prod.
+  ['/offre/ab12', { url: 'https://useful-owl-794.convex.site/offre/ab12' }],
+  ['/desinscription/ab12', { url: 'https://useful-owl-794.convex.site/desinscription/ab12' }],
 ];
 const wrong = CASES.filter(([u, want]) => JSON.stringify(route(u)) !== JSON.stringify(want)).map(([u, want]) => `${u} → ${JSON.stringify(route(u))} au lieu de ${JSON.stringify(want)}`);
 ok(!wrong.length, `routage local = vercel.json (adresse à point, /compte, pages sans .html)${wrong.length ? ' :\n      ' + wrong.join('\n      ') : ''}`);
@@ -106,9 +109,17 @@ ok(!wrong.length, `routage local = vercel.json (adresse à point, /compte, pages
     ['navigateur français sur une page anglaise, sans choix : rien (lien explicite)', '/en/pricing', FR, null],
     ['lien de confirmation d’adresse : jamais redirigé', '/confirmer-adresse?t=abc', EN, null],
     ['l’app : jamais redirigée', '/app/apps', EN, null],
+    ['lien d’offre d’un e-mail : jamais redirigé', '/offre/ab12', EN, null], ['lien de désinscription : jamais redirigé', '/desinscription/ab12', EN, null],
   ];
   const bad = LANG_CASES.filter(([, url, h, want]) => go(url, h) !== want).map(([what, url, h, want]) => `${what} : ${go(url, h)} au lieu de ${want}`);
   ok(!bad.length, `langue : la première visite suit le navigateur, le choix gardé passe avant, un robot n'est jamais redirigé${bad.length ? ' :\n      ' + bad.join('\n      ') : ''}`);
+}
+// Une réécriture vers un backend ne vise que celui de la prod (.env.production) : jamais un autre déploiement.
+{
+  const convex = (readFileSync(path.join(root, '.env.production'), 'utf8').match(/VITE_CONVEX_URL=(\S+)/) ?? [])[1];
+  const site = convex?.replace('.convex.cloud', '.convex.site').replace(/\.[a-z]+-[a-z]+-\d+\.convex\.site$/, '.convex.site');
+  const ext = (conf.rewrites ?? []).filter((r) => /^https?:\/\//.test(r.destination));
+  ok(ext.length > 0 && ext.every((r) => r.destination.startsWith(site + '/')), `les réécritures vers le backend visent ${site} (${ext.map((r) => r.destination).join(', ')})`);
 }
 // Les redirections et réécritures de vercel.json sont toutes connues du test (une nouvelle doit y être ajoutée).
 ok((conf.redirects ?? []).every((r) => CASES.some(([u]) => pathToRegexp(r.source).test(u.split('?')[0]))) && (conf.rewrites ?? []).every((r) => CASES.some(([u]) => pathToRegexp(r.source).test(u.split('?')[0]))),

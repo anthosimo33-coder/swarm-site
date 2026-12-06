@@ -22,7 +22,8 @@ const REPLY_TO = "support@kopycat.io";
 const TEST_DOMAINS = new Set(["exemple.fr", "ex.fr", "exemple.com", "example.com", "example.org", "example.net"]);
 export const isTestAddress = (to: string) => TEST_DOMAINS.has(to.trim().toLowerCase().split("@").pop() ?? "");
 
-export async function sendMail(to: string, mail: Mail, tag: string): Promise<string> {
+/** `headers` : en-têtes en plus (les offres : List-Unsubscribe et List-Unsubscribe-Post, RFC 8058). */
+export async function sendMail(to: string, mail: Mail, tag: string, headers?: Record<string, string>): Promise<string> {
   if (isTestAddress(to)) {
     console.log(`adresse de test : e-mail « ${tag} » non envoyé`);
     return "";
@@ -34,7 +35,7 @@ export async function sendMail(to: string, mail: Mail, tag: string): Promise<str
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: process.env.MAIL_FROM || FROM, reply_to: process.env.MAIL_REPLY_TO || REPLY_TO, to: [to], subject: mail.subject, html: mail.html, text: mail.text,
-      tags: [{ name: "type", value: tag }],
+      tags: [{ name: "type", value: tag }], ...(headers ? { headers } : {}),
     }),
   });
   if (!res.ok) throw new Error(`Resend a refusé l'e-mail « ${tag} » (HTTP ${res.status}) : ${(await res.text()).slice(0, 300)}`);

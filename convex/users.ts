@@ -225,6 +225,10 @@ export const eraseAccount = internalMutation({
     for (const row of await ctx.db.query("emailChanges").withIndex("by_user", (q) => q.eq("userId", userId)).collect()) {
       await ctx.db.delete(row._id);
     }
+    // La relance du 1er mois à -50 % (convex/relance.ts) : sa clé ne mènerait plus à rien.
+    for (const row of await ctx.db.query("relances").withIndex("by_user", (q) => q.eq("userId", userId)).collect()) {
+      await ctx.db.delete(row._id);
+    }
     // Le compteur de pages (convex/boardQuota.ts, audit S22).
     for (const row of await ctx.db.query("pageQuota").withIndex("by_user", (q) => q.eq("userId", userId)).collect()) {
       await ctx.db.delete(row._id);
