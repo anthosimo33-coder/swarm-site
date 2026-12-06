@@ -178,25 +178,25 @@ const tagOf = (x) => x.tags[0].value;
   const en = await w.user('sam@mail.test', T0 - 30 * H, { lang: 'en' });
   await w.tick(T0);
   const tf = (await w.row(fr)).token, te = (await w.row(en)).token;
-  let r = await w.http('offre', T0 + H, `https://useful-owl-794.convex.site/offre/${tf}`);
+  let r = await w.http('offre', T0 + H, `https://useful-owl-794.eu-west-1.convex.site/offre/${tf}`);
   ok(r.status === 302 && r.headers.get('location') === 'https://whop.com/checkout/plan_moitie/1', `offre ouverte : le paiement Whop au tarif de l'offre (${r.headers.get('location')})`);
   ok(net.checkouts[0]?.variant_id === 'plan_moitie' && net.checkouts[0]?.metadata?.kopycat_user === fr && net.checkouts[0]?.redirect_url === 'https://www.kopycat.io/app?paiement=ok',
     'le paiement est relié au compte (kopycat_user) et revient dans l’app');
   ok((await w.row(fr)).clics === 1, 'le clic est compté');
-  r = await w.http('offre', T0 + 2 * H, `https://useful-owl-794.convex.site/offre/${te}`);
+  r = await w.http('offre', T0 + 2 * H, `https://useful-owl-794.eu-west-1.convex.site/offre/${te}`);
   ok(r.headers.get('location') === 'https://whop.com/checkout/plan_moitie_usd/2', 'compte anglais : le tarif en dollars');
-  r = await w.http('offre', T0 + 73 * H, `https://useful-owl-794.convex.site/offre/${tf}`);
+  r = await w.http('offre', T0 + 73 * H, `https://useful-owl-794.eu-west-1.convex.site/offre/${tf}`);
   ok(r.headers.get('location') === 'https://www.kopycat.io/tarifs', `offre finie : les tarifs normaux (${r.headers.get('location')})`);
-  r = await w.http('offre', T0 + 73 * H, `https://useful-owl-794.convex.site/offre/${te}`);
+  r = await w.http('offre', T0 + 73 * H, `https://useful-owl-794.eu-west-1.convex.site/offre/${te}`);
   ok(r.headers.get('location') === 'https://www.kopycat.io/en/pricing', 'offre finie, compte anglais : /en/pricing');
-  r = await w.http('offre', T0 + H, `https://useful-owl-794.convex.site/offre/${'0'.repeat(64)}`);
+  r = await w.http('offre', T0 + H, `https://useful-owl-794.eu-west-1.convex.site/offre/${'0'.repeat(64)}`);
   ok(r.headers.get('location') === 'https://www.kopycat.io/tarifs', 'clé inconnue : les tarifs');
   net.variants.plan_moitie.trial_period_days = 0; // l'essai devenu gratuit chez Whop : plus le tarif annoncé
-  r = await w.http('offre', T0 + 3 * H, `https://useful-owl-794.convex.site/offre/${tf}`);
+  r = await w.http('offre', T0 + 3 * H, `https://useful-owl-794.eu-west-1.convex.site/offre/${tf}`);
   ok(r.headers.get('location') === 'https://www.kopycat.io/tarifs' && net.checkouts.length === 2, 'tarif changé chez Whop (essai, prix d’entrée) : jamais vendu, les tarifs à la place');
   net.variants.plan_moitie.trial_period_days = 30;
   await w.m.db.patch(fr, { pro: true });
-  r = await w.http('offre', T0 + 4 * H, `https://useful-owl-794.convex.site/offre/${tf}`);
+  r = await w.http('offre', T0 + 4 * H, `https://useful-owl-794.eu-west-1.convex.site/offre/${tf}`);
   ok(r.headers.get('location') === 'https://www.kopycat.io/app', 'déjà abonné : l’app, pas un 2e paiement');
 }
 
@@ -207,7 +207,7 @@ const tagOf = (x) => x.tags[0].value;
   const u = await w.user('jules@mail.test', T0 - 30 * H);
   await w.tick(T0);
   const t = (await w.row(u)).token;
-  const url = `https://useful-owl-794.convex.site/desinscription/${t}`;
+  const url = `https://useful-owl-794.eu-west-1.convex.site/desinscription/${t}`;
   let r = await w.http('desinscription', T0 + H, url);
   let html = await r.text();
   ok(r.status === 200 && /Ne plus recevoir nos offres/.test(html) && /jules@mail\.test/.test(html) && /<form method="post"/.test(html) && !(await w.m.db.get(u)).promoOptOut,
@@ -219,7 +219,7 @@ const tagOf = (x) => x.tags[0].value;
   ok(mailsTo('jules@mail.test').length === 1, 'désinscrit : plus aucun e-mail d’offre');
   r = await w.http('desinscription', T0 + 50 * H, url);
   ok(/C’est noté/.test(await r.text()), 'déjà désinscrit : la page le dit');
-  r = await w.http('desinscription', T0 + H, `https://useful-owl-794.convex.site/desinscription/${'0'.repeat(64)}`, 'GET', { 'accept-language': 'en-US' });
+  r = await w.http('desinscription', T0 + H, `https://useful-owl-794.eu-west-1.convex.site/desinscription/${'0'.repeat(64)}`, 'GET', { 'accept-language': 'en-US' });
   ok(r.status === 404 && /This link no longer works/.test(await r.text()), 'clé inconnue : 404 « ce lien ne marche plus », dans la langue du navigateur');
 }
 
