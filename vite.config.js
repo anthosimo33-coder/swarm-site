@@ -61,7 +61,17 @@ export function route(url, exists, headers = {}) {
   if (exists(path) && !path.endsWith('/')) return { url };
   const direct = clean(path);
   if (direct) return { url: direct + q };
-  for (const r of VERCEL.rewrites ?? []) if (pattern(r.source).test(path)) return { url: (clean(r.destination) ?? r.destination) + q };
+  for (const r of VERCEL.rewrites ?? []) {
+    if (!pattern(r.source).test(path)) continue;
+    // Vers le backend (les liens des e-mails de relance : /offre, /desinscription) : Vercel relaie la requête à cette
+    // adresse, paramètres :x remplacés par leur segment. En local, le serveur de Vite n'y répond pas (404).
+    if (/^https?:\/\//.test(r.destination)) {
+      const seg = path.split('/');
+      const params = Object.fromEntries(r.source.split('/').map((s, i) => [s, seg[i]]).filter(([s]) => s.startsWith(':')).map(([s, x]) => [s.slice(1), x]));
+      return { url: r.destination.replace(/:([A-Za-z_]\w*)/g, (m, k) => params[k] ?? m) + q };
+    }
+    return { url: (clean(r.destination) ?? r.destination) + q };
+  }
   return { url };
 }
 /** Les en-têtes que vercel.json pose sur un chemin (une règle plus bas l'emporte sur une même clé). */

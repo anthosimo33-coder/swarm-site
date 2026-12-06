@@ -36,6 +36,8 @@ export default defineSchema({
     // La langue du compte (01/12/2026, site bilingue : src/i18n.js) : celle de la page d'inscription, ou du premier
     // passage dans l'app d'un compte qui n'en a pas (Google, comptes d'avant). Choisit la langue des e-mails.
     lang: v.optional(v.union(v.literal("fr"), v.literal("en"))),
+    // Désinscrit des e-mails d'offres (convex/relance.ts) : la date du clic. Les e-mails du compte, eux, partent toujours.
+    promoOptOut: v.optional(v.number()),
   })
     .index("email", ["email"])
     .index("phone", ["phone"]),
@@ -80,6 +82,29 @@ export default defineSchema({
   // state (audit Q27) : « processing » pendant le traitement, « done » une fois traité ; absent (avant le 20/11) = traité.
   whopEvents: defineTable({ eventId: v.string(), type: v.string(), at: v.number(), note: v.optional(v.string()), state: v.optional(v.string()) }).index("by_event", ["eventId"]),
   // Liens de paiement Whop déjà créés (audit F6) : le même est resservi pendant 1 h, par compte, tarif et site de retour.
+  // Les e-mails de relance (06/12/2026, convex/relance.ts) : un compte sans abonnement reçoit, à partir de J+1, 3 e-mails
+  // pour son 1er mois à -50 % (offre ouverte 72 h). Une ligne par compte, jamais deux. `token` : la clé des liens des
+  // e-mails (payer à ce prix, se désinscrire), tirée au 1er e-mail ; gardée en clair, car les e-mails 2 et 3 la remettent, et elle n'ouvre rien
+  // d'autre que ces deux gestes. `step` : e-mails envoyés (0 à 3) ; `nextAt` : quand part le suivant ; `endsAt` : la fin de
+  // l'offre ; `claimAt` : un envoi en cours ; `fin` : pourquoi la relance s'est arrêtée ; `clics` : liens de paiement ouverts.
+  relances: defineTable({
+    userId: v.id("users"),
+    token: v.optional(v.string()),
+    etat: v.union(v.literal("en_cours"), v.literal("fini")),
+    step: v.number(),
+    nextAt: v.number(),
+    startAt: v.optional(v.number()),
+    endsAt: v.optional(v.number()),
+    claimAt: v.optional(v.number()),
+    fin: v.optional(v.string()),
+    clics: v.optional(v.number()),
+    dernierClic: v.optional(v.number()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_token", ["token"])
+    .index("by_etat_next", ["etat", "nextAt"]),
+  // Jusqu'où la relance a passé les comptes en revue (date de création du dernier compte vu) : une seule ligne.
+  relanceCurseur: defineTable({ at: v.number() }),
   checkoutLinks: defineTable({ userId: v.id("users"), key: v.string(), url: v.string(), at: v.number() }).index("by_user_key", ["userId", "key"]),
   // Limites de l'authentification (convex/authLimits.ts) : passages comptés par fenêtre fixe, une ligne par clé.
   authLimits: defineTable({ key: v.string(), n: v.number(), since: v.number() }).index("by_key", ["key"]),

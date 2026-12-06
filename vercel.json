@@ -13,6 +13,14 @@
     {
       "source": "/app/:path*",
       "destination": "/app"
+    },
+    {
+      "source": "/offre/:t",
+      "destination": "https://useful-owl-794.convex.site/offre/:t"
+    },
+    {
+      "source": "/desinscription/:t",
+      "destination": "https://useful-owl-794.convex.site/desinscription/:t"
     }
   ],
   "headers": [

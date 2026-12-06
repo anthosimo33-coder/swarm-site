@@ -36,6 +36,9 @@ function resetWhop() {
       // Les tarifs en dollars du site anglais (créés le 01/12/2026, masqués).
       plan_dufL2sMMZiLe9: { id: 'plan_dufL2sMMZiLe9', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 0, currency: 'usd', visibility: 'hidden' },
       plan_1PNPDY6FCTWuU: { id: 'plan_1PNPDY6FCTWuU', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 359.88, initial_price: 0, currency: 'usd', visibility: 'hidden' },
+      // L'offre des e-mails de relance (créée le 06/12/2026) : essai payant de 30 j à 14,99, puis 29,99.
+      plan_QlMjVQu2Z7jra: { id: 'plan_QlMjVQu2Z7jra', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 14.99, trial_period_days: 30, currency: 'eur', visibility: 'hidden' },
+      plan_seUZQv4mNvvho: { id: 'plan_seUZQv4mNvvho', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 29.99, initial_price: 14.99, trial_period_days: 30, currency: 'usd', visibility: 'hidden' },
     },
     memberships: {}, payments: {},
   };

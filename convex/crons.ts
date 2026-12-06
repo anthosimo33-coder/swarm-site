@@ -26,6 +26,8 @@ crons.interval("kits en file", { minutes: 5 }, internal.kitQueue.tick, {});
 
 // Paiement : chaque adhésion Whop avec accès relue chez Whop une fois par jour (audit S9).
 crons.daily("reconciliation des abonnements Whop", { hourUTC: 4, minuteUTC: 0 }, internal.whop.reconcile, {});
+// Les e-mails de relance du 1er mois à -50 % (convex/relance.ts) : les comptes entrent à J+1, les e-mails dus partent.
+crons.interval("relance offre premier mois", { minutes: 10 }, internal.relance.tick, {});
 
 // Le Radar lui-même (convex/radar/, déménagé de Jarvia le 20/11/2026) : chaque tâche passe par radar/gate.tick, qui ne
 // lance rien tant que RADAR_ON n'est pas à 1 sur le déploiement (la prod, une fois les données copiées), ni jamais sur
