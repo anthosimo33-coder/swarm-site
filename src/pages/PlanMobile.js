@@ -1251,7 +1251,7 @@ export default class PlanMobile extends DCLogic {
                   ),
                   $h("span", { "class": "pm-pwmain is-acc" },
                     $h("span", null,
-                      $T("Rien vendu ? Remboursé + 100 €", "Nothing sold? Refunded + $100")
+                      $T("Rien vendu ? Remboursé + 100 €", "Nothing sold? Refunded + $100")
                     ),
                     $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
                       $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
