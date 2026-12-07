@@ -133,4 +133,50 @@ ok(!!later.ok?.userId && later.ok.userId !== victimId, "11 min plus tard : une n
   ok(!bad.length, `Google : bouton et séparateur seulement si VITE_AUTH_GOOGLE vaut 1 (${bad.length ? "en défaut : " + bad.join(", ") : "Connexion, Inscription, /plan ordinateur et téléphone"})`);
 }
 
+// L'inscription du bras A revue (07/12/2026, design/Inscription.dc.html) : l'e-mail seul, le compte par un code à 6 chiffres
+// (src/auth.js, codeRequest puis codeVerify), jamais de mot de passe. La vraie logique de la page générée, avec un pont
+// simulé : l'adresse envoyée est celle tapée (sans espaces autour), le code part tout seul au 6e chiffre, un refus
+// s'affiche et vide les cases.
+{
+  const { h } = await import("preact");
+  const { renderToString } = await import("preact-render-to-string");
+  const { default: Page } = await import(path.join(root, "src/pages/Inscription.js"));
+  const html = renderToString(h(Page, {}));
+  ok(!/type="password"|Mot de passe/.test(html) && html.includes("Je veux vivre de mon business") && html.includes('type="email"'),
+    "Inscription : l'e-mail seul et « Je veux vivre de mon business », sans mot de passe");
+  const calls = [];
+  let verdict = null;
+  const auth = {
+    googleOn: false,
+    password: async (...a) => { calls.push(["password", ...a]); return null; },
+    codeRequest: async (email) => { calls.push(["codeRequest", email]); return null; },
+    codeVerify: async (email, code) => { calls.push(["codeVerify", email, code]); return verdict; },
+  };
+  const page = new Page({ auth });
+  page.state = {};
+  page.setState = (s, cb) => { page.state = { ...page.state, ...(typeof s === "function" ? s(page.state) : s) }; if (cb) cb(); };
+  const RealFormData = globalThis.FormData;
+  globalThis.FormData = class { constructor(f) { this.f = f; } get(k) { return this.f[k] ?? null; } };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  try {
+    page.renderVals().submit({ preventDefault() {}, currentTarget: { email: "  Toi@Exemple.fr " } });
+    await tick();
+    const v = page.renderVals();
+    ok(calls[0]?.[0] === "codeRequest" && calls[0][1] === "Toi@Exemple.fr" && v.askCode && v.codeTo === "toi@exemple.fr",
+      `Inscription : l'adresse demande un code, puis la page passe au code (${JSON.stringify(calls[0])}, codeTo ${v.codeTo})`);
+    v.onCode({ currentTarget: { value: "12 34 5" } });
+    await tick();
+    ok(!calls.some((c) => c[0] === "codeVerify"), "Inscription : rien n'est vérifié avant le 6e chiffre");
+    verdict = { code: "CODE_INVALIDE", message: "Ce code n’est pas le bon." };
+    page.renderVals().onCode({ currentTarget: { value: "123456" } });
+    await tick();
+    const last = calls.at(-1), after = page.renderVals();
+    ok(last?.[0] === "codeVerify" && last[1] === "toi@exemple.fr" && last[2] === "123456" && after.error === verdict.message && after.code === "",
+      `Inscription : au 6e chiffre, le code est vérifié ; un refus s'affiche et vide les cases (${JSON.stringify(last)}, « ${after.error} »)`);
+    ok(!calls.some((c) => c[0] === "password"), "Inscription : jamais de compte par mot de passe");
+  } finally {
+    globalThis.FormData = RealFormData;
+  }
+}
+
 end();

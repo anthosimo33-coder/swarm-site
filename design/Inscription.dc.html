@@ -13,78 +13,176 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#05070C;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-a{color:#4C9AFF}a:hover{color:#FFFFFF}
-.cta{transition:transform 0.25s ease,box-shadow 0.25s ease}
-.cta:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(11,111,224,0.40),inset 0 1px 0 rgba(255,255,255,0.45) !important}
-.auth-notice{margin:0;border-radius:14px;padding:10px 14px;background:var(--accent-soft);border:1px solid var(--accent-edge);color:var(--ink-soft);font-size:14px;line-height:1.5}
-.auth-form .sw-input{height:50px}
-.auth-form .sw-btn-provider{height:50px}
-.auth-bg{display:none}
-.auth-error{margin:0;border-radius:14px;padding:10px 14px;background:rgba(255,122,122,0.10);border:1px solid rgba(255,122,122,0.40);color:var(--ink-soft);font-size:14px;line-height:1.5}
-.cta:disabled{opacity:0.7;cursor:progress;transform:none}
-@media (max-height: 820px){.auth-x2{display:none !important}}
-@media (max-height: 740px){.auth-x1{display:none !important}}
+.ins{position:relative;height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(90% 70% at 70% 0%,#10224a 0%,#081127 45%,#05070C 100%);color:#FFFFFF;font-family:var(--font-body);-webkit-font-smoothing:antialiased}
+.ins-hdr{position:relative;z-index:6;height:84px;padding:0 48px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}
+.ins-hdrr{display:flex;align-items:center;gap:20px}
+.ins-login{padding:12px 4px;font-size:16px;color:#9AA3B2;text-decoration:none;white-space:nowrap}
+.ins-login:hover{color:#FFFFFF}
+.ins-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(40px,6.7vw,96px);padding:0 48px clamp(24px,6vh,56px)}
+.ins-left{flex:0 1 660px;min-width:0;display:flex;flex-direction:column}
+.ins-h1{margin:0;font-family:var(--font-display);font-weight:700;font-size:clamp(40px,min(4.7vw,7.6vh),68px);line-height:1.04;letter-spacing:-0.045em;text-wrap:balance}
+.ins-sub{margin:clamp(10px,2vh,18px) 0 0;font-size:clamp(17px,min(1.55vw,2.45vh),22px);line-height:1.4;color:#9AA3B2}
+.ins-hero{position:relative;margin-top:clamp(20px,3.8vh,34px);height:clamp(210px,33vh,300px);border-radius:28px;overflow:hidden;background:linear-gradient(160deg,#15213d 0%,#0b1120 70%)}
+.ins-hero::after{content:"";position:absolute;inset:0;border-radius:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);pointer-events:none}
+.ins-himg{position:absolute;right:0;top:0;width:50%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 60%);mask-image:linear-gradient(90deg,transparent 0%,#000 60%)}
+.ins-himg img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(0.78) saturate(1.05)}
+.ins-himg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,17,32,0.1),rgba(11,17,32,0.45))}
+.ins-htxt{position:absolute;inset:0;padding:clamp(20px,3.1vh,28px) 36px clamp(22px,3.3vh,30px);display:flex;flex-direction:column}
+.ins-happ{margin-bottom:auto;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}
+.ins-happ img{width:34px;height:34px;border-radius:9px}
+.ins-hnum{font-family:var(--font-display);font-weight:700;font-size:clamp(76px,13.3vh,120px);line-height:0.84;letter-spacing:-0.06em}
+.ins-hsub{margin-top:14px;font-size:19px;color:#C7CDD8;text-shadow:0 1px 10px rgba(5,7,12,0.9)}
+.ins-hmoney{margin-top:4px;font-size:22px;font-weight:600;color:#9AC4FF;text-shadow:0 1px 10px rgba(5,7,12,0.9)}
+.ins-tabs{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ins-tab{-webkit-appearance:none;appearance:none;margin:0;min-width:0;height:64px;padding:0 16px;border:0;border-radius:18px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);color:#FFFFFF;font:inherit;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;transition:background 0.2s ease,box-shadow 0.2s ease}
+.ins-tab:hover{background:rgba(255,255,255,0.07)}
+.ins-tab[aria-pressed="true"]{background:rgba(76,154,255,0.12);box-shadow:inset 0 0 0 1.5px #4C9AFF}
+.ins-tab img{width:30px;height:30px;border-radius:8px;flex-shrink:0}
+.ins-tab>span{min-width:0}
+.ins-tab b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ins-tab small{display:block;font-size:14px;color:#9AA3B2;white-space:nowrap}
+.ins-rail,.ins-dots{display:none}
+.ins-form{flex:0 1 500px;min-width:380px;box-sizing:border-box;padding:36px 36px 32px;border-radius:28px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.11)}
+.ins-form form,.ins-code{margin:0;display:flex;flex-direction:column}
+.ins-tick{display:flex;align-items:center;gap:12px;font-size:17px}
+.ins-tick i{width:22px;height:22px;border-radius:50%;background:rgba(76,154,255,0.18);display:grid;place-items:center;flex-shrink:0}
+.ins-form .sw-btn-provider{margin-top:18px;width:100%;height:56px}
+.ins-form .sw-divider{margin-top:16px}
+.ins-input{margin:18px 0 0;width:100%;height:60px;box-sizing:border-box;padding:0 20px;border:0;border-radius:16px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1.5px rgba(76,154,255,0.55);color:#FFFFFF;font:inherit;font-size:17px;outline:none;transition:box-shadow 0.2s ease}
+.ins-input::placeholder{color:#6B7385;opacity:1}
+.ins-input:focus{box-shadow:inset 0 0 0 1.5px #4C9AFF}
+.ins-input.is-err{box-shadow:inset 0 0 0 1.5px rgba(255,122,122,0.75)}
+.ins-err{margin:10px 0 0;font-size:15px;line-height:1.45;color:#FF7A7A}
+.ins-cta{margin:14px 0 0;width:100%;height:66px;box-sizing:border-box;padding:0 9px 0 32px;border:0;border-radius:999px;background:#3D85F0;box-shadow:0 8px 22px rgba(61,133,240,0.32);color:#FFFFFF;font:inherit;font-size:20px;font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;transition:transform 0.2s ease,box-shadow 0.2s ease}
+.ins-cta:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(61,133,240,0.42)}
+.ins-cta:disabled{opacity:0.7;cursor:progress;transform:none}
+.ins-cta i{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.45);display:grid;place-items:center;flex-shrink:0}
+.ins-legal{margin:16px 0 0;font-size:14px;line-height:1.5;color:#8A93A3;text-align:center}
+.ins-legal a{color:#9AA3B2}
+.ins-legal a:hover{color:#FFFFFF}
+.ins-codeh{margin:0;font-family:var(--font-display);font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-0.035em;text-wrap:balance}
+.ins-codep{margin:10px 0 0;font-size:17px;line-height:1.45;color:#9AA3B2;overflow-wrap:anywhere}
+.ins-codep b{color:#FFFFFF;font-weight:600}
+.ins-inl{-webkit-appearance:none;appearance:none;margin:0;padding:0;border:0;background:none;color:#4C9AFF;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ins-otp{position:relative;margin-top:22px;display:flex;gap:10px;cursor:text}
+.ins-otpi{position:absolute;inset:0;z-index:1;width:100%;height:100%;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;letter-spacing:40px;outline:none;opacity:0.01}
+.ins-otpc{flex:1;height:68px;border-radius:16px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.12);display:grid;place-items:center;font-family:var(--font-display);font-size:30px;font-weight:700;transition:box-shadow 0.2s ease}
+.ins-otpc.is-full{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.22)}
+.ins-otp:focus-within .ins-otpc.is-next{box-shadow:inset 0 0 0 1.5px rgba(76,154,255,0.9)}
+.ins-otp:focus-within .ins-otpc.is-next::after{content:"";width:2px;height:30px;background:#4C9AFF;animation:ins-caret 1s steps(1) infinite}
+@keyframes ins-caret{50%{opacity:0}}
+.ins-link{-webkit-appearance:none;appearance:none;align-self:center;margin:10px 0 0;padding:12px 8px;border:0;background:none;color:#FFFFFF;font:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,0.35);text-underline-offset:5px}
+.ins-link:disabled{opacity:0.6;cursor:progress}
+@media (max-width: 1180px) and (min-width: 861px){
+.ins-hdr{padding:0 32px}
+.ins-main{padding-left:32px;padding-right:32px}
+.ins-form{flex:0 0 400px;min-width:0;padding:28px 26px 26px}
+.ins-cta{gap:8px;padding:0 8px 0 22px;font-size:17px}
+.ins-cta i{width:44px;height:44px}
+.ins-tab{padding:0 12px;gap:10px}
+}
+@media (max-width: 1000px) and (min-width: 861px){
+.ins-main{gap:40px}
+.ins-form{flex-basis:360px;padding:24px 22px}
+.ins-cta{font-size:16px;padding:0 6px 0 20px}
+.ins-cta i{width:40px;height:40px}
+.ins-tab{padding:0 10px;gap:8px}
+.ins-tab b{font-size:15px}
+.ins-tab small{display:none}
+}
 @media (max-width: 860px){
-.auth-root{padding:16px 20px 20px !important}
-.auth-card{display:flex !important;background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;border-radius:0 !important}
-.auth-side{display:none !important}
-.auth-bg{display:block !important}
-.auth-form .sw-btn-provider{background:var(--field)}
-.auth-form{padding:0 !important;flex:1 1 auto}
-.auth-form form{gap:14px !important}
-.auth-form h1{font-size:23px !important;margin:0 !important}
-.auth-form .sw-input,.auth-form .sw-btn-provider{height:48px}
+.ins{background:radial-gradient(140% 640px at 50% -60px,#17336f 0%,#0b1636 38%,#05070C 72%)}
+.ins-hdr{height:56px;padding:0 24px}
+.ins-hdr .sw-logo-mark{width:24px !important;height:24px !important}
+.ins-hdr .sw-wordmark{font-size:21px !important}
+.ins-hdrr{gap:4px}
+.ins-lang button>span:first-of-type{display:none}
+.ins-login{padding:12px 0 12px 10px;font-size:15px}
+.ins-main{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:6px 0 0}
+.ins-left{flex:1 1 auto;min-height:0}
+.ins-h1{padding:0 24px;font-size:32px;line-height:1.04}
+.ins-sub{margin:10px 0 0;padding:0 24px;font-size:16px}
+.ins-hero,.ins-tabs{display:none}
+.ins-rail{flex-shrink:0;margin-top:22px;display:flex;gap:10px;padding:0 24px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ins-rail::-webkit-scrollbar{display:none}
+.ins-card{position:relative;flex:0 0 min(300px,calc(100% - 58px));height:196px;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#15213d 0%,#0b1120 70%);scroll-snap-align:start}
+.ins-card::after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);pointer-events:none}
+.ins-cimg{position:absolute;right:0;top:0;width:170px;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 62%);mask-image:linear-gradient(90deg,transparent 0%,#000 62%)}
+.ins-cimg img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(0.8) saturate(1.05)}
+.ins-cimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,17,32,0.05) 0%,rgba(11,17,32,0.5) 100%)}
+.ins-ctxt{position:absolute;inset:0;padding:14px 14px 16px 18px;display:flex;flex-direction:column}
+.ins-capp{margin-bottom:auto;display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600}
+.ins-capp img{width:26px;height:26px;border-radius:7px}
+.ins-cnum{font-family:var(--font-display);font-weight:700;font-size:58px;line-height:0.88;letter-spacing:-0.06em}
+.ins-csub{margin-top:7px;font-size:14px;color:#C7CDD8;text-shadow:0 1px 8px rgba(5,7,12,0.9)}
+.ins-cmoney{margin-top:2px;font-size:15px;font-weight:600;color:#9AC4FF;text-shadow:0 1px 8px rgba(5,7,12,0.9)}
+.ins-dots{margin-top:14px;display:flex;justify-content:center;gap:6px}
+.ins-dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,0.22);transition:width 0.2s ease,background 0.2s ease}
+.ins-dot.is-on{width:18px;background:#4C9AFF}
+.ins-form{flex:0 0 auto;min-width:0;padding:16px 24px 22px;border-radius:0;background:none;box-shadow:none}
+.ins-tick{gap:10px;font-size:15px}
+.ins-form .sw-btn-provider{margin-top:12px;height:50px}
+.ins-form .sw-divider{margin-top:12px}
+.ins-input{margin-top:12px;height:54px;border-radius:14px;padding:0 16px;font-size:16px}
+.ins-err{margin-top:8px;font-size:14px;line-height:1.4}
+.ins-cta{margin-top:10px;height:60px;padding:0 8px 0 22px;font-size:17px;letter-spacing:-0.01em;box-shadow:0 6px 18px rgba(61,133,240,0.32)}
+.ins-cta i{width:44px;height:44px;background:rgba(255,255,255,0.18);box-shadow:none}
+.ins-legal{margin-top:12px;font-size:13px;line-height:1.45}
+.ins-codeh{font-size:25px;line-height:1.12;letter-spacing:-0.03em}
+.ins-codep{margin-top:8px;font-size:15px;line-height:1.42}
+.ins-otp{margin-top:16px;gap:8px}
+.ins-otpc{height:58px;border-radius:14px;font-size:26px}
+.ins-otp:focus-within .ins-otpc.is-next::after{height:26px}
+.ins-link{margin-top:6px;font-size:15px}
 }
-@media (max-width: 860px) and (max-height: 700px){
-.auth-root{gap:10px !important;padding-top:12px !important;padding-bottom:12px !important}
-.auth-form form{gap:10px !important}
-.auth-form h1{font-size:21px !important}
-.auth-form .sw-field{gap:5px}
-.auth-form .sw-input,.auth-form .sw-btn-provider{height:44px}
-.auth-notice,.auth-error{padding:8px 12px;font-size:13px}
+@media (max-width: 374px){
+.ins-cta{gap:8px;padding:0 6px 0 18px;font-size:15px}
+.ins-cta i{width:40px;height:40px}
 }
-@media (max-width: 860px) and (max-height: 600px){.auth-q-more{display:none}}
-@media (max-height: 520px){html,body{overflow:auto}.auth-root{height:auto !important;min-height:100vh;overflow:visible !important}}
+@media (max-width: 340px){
+.ins-cta{justify-content:center;padding:0 12px}
+.ins-cta i{display:none}
+}
+@media (max-width: 860px) and (max-height: 620px){
+.ins-h1{font-size:28px}
+.ins-rail{margin-top:14px}
+.ins-card{height:160px}
+.ins-cnum{font-size:46px}
+.ins-dots{margin-top:10px}
+}
+@media (max-height: 520px),(max-width: 340px){html,body{overflow:auto}.ins{height:auto;min-height:100vh;overflow:visible}}
 </style>
 </helmet>
-<div class="sw sw-ground auth-root" style="position: relative; isolation: isolate; height: 100vh; height: 100dvh; overflow: hidden; box-sizing: border-box; padding: clamp(16px, 3vh, 32px) 24px; display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.4vh, 24px); color: var(--ink); font-family: var(--font-body);">
-<div aria-hidden="true" class="auth-bg" style="position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, #0A1A35 0%, #071329 46%, #05070C 100%);"><div class="sw-dots-bg" style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(95% 60% at 75% 8%, #000, transparent); mask-image: radial-gradient(95% 60% at 75% 8%, #000, transparent);"></div><div style="position: absolute; right: -170px; top: -190px; width: 540px; height: 540px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.40), transparent); animation: sw-drift 16s ease-in-out infinite;"></div><div style="position: absolute; left: -220px; bottom: -240px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.18), transparent);"></div></div>
-<sc-if value="{{lg.on}}" hint-placeholder-val="{{true}}"><div style="position: relative; z-index: 6; width: 100%; max-width: 1240px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;"><a class="sw-logo" href="LP.dc.html" aria-label="Kopycat, page d'accueil" style="flex-shrink: 0;"><svg class="sw-logo-mark on-dark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px;"><circle class="d-a" cx="5" cy="8" r="2.3"></circle><circle class="d-a" cx="11" cy="5" r="2.3"></circle><circle class="d-a" cx="17" cy="8" r="2.3"></circle><circle class="d-b" cx="8" cy="14" r="2.3"></circle><circle class="d-b" cx="14" cy="13" r="2.3"></circle><circle class="d-b" cx="19" cy="17" r="2.3"></circle><circle class="d-b" cx="11" cy="20" r="2.3"></circle></svg><span class="sw-wordmark" style="font-size: 24px;">kopycat</span></a><span style="position: relative; display: inline-flex;" onKeyDown="{{lg.key}}"><sc-if value="{{lg.open}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" onClick="{{lg.close}}" style="position: fixed; inset: 0; z-index: 4;"></span></sc-if><button type="button" ref="{{lg.setBtn}}" aria-haspopup="menu" aria-expanded="{{lg.expanded}}" aria-label="Langue : {{lg.label}}" onClick="{{lg.toggle}}" style="position: relative; z-index: 5; appearance: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 999px; border: 0; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; {{lg.btnStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg><span>{{lg.label}}</span><span style="display: flex; transition: transform 0.2s ease; transform: rotate({{lg.rot}}deg);"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button><sc-if value="{{lg.open}}" hint-placeholder-val="{{false}}"><div role="menu" aria-label="Langue" style="position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: 208px; box-sizing: border-box; padding: 6px; border-radius: 14px; background: #121722; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 2px;"><button type="button" role="menuitemradio" aria-checked="{{lg.frOn}}" lang="fr" onClick="{{lg.pickFr}}" style="appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; {{lg.frStyle}}">Français<sc-if value="{{lg.isFr}}" hint-placeholder-val="{{true}}"><span style="display: flex; color: #4C9AFF;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></sc-if></button><button type="button" role="menuitemradio" aria-checked="{{lg.enOn}}" lang="en" onClick="{{lg.pickEn}}" style="appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; {{lg.enStyle}}">English<sc-if value="{{lg.isEn}}" hint-placeholder-val="{{false}}"><span style="display: flex; color: #4C9AFF;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></sc-if></button></div></sc-if></span></div></sc-if><sc-if value="{{lg.off}}" hint-placeholder-val="{{false}}"><a class="sw-logo" href="LP.dc.html" aria-label="Kopycat, page d'accueil" style="flex-shrink: 0;"><svg class="sw-logo-mark on-dark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px;"><circle class="d-a" cx="5" cy="8" r="2.3"></circle><circle class="d-a" cx="11" cy="5" r="2.3"></circle><circle class="d-a" cx="17" cy="8" r="2.3"></circle><circle class="d-b" cx="8" cy="14" r="2.3"></circle><circle class="d-b" cx="14" cy="13" r="2.3"></circle><circle class="d-b" cx="19" cy="17" r="2.3"></circle><circle class="d-b" cx="11" cy="20" r="2.3"></circle></svg><span class="sw-wordmark" style="font-size: 24px;">kopycat</span></a></sc-if>
-<div class="auth-card" style="flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; box-sizing: border-box; padding: 16px; border-radius: 32px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;">
-<section class="auth-form" style="min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4vh, 48px) 40px;">
-<form onSubmit="{{submit}}" aria-labelledby="t-signup" style="width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);">
-<h1 id="t-signup" style="margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;">Créer un compte</h1>
-<sc-if value="{{showQ}}" hint-placeholder-val="{{false}}"><p class="auth-notice">Ta recherche : <span style="color: var(--ink); font-weight: 600;">{{qq}}</span>.<span class="auth-q-more"> Crée ton compte pour voir ce qui explose dans ce créneau.</span></p></sc-if>
-<sc-if value="{{googleOn}}" hint-placeholder-val="{{true}}"><button class="sw-btn sw-btn-provider" type="button" onClick="{{google}}" disabled="{{busy}}"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"></path><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"></path><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"></path><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"></path></svg>Continuer avec Google</button>
+<div class="ins">
+<sc-if value="{{lg.on}}" hint-placeholder-val="{{true}}"><header class="ins-hdr"><a class="sw-logo" href="LP.dc.html" aria-label="Kopycat, page d'accueil" style="flex-shrink: 0;"><svg class="sw-logo-mark on-dark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px;"><circle class="d-a" cx="5" cy="8" r="2.3"></circle><circle class="d-a" cx="11" cy="5" r="2.3"></circle><circle class="d-a" cx="17" cy="8" r="2.3"></circle><circle class="d-b" cx="8" cy="14" r="2.3"></circle><circle class="d-b" cx="14" cy="13" r="2.3"></circle><circle class="d-b" cx="19" cy="17" r="2.3"></circle><circle class="d-b" cx="11" cy="20" r="2.3"></circle></svg><span class="sw-wordmark" style="font-size: 24px;">kopycat</span></a><span class="ins-hdrr"><span class="ins-lang" style="position: relative; display: inline-flex;" onKeyDown="{{lg.key}}"><sc-if value="{{lg.open}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" onClick="{{lg.close}}" style="position: fixed; inset: 0; z-index: 4;"></span></sc-if><button type="button" ref="{{lg.setBtn}}" aria-haspopup="menu" aria-expanded="{{lg.expanded}}" aria-label="Langue : {{lg.label}}" onClick="{{lg.toggle}}" style="position: relative; z-index: 5; appearance: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 999px; border: 0; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; {{lg.btnStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg><span>{{lg.label}}</span><span style="display: flex; transition: transform 0.2s ease; transform: rotate({{lg.rot}}deg);"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button><sc-if value="{{lg.open}}" hint-placeholder-val="{{false}}"><div role="menu" aria-label="Langue" style="position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: 208px; box-sizing: border-box; padding: 6px; border-radius: 14px; background: #121722; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 2px;"><button type="button" role="menuitemradio" aria-checked="{{lg.frOn}}" lang="fr" onClick="{{lg.pickFr}}" style="appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; {{lg.frStyle}}">Français<sc-if value="{{lg.isFr}}" hint-placeholder-val="{{true}}"><span style="display: flex; color: #4C9AFF;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></sc-if></button><button type="button" role="menuitemradio" aria-checked="{{lg.enOn}}" lang="en" onClick="{{lg.pickEn}}" style="appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; {{lg.enStyle}}">English<sc-if value="{{lg.isEn}}" hint-placeholder-val="{{false}}"><span style="display: flex; color: #4C9AFF;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></sc-if></button></div></sc-if></span><a class="ins-login" href="Connexion.dc.html">Se connecter</a></span></header></sc-if><sc-if value="{{lg.off}}" hint-placeholder-val="{{false}}"><header class="ins-hdr"><a class="sw-logo" href="LP.dc.html" aria-label="Kopycat, page d'accueil" style="flex-shrink: 0;"><svg class="sw-logo-mark on-dark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px;"><circle class="d-a" cx="5" cy="8" r="2.3"></circle><circle class="d-a" cx="11" cy="5" r="2.3"></circle><circle class="d-a" cx="17" cy="8" r="2.3"></circle><circle class="d-b" cx="8" cy="14" r="2.3"></circle><circle class="d-b" cx="14" cy="13" r="2.3"></circle><circle class="d-b" cx="19" cy="17" r="2.3"></circle><circle class="d-b" cx="11" cy="20" r="2.3"></circle></svg><span class="sw-wordmark" style="font-size: 24px;">kopycat</span></a><a class="ins-login" href="Connexion.dc.html">Se connecter</a></header></sc-if>
+<main class="ins-main">
+<section class="ins-left">
+<h1 class="ins-h1">Ton idée d’app, prête à lancer.</h1>
+<p class="ins-sub">Sans montrer ton visage, 1 h par jour.</p>
+<div class="ins-hero"><div class="ins-himg"><img src="{{hero.cover}}" alt="{{hero.alt}}" style="object-position: {{hero.pos}}"></div><div class="ins-htxt"><div class="ins-happ"><img src="{{hero.logo}}" alt=""><span>{{hero.nom}}</span></div><div class="ins-hnum">{{hero.vues}}</div><div class="ins-hsub">de vues par mois, soit</div><div class="ins-hmoney">{{hero.argent}} estimés</div></div></div>
+<div class="ins-tabs"><sc-for list="{{apps}}" as="a" hint-placeholder-count="3"><button type="button" class="ins-tab" aria-pressed="{{a.sel}}" onClick="{{a.pick}}"><img src="{{a.logo}}" alt=""><span><b>{{a.nom}}</b><small><span>{{a.vues}}</span> de vues</small></span></button></sc-for></div>
+<div class="ins-rail" role="list" onScroll="{{onRail}}"><sc-for list="{{apps}}" as="a" hint-placeholder-count="3"><div class="ins-card" role="listitem"><div class="ins-cimg"><img src="{{a.cover}}" alt="{{a.alt}}" style="object-position: {{a.pos}}"></div><div class="ins-ctxt"><div class="ins-capp"><img src="{{a.logo}}" alt=""><span>{{a.nom}}</span></div><div class="ins-cnum">{{a.vues}}</div><div class="ins-csub">de vues par mois, soit</div><div class="ins-cmoney">{{a.argent}} estimés</div></div></div></sc-for></div>
+<div class="ins-dots" aria-hidden="true"><sc-for list="{{dots}}" as="d" hint-placeholder-count="3"><span class="{{d.cls}}"></span></sc-for></div>
+</section>
+<section class="ins-form">
+<sc-if value="{{askMail}}" hint-placeholder-val="{{true}}"><form onSubmit="{{submit}}" novalidate="novalidate">
+<div class="ins-tick"><i aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#7DB5FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></i>Compte gratuit, sans carte bancaire</div>
+<sc-if value="{{googleOn}}" hint-placeholder-val="{{false}}"><button class="sw-btn sw-btn-provider" type="button" onClick="{{google}}" disabled="{{busy}}"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"></path><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"></path><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"></path><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"></path></svg>Continuer avec Google</button>
 <div class="sw-divider">Ou avec ton e-mail</div></sc-if>
-<div class="sw-field"><label class="sw-label" for="sa-mail">E-mail</label><input class="sw-input" id="sa-mail" name="email" type="email" required autocomplete="email" placeholder="toi@exemple.fr"></div>
-<div class="sw-field"><label class="sw-label" for="sa-pass">Mot de passe</label><input class="sw-input" id="sa-pass" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"></div>
-<sc-if value="{{hasNotice}}" hint-placeholder-val="{{false}}"><p class="auth-notice" role="status">{{notice}}</p></sc-if>
-<sc-if value="{{hasError}}" hint-placeholder-val="{{false}}"><p class="auth-error" role="alert">{{error}}<sc-if value="{{exists}}" hint-placeholder-val="{{false}}"> <a class="sw-link" href="Connexion.dc.html">Se connecter</a></sc-if></p></sc-if>
-<button type="submit" class="cta" disabled="{{busy}}" aria-busy="{{busy}}" style="align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);">Créer mon compte<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="display: block;"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
-<p style="margin: 0; text-align: center; font-size: 13px; line-height: 1.6; color: var(--ink-faint);">En continuant, tu acceptes nos <a class="sw-link-quiet" href="/cgv">CGV</a> et notre <a class="sw-link-quiet" href="/confidentialite">politique de confidentialité</a>.</p>
-<p style="margin: 0; text-align: center; font-size: 14px; color: var(--ink-muted);">Déjà un compte ? <a class="sw-link" href="Connexion.dc.html">Se connecter</a></p>
-</form>
+<input class="{{mailCls}}" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Ton e-mail" aria-label="Ton e-mail" value="{{mail}}" onInput="{{onMail}}">
+<sc-if value="{{hasError}}" hint-placeholder-val="{{false}}"><p class="ins-err" role="alert">{{error}}</p></sc-if>
+<button type="submit" class="ins-cta" disabled="{{busy}}" aria-busy="{{busy}}">Je veux vivre de mon business<i aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></i></button>
+<p class="ins-legal">En continuant, tu acceptes nos <a href="/cgv">CGV</a> et notre <a href="/confidentialite">politique de confidentialité</a>.</p>
+</form></sc-if>
+<sc-if value="{{askCode}}" hint-placeholder-val="{{false}}"><div class="ins-code" role="group" aria-label="Entre le code reçu par mail.">
+<h2 class="ins-codeh">Entre le code reçu par mail.</h2>
+<p class="ins-codep">Envoyé à <b>{{codeTo}}</b> · <button type="button" class="ins-inl" onClick="{{editMail}}">Modifier</button></p>
+<label class="ins-otp"><input class="ins-otpi" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-label="Code à 6 chiffres" value="{{code}}" onInput="{{onCode}}" disabled="{{busy}}"><sc-for list="{{otp}}" as="d" hint-placeholder-count="6"><span class="{{d.cls}}" aria-hidden="true">{{d.c}}</span></sc-for></label>
+<sc-if value="{{hasError}}" hint-placeholder-val="{{false}}"><p class="ins-err" role="alert">{{error}}</p></sc-if>
+<button type="button" class="ins-link" onClick="{{resend}}" disabled="{{busy}}">{{resendLbl}}</button>
+</div></sc-if>
 </section>
-<section class="auth-side" aria-label="Ce qu'en disent les membres" style="position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);">
-<div aria-hidden="true" class="sw-dots-bg" style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(80% 70% at 30% 10%, #000, transparent); mask-image: radial-gradient(80% 70% at 30% 10%, #000, transparent);"></div>
-<div aria-hidden="true" style="position: absolute; left: -160px; bottom: -260px; width: 680px; height: 680px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.28), transparent); animation: sw-drift 16s ease-in-out infinite;"></div>
-<div style="position: relative; display: flex; flex-direction: column; gap: clamp(10px, 1.8vh, 16px);">
-<h2 class="sw-enter" style="position: relative; margin: 0; max-width: 560px; font-family: var(--font-display); font-size: clamp(34px, 5.4vh, 54px); line-height: 1.04; font-weight: 700; letter-spacing: -0.05em; color: var(--ink);">Ta prochaine app <span style="color: var(--accent);">explose déjà sur les réseaux.</span></h2>
-<span style="font-size: 15px; color: var(--ink-muted);">Rejoins les membres qui repèrent les apps avant tout le monde. <span style="white-space: nowrap;"><span style="color: #F5B941;">★★★★★</span> <span style="color: var(--ink); font-weight: 600;">4,8 / 5</span></span></span>
-</div>
-<div style="position: relative; display: flex; flex-direction: column; gap: 12px;">
-<sc-for list="{{avis}}" as="r" hint-placeholder-count="3">
-<figure class="sw-card sw-enter {{r.cls}}" style="margin: 0; padding: clamp(14px, 2vh, 22px) 22px; border-radius: 18px; display: flex; flex-direction: column; gap: 12px; animation-delay: {{r.delay}};">
-<blockquote style="margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft);">{{r.q}}</blockquote>
-<figcaption style="display: flex; align-items: center; gap: 12px;">
-<span style="display: flex; flex-direction: column;"><span style="font-size: 14px; font-weight: 600;">{{r.name}}</span><span style="font-size: 13px; color: var(--ink-faint);">{{r.role}}</span></span>
-</figcaption>
-</figure>
-</sc-for>
-</div>
-</section>
-</div>
+</main>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
@@ -112,46 +210,84 @@ class Component extends DCLogic {
     };
   }
   renderVals() { return Object.assign(this.pageVals(), { lg: this.langVals() }); }
-  // Langue : sur le site, scripts/dc2preact.py remplace chaque '…' par la phrase dans la langue de la page.
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') par la phrase dans la langue de la page.
   tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
   pageVals() {
-    // Avis : pris tels quels dans le mur d'avis de la landing (la page LP, liste « briefs ») — scripts/check.mjs refuse
-    // tout avis qui n'y est pas mot pour mot.
-    const avis = [
-      [this.tr('« J’ai repris un format qui tournait sur l’app d’un concurrent. Ma première vidéo a fait 54k vues et j’ai eu une centaine de téléchargements dans la semaine. »'), 'Lucas', ''],
-      [this.tr('« Je n’aurais jamais testé l’Amérique du Sud. Kopycat m’a montré que les apps d’études y explosaient avec des formats très simples. On a lancé une version locale, résultat on a triplé notre CA. »'), 'Julien', ''],
-      [this.tr('« Avant, je passais mes soirées à scroller TikTok sans rien noter. Maintenant, j’ouvre Kopycat 30 minutes le matin et je sais ce qui marche. »'), 'Luis', '']
-    ].map((a, i) => ({ q: a[0], name: a[1], role: a[2], cls: (i === 1 ? 'is-featured ' : '') + (i === 2 ? 'auth-x2' : i === 1 ? 'auth-x1' : ''), delay: (0.2 + i * 0.12).toFixed(2) + 's' }));
-    const q = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('q') || '').trim().slice(0, 80) : '';
+    // Le bras A revu (maquettes « ArmA-1 » et « ArmAD-1 », 07/12/2026) : la promesse et les idées avant même le compte,
+    // l'e-mail seul et « Je veux vivre de mon business ». Le compte se crée par un code à 6 chiffres reçu par mail
+    // (src/auth.js, codeRequest puis codeVerify, comme l'inscription de /plan) : vérifié, le pont (AuthPage) inscrit
+    // le compte au test A/B et ouvre l'app. Les apps et leurs chiffres sont ceux de l'aperçu (design/app/MApercuApps).
     const st = this.state || {};
-    // Sur le site, src/auth.js passe `auth` (Convex Auth) et l'inscription ouvre l'app.
-    // Sur le canevas, il n'y a ni backend ni app : une note le dit.
+    const en = this.lang === 'en';
+    const NB = '\u202f';
+    const APPS = [
+      { nom: 'Wing AI', logo: '/media/plan/pw-wing-ai.jpg', cover: '/media/plan/pw-wing-ai-v.jpg', pos: 'center 30%', vues: 67, argent: [170, 240] },
+      { nom: 'Knowunity', logo: '/media/plan/pw-knowunity.jpg', cover: '/media/plan/pw-knowunity-v.jpg', pos: 'center 40%', vues: 57, argent: [300, 500] },
+      { nom: 'HelloTalk', logo: '/media/plan/pw-hellotalk.jpg', cover: '/media/plan/pw-hellotalk-v.jpg', pos: 'center 30%', vues: 51, argent: [130, 180] }
+    ];
+    const sel = Math.min(APPS.length - 1, st.sel || 0);
+    const apps = APPS.map((a, i) => {
+      const lo = a.argent[0], hi = a.argent[1];
+      return {
+        nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, alt: this.tr('Vidéo de {a}', { a: a.nom }),
+        vues: en ? a.vues + 'M' : a.vues + NB + 'M', argent: en ? '$' + lo + 'K–$' + hi + 'K' : lo + ' à ' + hi + NB + 'k€',
+        sel: i === sel ? 'true' : 'false', pick: () => this.setState({ sel: i })
+      };
+    });
+    const on = Math.min(apps.length - 1, st.slide || 0);
     const auth = this.props && this.props.auth;
-    const run = async (action) => {
-      if (!auth) { this.setState({ error: '', errorCode: '', notice: 'Maquette : sur le site, ce bouton crée le compte et ouvre l’app.' }); return; }
-      this.setState({ busy: true, error: '', errorCode: '' });
-      const failed = await action();
-      // Réussi : le pont emmène la personne aux tarifs, le bouton reste désactivé d'ici là.
-      if (failed) this.setState({ busy: false, error: failed.message, errorCode: failed.code || '' });
+    const code = st.code || '';
+    const focusCode = () => { if (typeof document !== 'undefined') { const el = document.querySelector('.ins-otpi'); if (el) el.focus(); } };
+    const verify = (c) => {
+      if (!auth) return;
+      this.setState({ busy: true, error: '' });
+      auth.codeVerify((this.state || {}).codeTo, c).then((failed) => {
+        // Réussi : la page attend, le pont l'emmène dans l'app.
+        if (failed) this.setState({ busy: false, error: failed.message, code: '' }, focusCode);
+      });
     };
     return {
-      avis,
-      q, qq: this.tr('« {q} »', { q }),
-      // Le rappel de la recherche cède la place au message d'erreur : les deux ne tiennent pas sur un petit écran.
-      showQ: !!q && !st.error,
-      busy: !!st.busy,
-      error: st.error || '',
-      hasError: !!st.error,
-      exists: st.errorCode === 'COMPTE_EXISTANT',
-      notice: st.notice || '',
-      hasNotice: !!st.notice,
-      // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, montré comme validé.
-      googleOn: auth ? !!auth.googleOn : true,
-      google: () => run(() => auth.google()),
+      apps, hero: apps[sel],
+      dots: apps.map((_, i) => ({ cls: 'ins-dot' + (i === on ? ' is-on' : '') })),
+      onRail: (e) => { const el = e && e.currentTarget; if (!el) return; const i = Math.round(el.scrollLeft / 310); if (i !== (st.slide || 0)) this.setState({ slide: i }); },
+      askMail: !st.codeTo, askCode: !!st.codeTo, codeTo: st.codeTo || '',
+      mail: st.mail || '', code,
+      otp: Array.from({ length: 6 }, (_, i) => ({ c: code[i] || '', cls: 'ins-otpc' + (code[i] ? ' is-full' : i === code.length ? ' is-next' : '') })),
+      busy: !!st.busy, error: st.error || '', hasError: !!st.error,
+      mailCls: 'ins-input' + (st.error && !st.codeTo ? ' is-err' : ''),
+      resendLbl: st.resent ? this.tr('Code renvoyé') : this.tr('Renvoyer le code'),
+      // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; la maquette n'en a pas.
+      googleOn: auth ? !!auth.googleOn : false,
+      google: () => {
+        if (!auth) return;
+        this.setState({ busy: true, error: '' });
+        auth.google().then((failed) => { if (failed) this.setState({ busy: false, error: failed.message }); });
+      },
+      onMail: (e) => this.setState({ mail: e.currentTarget.value, error: '' }),
+      // L'adresse d'abord, le code part par e-mail. Sur le canevas (sans `auth`), l'étape suivante.
       submit: (e) => {
         e.preventDefault();
-        const form = new FormData(e.currentTarget);
-        run(() => auth.password('signUp', form.get('email'), form.get('password')));
+        const email = String(new FormData(e.currentTarget).get('email') || '').trim();
+        if (!auth) { this.setState({ codeTo: email || 'toi@exemple.fr', mail: email, error: '' }); return; }
+        this.setState({ busy: true, error: '', mail: email });
+        auth.codeRequest(email).then((failed) => {
+          if (failed) this.setState({ busy: false, error: failed.message });
+          else this.setState({ busy: false, codeTo: email.toLowerCase(), code: '', resent: false }, focusCode);
+        });
+      },
+      // Les 6 chiffres tapés (ou collés, ou proposés par le téléphone) : vérifiés tout de suite, sans bouton.
+      onCode: (e) => {
+        const c = String(e.currentTarget.value || '').replace(/\D/g, '').slice(0, 6);
+        this.setState({ code: c, error: c ? '' : st.error || '' });
+        if (c.length === 6 && !(this.state || {}).busy) verify(c);
+      },
+      editMail: () => this.setState({ codeTo: '', code: '', error: '', resent: false }),
+      resend: () => {
+        if (!auth) { this.setState({ resent: true }); return; }
+        this.setState({ busy: true, error: '' });
+        auth.codeRequest((this.state || {}).codeTo).then((failed) => {
+          this.setState(failed ? { busy: false, error: failed.message } : { busy: false, resent: true, code: '' }, focusCode);
+        });
       }
     };
   }
