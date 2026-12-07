@@ -122,8 +122,8 @@ globalThis.fetch = async (url, init = {}) => {
   calls.push({ method, url: String(url), body });
   if (/\/variants\?/.test(url)) return json({ data: variants });
   if (/\/variants$/.test(url) && method === 'POST') {
-    const k = KEYS.find((k) => { const p = PLANS[k]; return p.currency === body.currency && p.price === body.renewal_price && p.days === body.billing_period && (p.trialDays ?? 0) === (body.trial_period_days ?? 0); });
-    const v = { id: k ? PLANS[k].id : `plan_cree${variants.length}`, product: { id: PRODUCT }, ...body }; variants.push(v); return json(v);
+    const k = [...KEYS, ...KEYS40].find((k) => { const p = PLANS[k]; return p.currency === body.currency && p.price === body.renewal_price && p.days === body.billing_period && (p.trialDays ?? 0) === (body.trial_period_days ?? 0); });
+    const v = { id: k && PLANS[k].id ? PLANS[k].id : `plan_cree${variants.length}`, product: { id: PRODUCT }, ...body }; variants.push(v); return json(v);
   }
   const m = String(url).match(/\/variants\/([^/?]*)$/);
   if (m) { const v = variants.find((x) => x.id === m[1]); return v ? json(v) : json({ error: 'introuvable' }, 404); }
@@ -138,6 +138,7 @@ variants = [
 ];
 calls = [];
 const KEYS = ['mensuel19', 'annuel19', 'mensuel19Usd', 'annuel19Usd', 'moitie19', 'moitie19Usd'];
+const KEYS40 = ['annuelMoins40', 'annuelMoins40Usd', 'annuel19Moins40', 'annuel19Moins40Usd'];
 {
   const CREES = { mensuel19: 'plan_fVcQD6lt31Iy8', annuel19: 'plan_9fOZuMvONF1Ji', mensuel19Usd: 'plan_r9eDDhACaX57Y',
     annuel19Usd: 'plan_NVuiBUgNyktVW', moitie19: 'plan_Zis8G0nKqoxYi', moitie19Usd: 'plan_ITaNxkzNXpqEY' }; // créés chez Whop le 06/12/2026, relus ok
@@ -156,6 +157,25 @@ const KEYS = ['mensuel19', 'annuel19', 'mensuel19Usd', 'annuel19Usd', 'moitie19'
   calls = [];
   const throwsModel = await quiet(() => mods.whop.creerTarifsPrix19.handler({}, {}).then(() => 'rien', (e) => String(e)));
   ok(!/introuvable/.test(throwsModel), 'les tarifs déjà là : rendus tels quels');
+}
+
+// ─── 4 bis. Les quatre annuels à -40 % (décision du 07/12/2026), créés chez Whop (faux Whop) ───
+{
+  ok(Math.abs(PLANS.annuelMoins40.price / PLANS.annuel.price - 0.6) < 0.005 && Math.abs(PLANS.annuel19Moins40.price / PLANS.annuel19.price - 0.6) < 0.005
+    && PLANS.annuelMoins40.price === 215.88 && PLANS.annuel19Moins40.price === 143.88 && PLANS.annuelMoins40Usd.price === 215.88 && PLANS.annuel19Moins40Usd.price === 143.88,
+    'annuels -40 % : 215,88 (12 × 17,99) et 143,88 (12 × 11,99), 60 % de l’annuel de leur bras, en euros comme en dollars');
+  calls = [];
+  const dry = await mods.whop.creerTarifsAnnuelMoins40.handler({}, {});
+  const want = { annuelMoins40: [215.88, 'eur'], annuelMoins40Usd: [215.88, 'usd'], annuel19Moins40: [143.88, 'eur'], annuel19Moins40Usd: [143.88, 'usd'] };
+  const bad = KEYS40.filter((k) => { const e = dry[k]?.envoi; const [p, c] = want[k];
+    return !e || e.renewal_price !== p || e.initial_price !== p || e.billing_period !== 365 || e.currency !== c || e.trial_period_days || e.visibility !== 'hidden' || e.tax_type !== 'inclusive' || e.title !== 'Kopycat Pro' || e.product_id !== PRODUCT; });
+  ok(!calls.some((c) => c.method === 'POST') && !bad.length, `annuels -40 %, sans apply : rien de créé ; les quatre envois sur 365 jours, masqués, taxe et titre recopiés${bad.length ? ' — faux : ' + bad.join(', ') + ' ' + JSON.stringify(dry[bad[0]]) : ''}`);
+  const made = await mods.whop.creerTarifsAnnuelMoins40.handler({}, { apply: true });
+  const again = await mods.whop.creerTarifsAnnuelMoins40.handler({}, { apply: true });
+  ok(KEYS40.every((k) => made[k]?.ok === true && !!made[k]?.cree) && calls.filter((c) => c.method === 'POST').length === 4 && KEYS40.every((k) => again[k]?.deja === made[k].cree),
+    'annuels -40 %, apply : quatre tarifs créés et relus ok ; relancé, aucun de plus');
+  const d29 = await withNow(DEC06, () => mods.whop.planFor('annuel', DEC06, 'eur', '29')), d19 = await withNow(DEC06, () => mods.whop.planFor('annuel', DEC06, 'eur', '19'));
+  ok(d29.id === PLANS.annuel.id && d19.id === PLANS.annuel19.id, 'aucun écran ne vend encore l’annuel à -40 % : planFor rend 359,88 et 239,88');
 }
 
 // ─── 5. Au paiement : le tarif du bras DU COMPTE, jamais un autre ───

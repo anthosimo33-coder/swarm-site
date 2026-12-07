@@ -113,6 +113,14 @@ export const PLANS = {
   annuel19Usd: { id: "plan_NVuiBUgNyktVW", price: 239.88, days: 365, currency: "usd" },
   moitie19: { id: "plan_Zis8G0nKqoxYi", price: 19.99, days: 30, currency: "eur", initial: 9.99, trialDays: 30 },
   moitie19Usd: { id: "plan_ITaNxkzNXpqEY", price: 19.99, days: 30, currency: "usd", initial: 9.99, trialDays: 30 },
+  // L'annuel à -40 % (décision du fondateur, 07/12/2026, pour le paywall refait de l'onboarding B) : 12 mois à 17,99 €
+  // (215,88 €) dans le bras « 29 », 12 mois à 11,99 € (143,88 €) dans le bras « 19 », en euros et en dollars. Masqués,
+  // recopiés des annuels actuels par creerTarifsAnnuelMoins40. Connus ici pour qu'un paiement à ces tarifs ouvre Pro
+  // (KNOWN_PLANS) ; aucun écran ne les vend encore : planFor rend toujours les annuels à 359,88 et 239,88.
+  annuelMoins40: { id: "", price: 215.88, days: 365, currency: "eur" },
+  annuelMoins40Usd: { id: "", price: 215.88, days: 365, currency: "usd" },
+  annuel19Moins40: { id: "", price: 143.88, days: 365, currency: "eur" },
+  annuel19Moins40Usd: { id: "", price: 143.88, days: 365, currency: "usd" },
 } satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
 /** Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). */
@@ -283,39 +291,54 @@ export const creerTarifsMoitie = internalAction({
  */
 export const creerTarifsPrix19 = internalAction({
   args: { apply: v.optional(v.boolean()) },
-  handler: async (_ctx, { apply }): Promise<Json> => {
-    const all = await listVariants();
-    const out: Record<string, Json> = {};
-    const liste = [
-      ["mensuel19", PLANS.mensuel19, PLANS.mensuel], ["annuel19", PLANS.annuel19, PLANS.annuel],
-      ["mensuel19Usd", PLANS.mensuel19Usd, PLANS.mensuelUsd], ["annuel19Usd", PLANS.annuel19Usd, PLANS.annuelUsd],
-      ["moitie19", PLANS.moitie19, PLANS.moitie], ["moitie19Usd", PLANS.moitie19Usd, PLANS.moitieUsd],
-    ] as const;
-    for (const [nom, plan, model] of liste) {
-      const from = await checkedVariant(model);
-      if (!from) throw new Error(`${nom} : le tarif modèle ${model.id} est introuvable ou ne correspond plus, rien à recopier`);
-      const p: Plan = plan;
-      const initial = p.initial ?? (cents(from.initial_price) === cents(from.renewal_price) ? p.price : Number(from.initial_price ?? 0));
-      const trial = p.trialDays ?? 0;
-      const same = (x: Variant) => String(x.currency ?? "").toLowerCase() === p.currency && x.visibility !== "archived" && (x.billing_type ?? "renewal") === "renewal"
-        && cents(x.renewal_price) === cents(p.price) && cents(x.initial_price) === cents(initial) && (x.trial_period_days ?? 0) === trial
-        && Math.abs((x.billing_period ?? 0) - p.days) <= 1;
-      const found = all.find(same);
-      if (found) { out[nom] = { deja: found.id, visibilite: found.visibility ?? null }; continue; }
-      const body: Json = {
-        account_id: ACCOUNT, product_id: PRODUCT, billing_type: "renewal", billing_period: p.days, renewal_price: p.price,
-        initial_price: initial, ...(trial ? { trial_period_days: trial } : {}), currency: p.currency, visibility: "hidden",
-        ...(from.tax_type ? { tax_type: from.tax_type } : {}), ...(from.title ? { title: from.title } : {}),
-      };
-      if (!apply) { out[nom] = { envoi: body, copieDe: { id: from.id, initial: from.initial_price ?? null, tax_type: from.tax_type ?? null, title: from.title ?? null } }; continue; }
-      const created = await whopApi("/variants", { method: "POST", body });
-      const id = typeof created?.id === "string" ? created.id : null;
-      const back: Variant | null = id ? await whopApi(`/variants/${id}`) : null;
-      out[nom] = { cree: id, ok: !!back && same(back) && back.visibility === "hidden", relu: back ? { prix: back.renewal_price ?? null, initial: back.initial_price ?? null, essai: back.trial_period_days ?? null, devise: back.currency ?? null, jours: back.billing_period ?? null, visibilite: back.visibility ?? null, taxe: back.tax_type ?? null } : null };
-    }
-    return out;
-  },
+  handler: async (_ctx, { apply }): Promise<Json> => copierTarifs([
+    ["mensuel19", PLANS.mensuel19, PLANS.mensuel], ["annuel19", PLANS.annuel19, PLANS.annuel],
+    ["mensuel19Usd", PLANS.mensuel19Usd, PLANS.mensuelUsd], ["annuel19Usd", PLANS.annuel19Usd, PLANS.annuelUsd],
+    ["moitie19", PLANS.moitie19, PLANS.moitie], ["moitie19Usd", PLANS.moitie19Usd, PLANS.moitieUsd],
+  ], !!apply),
 });
+
+/**
+ * Crée chez Whop les quatre annuels à -40 % (PLANS.annuelMoins40, annuelMoins40Usd, annuel19Moins40, annuel19Moins40Usd),
+ * chacun recopié de l'annuel actuel de même bras et même devise, comme creerTarifsPrix19 : masqués, taxe et titre
+ * recopiés, jamais créés deux fois, relus après création. Usage (prod) : à blanc, puis '{"apply":true}'.
+ */
+export const creerTarifsAnnuelMoins40 = internalAction({
+  args: { apply: v.optional(v.boolean()) },
+  handler: async (_ctx, { apply }): Promise<Json> => copierTarifs([
+    ["annuelMoins40", PLANS.annuelMoins40, PLANS.annuel], ["annuelMoins40Usd", PLANS.annuelMoins40Usd, PLANS.annuelUsd],
+    ["annuel19Moins40", PLANS.annuel19Moins40, PLANS.annuel19], ["annuel19Moins40Usd", PLANS.annuel19Moins40Usd, PLANS.annuel19Usd],
+  ], !!apply),
+});
+
+/** Le cœur des deux actions ci-dessus : chaque tarif `plan` est recopié de son modèle chez Whop (voir creerTarifsPrix19). */
+async function copierTarifs(liste: ReadonlyArray<readonly [string, Plan, Plan]>, apply: boolean): Promise<Json> {
+  const all = await listVariants();
+  const out: Record<string, Json> = {};
+  for (const [nom, plan, model] of liste) {
+    const from = await checkedVariant(model);
+    if (!from) throw new Error(`${nom} : le tarif modèle ${model.id} est introuvable ou ne correspond plus, rien à recopier`);
+    const p: Plan = plan;
+    const initial = p.initial ?? (cents(from.initial_price) === cents(from.renewal_price) ? p.price : Number(from.initial_price ?? 0));
+    const trial = p.trialDays ?? 0;
+    const same = (x: Variant) => String(x.currency ?? "").toLowerCase() === p.currency && x.visibility !== "archived" && (x.billing_type ?? "renewal") === "renewal"
+      && cents(x.renewal_price) === cents(p.price) && cents(x.initial_price) === cents(initial) && (x.trial_period_days ?? 0) === trial
+      && Math.abs((x.billing_period ?? 0) - p.days) <= 1;
+    const found = all.find(same);
+    if (found) { out[nom] = { deja: found.id, visibilite: found.visibility ?? null }; continue; }
+    const body: Json = {
+      account_id: ACCOUNT, product_id: PRODUCT, billing_type: "renewal", billing_period: p.days, renewal_price: p.price,
+      initial_price: initial, ...(trial ? { trial_period_days: trial } : {}), currency: p.currency, visibility: "hidden",
+      ...(from.tax_type ? { tax_type: from.tax_type } : {}), ...(from.title ? { title: from.title } : {}),
+    };
+    if (!apply) { out[nom] = { envoi: body, copieDe: { id: from.id, initial: from.initial_price ?? null, tax_type: from.tax_type ?? null, title: from.title ?? null } }; continue; }
+    const created = await whopApi("/variants", { method: "POST", body });
+    const id = typeof created?.id === "string" ? created.id : null;
+    const back: Variant | null = id ? await whopApi(`/variants/${id}`) : null;
+    out[nom] = { cree: id, ok: !!back && same(back) && back.visibility === "hidden", relu: back ? { prix: back.renewal_price ?? null, initial: back.initial_price ?? null, essai: back.trial_period_days ?? null, devise: back.currency ?? null, jours: back.billing_period ?? null, visibilite: back.visibility ?? null, taxe: back.tax_type ?? null } : null };
+  }
+  return out;
+}
 
 /** Masque un tarif sur Whop s'il ne l'est pas encore ; rend ce qui a changé. */
 async function hide(plan: Plan): Promise<string | null> {
