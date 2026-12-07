@@ -14,45 +14,81 @@
 <style>
 body{margin:0;background:#05070C}
 a{color:#4C9AFF}
-.mapr-bf,.mapr-strip{appearance:none;border:0;margin:0;width:100%;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
-/* Audit Q71 : sous 390 px, le bandeau débordait de son bouton (icône et flèche coupées). Il se resserre ; sous 340 px, il passe sur deux lignes plutôt que de couper. */
-@media (max-width:389px){.mapr-bf{gap:5px !important;padding:0 8px !important;font-size:12px !important}}
-@media (max-width:339px){.mapr-bf{flex-wrap:wrap !important;white-space:normal !important;height:auto !important;min-height:38px;padding:6px 8px !important;row-gap:2px !important}}
-.mapr-strip{text-align:left}
-.mapr-row{scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.mapr-row::-webkit-scrollbar{display:none}
-.mapr-row>a{scroll-snap-align:start;scroll-margin-left:20px}
+.mia{position:relative;width:100%;min-height:100vh;min-height:100dvh;box-sizing:border-box;padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow-x:clip;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 70% 0%,#10224a 0%,#081127 45%,#05070C 100%);color:#FFFFFF;font-family:var(--font-body)}
+.mia-hdr{height:56px;flex-shrink:0;padding:0 16px 0 24px;display:flex;align-items:center;justify-content:space-between}
+.mia-h1{margin:0;padding:0 24px;font-family:var(--font-display);font-weight:700;font-size:28px;line-height:1.1;letter-spacing:-0.045em}
+.mia-rail{margin-top:14px;flex-shrink:0;display:flex;gap:10px;padding:0 24px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mia-rail::-webkit-scrollbar{display:none}
+.mia-card{position:relative;flex:0 0 min(300px,calc(100% - 58px));height:164px;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#15213d 0%,#0b1120 70%);scroll-snap-align:start;color:#FFFFFF;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.mia-card::after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.13);pointer-events:none}
+.mia-img{position:absolute;right:0;top:0;width:170px;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 62%);mask-image:linear-gradient(90deg,transparent 0%,#000 62%)}
+.mia-img img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(0.8) saturate(1.05)}
+.mia-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,17,32,0.05) 0%,rgba(11,17,32,0.5) 100%)}
+.mia-txt{position:absolute;inset:0;padding:14px 14px 16px 18px;display:flex;flex-direction:column}
+.mia-app{display:flex;align-items:center;gap:9px;margin-bottom:auto;font-size:15px;font-weight:600}
+.mia-app img{width:26px;height:26px;border-radius:7px}
+.mia-app span{flex:1;min-width:0}
+.mia-open{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);display:grid;place-items:center;flex-shrink:0}
+.mia-num{font-family:var(--font-display);font-weight:700;font-size:50px;line-height:0.88;letter-spacing:-0.06em}
+.mia-sub{margin-top:7px;font-size:14px;color:#C7CDD8;text-shadow:0 1px 8px rgba(5,7,12,0.9)}
+.mia-money{margin-top:2px;font-size:15px;font-weight:600;color:#9AC4FF;text-shadow:0 1px 8px rgba(5,7,12,0.9)}
+.mia-lock{-webkit-appearance:none;appearance:none;margin:0;border:0;font:inherit;text-align:left;cursor:pointer;flex:0 0 min(300px,calc(100% - 58px));height:164px;box-sizing:border-box;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);color:#FFFFFF;display:flex;flex-direction:column;scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.mia-logos{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto}
+.mia-logos span{display:flex;padding-left:8px}
+.mia-logos img{width:32px;height:32px;border-radius:8px;margin-left:-8px;box-shadow:0 0 0 2px #0b1120;filter:blur(1.5px)}
+.mia-more{font-family:var(--font-display);font-weight:700;font-size:32px;line-height:1;letter-spacing:-0.045em}
+.mia-unlock{margin-top:7px;font-size:15px;font-weight:600;color:#9AC4FF}
+.mia-dots{margin-top:12px;display:flex;justify-content:center;gap:6px;flex-shrink:0}
+.mia-dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,0.22);transition:width .25s ease,background .25s ease}
+.mia-dot.is-on{width:18px;background:#4C9AFF}
+.mia-gap{flex:1 1 0;min-height:12px;max-height:26px}
+.mia-gap2{flex:1 1 0;min-height:10px}
+.mia-steps{padding:0 24px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+.mia-step{-webkit-appearance:none;appearance:none;position:relative;margin:0;padding:0;border:0;border-radius:12px;background:none;color:#FFFFFF;font:inherit;text-align:left;display:flex;gap:14px}
+button.mia-step{cursor:pointer}
+.mia-line{position:absolute;left:4px;top:17px;bottom:-12px;width:2px;border-radius:1px;background:rgba(76,154,255,0.24)}
+.mia-sdot{width:10px;height:10px;margin-top:2px;border-radius:50%;background:#4C9AFF;box-shadow:0 0 0 4px rgba(76,154,255,0.16);flex-shrink:0}
+.mia-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.mia-lab{font-family:var(--font-mono);font-size:10.5px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;color:#7DB5FF}
+.mia-main{margin-top:5px;display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:700;font-size:17px;line-height:1.2;letter-spacing:-0.02em}
+.mia-main > span{flex:1;min-width:0}
+.mia-main.is-acc{color:#9AC4FF}
+.mia-desc{margin-top:3px;font-size:13.5px;line-height:1.35;color:#8E97A8}
+.mia-foot{padding:0 24px 6px;flex-shrink:0}
+.mia-card:focus-visible,.mia-lock:focus-visible,.mia-step:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
+@media (max-height:620px){.mia-h1{font-size:24px}.mia-card,.mia-lock{height:144px}.mia-num{font-size:42px}.mia-desc{display:none}}
 </style>
 </helmet>
-<div class="sw" style="position: relative; width: 100%; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-x: clip; background: var(--surface); color: var(--ink); font-family: var(--font-body);">
-<sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><button class="mapr-bf" type="button" onClick="{{openPlans}}" aria-label="Black Friday : −50 % sur l’annuel, fin dans {{bfTime}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 12px; background: #0B0E14; border-bottom: 1px solid rgba(255,255,255,0.07); color: #C9CED8; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden;"><svg width="14" height="16" viewBox="0 0 20 23" aria-hidden="true" style="flex-shrink: 0;"><defs><linearGradient id="maprFlame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"></stop><stop offset="0.5" stop-color="#FF8A4C"></stop><stop offset="1" stop-color="#FF4F1F"></stop></linearGradient></defs><path d="M11.2 0.8c.5 3.2-1.3 5.1-3 6.9C6.3 9.7 4 11.9 4 15.4 4 19.4 6.9 22.2 10.3 22.2s6.3-2.8 6.3-6.7c0-2.5-1.1-4.3-2.4-5.8-.3 1.6-1.1 2.9-2.4 3.4.5-4.5-.7-8.7-3.2-12.3z" fill="url(#maprFlame)"></path><path d="M10.3 22.2c-2 0-3.5-1.5-3.5-3.6 0-2 1.3-3.2 2.6-4.5.3 1.3 1.1 2 2.1 2.3-.1-1.1.3-2.4.9-3.2 1.4 1.4 2.4 3 2.4 5 0 2.4-1.8 4-4.5 4z" fill="#FFE7B3" opacity="0.9"></path></svg><span style="color: #FFFFFF; font-weight: 700;">Black Friday</span><span aria-hidden="true" style="color: #3A4150;">•</span><span><span style="color: #FF8A4C; font-weight: 700;">−50 %</span> sur l’annuel</span><span aria-hidden="true" style="color: #3A4150;">•</span><span style="color: #E6E9EF; font-variant-numeric: tabular-nums;">{{bfTime}}</span><span style="color: #FFFFFF; font-weight: 700;">→</span></button></sc-if>
-<header style="position: sticky; top: 0; z-index: 6; height: 56px; padding: 0 14px 0 20px; display: flex; align-items: center; gap: 4px; background: rgba(8,11,18,0.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line);"><span style="flex: 1; min-width: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em;">Apps</span><a href="MCompte.dc.html" aria-label="Mon compte" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-right: -4px;"><span class="sw-avatar" style="width: 36px; height: 36px; font-size: 14px;">{{me.initiale}}</span></a></header>
-<div style="padding: 16px 20px 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span style="font-size: 15px; font-weight: 700;">Le top 3</span><span style="font-size: 13px; color: var(--ink-faint);">sur {{totalTxt}} apps · 30 j</span></div>
-<div class="mapr-row" style="display: flex; gap: 12px; padding: 0 20px; overflow-x: auto;">
-<sc-for list="{{top}}" as="a" hint-placeholder-count="3">
-<a href="{{a.href}}" aria-label="{{a.aria}}" style="flex: 0 0 min(300px, calc(100% - 52px)); display: flex; flex-direction: column; gap: 10px; color: inherit; text-decoration: none;">
-<span style="position: relative; display: block; height: 132px; border-radius: 18px; overflow: hidden; background: var(--thumb-navy);"><sc-if value="{{a.cover}}" hint-placeholder-val="{{false}}"><img src="{{a.cover}}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;"></sc-if><span style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,7,12,0) 35%, rgba(5,7,12,0.88));"></span><span class="mono-label" style="position: absolute; left: 14px; top: 12px; color: #FFFFFF;">{{a.rank}}</span><span style="position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; gap: 10px; min-width: 0;"><sc-if value="{{a.icon}}" hint-placeholder-val="{{false}}"><img src="{{a.icon}}" alt="" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; object-fit: cover;"></sc-if><span style="display: flex; flex-direction: column; min-width: 0;"><span style="font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{a.name}}</span><span style="font-size: 12px; color: var(--ink-muted);">{{a.niche}}</span></span></span></span>
-<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px;"><span style="display: flex; align-items: baseline; gap: 6px;"><span style="font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;">{{a.views}}</span><span style="font-size: 12px; color: var(--ink-faint);">vues</span></span><span style="font-size: 13px; font-weight: 600; color: {{a.deltaInk}};">{{a.delta}}</span></span>
-<span style="font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{a.meta}}</span>
+<div class="sw mia">
+<header class="mia-hdr"><a class="sw-logo" href="MApps.dc.html" aria-label="Kopycat, apps" style="text-decoration: none;"><svg class="sw-logo-mark on-dark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="width: 24px; height: 24px;"><circle class="d-a" cx="5" cy="8" r="2.3"></circle><circle class="d-a" cx="11" cy="5" r="2.3"></circle><circle class="d-a" cx="17" cy="8" r="2.3"></circle><circle class="d-b" cx="8" cy="14" r="2.3"></circle><circle class="d-b" cx="14" cy="13" r="2.3"></circle><circle class="d-b" cx="19" cy="17" r="2.3"></circle><circle class="d-b" cx="11" cy="20" r="2.3"></circle></svg><span class="sw-wordmark" style="font-size: 21px;">kopycat</span></a><a href="MCompte.dc.html" aria-label="Mon compte" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;"><span class="sw-avatar" style="width: 34px; height: 34px; font-size: 14px;">{{me.initiale}}</span></a></header>
+<h1 class="mia-h1">Tes idées à copier.</h1>
+<div class="mia-rail" role="list" aria-label="Tes idées à copier" onScroll="{{onRail}}">
+<sc-for list="{{apps}}" as="a" hint-placeholder-count="3">
+<a class="mia-card" role="listitem" href="{{a.href}}" onClick="{{a.go}}" aria-label="{{a.aria}}">
+<span class="mia-img"><img src="{{a.cover}}" alt="" style="object-position: {{a.pos}}"></span>
+<span class="mia-txt">
+<span class="mia-app"><img src="{{a.logo}}" alt=""><span>{{a.nom}}</span><span class="mia-open" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></span>
+<span class="mia-num">{{a.vues}}</span>
+<span class="mia-sub">de vues par mois, soit</span>
+<span class="mia-money">{{a.argent}}</span>
+</span>
 </a>
 </sc-for>
+<button type="button" class="mia-lock" role="listitem" onClick="{{openPlans}}">
+<span class="mia-logos"><span><sc-for list="{{lockLogos}}" as="l" hint-placeholder-count="4"><img src="{{l}}" alt=""></sc-for></span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#9AA3B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+<span class="mia-more">{{moreTxt}}</span>
+<span class="mia-unlock">Tout débloquer</span>
+</button>
 </div>
-<section aria-label="Le reste du classement" style="position: relative; margin-top: 12px; height: 360px;">
-<div aria-hidden="true" style="position: absolute; inset: 0; padding: 0 20px; overflow: hidden; pointer-events: none;">
-<sc-for list="{{ghosts}}" as="g" hint-placeholder-count="5">
-<div style="display: flex; align-items: center; gap: 12px; height: 60px; border-top: 1px solid var(--line); opacity: {{g.op}}; filter: blur({{g.blur}});"><span class="mono-data" style="width: 22px; color: var(--ink-faint);">{{g.rank}}</span><span style="flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; background: {{g.tile}};"></span><span style="flex: 1;"><span style="display: block; width: {{g.w}}; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.12);"></span></span><span style="width: 56px; height: 14px; border-radius: 7px; background: rgba(255,255,255,0.12);"></span></div>
-</sc-for>
+<div class="mia-dots" aria-hidden="true"><sc-for list="{{dots}}" as="d" hint-placeholder-count="4"><span class="{{d.cls}}"></span></sc-for></div>
+<div class="mia-gap"></div>
+<div class="mia-steps">
+<div class="mia-step"><span class="mia-line"></span><span class="mia-sdot"></span><span class="mia-body"><span class="mia-lab">Aujourd’hui</span><span class="mia-main"><span>Tu montes ton site, à ton nom</span></span><span class="mia-desc">Avec le pas à pas, Stripe encaisse pour toi.</span></span></div>
+<div class="mia-step"><span class="mia-line"></span><span class="mia-sdot"></span><span class="mia-body"><span class="mia-lab">Chaque jour</span><span class="mia-main"><span>Tu postes 6 vidéos, sans visage</span></span><span class="mia-desc">10 min chacune, soit 1 h par jour.</span></span></div>
+<button type="button" class="mia-step" onClick="{{openGarantie}}" aria-haspopup="dialog"><span class="mia-sdot"></span><span class="mia-body"><span class="mia-lab">Jour 30</span><span class="mia-main is-acc"><span>Rien vendu ? Remboursé + 100 €</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6" fill="none" stroke="#6B7385" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="mia-desc">Si tu as posté 2 vidéos par jour.</span></span></button>
 </div>
-<div style="position: absolute; left: 16px; right: 16px; top: 12px; border-radius: 24px; overflow: hidden; background: rgba(13,17,26,0.94); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow-float);">
-<div style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
-<div style="display: flex; align-items: center; gap: 12px;"><span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-edge); color: var(--accent); display: flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><h2 style="margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15;">{{moreTxt}} autres apps t’attendent</h2></div>
-<p style="margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-muted);">Tout le classement, les formats qui marchent, les créateurs derrière chaque app et tous les marchés.</p>
-<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line);"><span style="display: flex; align-items: baseline; gap: 6px;"><span class="stat-xl" style="font-size: 28px; font-variant-numeric: tabular-nums;">{{pMois}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></span><span style="font-size: 13px; color: var(--ink-faint);">Sans engagement</span></div>
-<a href="{{monthly}}" class="sw-btn sw-btn-primary sw-btn-lg sw-btn-block" style="text-decoration: none; box-sizing: border-box; width: 100%; max-width: 100%;">Tout débloquer<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></a>
-</div>
-<sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><button class="mapr-strip" type="button" onClick="{{openPlans}}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-top: 1px solid rgba(255,138,76,0.2); background: linear-gradient(90deg, rgba(255,106,31,0.12), rgba(255,106,31,0.03) 80%); font-size: 13px; color: #C9CED8;"><svg width="13" height="15" viewBox="0 0 20 23" aria-hidden="true"><path d="M11.2 0.8c.5 3.2-1.3 5.1-3 6.9C6.3 9.7 4 11.9 4 15.4 4 19.4 6.9 22.2 10.3 22.2s6.3-2.8 6.3-6.7c0-2.5-1.1-4.3-2.4-5.8-.3 1.6-1.1 2.9-2.4 3.4.5-4.5-.7-8.7-3.2-12.3z" fill="url(#maprFlame)"></path></svg><span><span style="color: #FFFFFF; font-weight: 700;">Annuel</span> à 14,99 € / mois</span><span style="margin-left: auto; color: #FF8A4C; font-weight: 700;">J’en profite →</span></button></sc-if>
-</div>
-</section>
+<div class="mia-gap2"></div>
+<div class="mia-foot"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg sw-btn-block" onClick="{{openPlans}}">Lancer mon idée<span class="sw-btn-tile"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></div>
 <nav data-tabbar="" aria-label="Navigation principale" style="position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; height: 64px; padding: 0 6px; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; border-radius: 32px; background: rgba(22,27,38,0.84); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 20px 50px rgba(0,0,0,0.55);">
 <a href="MApps.dc.html" data-tab="" aria-current="page" style="height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; -webkit-tap-highlight-color: transparent; color: #FFFFFF; font-size: 10.5px; font-weight: 700;"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>Apps</a>
 <sc-for list="{{locked}}" as="n" hint-placeholder-count="4">
@@ -61,7 +97,7 @@ a{color:#4C9AFF}
 </nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"data":{"editor":null},"onPlans":{"editor":null},"checkout":{"editor":null},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"data":{"editor":null},"onPlans":{"editor":null},"checkout":{"editor":null},"$preview":{"width":390,"height":664}}'>
 class Component extends DCLogic {
   // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
   // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
@@ -69,62 +105,49 @@ class Component extends DCLogic {
   trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
   num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
   lang = 'fr'; // la langue de la page
-  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais (src/i18n.js)
-  componentDidMount() {
-    this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
-  }
-  componentWillUnmount() {
-    clearInterval(this.timer);
-  }
   renderVals() {
-    // L'aperçu mobile (19/11) : même contenu que ApercuA (top 3 envoyé par convex/boards.ts, reste en formes vides).
+    // Le bras A revu (maquettes « ArmA-2 », 07/12/2026) : les idées ouvertes en grand, une carte fermée pour le reste,
+    // la frise du paywall D et « Lancer mon idée ». Les apps et leurs chiffres sont ceux du paywall D (« Toutes les
+    // niches », design/PlanMobile) ; leurs fiches sont les seules ouvertes sans abonnement (APERCU_SLUGS de
+    // convex/radarModels.ts, vérifié par scripts/apercu.test.mjs).
     const p = this.props || {};
     const st = this.state || {};
-    const d = p.data || { total: 516, apps: [
-      { slug: 'higgsfield', name: 'Higgsfield', niche: 'Création de contenu', views30: 120100000, weekDelta: 0.1, accounts: 190, videosPerWeek: 1030, markets: [['US', 33]], top: [] },
-      { slug: 'rizzapp', name: 'Rizz App', niche: 'Séduction IA', views30: 51300000, weekDelta: -0.6, accounts: 114, videosPerWeek: 165, markets: [['US', 50]], top: [] },
-      { slug: 'knowunity', name: 'Knowunity', niche: 'Études', views30: 49600000, weekDelta: -0.39, accounts: 41, videosPerWeek: 101, markets: [['ES', 33]], top: [] }
-    ] };
-    const u = p.user;
-    const me = { initiale: (Array.from(String((u && (u.initiale || u.prenom || u.email)) || '?'))[0] || '?').toUpperCase() };
-    const nf = (n) => this.num((n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n || 0))));
-    const int = (n) => this.num(String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'));
-    const apps = (d.apps || []).slice(0, 3);
-    const top = apps.map((a, i) => {
-      const t = (a.top || []).find((v) => v && v.cover);
-      const m = (a.markets || [])[0];
-      const delta = typeof a.weekDelta === 'number' ? this.num((a.weekDelta >= 0 ? '+' : '−') + Math.round(Math.abs(a.weekDelta) * 100) + ' %') : '';
+    const d = p.data || { total: 516 };
+    // Une fiche ne s'ouvre que si le serveur l'ouvre (apps:top, réécrit par la synchro de nuit) : sinon la carte ouvre
+    // les formules, jamais « Cette fiche n'est plus dans le Radar » (scripts/check-data.mjs). Sur le canevas, toutes ouvertes.
+    const openPlans = (e) => { if (e && e.preventDefault) e.preventDefault(); if (p.onPlans) p.onPlans(); };
+    const en = this.lang === 'en';
+    const NB = '\u202f';
+    const APERCU = [
+      { slug: 'wingaiapp', nom: 'Wing AI', logo: '/media/plan/pw-wing-ai.jpg', cover: '/media/plan/pw-wing-ai-v.jpg', pos: 'center 30%', vues: 67, argent: [170, 240] },
+      { slug: 'knowunity', nom: 'Knowunity', logo: '/media/plan/pw-knowunity.jpg', cover: '/media/plan/pw-knowunity-v.jpg', pos: 'center 40%', vues: 57, argent: [300, 500] },
+      { slug: 'hellotalk', nom: 'HelloTalk', logo: '/media/plan/pw-hellotalk.jpg', cover: '/media/plan/pw-hellotalk-v.jpg', pos: 'center 30%', vues: 51, argent: [130, 180] }
+    ];
+    const ouvertes = new Set(p.data ? (d.apps || []).map((x) => x && x.slug) : APERCU.map((a) => a.slug));
+    const apps = APERCU.map((a) => {
+      const lo = a.argent[0], hi = a.argent[1];
+      const argent = en ? '$' + lo + 'K–$' + hi + 'K' : lo + ' à ' + hi + NB + 'k€';
       return {
-        rank: String(i + 1).padStart(2, '0'), name: a.name, niche: this.trd(a.niche || ''), icon: a.icon || '', cover: t ? t.cover : '',
-        href: 'MFiche.dc.html?app=' + a.slug, aria: this.tr('N°{n} : {a}', { n: i + 1, a: a.name }),
-        views: nf(a.views30 || 0), delta, deltaInk: typeof a.weekDelta === 'number' && a.weekDelta > 0 ? 'var(--accent)' : 'var(--ink-faint)',
-        meta: this.trp('{a} comptes · {v} vidéo / sem.', '{a} comptes · {v} vidéos / sem.', Math.round(a.videosPerWeek || 0), { a: int(a.accounts), v: int(a.videosPerWeek) }) + (m ? this.num(' · ' + m[0] + ' ' + Math.round(m[1]) + ' %') : '')
+        nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, href: ouvertes.has(a.slug) ? 'MFiche.dc.html?app=' + a.slug : '#formules', go: ouvertes.has(a.slug) ? undefined : openPlans,
+        aria: this.tr('{a} : {v} de vues par mois, soit {m} estimés', { a: a.nom, v: a.vues + (en ? 'M' : NB + 'M'), m: argent }),
+        vues: en ? a.vues + 'M' : a.vues + NB + 'M', argent: this.tr('{m} estimés', { m: argent })
       };
     });
-    const total = typeof d.total === 'number' ? d.total : apps.length;
-    const ghosts = [0.5, 0.36, 0.24, 0.14, 0.07].map((op, i) => ({
-      rank: String(i + 4).padStart(2, '0'), op: String(op), blur: (3 + i) + 'px', w: [120, 96, 140, 110, 88][i] + 'px',
-      tile: ['var(--thumb-plum)', 'var(--thumb-pine)', 'var(--thumb-violet)', 'var(--thumb-amber)', 'var(--thumb-navy)'][i]
-    }));
-    const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
-    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
-    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
-    const prixP = this.props || {};
-    const p19 = prixP.prix === '19';
-    const pMois = p19 ? this.tr('19,99 €') : this.tr('29,99 €');
-    const pAn = p19 ? this.tr('239,88 €') : this.tr('359,88 €');
-    const bf2 = (n) => String(n).padStart(2, '0');
-    const bfTime = this.tr('{d}j {t}', { d: Math.floor(bfLeft / 864e5), t: bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60) });
+    const u = p.user;
+    const me = { initiale: (Array.from(String((u && (u.initiale || u.prenom || u.email)) || '?'))[0] || '?').toUpperCase() };
+    const total = typeof d.total === 'number' ? d.total : 516;
+    const more = Math.max(0, total - apps.length);
+    const on = Math.min(apps.length, st.slide || 0);
+    const dots = [0, 1, 2, 3].map((i) => ({ cls: 'mia-dot' + (i === on ? ' is-on' : '') }));
     // Accueil n’y est pas : sans abonnement, il mène à cet écran (src/app/main.js).
     const locked = [[this.tr('Formats'), 'MFormats.dc.html'], [this.tr('Créateurs'), 'MCreateurs.dc.html'], [this.tr('Alertes'), 'MAlertes.dc.html'], [this.tr('Dossiers'), 'MDossiers.dc.html']].map((x) => ({ label: x[0], href: x[1] }));
-    const checkout = p.checkout || {};
     return {
-      pMois,
-      me, top, ghosts, locked,
-      totalTxt: int(total), moreTxt: int(Math.max(0, total - apps.length)),
-      bfOn: bfLeft > 0, bfTime,
-      monthly: checkout.mensuel || '/tarifs',
-      openPlans: (e) => { if (e && e.preventDefault) e.preventDefault(); if (p.onPlans) p.onPlans(); }
+      me, apps, dots, locked,
+      lockLogos: ['/media/plan/pw-rizz-app.jpg', '/media/plan/pw-deengo.jpg', '/media/plan/pw-pixverse.jpg', '/media/plan/pw-praktika.jpg'],
+      moreTxt: this.tr('{n} autres idées', { n: this.num(String(more).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')) }),
+      onRail: (e) => { const el = e && e.currentTarget; if (!el) return; const i = Math.round(el.scrollLeft / 310); if (i !== (st.slide || 0)) this.setState({ slide: i }); },
+      openPlans,
+      openGarantie: (e) => { if (e && e.preventDefault) e.preventDefault(); if (p.onPlans) p.onPlans('garantie'); }
     };
   }
 }

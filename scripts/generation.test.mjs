@@ -28,7 +28,11 @@ const appPages = pages('src/app/pages');
 {
   const injects = appPages.filter(([, s]) => /\$fonts\(/.test(s)).map(([f, s]) => [f, (s.match(/\$fonts\((\[[^\]]*\])\)/) || [])[1]]);
   const doto = injects.filter(([, a]) => /family=Doto/.test(a ?? '')).map(([f]) => f).sort();
-  ok(doto.join() === 'Formules.js,MFormules.js', `Q12 : Formules et MFormules chargent Doto (le décompte du Black Friday) (${doto.join(', ') || 'aucun'})`);
+  // Doto n'est chargée que par l'écran dont le canevas s'en sert (jusqu'au 07/12/2026 : le décompte du Black Friday dans
+  // Formules et MFormules ; le bras A revu l'a retiré). Canevas FormulesA → page Formules.js.
+  const dotoCanvas = fs.readdirSync(path.join(root, 'design/app')).filter((f) => f.endsWith('.dc.html') && /family=Doto/.test(fs.readFileSync(path.join(root, 'design/app', f), 'utf8')))
+    .map((f) => f.replace(/A?\.dc\.html$/, '.js')).sort();
+  ok(doto.join() === dotoCanvas.join(), `Q12 : les écrans qui chargent Doto sont ceux dont le canevas s'en sert (écrans : ${doto.join(', ') || 'aucun'} ; canevas : ${dotoCanvas.join(', ') || 'aucun'})`);
   ok(injects.every(([, a]) => !/family=Inter|JetBrains/.test(a ?? '')), 'Q12 : rien de ce que app.html charge déjà n\'est rechargé');
   const runtime = fs.readFileSync(path.join(root, 'src/runtime.js'), 'utf8');
   if (/export const \$fonts/.test(runtime)) {

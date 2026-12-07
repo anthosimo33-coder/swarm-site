@@ -151,8 +151,14 @@ export const kindOf = (a: RApp, store: string | null): "app" | "saas" | "jeu_mob
   a.kind === "app" || a.kind === "saas" || a.kind === "jeu_mobile" ? a.kind
     : store || a.store?.storeId || a.market?.productKind === "app" ? "app" : a.market?.productKind === "software" || siteOf(a.slug) ? "saas" : null;
 
-/** Apps ouvertes sans abonnement (convex/boards.ts, l'aperçu) : les premières du classement, document « apps:top ». */
+/** Apps ouvertes sans abonnement (convex/boards.ts, l'aperçu) : PREVIEW_TOP apps, document « apps:top ». */
 export const PREVIEW_TOP = 3;
+/**
+ * Les apps de l'aperçu, dans cet ordre : celles que montre le bras A revu (maquettes « ArmA-2 », 07/12/2026 ;
+ * design/app/MApercuApps et ApercuA, vérifié par scripts/apercu.test.mjs), les mêmes que le paywall D pour « Toutes les
+ * niches ». Une app absente du classement laisse sa place à la première du classement qui n'y est pas déjà.
+ */
+export const APERCU_SLUGS = ["wingaiapp", "knowunity", "hellotalk"];
 /** Une app n'est listée qu'avec au moins 2 comptes qui la poussent, prouvés (un compte n'entre que prouvé, cf Jarvia #506). */
 export const MIN_APP_ACCOUNTS = 2;
 /** Un créateur sans publication depuis plus de QUIET_DAYS jours (rien à montrer en 30 j) passe après les autres. */
@@ -926,7 +932,9 @@ export function buildBoards(
     if (to && to.slug !== a.slug && !to.mergedInto && to.status === "active") merged.push([a.slug, to.slug]);
   }
   boards.set("apps:merged", { updatedAt: now, merged: merged.sort((p, q) => (p[0] < q[0] ? -1 : 1)) });
-  boards.set("apps:top", { updatedAt: now, apps: appsBoard.slice(0, PREVIEW_TOP).map((r) => ({ ...r, standing: standingOf(r) })), total: appsBoard.length });
+  const apercu = APERCU_SLUGS.map((s) => listed.get(s)).filter((r): r is (typeof appsBoard)[number] => r !== undefined);
+  for (const r of appsBoard) if (apercu.length < PREVIEW_TOP && !apercu.includes(r)) apercu.push(r);
+  boards.set("apps:top", { updatedAt: now, apps: apercu.slice(0, PREVIEW_TOP).map((r) => ({ ...r, standing: standingOf(r) })), total: appsBoard.length });
 
   // ── Formats ──
   const accountX = (m: RFormatMember) => memberX(m, accountById.get(m.accountId)?.medianViews);
