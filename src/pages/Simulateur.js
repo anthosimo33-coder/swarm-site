@@ -595,7 +595,7 @@ export default class Simulateur extends DCLogic {
       vidRef: this.vidRef,
       closeVid: () => this.closeVid(),
       best: VV ? {
-        embed: embed(VV.video, true), label: $T("Vidéo de {a}", "Video for {a}", { a: VV.app }),
+        embed: embed(VV.video, true), label: $T("Vidéo de {a}", "{a} video", { a: VV.app }),
         title: $T("Vidéo TikTok de @{c} pour {a}", "TikTok video by @{c} for {a}", { c: VV.compte, a: VV.app }),
         views: vuesLabel(VV.vues), compte: VV.compte, url: profile(VV.compte)
       } : { embed: "", label: "", title: "", views: "", compte: "", url: "" }
