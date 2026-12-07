@@ -10,103 +10,104 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@800&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#05070C}
 @keyframes forIn{from{opacity:0;transform:translateY(12px) scale(0.98)}to{opacity:1;transform:none}}
 @keyframes forFade{from{opacity:0}to{opacity:1}}
-.for-x{appearance:none;border:0;cursor:pointer;font-family:inherit}
-.for-x:hover{background:rgba(0,0,0,0.45) !important}
-.for-cta{transition:transform .15s ease, filter .15s ease}.for-cta:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.for-bg{position:fixed;inset:0;z-index:80;background:rgba(3,5,10,0.7);display:flex;align-items:center;justify-content:center;padding:32px;box-sizing:border-box;overflow-y:auto;font-family:var(--font-body);color:#FFFFFF;animation:forFade .2s ease both}
+.for-box{position:relative;width:100%;max-width:560px;box-sizing:border-box;padding:40px 40px 36px;border-radius:32px;background:#0d1528;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10),0 40px 120px rgba(0,0,0,0.6);animation:forIn .28s cubic-bezier(.2,.8,.2,1) both}
+.for-x{-webkit-appearance:none;appearance:none;position:absolute;top:20px;right:20px;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.85);cursor:pointer}
+.for-x:hover{background:rgba(255,255,255,0.12)}
+.for-t{margin:0;padding-right:48px;font-family:var(--font-display);font-weight:700;font-size:32px;line-height:1.1;letter-spacing:-0.04em}
+.for-plans{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.for-plan{-webkit-appearance:none;appearance:none;margin:0;padding:18px 20px;border:0;border-radius:20px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);color:#FFFFFF;font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:box-shadow .25s ease,background .25s ease}
+.for-plan:hover{background:rgba(255,255,255,0.07)}
+.for-plan.is-sel{background:rgba(76,154,255,0.12);box-shadow:inset 0 0 0 1.5px #4C9AFF}
+.for-pn{font-size:17px;font-weight:700}
+.for-pp{font-family:var(--font-display);font-weight:700;font-size:30px;letter-spacing:-0.035em}
+.for-pu{font-size:15px;color:#9AA3B2}
+.for-ps{font-size:15px;color:#C7CDD8}
+.for-gar{-webkit-appearance:none;appearance:none;margin:14px 0 0;width:100%;padding:16px 18px 16px 16px;border:0;border-radius:18px;background:rgba(76,154,255,0.10);color:#FFFFFF;font:inherit;text-align:left;display:flex;gap:14px;align-items:center;cursor:pointer;transition:background .25s ease}
+.for-gar:hover{background:rgba(76,154,255,0.16)}
+.for-gar > span{flex:1;font-size:16px;line-height:1.45}
+.for-gar b{color:#9AC4FF;white-space:nowrap}
+.for-cta{margin-top:20px;text-decoration:none;box-sizing:border-box;width:100%;max-width:100%}
+.for-lab{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7DB5FF}
+.for-gt{margin:10px 0 0;font-family:var(--font-display);font-weight:700;font-size:48px;line-height:1.05;letter-spacing:-0.045em}
+.for-gp{margin:18px 0 0;font-size:17px;line-height:1.55;color:#C7CDD8}
+.for-cgv{display:inline-block;margin-top:16px;font-size:17px;color:#4C9AFF}
+.for-plan:focus-visible,.for-gar:focus-visible,.for-x:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
 @media (prefers-reduced-motion: reduce){.for-box,.for-bg{animation:none !important}}
 </style>
 </helmet>
-<div class="sw for-bg" onClick="{{bg}}" style="position: fixed; inset: 0; z-index: 80; background: rgba(3,4,8,0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 32px; box-sizing: border-box; overflow-y: auto; font-family: var(--font-body); color: var(--ink); animation: forFade .2s ease both;">
-<div class="for-box" role="dialog" aria-modal="true" aria-labelledby="for-titre" style="position: relative; width: min(880px, 100%); box-sizing: border-box; margin: auto; padding: 12px; border-radius: 28px; background: #0B0E15; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 40px 120px rgba(0,0,0,0.6); animation: forIn .28s cubic-bezier(.2,.8,.2,1) both;">
-<sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><div style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 36px 40px; border-radius: 20px; overflow: hidden; background: radial-gradient(55% 110% at 82% 100%, rgba(255,184,98,0.95), rgba(255,122,40,0.8) 30%, rgba(196,66,10,0.35) 62%, rgba(0,0,0,0) 84%), radial-gradient(40% 70% at 60% -10%, rgba(255,120,40,0.25), rgba(0,0,0,0) 70%), linear-gradient(100deg, #120502 0%, #260B03 40%, #521B05 70%, #8E330A 100%);">
-<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0;">
-<h2 id="for-titre" style="margin: 0; font-family: var(--font-display); font-size: 64px; font-weight: 800; line-height: 0.92; letter-spacing: -0.05em; color: #FFFFFF; white-space: nowrap;">BLACK FRIDAY</h2>
-<span style="display: inline-flex; padding: 8px 16px 7px; transform: rotate(-2deg); transform-origin: left center; background: #FF6A1F; color: #170602; font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; box-shadow: 0 10px 28px rgba(255,106,31,0.35);">JUSQU’À −50 % SUR KOPYCAT PRO</span>
-<span style="font-size: 15px; color: rgba(255,255,255,0.82);">Fin le 30 novembre à minuit</span>
+<div class="sw for-bg" onClick="{{bg}}">
+<div class="for-box" role="dialog" aria-modal="true" aria-labelledby="{{titleId}}">
+<button type="button" class="for-x" onClick="{{close}}" aria-label="Fermer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
+<sc-if value="{{isFormules}}" hint-placeholder-val="{{true}}">
+<h2 id="for-titre" class="for-t">Choisis ta formule</h2>
+<div class="for-plans">
+<button type="button" class="{{planM.cls}}" onClick="{{pickMensuel}}" aria-pressed="{{planM.sel}}"><span class="for-pn">Mensuel</span><span><span class="for-pp">{{pMois}}</span><span class="for-pu"> / mois</span></span><span class="for-ps">Sans engagement</span></button>
+<button type="button" class="{{planA.cls}}" onClick="{{pickAnnuel}}" aria-pressed="{{planA.sel}}"><span class="for-pn">Annuel</span><span><span class="for-pp">{{pMois}}</span><span class="for-pu"> / mois</span></span><span class="for-ps">{{annualBilled}}</span></button>
 </div>
-<div role="timer" aria-label="Fin dans {{bfAria}}" style="display: flex; gap: 8px; flex-shrink: 0;">
-<sc-for list="{{tiles}}" as="t" hint-placeholder-count="4"><span style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><span style="width: 64px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background-color: #07090D; background-image: radial-gradient(rgba(255,255,255,0.07) 1px, rgba(0,0,0,0) 1.4px); background-size: 4px 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 24px rgba(0,0,0,0.35); font-family: 'Doto', var(--font-mono); font-size: 36px; font-weight: 800; color: #FFFFFF; text-shadow: 0 0 10px rgba(255,255,255,0.3); font-variant-numeric: tabular-nums;">{{t.v}}</span><span style="font-size: 12px; color: rgba(255,255,255,0.78);">{{t.l}}</span></span></sc-for>
-</div>
-</div></sc-if>
-<button class="for-x" type="button" onClick="{{close}}" aria-label="Fermer" style="position: absolute; top: 24px; right: 24px; z-index: 2; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.28);"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></button>
-<div style="padding: 24px 20px 12px; display: flex; flex-direction: column; gap: 16px;">
-<div style="display: flex; flex-direction: column; gap: 4px;"><span id="{{titleId}}" style="font-size: 18px; font-weight: 700; letter-spacing: -0.01em;">Choisis ta formule</span><span style="font-size: 14px; color: var(--ink-muted);">Un seul plan, tout Kopycat.</span></div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch;">
-<div style="display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,106,31,0.14), rgba(255,106,31,0.03) 75%); box-shadow: inset 0 0 0 1px rgba(255,138,76,0.5);">
-<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;"><span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 16px; font-weight: 700;">Annuel</span><span style="font-size: 13px; color: var(--ink-muted);">{{annualBilled}}</span></span><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="height: 26px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; background: #FF6A1F; color: #FFFFFF; font-size: 12px; font-weight: 700;">−50 %</span></sc-if></div>
-<div style="display: flex; align-items: baseline; gap: 8px;"><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 16px; color: var(--ink-faint); text-decoration: line-through; font-variant-numeric: tabular-nums;">{{pMois}}</span></sc-if><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{annualPrice}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></div>
-<a class="for-cta" href="{{annual}}" style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; background: linear-gradient(180deg, #FF9A4D, #FF641A); box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 10px 28px rgba(255,106,31,0.3); color: #FFFFFF; font-size: 15px; font-weight: 700; text-decoration: none;">{{annualCta}}<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
-</div>
-<div style="display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 0 0 1px var(--card-edge);">
-<span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 16px; font-weight: 700;">Mensuel</span><span style="font-size: 13px; color: var(--ink-muted);">Facturé chaque mois, sans engagement</span></span>
-<div style="display: flex; align-items: baseline; gap: 8px;"><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{pMois}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></div>
-<a class="for-cta" href="{{monthly}}" style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; background: #F4F5F7; color: #0B0E14; font-size: 15px; font-weight: 700; text-decoration: none;">Tout débloquer<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
-</div>
-</div>
-<div style="display: flex; align-items: center; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-soft);"><span class="mono-label" style="color: var(--ink-faint);">Inclus</span><span style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: 1; flex-wrap: wrap;"><sc-for list="{{inc}}" as="i" hint-placeholder-count="5"><span style="display: inline-flex; align-items: center; gap: 6px;"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--accent); flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{i}}</span></sc-for></span></div>
-</div>
+<button type="button" class="for-gar" onClick="{{showGarantie}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#4C9AFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Rien vendu en 30 jours, à 2 vidéos par jour ? <b>Remboursé + 100 €.</b></span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6" fill="none" stroke="#6B7385" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<a class="sw-btn sw-btn-primary sw-btn-lg sw-btn-block for-cta" href="{{payHref}}">Lancer mon idée<span class="sw-btn-tile"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></a>
+</sc-if>
+<sc-if value="{{isGarantie}}" hint-placeholder-val="{{false}}">
+<div class="for-lab">Jour 30</div>
+<h2 id="for-garantie" class="for-gt">Remboursé + 100 €</h2>
+<p class="for-gp">Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.</p>
+<a class="for-cgv" href="/cgv#garantie">Conditions complètes dans les CGV</a>
+</sc-if>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"checkout":{"editor":null},"total":{"editor":null},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"checkout":{"editor":null},"total":{"editor":null},"vue":{"editor":null},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
   // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
   tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
   trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
-  num = (s) => s; // un nombre écrit à la française (« 1,3 M », « 12 k ») : à l'anglaise sur le site anglais (1.3M, 12K)
+  num = (s) => s;
   lang = 'fr'; // la langue de la page
   componentDidMount() {
-    this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000);
     this.onKey = (e) => { if (e.key === 'Escape' && this.props && this.props.onClose) this.props.onClose(); };
     if (typeof document !== 'undefined') {
       document.addEventListener('keydown', this.onKey);
       this.overflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden'; // la page derrière ne défile pas
+      document.body.style.overflow = 'hidden';
     }
   }
   componentWillUnmount() {
-    clearInterval(this.timer);
     if (typeof document !== 'undefined') {
       document.removeEventListener('keydown', this.onKey);
       document.body.style.overflow = this.overflow || '';
     }
   }
   renderVals() {
-    // La fenêtre des formules (19/11) : ouverte par « J’en profite » (bandeau, carte) et par un onglet verrouillé.
-    // Annuel = l’offre Black Friday (−50 %), Mensuel = « Tout débloquer ». Après le 30/11 minuit (audit Q1, décision du
-    // 20/11) : le haut Black Friday, le −50 % et le prix barré disparaissent, l’annuel repasse au prix du mensuel, facturé
-    // 12 mois (mêmes prix que la page Tarifs ; le serveur choisit le tarif Whop par date, convex/whop.ts).
+    // La fenêtre des formules sur ordinateur, bras A revu (maquettes « ArmAD-3 », 07/12/2026) : comme MFormules, centrée — les deux
+    // formules, la garantie, « Lancer mon idée » vers le paiement de la formule cochée. « vue » = 'garantie' l'ouvre sur la
+    // garantie (la frise de l'aperçu, « Jour 30 »).
     const p = this.props || {};
     const st = this.state || {};
     const close = () => { if (p.onClose) p.onClose(); };
-    const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
     // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
-    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
-    const prixP = this.props || {};
-    const p19 = prixP.prix === '19';
+    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), 29,99 €. Le tarif Whop suit le même bras. L’annuel est
+    // au prix du mensuel, facturé 12 mois (décision du 20/11, audit Q1), comme sur le paywall D.
+    const p19 = p.prix === '19';
     const pMois = p19 ? this.tr('19,99 €') : this.tr('29,99 €');
     const pAn = p19 ? this.tr('239,88 €') : this.tr('359,88 €');
-    const bf2 = (n) => String(n).padStart(2, '0');
-    const dd = Math.floor(bfLeft / 864e5), hh = Math.floor(bfLeft / 36e5) % 24, mm = Math.floor(bfLeft / 6e4) % 60, ss = Math.floor(bfLeft / 1e3) % 60;
-    const tiles = [[dd, this.tr('Jours')], [hh, this.tr('Heures')], [mm, this.tr('Min')], [ss, this.tr('Sec')]].map((x) => ({ v: bf2(x[0]), l: x[1] }));
-    const total = typeof p.total === 'number' ? p.total : 516;
+    const plan = st.plan === 'annuel' ? 'annuel' : 'mensuel';
+    const vue = st.vue || (p.vue === 'garantie' ? 'garantie' : 'formules');
     const checkout = p.checkout || {};
+    const card = (on) => ({ cls: 'for-plan' + (on ? ' is-sel' : ''), sel: on ? 'true' : 'false' });
     return {
-      pMois,
-      bfOn: bfLeft > 0, tiles,
-      annualPrice: bfLeft > 0 ? this.tr('14,99 €') : pMois,
-      annualBilled: bfLeft > 0 ? this.tr('Facturé 179,88 € par an') : this.tr('Facturé {p} par an', { p: pAn }),
-      bfAria: [this.trp('{n} jour', '{n} jours', dd), this.trp('{n} heure', '{n} heures', hh), this.trp('{n} minute', '{n} minutes', mm)].join(', '),
-      titleId: bfLeft > 0 ? 'for-sous-titre' : 'for-titre',
-      annualCta: bfLeft > 0 ? this.tr('J’en profite') : this.tr('Choisir l’annuel'),
-      annual: checkout.annuel || '/tarifs', monthly: checkout.mensuel || '/tarifs',
-      inc: [this.tr('Les {n} apps', { n: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')) }), this.tr('Formats qui explosent'), this.tr('Créateurs derrière chaque app'), this.tr('Tous les marchés'), this.tr('Alertes')],
+      pMois, annualBilled: this.tr('{p} par an', { p: pAn }),
+      planM: card(plan === 'mensuel'), planA: card(plan === 'annuel'),
+      pickMensuel: () => this.setState({ plan: 'mensuel' }), pickAnnuel: () => this.setState({ plan: 'annuel' }),
+      payHref: (plan === 'annuel' ? checkout.annuel : checkout.mensuel) || '/tarifs',
+      isFormules: vue === 'formules', isGarantie: vue === 'garantie',
+      titleId: vue === 'garantie' ? 'for-garantie' : 'for-titre',
+      showGarantie: () => this.setState({ vue: 'garantie' }),
       close,
       bg: (e) => { if (e && e.target === e.currentTarget) close(); }
     };
