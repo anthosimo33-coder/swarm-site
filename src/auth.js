@@ -37,6 +37,8 @@ const messages = () => ({
 });
 // Mot de passe oublié : le plafond est de 3 codes par heure et par adresse (convex/passwordReset.ts).
 const resetLimit = () => $T('Trop de codes demandés pour cette adresse. Réessaie dans une heure.', 'Too many codes requested for this email. Try again in an hour.');
+// Inscription par code : 5 codes par heure et par adresse (convex/signupCode.ts).
+const codeLimit = resetLimit;
 const wrongCode = (left) => $P(
   'Ce code n’est pas le bon. Encore {n} essai, puis il faudra en demander un autre.',
   'Ce code n’est pas le bon. Encore {n} essais, puis il faudra en demander un autre.',
@@ -140,6 +142,25 @@ export function useAuthBridge() {
     async resetFinish(email, code, newPassword) {
       try {
         await signIn('password', { flow: 'reset-verification', email, code, newPassword, lang: $lang() });
+        return null;
+      } catch (error) {
+        return failure(error);
+      }
+    },
+    // Inscription par code (bras B de /plan, convex/signupCode.ts) : le code part à l'adresse tapée, puis il connecte
+    // (compte créé à cet instant, ou compte déjà à cette adresse).
+    async codeRequest(email) {
+      try {
+        await signIn('password', { flow: 'code', email, lang: $lang() });
+        return null;
+      } catch (error) {
+        const f = failure(error);
+        return f.code === AUTH_ERRORS.TROP_DE_TENTATIVES ? { ...f, message: codeLimit() } : f;
+      }
+    },
+    async codeVerify(email, code) {
+      try {
+        await signIn('password', { flow: 'code-verification', email, code, lang: $lang() });
         return null;
       } catch (error) {
         return failure(error);

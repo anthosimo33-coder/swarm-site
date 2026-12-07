@@ -36,12 +36,14 @@ globalThis.fetch = async (url, init = {}) => {
 };
 
 /** Un compte abonné (adhésion `status`), avec ce qu'il garde, une session et son identifiant. */
-async function world({ status = "active", sub = true, google = false, sessionAge = 0 } = {}) {
+async function world({ status = "active", sub = true, google = false, code = false, sessionAge = 0 } = {}) {
   const m = memDb();
   const userId = await m.db.insert("users", { email: "abonnee@exemple.fr", pro: sub ? true : undefined });
   const sessionId = await m.db.insert("authSessions", { userId, expirationTime: Date.now() + 864e5 });
   if (sessionAge) m.rows("authSessions").find((x) => x._id === sessionId)._creationTime = Date.now() - sessionAge;
-  const accountId = await m.db.insert("authAccounts", { userId, provider: google ? "google" : "password", providerAccountId: "abonnee@exemple.fr" });
+  // Un identifiant « mot de passe » garde l'empreinte de son mot de passe (secret) ; créé par code (convex/signupCode.ts), il n'en a pas.
+  const accountId = await m.db.insert("authAccounts", { userId, provider: google ? "google" : "password", providerAccountId: "abonnee@exemple.fr",
+    ...(google || code ? {} : { secret: "empreinte-du-mot-de-passe" }) });
   await m.db.insert("authRateLimits", { identifier: accountId, lastAttemptTime: 1, attemptsLeft: 3 });
   await m.db.insert("authLimits", { key: `checkout:${userId}`, n: 1, since: 1 });
   await m.db.insert("saved", { userId, key: "follows", value: {}, updatedAt: 1 });
@@ -117,6 +119,15 @@ const { ok, end } = checker();
   const r2 = await fresh.close("abonnee@exemple.fr", null);
   ok(r1?.reason === "reconnexion" && old.m.rows("users").length === 1 && r2?.ok === true && !fresh.m.rows("users").length,
     `S27 : compte Google seul, connexion de 30 min : se reconnecter d'abord (${r1?.reason}) ; de 2 min : effacé (${r2?.ok})`);
+}
+{
+  // Un compte créé par code, sans mot de passe : la même règle qu'un compte Google seul (connexion récente).
+  const old = await world({ code: true, sub: false, sessionAge: 30 * 60_000 });
+  const r1 = await old.close("abonnee@exemple.fr", null);
+  const fresh = await world({ code: true, sub: false, sessionAge: 2 * 60_000 });
+  const r2 = await fresh.close("abonnee@exemple.fr", null);
+  ok(r1?.reason === "reconnexion" && old.m.rows("users").length === 1 && r2?.ok === true && !fresh.m.rows("users").length,
+    `compte créé par code, connexion de 30 min : se reconnecter d'abord (${r1?.reason}) ; de 2 min : effacé (${r2?.ok})`);
 }
 const pub = Object.entries(mods.users).filter(([, f]) => f?.__kind === "mutation").map(([n]) => n);
 ok(!pub.some((n) => /delete|erase/i.test(n)), `aucune mutation publique n'efface le compte sans passer par Whop (${pub.join(", ")})`);

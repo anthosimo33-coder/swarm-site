@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
-import { accountClosedMail, confirmNewEmailMail, emailChangedMail, passwordChangedMail, resetCodeMail, welcomeMail, type Lang, type Mail } from "./mailTemplates";
+import { accountClosedMail, confirmNewEmailMail, emailChangedMail, passwordChangedMail, resetCodeMail, signupCodeMail, welcomeMail, type Lang, type Mail } from "./mailTemplates";
 
 /** La langue de l'e-mail (convex/mailTemplates.ts) : celle du compte ou de la page ; absente, le français. */
 const lang = v.optional(v.union(v.literal("fr"), v.literal("en")));
@@ -49,6 +49,15 @@ export const sendResetCode = internalAction({
   handler: async (_ctx, { to, code, lang: l }) => {
     const id = await sendMail(to, resetCodeMail(code, to, L(l)), "mot-de-passe-oublie");
     if (id) console.log(`e-mail « mot-de-passe-oublie » parti chez Resend : ${id}`);
+  },
+});
+
+/** Le code de l'inscription par code (convex/signupCode.ts, bras B de /plan). */
+export const sendSignupCode = internalAction({
+  args: { to: v.string(), code: v.string(), lang },
+  handler: async (_ctx, { to, code, lang: l }) => {
+    const id = await sendMail(to, signupCodeMail(code, to, L(l)), "code-inscription");
+    if (id) console.log(`e-mail « code-inscription » parti chez Resend : ${id}`);
   },
 });
 

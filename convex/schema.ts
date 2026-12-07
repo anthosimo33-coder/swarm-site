@@ -129,6 +129,11 @@ export default defineSchema({
     expiresAt: v.number(),
     tries: v.number(),
   }).index("by_key", ["key"]).index("by_expires", ["expiresAt"]),
+  // Inscription par code (07/12, convex/signupCode.ts, bras B de /plan) : le code à 6 chiffres envoyé à l'adresse tapée,
+  // une ligne par e-mail (`key` = son empreinte). Le compte n'est créé qu'une fois le code vérifié. `codeHash` : empreinte
+  // du code, jamais le code.
+  signupCodes: defineTable({ key: v.string(), codeHash: v.string(), expiresAt: v.number(), tries: v.number() })
+    .index("by_key", ["key"]).index("by_expires", ["expiresAt"]),
   // Quota de pages des abonnés (convex/boardQuota.ts, audit S22) : pages comptées sur l'heure et sur 24 h, une ligne par
   // compte ; `warned` : l'échéance du refus déjà tracé dans les journaux.
   pageQuota: defineTable({

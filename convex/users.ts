@@ -22,13 +22,14 @@ export const viewer = query({
     const user = await ctx.db.get(userId);
     if (user === null) return null;
     // `name` : le prénom choisi (displayName, audit Q36), sinon le nom Google. `password` : le compte a un identifiant « mot
-    // de passe » (Réglages le demande pour fermer le compte, audit S27).
+    // de passe » qui a un mot de passe (Réglages le demande pour fermer le compte, audit S27) ; un compte créé par code
+    // (convex/signupCode.ts) a l'identifiant, sans mot de passe tant que « mot de passe oublié » ne lui en a pas donné.
     const login = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", PASSWORD)).first();
     // `id` et `bras` : la mesure du test A/B de l'onboarding (convex/ab.ts) ; `bras` null hors du test. `prix` : idem pour
     // le test de prix.
     // `lang` : la langue du compte (users.lang), null si jamais posée (l'app la pose à son premier passage, setLang).
     return { email: user.email ?? null, name: user.displayName ?? user.name ?? null, pro: user.pro === true, emailVerified: !!user.emailVerificationTime,
-      password: !!login, id: userId, bras: user.abOnboarding ?? null, force: user.abForce === true, lang: user.lang ?? null,
+      password: !!login?.secret, id: userId, bras: user.abOnboarding ?? null, force: user.abForce === true, lang: user.lang ?? null,
       // Le test de prix (convex/abMath.ts) : le bras du compte, null pour un compte d'avant le test (il voit et paie 29,99).
       prix: user.abPrix ?? null, prixForce: user.abPrixForce === true };
   },
@@ -182,9 +183,9 @@ export const deleteAccount = action({
   handler: async (ctx, { email, password }): Promise<{ ok: boolean; reason?: DeleteRefusal }> => {
     const userId = await liveUserIdInAction(ctx);
     if (userId === null) throw new Error("Non connecté");
-    const { email: mine, login, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
+    const { email: mine, login, hasPassword, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
     if (!mine || email.trim().toLowerCase() !== mine.trim().toLowerCase()) return { ok: false, reason: "email" };
-    if (login) {
+    if (login && hasPassword) {
       if (!password) return { ok: false, reason: "motdepasse" };
       try {
         await checkPassword(ctx, login, password);
@@ -261,13 +262,16 @@ export const eraseAccount = internalMutation({
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const failWith = (code: string) => new ConvexError({ code });
 
-/** L'e-mail du compte et l'existence d'un identifiant « mot de passe » (sinon : compte Google seul). */
+/**
+ * L'e-mail du compte et son identifiant « mot de passe » (null : compte Google seul). `hasPassword` : l’identifiant a un mot
+ * de passe (false : compte créé par code, convex/signupCode.ts).
+ */
 export const credentialsOf = internalQuery({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
     const user = await ctx.db.get(userId);
     const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", PASSWORD)).first();
-    return { email: user?.email ?? null, login: account?.providerAccountId ?? null, lang: user?.lang ?? ("fr" as const) };
+    return { email: user?.email ?? null, login: account?.providerAccountId ?? null, hasPassword: !!account?.secret, lang: user?.lang ?? ("fr" as const) };
   },
 });
 
@@ -291,8 +295,9 @@ export const changePassword = action({
     const userId = await liveUserIdInAction(ctx);
     if (userId === null) throw failWith("non_connecte");
     if (next === current) throw failWith("mot_de_passe_identique");
-    const { login, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
+    const { login, hasPassword, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
     if (!login) throw failWith("compte_sans_mot_de_passe");
+    if (!hasPassword) throw failWith("mot_de_passe_a_choisir");
     // Audit S28 : la même règle qu'à l'inscription (trop court, trop long, trop courant).
     const verdict = passwordVerdict(next, login);
     if (verdict !== "ok") throw failWith(`mot_de_passe_${verdict}`);
@@ -398,8 +403,9 @@ export const changeEmail = action({
     if (userId === null) throw failWith("non_connecte");
     const email = a.email.trim().toLowerCase();
     if (!EMAIL_OK.test(email)) throw failWith("email_invalide");
-    const { email: before, login, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
+    const { email: before, login, hasPassword, lang } = await ctx.runQuery(internal.users.credentialsOf, { userId });
     if (!login) throw failWith("compte_sans_mot_de_passe");
+    if (!hasPassword) throw failWith("mot_de_passe_a_choisir");
     if (email === (before ?? "").toLowerCase()) throw failWith("email_identique");
     await checkPassword(ctx, login, a.password);
     if (!(await ctx.runMutation(internal.authLimits.hit, { key: `emailLink:${userId}`, max: EMAIL_LINK_MAX, windowMs: EMAIL_LINK_WINDOW_MS }))) {
