@@ -7,7 +7,7 @@ export default class Plan extends DCLogic {
   // « Bras B sur ordinateur ») : les mêmes écrans que le téléphone (PlanMobile), en deux colonnes, des
   // fenêtres centrées à la place des feuilles et les apps en grille à la place du carrousel. L'accueil, 5 questions
   // (objectif, niche, temps, visage, blocage), le calcul qui demande le marché, l'inscription par code e-mail (fenêtre sur
-  // les apps floutées), les apps à copier, la signature et le paywall. Les données sont dans la page : aucun appel au
+  // les apps floutées), les apps à copier, la signature et le paywall D. Les données sont dans la page : aucun appel au
   // backend avant l'inscription.
   // Sur le site (src/main-plan.js), la page reçoit :
   //   auth        { codeRequest(email), codeVerify(email, code), google() } : rend null si réussi, sinon { code, message }
@@ -15,7 +15,7 @@ export default class Plan extends DCLogic {
   //   user        { prenom } quand on le connaît (Google)
   //   saved       l'état gardé dans le navigateur (reprise après un rechargement ou le retour de Google)
   //   save(état)  le garde ; track(événement, propriétés) l'envoie à la mesure ; onPay(formule) ; onLater()
-  // Sur le canevas : ecran, etat, montant, prenom (écrans figés).
+  // Sur le canevas : ecran, etat, montant, onglet (l'app montrée en grand sur le paywall) : écrans figés.
   static K = (() => {
     // Langue (scripts/dc2preact.py) : sur le site, $T('…', "…") devient la phrase de la page, LANG() et NUM() suivent la langue.
     const tr = $tr;
@@ -71,29 +71,31 @@ export default class Plan extends DCLogic {
     // La niche choisie (« tout » : toutes les niches).
     const niche = (id) => (id === "tout" ? DATA.tout : DATA.niches.find((n) => n.id === id) || DATA.niches[0]);
     // Les apps à copier de chaque niche, les mêmes que sur téléphone (PlanMobile, paywall D du 07/12/2026) :
-    // leurs vues des 30 derniers jours (relevé du Radar du 07/12/2026, en millions), les comptes qui les poussent, les vues
-    // de la vidéo montrée et ce que fait l'app. En France, Deengo d'abord en Social, en Foi et dans « Toutes les niches ».
+    // leurs vues des 30 derniers jours (relevé du Radar du 07/12/2026, en millions), l'argent estimé (vues × 2,50 à
+    // 3,50 € pour 1 000 vues, en milliers ; fixé à la main pour Knowunity, Diane AI, SideShift, Wyndy, Scroll The Bible
+    // et Creed), les comptes qui les poussent, les vues de la vidéo montrée et ce que fait l'app. En France, Deengo
+    // d'abord en Social, en Foi et dans « Toutes les niches ».
     const PW_APPS = {
-      wing: { nom: "Wing AI", logo: "/media/plan/pw-wing-ai.jpg", cover: "/media/plan/pw-wing-ai-v.jpg", pos: "center 30%", vues: 67, comptes: 287, vv: NUM("4" + NN + "M"), quoi: $T("Coach de drague par IA", "AI dating coach") },
-      rizz: { nom: "Rizz App", logo: "/media/plan/pw-rizz-app.jpg", cover: "/media/plan/pw-rizz-app-v.jpg", pos: "center 30%", vues: 49, comptes: 131, vv: NUM("899" + NN + "k"), quoi: $T("Réponses de drague par IA", "AI dating replies") },
-      plug: { nom: "Plug AI", logo: "/media/plan/pw-plug-ai.jpg", cover: "/media/plan/pw-plug-ai-v.jpg", pos: "center 40%", vues: 29, comptes: 204, vv: NUM("725" + NN + "k"), quoi: $T("Assistant de messages par IA", "AI texting assistant") },
-      deengo: { nom: "Deengo", logo: "/media/plan/pw-deengo.jpg", cover: "/media/plan/pw-deengo-v.jpg", pos: "center 40%", vues: 30, comptes: 15, vv: NUM("2,2" + NN + "M"), quoi: $T("Apprendre l'islam", "Learn Islam") },
-      psl: { nom: "PSL", logo: "/media/plan/pw-psl.jpg", cover: "/media/plan/pw-psl-v.jpg", pos: "center 30%", vues: 57, comptes: 64, vv: NUM("1,1" + NN + "M"), quoi: $T("Coach looksmaxxing", "Looksmaxxing coach") },
-      mise: { nom: "mise", logo: "/media/plan/pw-mise.jpg", cover: "/media/plan/pw-mise-v.jpg", pos: "center 50%", vues: 34, comptes: 132, vv: NUM("372" + NN + "k"), quoi: $T("Planning de repas", "Meal planner") },
-      exposr: { nom: "Exposr", logo: "/media/plan/pw-exposr.jpg", cover: "/media/plan/pw-exposr-v.jpg", pos: "center 45%", vues: 23, comptes: 10, vv: NUM("6,4" + NN + "M"), quoi: $T("Scanner d'aliments", "Food scanner") },
-      know: { nom: "Knowunity", logo: "/media/plan/pw-knowunity.jpg", cover: "/media/plan/pw-knowunity-v.jpg", pos: "center 40%", vues: 57, comptes: 156, vv: NUM("12" + NN + "M"), quoi: $T("Révisions avec l'IA", "AI study help") },
-      astra: { nom: "Astra AI", logo: "/media/plan/pw-astra-ai.jpg", cover: "/media/plan/pw-astra-ai-v.jpg", pos: "center 35%", vues: 44, comptes: 290, vv: NUM("166" + NN + "k"), quoi: $T("Révisions d'examens par IA", "AI exam revision") },
-      diane: { nom: "Diane AI", logo: "/media/plan/pw-diane-ai.jpg", cover: "/media/plan/pw-diane-ai-v.jpg", pos: "center 35%", vues: 5.5, comptes: 62, vv: NUM("75,7" + NN + "k"), quoi: $T("Fiches de révision par IA", "AI flashcards") },
-      hello: { nom: "HelloTalk", logo: "/media/plan/pw-hellotalk.jpg", cover: "/media/plan/pw-hellotalk-v.jpg", pos: "center 30%", vues: 51, comptes: 162, vv: NUM("1,9" + NN + "M"), quoi: $T("Apprendre une langue", "Learn a language") },
-      pingo: { nom: "Pingo AI", logo: "/media/plan/pw-pingo-ai.jpg", cover: "/media/plan/pw-pingo-ai-v.jpg", pos: "center 40%", vues: 33, comptes: 147, vv: NUM("500" + NN + "k"), quoi: $T("Parler une langue avec l'IA", "Speak a language with AI") },
-      prak: { nom: "Praktika", logo: "/media/plan/pw-praktika.jpg", cover: "/media/plan/pw-praktika-v.jpg", pos: "center 78%", vues: 29, comptes: 134, vv: NUM("3,5" + NN + "M"), quoi: $T("Parler anglais avec l'IA", "Speak English with AI") },
-      side: { nom: "SideShift", logo: "/media/plan/pw-sideshift.jpg", cover: "/media/plan/pw-sideshift-v.jpg", pos: "center 45%", vues: 28, comptes: 181, vv: NUM("6,1" + NN + "M"), quoi: $T("Gagner de l'argent", "Earn money") },
-      wyndy: { nom: "Wyndy", logo: "/media/plan/pw-wyndy.jpg", cover: "/media/plan/pw-wyndy-v.jpg", pos: "center 40%", vues: 15, comptes: 75, vv: NUM("479" + NN + "k"), quoi: $T("Baby-sitting de confiance", "Trusted babysitting") },
-      higgs: { nom: "Higgsfield", logo: "/media/plan/pw-higgsfield.jpg", cover: "/media/plan/pw-higgsfield-v.jpg", pos: "center 40%", vues: 222, comptes: 238, vv: NUM("13,1" + NN + "M"), quoi: $T("Vidéos par IA", "AI video generation") },
-      pixverse: { nom: "PixVerse", logo: "/media/plan/pw-pixverse.jpg", cover: "/media/plan/pw-pixverse-v.jpg", pos: "center 30%", vues: 105, comptes: 88, vv: NUM("5,3" + NN + "M"), quoi: $T("Vidéos par IA en un clic", "One-tap AI videos") },
-      kapi: { nom: "Kapi Cam", logo: "/media/plan/pw-kapi-cam.jpg", cover: "/media/plan/pw-kapi-cam-v.jpg", pos: "center 45%", vues: 22, comptes: 18, vv: NUM("2,6" + NN + "M"), quoi: $T("Appareil photo rétro", "Retro camera") },
-      scroll: { nom: "Scroll The Bible", logo: "/media/plan/pw-scroll-the-bible.jpg", cover: "/media/plan/pw-scroll-the-bible-v.jpg", pos: "center 40%", vues: 8.1, comptes: 31, vv: NUM("824" + NN + "k"), quoi: $T("La Bible à faire défiler", "Scroll the Bible") },
-      creed: { nom: "Creed", logo: "/media/plan/pw-creed.jpg", cover: "/media/plan/pw-creed-v.jpg", pos: "center 40%", vues: 11, comptes: 26, vv: NUM("1,1" + NN + "M"), quoi: $T("Un ami IA inspiré de la Bible", "Bible-based AI friend") }
+      wing: { nom: "Wing AI", logo: "/media/plan/pw-wing-ai.jpg", cover: "/media/plan/pw-wing-ai-v.jpg", pos: "center 30%", vues: 67, argent: [170, 240], comptes: 287, vv: NUM("4" + NN + "M"), quoi: $T("Coach de drague par IA", "AI dating coach") },
+      rizz: { nom: "Rizz App", logo: "/media/plan/pw-rizz-app.jpg", cover: "/media/plan/pw-rizz-app-v.jpg", pos: "center 30%", vues: 49, argent: [120, 170], comptes: 131, vv: NUM("899" + NN + "k"), quoi: $T("Réponses de drague par IA", "AI dating replies") },
+      plug: { nom: "Plug AI", logo: "/media/plan/pw-plug-ai.jpg", cover: "/media/plan/pw-plug-ai-v.jpg", pos: "center 40%", vues: 29, argent: [73, 100], comptes: 204, vv: NUM("725" + NN + "k"), quoi: $T("Assistant de messages par IA", "AI texting assistant") },
+      deengo: { nom: "Deengo", logo: "/media/plan/pw-deengo.jpg", cover: "/media/plan/pw-deengo-v.jpg", pos: "center 40%", vues: 30, argent: [75, 105], comptes: 15, vv: NUM("2,2" + NN + "M"), quoi: $T("Apprendre l'islam", "Learn Islam") },
+      psl: { nom: "PSL", logo: "/media/plan/pw-psl.jpg", cover: "/media/plan/pw-psl-v.jpg", pos: "center 30%", vues: 57, argent: [140, 200], comptes: 64, vv: NUM("1,1" + NN + "M"), quoi: $T("Coach looksmaxxing", "Looksmaxxing coach") },
+      mise: { nom: "mise", logo: "/media/plan/pw-mise.jpg", cover: "/media/plan/pw-mise-v.jpg", pos: "center 50%", vues: 34, argent: [85, 120], comptes: 132, vv: NUM("372" + NN + "k"), quoi: $T("Planning de repas", "Meal planner") },
+      exposr: { nom: "Exposr", logo: "/media/plan/pw-exposr.jpg", cover: "/media/plan/pw-exposr-v.jpg", pos: "center 45%", vues: 23, argent: [59, 82], comptes: 10, vv: NUM("6,4" + NN + "M"), quoi: $T("Scanner d'aliments", "Food scanner") },
+      know: { nom: "Knowunity", logo: "/media/plan/pw-knowunity.jpg", cover: "/media/plan/pw-knowunity-v.jpg", pos: "center 40%", vues: 57, argent: [300, 500], comptes: 156, vv: NUM("12" + NN + "M"), quoi: $T("Révisions avec l'IA", "AI study help") },
+      astra: { nom: "Astra AI", logo: "/media/plan/pw-astra-ai.jpg", cover: "/media/plan/pw-astra-ai-v.jpg", pos: "center 35%", vues: 44, argent: [110, 150], comptes: 290, vv: NUM("166" + NN + "k"), quoi: $T("Révisions d'examens par IA", "AI exam revision") },
+      diane: { nom: "Diane AI", logo: "/media/plan/pw-diane-ai.jpg", cover: "/media/plan/pw-diane-ai-v.jpg", pos: "center 35%", vues: 5.5, argent: [60], comptes: 62, vv: NUM("75,7" + NN + "k"), quoi: $T("Fiches de révision par IA", "AI flashcards") },
+      hello: { nom: "HelloTalk", logo: "/media/plan/pw-hellotalk.jpg", cover: "/media/plan/pw-hellotalk-v.jpg", pos: "center 30%", vues: 51, argent: [130, 180], comptes: 162, vv: NUM("1,9" + NN + "M"), quoi: $T("Apprendre une langue", "Learn a language") },
+      pingo: { nom: "Pingo AI", logo: "/media/plan/pw-pingo-ai.jpg", cover: "/media/plan/pw-pingo-ai-v.jpg", pos: "center 40%", vues: 33, argent: [83, 120], comptes: 147, vv: NUM("500" + NN + "k"), quoi: $T("Parler une langue avec l'IA", "Speak a language with AI") },
+      prak: { nom: "Praktika", logo: "/media/plan/pw-praktika.jpg", cover: "/media/plan/pw-praktika-v.jpg", pos: "center 78%", vues: 29, argent: [73, 100], comptes: 134, vv: NUM("3,5" + NN + "M"), quoi: $T("Parler anglais avec l'IA", "Speak English with AI") },
+      side: { nom: "SideShift", logo: "/media/plan/pw-sideshift.jpg", cover: "/media/plan/pw-sideshift-v.jpg", pos: "center 45%", vues: 28, argent: [100, 500], comptes: 181, vv: NUM("6,1" + NN + "M"), quoi: $T("Gagner de l'argent", "Earn money") },
+      wyndy: { nom: "Wyndy", logo: "/media/plan/pw-wyndy.jpg", cover: "/media/plan/pw-wyndy-v.jpg", pos: "center 40%", vues: 15, argent: [150, 155], comptes: 75, vv: NUM("479" + NN + "k"), quoi: $T("Baby-sitting de confiance", "Trusted babysitting") },
+      higgs: { nom: "Higgsfield", logo: "/media/plan/pw-higgsfield.jpg", cover: "/media/plan/pw-higgsfield-v.jpg", pos: "center 40%", vues: 222, argent: [550, 780], comptes: 238, vv: NUM("13,1" + NN + "M"), quoi: $T("Vidéos par IA", "AI video generation") },
+      pixverse: { nom: "PixVerse", logo: "/media/plan/pw-pixverse.jpg", cover: "/media/plan/pw-pixverse-v.jpg", pos: "center 30%", vues: 105, argent: [260, 370], comptes: 88, vv: NUM("5,3" + NN + "M"), quoi: $T("Vidéos par IA en un clic", "One-tap AI videos") },
+      kapi: { nom: "Kapi Cam", logo: "/media/plan/pw-kapi-cam.jpg", cover: "/media/plan/pw-kapi-cam-v.jpg", pos: "center 45%", vues: 22, argent: [54, 76], comptes: 18, vv: NUM("2,6" + NN + "M"), quoi: $T("Appareil photo rétro", "Retro camera") },
+      scroll: { nom: "Scroll The Bible", logo: "/media/plan/pw-scroll-the-bible.jpg", cover: "/media/plan/pw-scroll-the-bible-v.jpg", pos: "center 40%", vues: 8.1, argent: [500, 700], comptes: 31, vv: NUM("824" + NN + "k"), quoi: $T("La Bible à faire défiler", "Scroll the Bible") },
+      creed: { nom: "Creed", logo: "/media/plan/pw-creed.jpg", cover: "/media/plan/pw-creed-v.jpg", pos: "center 40%", vues: 11, argent: [75, 100], comptes: 26, vv: NUM("1,1" + NN + "M"), quoi: $T("Un ami IA inspiré de la Bible", "Bible-based AI friend") }
     };
     const PW_NICHES = {
       sante: ["psl", "mise", "exposr"], social: ["wing", "rizz", "plug"], etudes: ["know", "astra", "diane"], langues: ["hello", "pingo", "prak"],
@@ -104,7 +106,9 @@ export default class Plan extends DCLogic {
     // Les logos d'une niche : ses apps à copier (PW_NICHES), celles de la grille après l'inscription.
     const logosOf = (id) => (PW_NICHES[id] || PW_NICHES.tout).map((k) => PW_APPS[k].logo);
     const PW_FRANCE = { social: ["deengo", "wing", "rizz"], foi: ["deengo", "scroll", "creed"], tout: ["deengo", "wing", "rizz"] };
-    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, HERO, niche, tr, trd, LANG, NUM, PW_APPS, PW_NICHES, PW_FRANCE, HIDDEN, logosOf };
+    // Le titre du paywall, selon ce qui a bloqué jusqu'ici.
+    const PW_TITRES = { idee: $T("Ton idée, prête à lancer.", "Your idea, ready to launch."), poster: $T("Tes vidéos, déjà écrites.", "Your videos, already written."), vues: $T("Copie ce qui fait des vues.", "Copy what gets views."), lache: $T("Tes 30 jours, déjà écrits.", "Your 30 days, already written.") };
+    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, HERO, niche, tr, trd, LANG, NUM, PW_APPS, PW_NICHES, PW_FRANCE, PW_TITRES, HIDDEN, logosOf };
   })();
 
   // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") par la phrase dans la langue de la page.
@@ -128,7 +132,9 @@ export default class Plan extends DCLogic {
       pct: etat === "popup" || etat === "popup2" ? 70 : etat === "encours" ? 52 : 0, popup: etat === "popup" || etat === "popup2" ? 1 : 0,
       popDone: {},
       hold: etat === "appui" ? 62 : etat === "signe" ? 100 : 0, holding: false, signed: etat === "signe" || !!(s && s.signed),
-      plan: "mensuel", busy: false, error: "",
+      plan: etat === "annuel" ? "annuel" : "mensuel", busy: false, error: "",
+      // Paywall : la fenêtre ouverte depuis la frise (site, plan, garantie), ou rien ; l'app montrée en grand (son onglet).
+      sheet: ["site", "plan", "garantie"].indexOf(etat) >= 0 ? etat : "", pwTab: Math.max(0, Number(p.onglet) || 0),
       // Inscription par code : l'adresse à qui le code est parti (gardée : on revient de sa boîte mail), le code tapé.
       codeTo: etat === "code" ? "toi@exemple.fr" : s && typeof s.codeTo === "string" ? s.codeTo : "", code: "", mail: "", resent: false,
       // Premier écran déjà dessiné par le pré-rendu (plan.html) : il ne rejoue pas son entrée. Faux dès qu'on avance.
@@ -194,6 +200,13 @@ export default class Plan extends DCLogic {
       if (this.state.signed || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault(); this.setState({ hold: 100, signed: true }); this.later(() => this.next(), 900);
     };
+    // Paywall : chaque étape de la frise ouvre sa fenêtre (mesurée : on saura laquelle rassure), chaque onglet son app.
+    this.openSheet = (k) => { this.track("paywall_fiche", { fiche: k }); this.setState({ sheet: k }); };
+    this.openSite = () => this.openSheet("site");
+    this.openPlan = () => this.openSheet("plan");
+    this.openGarantie = () => this.openSheet("garantie");
+    this.closeSheet = () => this.setState({ sheet: "" });
+    this.sheetKey = (e) => { if (e.key === "Escape") { e.preventDefault(); this.closeSheet(); } };
     this.pickAnnuel = () => this.setState({ plan: "annuel" });
     this.pickMensuel = () => this.setState({ plan: "mensuel" });
     this.pay = () => {
@@ -277,6 +290,7 @@ export default class Plan extends DCLogic {
     if (st.step === "inscription" && this.props.authed && !prevProps.authed) this.go("app");
     if (st.step !== prevState.step) this.seen(st.step);
     if (st.codeTo && !prevState.codeTo) this.focusCode();
+    if (st.sheet && !prevState.sheet && typeof document !== "undefined") { const el = document.querySelector(".pd-pwm"); if (el) el.focus(); }
     if (this.props.save) {
       const keep = { step: st.step, answered: st.answered, amountIdx: st.amountIdx, niche: st.niche, time: st.time, visage: st.visage, blocage: st.blocage, marche: st.marche, signed: st.signed, codeTo: st.codeTo };
       const was = { step: prevState.step, answered: prevState.answered, amountIdx: prevState.amountIdx, niche: prevState.niche, time: prevState.time, visage: prevState.visage, blocage: prevState.blocage, marche: prevState.marche, signed: prevState.signed, codeTo: prevState.codeTo };
@@ -326,12 +340,17 @@ export default class Plan extends DCLogic {
     ].map((c, i, arr) => ({ t: c.t, cls: "pd-ck" + (pctC >= c.at ? " done" : (i === 0 || pctC >= arr[i - 1].at) ? " run" : "") }));
     const pop = st.popup ? K.POPS[st.popup - 1] : K.POPS[0];
     // Les apps à copier : celles de la niche choisie (en France, Deengo d'abord en Social, en Foi et partout).
-    const pwKeys = (st.marche === "fr" && K.PW_FRANCE[N.id]) || K.PW_NICHES[N.id] || K.PW_NICHES.tout;
-    const pwApps = pwKeys.map((k) => {
-      const a = K.PW_APPS[k], v = String(a.vues);
+    const enFrance = st.marche === "fr";
+    const pwKeys = (enFrance && K.PW_FRANCE[N.id]) || K.PW_NICHES[N.id] || K.PW_NICHES.tout;
+    const tab = Math.min(st.pwTab, pwKeys.length - 1);
+    const pwApps = pwKeys.map((k, i) => {
+      const a = K.PW_APPS[k], v = String(a.vues), lo = a.argent[0], hi = a.argent[1];
+      const vues = en ? v + "M" : v.replace(".", ",") + K.NB + "M";
       return {
         nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, alt: $T("Vidéo de {a}", "{a} video", { a: a.nom }), quoi: a.quoi, vv: a.vv, comptes: K.grp(a.comptes),
-        vues: en ? v + "M" : v.replace(".", ",") + K.NB + "M"
+        vues, vuesL: $T("{v} de vues", "{v} views", { v: vues }),
+        argent: en ? (hi ? "$" + lo + "K–$" + hi + "K" : "$" + lo + "K") : (hi ? lo + " à " + hi : lo) + K.NB + "k€",
+        sel: i === tab, cls: "pd-pwtab" + (i === tab ? " is-sel" : ""), pick: () => this.setState({ pwTab: i })
       };
     });
     // Blocage « pas d'idée » (maquette BD-05) : le nombre d'apps, et celles de la niche.
@@ -353,13 +372,34 @@ export default class Plan extends DCLogic {
     const reste = Math.max(0, N.apps - pwKeys.length);
     const more = { n: (en ? "+" : "+ ") + K.grp(reste), tot: N.id !== "tout",
       l: N.id === "tout" ? $T("autres apps dans Kopycat", "more apps in Kopycat") : $T("autres apps en {x}", "more apps in {x}", { x: K.trd(N.nom) }) };
-    // Le paywall de l'ordinateur (en attendant le paywall D) : ce qu'il y a dedans, avec les apps de la grille.
-    const app = { logo: pwApps[0].logo };
-    const others = pwApps.slice(1).map((a) => ({ logo: a.logo }));
-    const counts = { apps: pwApps.length, formats: pwApps.length * 3, comptes: pwApps.length * 6 };
-    const strip = pwApps.slice(0, 3).map((a) => a.cover);
-    const planA = { sel: st.plan === "annuel", cls: "pd-plan" + (st.plan === "annuel" ? " is-sel" : "") };
-    const planM = { sel: st.plan === "mensuel", cls: "pd-plan" + (st.plan === "mensuel" ? " is-sel" : "") };
+    // Paywall D (maquettes PaywallDD) : l'app de l'onglet choisi en grand, ses vues par mois et l'argent estimé.
+    // La frise. Une vidéo sans visage se fait en 10 min (6 en 1 h) ; face caméra, en 20 min (3 en 1 h).
+    const face = st.visage === "face", parCrea = st.visage === "crea";
+    const pwCap = face ? 3 : 6;
+    const e1 = enFrance
+      ? [$T("Tu montes ton site, à ton nom", "You build your site, under your name"), $T("Avec le pas à pas, Stripe encaisse pour toi.", "With the step-by-step guide, Stripe collects for you."), $T("Tu le montes avec Claude, une IA comme ChatGPT, en suivant le pas à pas : à ton nom, avec tes couleurs.", "You build it with Claude, an AI like ChatGPT, following the guide: under your name, in your colors.")]
+      : [$T("Tu copies son site, à ton nom", "You copy their site, under your name"), $T("Notre prompt le refait, Stripe encaisse pour toi.", "Our prompt rebuilds it, Stripe collects for you."), $T("Tu colles notre prompt dans Claude, une IA comme ChatGPT : même mise en page, à ton nom, avec tes couleurs.", "You paste our prompt into Claude, an AI like ChatGPT: same layout, under your name, in your colors.")];
+    const e2 = face ? [$T("Tu postes 3 vidéos, face caméra", "You post 3 videos, on camera"), $T("20 min chacune, soit 1 h par jour.", "20 min each, so 1 hour a day."), $T("20 min chacune, sur 1 compte.", "20 min each, on 1 account.")]
+      : parCrea ? [$T("Des créateurs filment, tu postes", "Creators film, you post"), $T("Payés à la vidéo, 1 h par jour pour toi.", "Paid per video, 1 hour a day for you."), $T("Tournées par des créateurs, sur 2 comptes.", "Filmed by creators, on 2 accounts.")]
+      : [$T("Tu postes 6 vidéos, sans visage", "You post 6 videos, no face"), $T("10 min chacune, soit 1 h par jour.", "10 min each, so 1 hour a day."), $T("10 min chacune, sur 2 comptes.", "10 min each, on 2 accounts.")];
+    // La fenêtre « Ton plan » : l'objectif donné à la question 1, avec le même calcul que l'écran du temps. Ce qui dépasse
+    // l'heure se comble avec des créateurs payés (2 vidéos chacun par jour).
+    const pwM = K.grp(amount);
+    const cMin = Math.ceil((vidMin - pwCap) / 2), cMax = Math.ceil((vidMax - pwCap) / 2);
+    const vTxt = vidMin === vidMax ? $T("{n} vidéos", "{n} videos", { n: vidMin }) : $T("{a} à {b} vidéos", "{a} to {b} videos", { a: vidMin, b: vidMax });
+    const cTxt = cMax <= 1 ? $T("1 créateur payé", "1 paid creator") : cMin === cMax ? $T("{n} créateurs payés", "{n} paid creators", { n: cMin }) : $T("{a} à {b} créateurs payés", "{a} to {b} paid creators", { a: cMin, b: cMax });
+    const pwObj = vidMin <= pwCap ? $T("Pour viser {m} € par mois, ça tient dans ton heure.", "To aim for ${m} a month, it fits in your hour.", { m: pwM })
+      : $T("Pour viser {m} € par mois : {v} par jour, avec {c}.", "To aim for ${m} a month: {v} a day, with {c}.", { m: pwM, v: vTxt, c: cTxt });
+    const pw = {
+      titre: K.PW_TITRES[st.blocage] || K.PW_TITRES.idee, apps: pwApps, cur: pwApps[tab], n: pwApps.length,
+      e1: e1[0], e1s: e1[1], siteP: e1[2], e2: e2[0], e2s: e2[1], cap: pwCap, capS: e2[2], obj: pwObj,
+      // Poster aux États-Unis depuis la France : seulement pour qui vise « Partout » sur le site français.
+      us: !en && st.marche === "tout",
+      open: !!st.sheet, isSite: st.sheet === "site", isPlan: st.sheet === "plan", isGar: st.sheet === "garantie",
+      sheetLbl: st.sheet === "site" ? $T("Ton site", "Your site") : st.sheet === "plan" ? $T("Ton plan", "Your plan") : $T("La garantie", "The guarantee")
+    };
+    const planA = { sel: st.plan === "annuel", cls: "pd-pwplan" + (st.plan === "annuel" ? " is-sel" : "") };
+    const planM = { sel: st.plan === "mensuel", cls: "pd-pwplan" + (st.plan === "mensuel" ? " is-sel" : "") };
     // Le Black Friday (−50 % sur l'annuel) a pris fin le 1er décembre 2026 à minuit, heure de Paris : la même date que le
     // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 12 mois au prix du mensuel.
     // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
@@ -370,7 +410,6 @@ export default class Plan extends DCLogic {
     const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
     const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
     const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("{p} par an", "{p} a year", { p: pAn }), month: bf ? $T("14,99 €", "$14.99") : pMois };
-    const prenom = (this.props.user && this.props.user.prenom) || this.props.prenom || "";
     return {
       v: {
         pMois,
@@ -386,9 +425,8 @@ export default class Plan extends DCLogic {
         holdLbl: st.signed ? $T("Signé. On prépare ton plan.", "Signed. Getting your plan ready.") : $T("Maintiens appuyé pour signer", "Press and hold to sign"), holdCls: "pd-holdl pd-in" + (st.signed ? " is-signed" : ""),
         ins, askMail: !st.codeTo, askCode: !!st.codeTo, codeTo: st.codeTo, code: st.code, mail: st.mail, otp,
         resendLbl: st.resent ? $T("Code renvoyé", "Code sent again") : $T("Renvoyer le code", "Resend the code"),
-        appsTitre: $T("Ces apps font {n} millions de vues par mois.", "These apps get {n} million views a month.", { n: K.grp(vuesTot) }), more, pw: { apps: pwApps },
-        app, others, counts, strip, planA, planM, annuel,
-        payTitle: prenom ? $T("Débloque ton plan, {p}.", "Unlock your plan, {p}.", { p: prenom }) : $T("Débloque ton plan.", "Unlock your plan."),
+        appsTitre: $T("Ces apps font {n} millions de vues par mois.", "These apps get {n} million views a month.", { n: K.grp(vuesTot) }), more,
+        pw, planA, planM, annuel, showProg: !s.paywall,
         busy: st.busy, error: st.error, hasError: !!st.error
       },
       rootCls: (this.props.nu ? "pd pd-nu" : "pd") + (st.calme ? " pd-calme" : ""),
@@ -396,6 +434,7 @@ export default class Plan extends DCLogic {
       popYes: this.popYes, popNo: this.popNo, editMail: this.editMail, onMail: this.onMail, onCode: this.onCode, resend: this.resend,
       holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickAnnuel: this.pickAnnuel, pickMensuel: this.pickMensuel,
       pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google,
+      openSite: this.openSite, openPlan: this.openPlan, openGarantie: this.openGarantie, closeSheet: this.closeSheet, sheetKey: this.sheetKey,
       // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, caché comme sur la maquette BD-07.
       googleOn: this.props.auth ? !!this.props.auth.googleOn : false
     };
@@ -437,9 +476,16 @@ export default class Plan extends DCLogic {
               $T("Se connecter", "Log in")
             )
           ] : null,
-          $h("div", { "class": "pd-prog", "role": "progressbar", "aria-label": $T("Avancement", "Progress"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": $v.v?.pct },
-            $h("div", { "class": "pd-progf", "style": `width: ${$t($v.v?.progW)}` })
-          )
+          ($v.v?.showProg) ? [
+            $h("div", { "class": "pd-prog", "role": "progressbar", "aria-label": $T("Avancement", "Progress"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": $v.v?.pct },
+              $h("div", { "class": "pd-progf", "style": `width: ${$t($v.v?.progW)}` })
+            )
+          ] : null,
+          ($v.v?.s?.paywall) ? [
+            $h("button", { "type": "button", "class": "pd-later", "onClick": $v.later },
+              $T("Plus tard", "Later")
+            )
+          ] : null
         ),
         ($v.v?.s?.accueil) ? [
           $h("section", { "class": "pd-scr" },
@@ -1154,153 +1200,229 @@ export default class Plan extends DCLogic {
           )
         ] : null,
         ($v.v?.s?.paywall) ? [
-          $h("section", { "class": "pd-scr" },
-            $h("div", { "class": "pd-l", "style": "gap: 22px" },
-              $h("div", { "class": "pd-eb pd-in", "style": "--i: 0" },
-                $h("b", null,
-                  "["
-                ),
-                "\u00a0", $T("TON PLAN EST PRÊT", "YOUR PLAN IS READY"), "\u00a0",
-                $h("b", null,
-                  "]"
-                )
+          $h("section", { "class": "pd-scr pd-pw" },
+            $h("div", { "class": "pd-pwl" },
+              $h("h1", { "class": "pd-pwt pd-in", "style": "--i: 0" },
+                $t($v.v?.pw?.titre)
               ),
-              $h("h1", { "class": "pd-h1 pd-in", "style": "--i: 1" },
-                $t($v.v?.payTitle)
-              ),
-              $h("div", { "class": "pd-recap pd-in", "style": "--i: 2" },
-                $h("span", { "class": "pd-pill" },
-                  $t($v.v?.nicheD?.nom)
+              $h("div", { "class": "pd-pwhero pd-in", "style": "--i: 1" },
+                $h("div", { "class": "pd-pwimg" },
+                  $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.pw?.cur?.cover), "alt": $v.v?.pw?.cur?.alt, "style": `object-position: ${$t($v.v?.pw?.cur?.pos)}` })
                 ),
-                $h("span", { "class": "pd-pill" },
-                  $h("span", null,
-                    $T("{0} € / mois", "${0} / month", [$t($v.v?.amountTxt)])
-                  )
-                ),
-                $h("span", { "class": "pd-pill" },
-                  $h("span", null,
-                    $T("{0} / jour", "{0} / day", [$t($v.v?.timeD?.l)])
-                  )
-                ),
-                $h("span", { "class": "pd-pill" },
-                  $t($v.v?.visageD?.short)
-                )
-              ),
-              $h("div", { "class": "pd-inside pd-in", "style": "--i: 3" },
-                $h("div", { "class": "pd-irow" },
-                  $h("b", null,
-                    $t($v.v?.counts?.apps)
-                  ),
-                  $h("span", null,
-                    $T("apps à copier", "apps to copy")
-                  ),
-                  $h("span", { "class": "pd-stack", "style": "margin-left: auto" },
-                    $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.app?.logo), "alt": "" }),
-                    ($l($v.v?.others)).map((o) => [
-                      $h("img", { "loading": "lazy", "decoding": "async", "class": "bl", "src": $u(o?.logo), "alt": "" })
-                    ])
-                  )
-                ),
-                $h("div", { "class": "pd-irow" },
-                  $h("b", null,
-                    $t($v.v?.counts?.formats)
-                  ),
-                  $h("span", null,
-                    $T("formats qui font des vues", "formats that get views")
-                  ),
-                  $h("span", { "class": "pd-strip" },
-                    ($l($v.v?.strip)).map((c) => [
-                      $h("img", { "loading": "lazy", "decoding": "async", "src": $u(c), "alt": "" })
-                    ])
-                  )
-                ),
-                $h("div", { "class": "pd-irow" },
-                  $h("b", null,
-                    $t($v.v?.counts?.comptes)
-                  ),
-                  $h("span", null,
-                    $T("comptes à suivre", "accounts to follow")
-                  ),
-                  $h("span", { "class": "pd-lock", "style": "margin-left: auto; width: 32px; height: 32px" },
-                    $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                ),
-                $h("div", { "class": "pd-irow" },
-                  $h("b", null,
-                    "4"
-                  ),
-                  $h("span", null,
-                    $T("semaines de plan, jour par jour", "weeks, planned day by day")
-                  ),
-                  $h("span", { "class": "pd-lock", "style": "margin-left: auto; width: 32px; height: 32px" },
-                    $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                )
-              )
-            ),
-            $h("div", { "class": "pd-r", "style": "gap: 24px" },
-              $h("div", { "class": "pd-plans pd-in", "style": "--i: 2" },
-                $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
-                  ($v.v?.annuel?.bf) ? [
-                    $h("span", { "class": "pd-save" },
-                      $T("−50 %", "50% OFF")
-                    )
-                  ] : null,
-                  $h("span", { "class": "pd-radio" }),
-                  $h("div", null,
-                    $h("div", { "class": "pd-pn" },
-                      $T("Annuel", "Yearly")
-                    ),
-                    $h("div", { "class": "pd-ps" },
-                      $t($v.v?.annuel?.billed)
+                $h("div", { "class": "pd-pwtxt" },
+                  $h("div", { "class": "pd-pwapp" },
+                    $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.pw?.cur?.logo), "alt": "" }),
+                    $h("span", null,
+                      $t($v.v?.pw?.cur?.nom)
                     )
                   ),
-                  $h("div", { "class": "pd-pp" },
-                    $t($v.v?.annuel?.month),
-                    $h("small", null,
-                      $T("par mois", "a month")
-                    )
-                  )
-                ),
-                $h("button", { "type": "button", "class": $v.v?.planM?.cls, "onClick": $v.pickMensuel, "aria-pressed": $v.v?.planM?.sel },
-                  $h("span", { "class": "pd-radio" }),
-                  $h("div", null,
-                    $h("div", { "class": "pd-pn" },
-                      $T("Mensuel", "Monthly")
-                    ),
-                    $h("div", { "class": "pd-ps" },
-                      $T("Sans engagement", "No commitment")
-                    )
+                  $h("div", { "class": "pd-pwnum" },
+                    $t($v.v?.pw?.cur?.vues)
                   ),
-                  $h("div", { "class": "pd-pp" },
-                    $t($v.v?.pMois),
-                    $h("small", null,
-                      $T("par mois", "a month")
-                    )
+                  $h("div", { "class": "pd-pwsub" },
+                    $T("de vues par mois, soit", "views a month, or")
+                  ),
+                  $h("div", { "class": "pd-pwmoney" },
+                    $T("{0} estimés", "{0} estimated", [$t($v.v?.pw?.cur?.argent)])
                   )
                 )
               ),
-              $h("div", { "class": "pd-foot pd-in", "style": "--i: 3; gap: 28px" },
-                $h("span", { "class": "pd-cta" },
-                  $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pd-btn", "onClick": $v.pay },
-                    $T("Tout débloquer", "Unlock everything"),
-                    $h("span", { "class": "sw-btn-tile" },
-                      $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                        $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+              $h("div", { "class": "pd-pwtabs pd-in", "style": `--i: 2; --n: ${$t($v.v?.pw?.n)}`, "role": "group", "aria-label": $T("Apps à copier", "Apps to copy") },
+                ($l($v.v?.pw?.apps)).map((a) => [
+                  $h("button", { "type": "button", "class": a?.cls, "onClick": a?.pick, "aria-pressed": a?.sel },
+                    $h("img", { "loading": "lazy", "decoding": "async", "src": $u(a?.logo), "alt": "" }),
+                    $h("span", null,
+                      $h("b", null,
+                        $t(a?.nom)
+                      ),
+                      $h("small", null,
+                        $t(a?.vuesL)
                       )
                     )
                   )
+                ])
+              )
+            ),
+            $h("div", { "class": "pd-pwr" },
+              $h("div", { "class": "pd-pwsteps pd-in", "style": "--i: 1" },
+                $h("button", { "type": "button", "class": "pd-pwstep", "onClick": $v.openSite, "aria-haspopup": "dialog" },
+                  $h("span", { "class": "pd-pwline" }),
+                  $h("span", { "class": "pd-pwdot" }),
+                  $h("span", { "class": "pd-pwbody" },
+                    $h("span", { "class": "pd-pwlab" },
+                      $T("Aujourd’hui", "Today")
+                    ),
+                    $h("span", { "class": "pd-pwmain" },
+                      $h("span", null,
+                        $t($v.v?.pw?.e1)
+                      ),
+                      $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
+                        $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                      )
+                    ),
+                    $h("span", { "class": "pd-pwdesc" },
+                      $t($v.v?.pw?.e1s)
+                    )
+                  )
                 ),
-                $h("button", { "type": "button", "class": "pd-quiet", "style": "align-self: center", "onClick": $v.later },
-                  $T("Plus tard", "Later")
+                $h("button", { "type": "button", "class": "pd-pwstep", "onClick": $v.openPlan, "aria-haspopup": "dialog" },
+                  $h("span", { "class": "pd-pwline" }),
+                  $h("span", { "class": "pd-pwdot" }),
+                  $h("span", { "class": "pd-pwbody" },
+                    $h("span", { "class": "pd-pwlab" },
+                      $T("Chaque jour", "Every day")
+                    ),
+                    $h("span", { "class": "pd-pwmain" },
+                      $h("span", null,
+                        $t($v.v?.pw?.e2)
+                      ),
+                      $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
+                        $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                      )
+                    ),
+                    $h("span", { "class": "pd-pwdesc" },
+                      $t($v.v?.pw?.e2s)
+                    )
+                  )
+                ),
+                $h("button", { "type": "button", "class": "pd-pwstep", "onClick": $v.openGarantie, "aria-haspopup": "dialog" },
+                  $h("span", { "class": "pd-pwdot" }),
+                  $h("span", { "class": "pd-pwbody" },
+                    $h("span", { "class": "pd-pwlab" },
+                      $T("Jour 30", "Day 30")
+                    ),
+                    $h("span", { "class": "pd-pwmain is-acc" },
+                      $h("span", null,
+                        $T("Rien vendu ? Remboursé + 100 €", "Nothing sold? Refunded + $100")
+                      ),
+                      $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
+                        $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                      )
+                    ),
+                    $h("span", { "class": "pd-pwdesc" },
+                      $T("Si tu as posté 2 vidéos par jour.", "If you posted 2 videos a day.")
+                    )
+                  )
+                )
+              ),
+              $h("div", { "class": "pd-pwplans pd-in", "style": "--i: 2" },
+                $h("button", { "type": "button", "class": $v.v?.planM?.cls, "onClick": $v.pickMensuel, "aria-pressed": $v.v?.planM?.sel },
+                  $h("span", { "class": "pd-pwpn" },
+                    $T("Mensuel", "Monthly")
+                  ),
+                  $h("span", null,
+                    $h("span", { "class": "pd-pwpp" },
+                      $t($v.v?.pMois)
+                    ),
+                    $h("span", { "class": "pd-pwpu" },
+                      " ", $T("/ mois", "/ month")
+                    )
+                  ),
+                  $h("span", { "class": "pd-pwps" },
+                    $T("Sans engagement", "No commitment")
+                  )
+                ),
+                $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
+                  $h("span", { "class": "pd-pwpn" },
+                    $T("Annuel", "Yearly"),
+                    ($v.v?.annuel?.bf) ? [
+                      $h("span", { "class": "pd-pwbadge" },
+                        $T("−50 %", "50% OFF")
+                      )
+                    ] : null
+                  ),
+                  $h("span", null,
+                    $h("span", { "class": "pd-pwpp" },
+                      $t($v.v?.annuel?.month)
+                    ),
+                    $h("span", { "class": "pd-pwpu" },
+                      " ", $T("/ mois", "/ month")
+                    )
+                  ),
+                  $h("span", { "class": "pd-pwps" },
+                    $t($v.v?.annuel?.billed)
+                  )
+                )
+              ),
+              $h("div", { "class": "pd-pwgo pd-in", "style": "--i: 3" },
+                $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pd-btn", "onClick": $v.pay },
+                  $T("Lancer mon idée", "Launch my idea"),
+                  $h("span", { "class": "sw-btn-tile" },
+                    $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                      $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                    )
+                  )
                 )
               )
             )
-          )
+          ),
+          ($v.v?.pw?.open) ? [
+            $h("div", { "class": "pd-pwov", "onClick": $v.closeSheet }),
+            $h("div", { "class": "pd-win pd-pwm", "role": "dialog", "aria-modal": "true", "aria-label": $v.v?.pw?.sheetLbl, "tabindex": "-1", "onKeyDown": $v.sheetKey },
+              $h("button", { "type": "button", "class": "pd-x", "aria-label": $T("Fermer", "Close"), "onClick": $v.closeSheet },
+                $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                  $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" })
+                )
+              ),
+              ($v.v?.pw?.isSite) ? [
+                $h("div", { "class": "pd-mt" },
+                  $t($v.v?.pw?.e1)
+                ),
+                $h("p", { "class": "pd-mp" },
+                  $t($v.v?.pw?.siteP)
+                ),
+                $h("div", { "class": "pd-msep" }),
+                $h("div", { "class": "pd-m2" },
+                  $T("Puis tu encaisses", "Then you get paid")
+                ),
+                $h("p", { "class": "pd-mp2" },
+                  $T("Tu le branches à Stripe ou à Whop. Le pas à pas t’arrive par mail dès le paiement.", "You connect it to Stripe or Whop. The step-by-step guide lands in your inbox as soon as you pay.")
+                )
+              ] : null,
+              ($v.v?.pw?.isPlan) ? [
+                $h("div", { "class": "pd-mk" },
+                  $T("Ton plan, pour 1 h par jour", "Your plan, for 1 hour a day")
+                ),
+                $h("div", { "class": "pd-mbig" },
+                  $h("span", { "class": "pd-mbign" },
+                    $t($v.v?.pw?.cap)
+                  ),
+                  $h("span", { "class": "pd-mbigu" },
+                    $T("vidéos par jour", "videos a day")
+                  )
+                ),
+                $h("div", { "class": "pd-mbigs" },
+                  $t($v.v?.pw?.capS)
+                ),
+                $h("p", { "class": "pd-mobj" },
+                  $t($v.v?.pw?.obj)
+                ),
+                ($v.v?.pw?.us) ? [
+                  $h("div", { "class": "pd-msep" }),
+                  $h("div", { "class": "pd-m2" },
+                    $T("Tu postes aux États-Unis, depuis la France", "You post in the US, from France")
+                  ),
+                  $h("p", { "class": "pd-mp2" },
+                    $T("Il te faut un téléphone réinitialisé en anglais américain et un proxy. La méthode t’arrive par mail.", "You need a phone reset to US English and a proxy. The method lands in your inbox.")
+                  )
+                ] : null
+              ] : null,
+              ($v.v?.pw?.isGar) ? [
+                $h("div", { "class": "pd-gk" },
+                  $T("Tu as signé ta part. Voici la nôtre.", "You signed your part. Here’s ours.")
+                ),
+                $h("div", { "class": "pd-gt" },
+                  $T("Remboursé + 100 €", "Refunded + $100")
+                ),
+                $h("p", { "class": "pd-mp" },
+                  $T("Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.", "Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the annual plan, and send you $100 on top within 14 days.")
+                ),
+                $h("a", { "class": "pd-pwcgv", "href": $p("/cgv#garantie") },
+                  $T("Conditions complètes dans les CGV", "Full terms in the Terms of Sale")
+                )
+              ] : null
+            )
+          ] : null
         ] : null
       )
     ];
