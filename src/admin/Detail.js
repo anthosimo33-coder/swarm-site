@@ -6,7 +6,7 @@ import { h } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useConvex } from 'convex/react';
 import { api } from '../../convex/_generated/api.js';
-import { computeAB, computeActivation, computeOnboarding, computeParcours, computePersonnes, computeProvenance, dd, hm, num } from './detailMath.js';
+import { DEPUIS, PERIODES, computeAB, computeActivation, computeOnboarding, computeParcours, computePersonnes, computeProvenance, dd, ddh, hm, num } from './detailMath.js';
 
 const A_C = '#C9D1DC';
 const B_C = '#4C9AFF';
@@ -43,7 +43,9 @@ function Jauge({ v }) {
 }
 
 function Courbe({ c, narrow }) {
-  const W = narrow ? 340 : 760, x0 = narrow ? 24 : 36, yb = narrow ? 140 : 200, yt = narrow ? 10 : 12, H = narrow ? 170 : 240;
+  // Avec un jalon dans la période, une bande en haut porte son libellé, au-dessus de son trait.
+  const jl = c.jalons;
+  const W = narrow ? 340 : 760, x0 = narrow ? 24 : 36, yb = narrow ? 140 : 200, yt = jl.length ? (narrow ? 24 : 28) : (narrow ? 10 : 12), H = narrow ? 170 : 240;
   const n = c.jours.length;
   const raw = Math.max(1, ...c.insA, ...c.insB);
   const step = raw <= 10 ? 2 : raw <= 40 ? 10 : raw <= 100 ? 20 : raw <= 400 ? 50 : raw <= 1000 ? 100 : 500;
@@ -54,7 +56,8 @@ function Courbe({ c, narrow }) {
   const fs = narrow ? 10 : 11;
   const t = (x, y, txt, anchor = 'start', extra = {}) => h('text', { x, y, 'text-anchor': anchor, 'font-size': fs, fill: '#8A93A3', class: 'dt-svgt', ...extra }, txt);
   const yl = narrow ? 18 : 28;
-  const ticks = narrow ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1];
+  // Les dates de l'axe, chacune sous son point (et une seule fois), pour qu'un jalon tombe sous la sienne.
+  const ticks = [...new Set((narrow ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) => Math.round(f * (n - 1))))];
   const la = c.insA[n - 1], lb = c.insB[n - 1];
   let ya = Y(la) - 10, yb2 = Y(lb) - 10;
   if (Math.abs(ya - yb2) < 16) [ya, yb2] = ya <= yb2 ? [ya, ya + 16] : [yb2 + 16, yb2];
@@ -63,20 +66,27 @@ function Courbe({ c, narrow }) {
     h('line', { x1: x0, x2: W, y1: (yt + yb) / 2, y2: (yt + yb) / 2, stroke: 'rgba(255,255,255,0.06)' }),
     h('line', { x1: x0, x2: W, y1: yb, y2: yb, stroke: 'rgba(255,255,255,0.14)' }),
     t(yl, yt + 4, ymax, 'end'), t(yl, (yt + yb) / 2 + 4, ymax / 2, 'end'), t(yl, yb + 4, 0, 'end'),
+    jl.map((j) => {
+      const x = Math.min(X(j.i), W - 0.5);
+      return h('g', null, h('title', null, j.titre),
+        h('line', { x1: x, x2: x, y1: narrow ? 16 : 19, y2: yb, stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 1 }),
+        t(x, narrow ? 11 : 13, j.label, x - x0 < 60 ? 'start' : W - x < 60 ? 'end' : 'middle'));
+    }),
     narrow ? null : h('path', { d: path(c.payA), fill: 'none', stroke: A_C, 'stroke-width': 2, 'stroke-dasharray': '4 5', 'stroke-linecap': 'round' }),
     narrow ? null : h('path', { d: path(c.payB), fill: 'none', stroke: B_C, 'stroke-width': 2, 'stroke-dasharray': '4 5', 'stroke-linecap': 'round' }),
     h('path', { d: path(c.insA), fill: 'none', stroke: A_C, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }),
     h('path', { d: path(c.insB), fill: 'none', stroke: B_C, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }),
-    narrow ? null : t(W - 4, Math.max(24, ya).toFixed(0), `A · ${la}`, 'end', { fill: A_C, 'font-size': 12, 'font-weight': 600 }),
-    narrow ? null : t(W - 4, Math.max(24, yb2).toFixed(0), `B · ${lb}`, 'end', { fill: B_C, 'font-size': 12, 'font-weight': 600 }),
-    ticks.map((f, i) => t(x0 + f * (W - x0), H - (narrow ? 8 : 14), c.jours[Math.round(f * (n - 1))], i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle')));
+    narrow ? null : t(W - 4, Math.max(yt + 12, ya).toFixed(0), `A · ${la}`, 'end', { fill: A_C, 'font-size': 12, 'font-weight': 600 }),
+    narrow ? null : t(W - 4, Math.max(yt + 12, yb2).toFixed(0), `B · ${lb}`, 'end', { fill: B_C, 'font-size': 12, 'font-weight': 600 }),
+    ticks.map((i) => t(X(i), H - (narrow ? 8 : 14), c.jours[i], i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle')));
 }
 
-function AB({ data, hideTests, narrow }) {
+function AB({ data, hideTests, narrow, depuis, periode }) {
   const [langue, setLangue] = useState(null);
   const [appareil, setAppareil] = useState(null);
-  const v = useMemo(() => computeAB(data, { hideTests, langue, appareil }), [data, hideTests, langue, appareil]);
+  const v = useMemo(() => computeAB(data, { hideTests, langue, appareil, depuis }), [data, hideTests, langue, appareil, depuis]);
   const segs = [
+    periode,
     h(Seg, { label: 'Langue', value: langue, onChange: setLangue, full: narrow, options: [[null, 'Toutes langues'], ['fr', 'Français'], ['en', 'Anglais']] }),
     h(Seg, { label: 'Appareil', value: appareil, onChange: setAppareil, full: narrow, options: [[null, 'Tous appareils'], ['telephone', 'Téléphone'], ['ordinateur', 'Ordinateur']] }),
   ];
@@ -147,9 +157,9 @@ function AB({ data, hideTests, narrow }) {
 }
 
 // ─── Onboarding B ───
-function Onboarding({ data, hideTests, narrow }) {
+function Onboarding({ data, hideTests, narrow, depuis, periode }) {
   const [langue, setLangue] = useState(null);
-  const o = useMemo(() => computeOnboarding(data, { hideTests, langue }), [data, hideTests, langue]);
+  const o = useMemo(() => computeOnboarding(data, { hideTests, langue, depuis }), [data, hideTests, langue, depuis]);
   const pc = (e) => (e.top ? '#FF8A8A' : e.partis >= 4 ? '#E6E9EF' : '#9AA3B2');
   const hero = h('section', { class: 'dt-hero dt-split dt-hero-c' },
     h('div', { class: 'dt-hero-l' },
@@ -184,25 +194,27 @@ function Onboarding({ data, hideTests, narrow }) {
         h('b', { class: 'dt-tr-r', style: { color: r.i > 0 ? B_C : '#8A93A3' } }, num(r.i))))))));
   return h('main', { class: 'dt-main' },
     h(Head, { title: 'Onboarding B, écran par écran', sub: narrow ? o.sousCourt : o.sous },
-      h(Seg, { label: 'Langue', value: langue, onChange: setLangue, full: narrow, options: [[null, 'Toutes langues'], ['fr', 'Français'], ['en', 'Anglais']] })),
+      h('div', { class: 'dt-filters' }, periode,
+        h(Seg, { label: 'Langue', value: langue, onChange: setLangue, full: narrow, options: [[null, 'Toutes langues'], ['fr', 'Français'], ['en', 'Anglais']] }))),
     hero, ecrans, questions);
 }
 
 // ─── Activation ───
-function Activation({ data, hideTests, narrow }) {
+function Activation({ data, hideTests, narrow, depuis, periode }) {
   const [bras, setBras] = useState(null);
-  const a = useMemo(() => computeActivation(data, { hideTests, bras }), [data, hideTests, bras]);
+  const a = useMemo(() => computeActivation(data, { hideTests, bras, depuis }), [data, hideTests, bras, depuis]);
   const kpis = h('div', { class: 'dt-kpis' }, a.kpis.map(([l, val, s]) => h('div', { class: 'dt-kpi' },
     h('span', { class: 'dt-kpi-l' }, l), h('span', { class: 'dt-kpi-v', style: { color: a.vide ? '#5B616C' : '#FFFFFF' } }, val), h('span', { class: 'dt-kpi-s' }, s))));
   const head = h(Head, { title: 'Ce qu’ils font dans l’app', sub: a.sous },
-    h(Seg, { label: 'Bras', value: bras, onChange: setBras, full: narrow, options: [[null, 'A et B'], ['A', 'Bras A'], ['B', 'Bras B']] }));
+    h('div', { class: 'dt-filters' }, periode,
+      h(Seg, { label: 'Bras', value: bras, onChange: setBras, full: narrow, options: [[null, 'A et B'], ['A', 'Bras A'], ['B', 'Bras B']] })));
   if (a.vide) {
     const avant = a.avant === 0 ? '' : a.avant === 1 ? ' L’inscrit d’avant n’a laissé que son inscription et ses paiements.' : ` Les ${num(a.avant)} inscrits d’avant n’ont laissé que leur inscription et leurs paiements.`;
     return h('main', { class: 'dt-main' }, head, kpis,
       h('section', { class: 'dt-card dt-vide' },
         h('span', { class: 'dt-vide-ic' }, svg(TARGET, 26)),
-        h('h2', null, `La mesure démarre le ${dd(a.debut)}`),
-        h('p', null, `Chaque action dans l’app est notée à partir de cette date.${avant} Les premiers chiffres arrivent avec le prochain inscrit.`)));
+        h('h2', null, a.jalon ? `Aucun inscrit depuis le ${ddh(a.debut)}` : `La mesure démarre le ${dd(a.debut)}`),
+        h('p', null, a.jalon ? 'Les premiers chiffres arrivent avec le prochain inscrit.' : `Chaque action dans l’app est notée à partir de cette date.${avant} Les premiers chiffres arrivent avec le prochain inscrit.`)));
   }
   const PC = narrow ? 'minmax(0, 1fr) 84px 44px' : 'minmax(0, 1fr) 90px 90px';
   const premiere = Card(narrow ? 'dt-pad-m' : 'dt-pad-t',
@@ -246,11 +258,12 @@ function Activation({ data, hideTests, narrow }) {
 }
 
 // ─── Provenance ───
-function Provenance({ data, hideTests, narrow }) {
+function Provenance({ data, hideTests, narrow, depuis, periode }) {
   const [period, setPeriod] = useState('30');
-  const p = useMemo(() => computeProvenance(data, { hideTests, period }), [data, hideTests, period]);
+  const p = useMemo(() => computeProvenance(data, { hideTests, period, depuis }), [data, hideTests, period, depuis]);
   const head = h(Head, { title: 'D’où ils viennent', sub: narrow ? p.sousCourt : p.sous },
-    h(Seg, { label: 'Période', value: period, onChange: setPeriod, full: narrow, options: [['7', narrow ? '7 j' : '7 jours'], ['30', narrow ? '30 j' : '30 jours'], ['tout', 'Tout']] }));
+    h('div', { class: 'dt-filters' }, periode,
+      h(Seg, { label: 'Jours', value: period, onChange: setPeriod, full: narrow, options: [['7', narrow ? '7 j' : '7 jours'], ['30', narrow ? '30 j' : '30 jours'], ['tout', 'Tout']] })));
   const legend = h('span', { class: 'dt-legend dt-legend-s' + (narrow ? ' dt-legend-wrap' : '') }, p.origines.map((o) => h('span', null, h('i', { style: { background: o.c } }), o.court)));
   const H = narrow ? 140 : 200;
   const barres = h('div', { class: 'dt-stack', style: { height: H + 'px', gap: narrow ? '3px' : '4px' } },
@@ -344,13 +357,13 @@ function Parcours({ row, data, client, narrow, onClose }) {
   ];
 }
 
-function Personnes({ data, hideTests, narrow, client, compact }) {
+function Personnes({ data, hideTests, narrow, client, compact, depuis, periode }) {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState('tous');
   const [n, setN] = useState(PAS);
   const [open, setOpen] = useState(null);
-  const P = useMemo(() => computePersonnes(data, { hideTests, filtre, q }), [data, hideTests, filtre, q]);
-  useEffect(() => setN(PAS), [filtre, q, hideTests]);
+  const P = useMemo(() => computePersonnes(data, { hideTests, filtre, q, depuis }), [data, hideTests, filtre, q, depuis]);
+  useEffect(() => setN(PAS), [filtre, q, hideTests, depuis]);
   const shown = P.lignes.slice(0, n);
   const rest = P.lignes.length - shown.length;
   const row = open ? P.lignes.find((r) => r.id === open) || null : null;
@@ -382,7 +395,7 @@ function Personnes({ data, hideTests, narrow, client, compact }) {
   }
   return h('main', { class: 'dt-main' },
     h(Head, { title: 'Personnes', sub: narrow ? P.sousCourt : P.sous },
-      narrow ? null : h('div', { class: 'dt-filters dt-filters-c' }, search, h(Seg, { label: 'Filtre', value: filtre, onChange: setFiltre, options: FILTRES }))),
+      narrow ? periode : h('div', { class: 'dt-filters dt-filters-c' }, periode, search, h(Seg, { label: 'Filtre', value: filtre, onChange: setFiltre, options: FILTRES }))),
     narrow ? [search, h('div', { class: 'dt-chipbar', role: 'tablist', 'aria-label': 'Statut' }, FILTRES.map(([k, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': filtre === k, class: filtre === k ? 'on' : '', onClick: () => setFiltre(k) }, l)))] : null,
     liste,
     row ? h(Parcours, { row, data, client, narrow, onClose: () => setOpen(null) }) : null);
@@ -411,10 +424,14 @@ export default function Detail({ hideTests, narrow }) {
     history.replaceState(null, '', p === 'ab' ? '#detail' : '#detail/' + p);
     window.scrollTo(0, 0);
   };
+  // La période, commune aux cinq pages : sur ordinateur, au bout des onglets ; plus étroit, en tête de chaque page.
+  const [depuis, setDepuis] = useState(DEPUIS);
+  const periode = h(Seg, { label: 'Période', value: depuis, onChange: setDepuis, full: narrow, options: PERIODES });
   return h('div', { class: 'dt' + (narrow ? ' dt-narrow' : '') },
     h('nav', { class: 'dt-nav', 'aria-label': 'Détail' }, h('div', { class: 'dt-nav-in' },
-      PAGES.map(([k, l]) => h('button', { type: 'button', class: page === k ? 'on' : '', 'aria-current': page === k ? 'page' : undefined, onClick: () => setPage(k) }, l)))),
+      PAGES.map(([k, l]) => h('button', { type: 'button', class: page === k ? 'on' : '', 'aria-current': page === k ? 'page' : undefined, onClick: () => setPage(k) }, l)),
+      compact ? null : h('div', { style: { marginLeft: 'auto', alignSelf: 'center', flexShrink: 0 } }, periode))),
     data === undefined ? h('div', { class: 'dt-wait', 'aria-busy': 'true' }, 'Chargement du détail…')
       : data === null ? h('div', { class: 'dt-wait' }, 'Le détail n’a pas pu être chargé. Recharge la page.')
-        : h(PAGE_OF[page], { data, hideTests, narrow, client, compact }));
+        : h(PAGE_OF[page], { data, hideTests, narrow, client, compact, depuis, periode: compact ? periode : null }));
 }

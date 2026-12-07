@@ -95,9 +95,9 @@ export const detail = query({
     }));
     const tous = await ctx.db.query("parcours").collect();
     // Les robots (convex/abMath.ts, estRobot) : hors de tous les calculs ; seuls ceux tirés au sort sont comptés, pour
-    // la page A/B (bras, langue, appareil).
+    // la page A/B (bras, langue, appareil, et l'arrivée pour la période choisie).
     const robots = tous.filter((p) => p.robot === true && p.b && p.x !== undefined && !p.f)
-      .map((p) => ({ b: p.b ?? null, langue: p.langue ?? null, appareil: p.appareil ?? null }));
+      .map((p) => ({ b: p.b ?? null, langue: p.langue ?? null, appareil: p.appareil ?? null, t0: p.t0 }));
     const parcours = tous.filter((p) => p.robot !== true).map((p) => ({
       v: p.v, t0: p.t0, dernier: p.dernier, u: (p.u as string | undefined) ?? null, b: p.b ?? null, f: p.f === true, x: p.x ?? null,
       langue: p.langue ?? null, appareil: p.appareil ?? null, origine: p.origine ?? null, page: p.page ?? null,
