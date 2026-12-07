@@ -499,7 +499,7 @@ export default class PlanMobile extends DCLogic {
               $T("Ton idée d'app, prête à lancer.", "Your app idea, ready to launch.")
             ),
             $h("p", { "class": "pm-lead pm-in", "style": "--i: 2; margin-top: 10px; font-size: 15px; line-height: 1.45" },
-              $T("On te trouve une app que des comptes poussent déjà sur TikTok et Instagram. Tu refais sa page d'accueil sous ta marque, puis ses vidéos sans montrer ton visage, en 1 h par jour.", "We find you an app that accounts are already pushing on TikTok and Instagram. You remake its homepage under your brand, then its videos without showing your face, in 1 hour a day.")
+              $T("On te trouve une app que des comptes poussent déjà sur TikTok et Instagram. Tu refais sa page d'accueil sous ta marque, puis ses vidéos sans montrer ton visage, en 1 h par jour.", "We find you an app that accounts are already pushing on TikTok and Instagram. You remake its homepage under your brand, then its videos without showing your face, in 1 hour a day.")
             ),
             $h("div", { "class": "pm-mid" },
               $h("div", { "class": "pm-hero pm-pop-in", "style": "--i: 3" },
