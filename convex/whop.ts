@@ -115,11 +115,11 @@ export const PLANS = {
   moitie19Usd: { id: "plan_ITaNxkzNXpqEY", price: 19.99, days: 30, currency: "usd", initial: 9.99, trialDays: 30 },
   // L'annuel à -40 % (décision du fondateur, 07/12/2026) : 12 mois à 17,99 € (215,88 €) dans le bras « 29 », 12 mois à
   // 11,99 € (143,88 €) dans le bras « 19 », en euros et en dollars. Masqués, recopiés des annuels actuels par
-  // creerTarifsAnnuelMoins40. Vendus par planFor à partir d'ANNUEL_MOINS40_DEPUIS, dans les deux bras du test A/B.
-  annuelMoins40: { id: "", price: 215.88, days: 365, currency: "eur" },
-  annuelMoins40Usd: { id: "", price: 215.88, days: 365, currency: "usd" },
-  annuel19Moins40: { id: "", price: 143.88, days: 365, currency: "eur" },
-  annuel19Moins40Usd: { id: "", price: 143.88, days: 365, currency: "usd" },
+  // creerTarifsAnnuelMoins40 le 07/12/2026 et relus ok. Vendus par planFor à partir d'ANNUEL_MOINS40_DEPUIS, dans les deux bras du test A/B.
+  annuelMoins40: { id: "plan_5u7sahwX5U7Mq", price: 215.88, days: 365, currency: "eur" },
+  annuelMoins40Usd: { id: "plan_ufJ8p9dGcxV96", price: 215.88, days: 365, currency: "usd" },
+  annuel19Moins40: { id: "plan_wKT3yQeXLuSCB", price: 143.88, days: 365, currency: "eur" },
+  annuel19Moins40Usd: { id: "plan_ezsksCkt0cIBJ", price: 143.88, days: 365, currency: "usd" },
 } satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
 /** Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). */
