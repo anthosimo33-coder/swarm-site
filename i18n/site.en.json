@@ -741,5 +741,6 @@
   "de vues": "views",
   "vues par mois": "views a month",
   "{n} comptes la poussent. Crée ton compte pour voir laquelle.": "{n} accounts are pushing it. Create your account to see which one.",
-  "{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créateurs.": "{v}, at 20 minutes each. For ${m}, you need {r}: creators will fill the gap."
+  "{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créateurs.": "{v}, at 10 minutes each. For ${m}, you need {r}: creators will fill the gap.",
+  "{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : ça passe.": "{v}, at 10 minutes each. For ${m}, you need {r}: that works."
 }

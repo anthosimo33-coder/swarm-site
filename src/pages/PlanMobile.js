@@ -35,7 +35,8 @@ export default class PlanMobile extends DCLogic {
     };
     const sp = (t) => LANG() === "en" ? NUM(String(t || "")).replace(/\s/g, "") : String(t || "").replace(/\s/g, NN);
     const AMOUNTS = [500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
-    const TIMES = [{ v: 30, l: $T("30 min", "30 min"), vids: 1 }, { v: 60, l: $T("1 h", "1 hr"), vids: 3 }, { v: 120, l: $T("2 h", "2 hrs"), vids: 6 }, { v: 180, l: $T("3 h et +", "3+ hrs"), vids: 9 }];
+    // Une vidéo sans visage se fait en 10 min : 3 en 30 min, 6 en 1 h (la promesse du paywall D).
+    const TIMES = [{ v: 30, l: $T("30 min", "30 min"), vids: 3 }, { v: 60, l: $T("1 h", "1 hr"), vids: 6 }, { v: 120, l: $T("2 h", "2 hrs"), vids: 12 }, { v: 180, l: $T("3 h et +", "3+ hrs"), vids: 18 }];
     const M = "/media/plan/v-";
     const VISAGES = [
       { id: "face", l: $T("Oui, face caméra", "Yes, on camera"), short: $T("Face caméra", "On camera"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6",
@@ -102,10 +103,14 @@ export default class PlanMobile extends DCLogic {
       sante: ["psl", "mise", "exposr"], social: ["wing", "rizz", "plug"], etudes: ["know", "astra", "diane"], langues: ["hello", "pingo", "prak"],
       side: ["side", "wyndy"], creation: ["higgs", "pixverse", "kapi"], foi: ["scroll", "deengo", "creed"], tout: ["wing", "know", "hello"]
     };
+    // Des apps qu'on ne montre pas (pas simples à refaire) : hors des logos et de « La plus copiée », même en tête du relevé.
+    const HIDDEN = new Set(["Wattpad", "Projeto Grau"]);
+    // Les logos d'une niche : ses apps à copier (PW_NICHES), celles du carrousel après l'inscription.
+    const logosOf = (id) => (PW_NICHES[id] || PW_NICHES.tout).map((k) => PW_APPS[k].logo);
     const PW_FRANCE = { social: ["deengo", "wing", "rizz"], foi: ["deengo", "scroll", "creed"], tout: ["deengo", "wing", "rizz"] };
     // Le titre suit le blocage donné à la question 5.
     const PW_TITRES = { idee: $T("Ton idée, prête à lancer.", "Your idea, ready to launch."), poster: $T("Tes vidéos, déjà écrites.", "Your videos, already written."), vues: $T("Copie ce qui fait des vues.", "Copy what gets views."), lache: $T("Tes 30 jours, déjà écrits.", "Your 30 days, already written.") };
-    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, HERO, niche, tr, trd, LANG, NUM, PW_APPS, PW_NICHES, PW_FRANCE, PW_TITRES };
+    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, HERO, niche, tr, trd, LANG, NUM, PW_APPS, PW_NICHES, PW_FRANCE, PW_TITRES, HIDDEN, logosOf };
   })();
 
   // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") par la phrase dans la langue de la page.
@@ -319,17 +324,17 @@ export default class PlanMobile extends DCLogic {
     const answered = !!st.answered[st.step];
     const isQ = !!K.QUESTIONS[st.step];
     const optCls = (base, sel) => base + (sel ? " is-sel" : "") + " pm-in";
-    const niches = K.DATA.niches.map((n, i) => ({ id: n.id, nom: K.trd(n.nom), apps: n.apps, aria: $T("{n}, {a} apps suivies", "{n}, {a} apps tracked", { n: K.trd(n.nom), a: n.apps }), logos: n.liste.map((a) => a.logo), i: i + 1, sel: st.niche === n.id && answered, cls: optCls("pm-tile", st.picked === n.id), pick: () => this.answer("niche", n.id) }));
+    const niches = K.DATA.niches.map((n, i) => ({ id: n.id, nom: K.trd(n.nom), apps: n.apps, aria: $T("{n}, {a} apps suivies", "{n}, {a} apps tracked", { n: K.trd(n.nom), a: n.apps }), logos: K.logosOf(n.id), i: i + 1, sel: st.niche === n.id && answered, cls: optCls("pm-tile", st.picked === n.id), pick: () => this.answer("niche", n.id) }));
     const times = K.TIMES.map((t, i) => ({ l: t.l, aria: t.l.replace(/\u00A0/g, " ") + ", " + vpd(t.vids), i: i + 1, sel: st.time === t.v, cls: optCls("pm-tcard", st.picked === t.v), sub: vpd(t.vids), bars: [1, 2, 3, 4].map((b) => "pm-bar" + (b <= i + 1 ? " on" : "")), pick: () => this.answer("time", t.v) }));
     const visages = K.VISAGES.map((o, i) => ({ l: o.l, icon: o.icon, i: i + 1, sel: st.visage === o.id && answered, cls: optCls("pm-opt", st.picked === o.id), pick: () => this.answer("visage", o.id) }));
     const blocages = K.BLOCAGES.map((o, i) => ({ l: o.l, i: i + 1, sel: st.blocage === o.id, cls: optCls("pm-opt", st.picked === o.id), pick: () => this.answer("blocage", o.id) }));
     const visageD = K.VISAGES.find((o) => o.id === st.visage) || K.VISAGES[1];
     const blocD = K.BLOCAGES.find((o) => o.id === st.blocage) || K.BLOCAGES[1];
     const timeReact = cap >= vidMin
-      ? $T("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : ça passe.", "{v}, at 20 minutes each. For ${m}, you need {r}: that works.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt })
-      : $T("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créateurs.", "{v}, at 20 minutes each. For ${m}, you need {r}: creators will fill the gap.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt });
-    const top = N.liste.slice().sort((a, b) => b.videos - a.videos)[0];
-    const nicheD = { nom: N.id === "tout" ? $T("Toutes les niches", "All niches") : K.trd(N.nom), apps: N.apps, logos: N.liste.map((a) => a.logo), top: { nom: top.nom, logo: top.logo, vid: K.grp(top.videos) } };
+      ? $T("{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : ça passe.", "{v}, at 10 minutes each. For ${m}, you need {r}: that works.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt })
+      : $T("{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créateurs.", "{v}, at 10 minutes each. For ${m}, you need {r}: creators will fill the gap.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt });
+    const top = N.liste.filter((a) => !K.HIDDEN.has(a.nom)).sort((a, b) => b.videos - a.videos)[0];
+    const nicheD = { nom: N.id === "tout" ? $T("Toutes les niches", "All niches") : K.trd(N.nom), apps: N.apps, logos: K.logosOf(N.id), top: { nom: top.nom, logo: top.logo, vid: K.grp(top.videos) } };
     const pctC = Math.min(100, st.pct);
     // Le calcul (maquette 06) : trois lignes cochées à mesure, le marché demandé à 70 %.
     const checks = [
