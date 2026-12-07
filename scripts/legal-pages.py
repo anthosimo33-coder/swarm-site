@@ -1,7 +1,7 @@
 # Écrit les 3 pages légales statiques de Kopycat dans public/ (servies en /cgv, /confidentialite, /mentions-legales).
 # Usage : python3 scripts/legal-pages.py public
 # Société d'après le Kbis du 17/11/2026. Contact par e-mail : support@kopycat.io (redirection ImprovMX, 24/11/2026).
-# À ajouter quand il existe : le médiateur de la consommation (CGV, article 10).
+# À ajouter quand il existe : le médiateur de la consommation (CGV, article 11).
 import sys
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'public'
 MAJ = "24 novembre 2026"
@@ -165,24 +165,33 @@ cgv = page("cgv", "Conditions générales de vente",
 <p>Le Membre consommateur dispose d’un délai de 14 jours à compter de la souscription pour se rétracter, sans avoir à se justifier (article L221-18 du Code de la consommation), en l’écrivant à JARVIA STUDIO à l’adresse figurant dans les <a href="/mentions-legales#contact">mentions légales</a>. Il est alors remboursé dans les 14 jours, par le même moyen de paiement.</p>
 <p>Le service étant fourni immédiatement, le Membre qui demande, lors de la souscription, à accéder à Kopycat Pro sans attendre la fin de ce délai, et qui renonce expressément à son droit de rétractation, perd ce droit dès que l’accès lui est ouvert (article L221-28 du Code de la consommation).</p>
 
-<h2>7. Utilisation du service</h2>
+<h2 id="garantie">7. Garantie « Remboursé + 100 € »</h2>
+<p>Quand la garantie « Remboursé + 100 € » est présentée au Membre au moment de sa souscription, elle s’applique dans les conditions suivantes :</p>
+<ul>
+<li>le Membre publie au moins 2 vidéos par jour pendant les 30 jours qui suivent sa souscription ;</li>
+<li>si, au terme de ces 30 jours, aucun client n’a payé ce que le Membre a lancé, le Membre envoie les liens de ses vidéos à JARVIA STUDIO, à l’adresse figurant dans les <a href="/mentions-legales#contact">mentions légales</a> ;</li>
+<li>après vérification de ces liens, JARVIA STUDIO rembourse au Membre la totalité des sommes payées pour l’abonnement, y compris pour la formule annuelle, et lui verse 100 € en plus (100 $ US pour un abonnement souscrit en dollars), dans les 14 jours.</li>
+</ul>
+<p>Cette garantie s’ajoute au droit de rétractation de l’article 6.</p>
+
+<h2>8. Utilisation du service</h2>
 <p>Le compte est personnel. Il est interdit de partager ses accès, de revendre ou de republier tout ou partie du contenu de Kopycat, ou d’en extraire les données de manière automatisée. En cas de manquement, JARVIA STUDIO peut suspendre ou fermer le compte après en avoir informé le Membre.</p>
 
-<h2>8. Disponibilité et responsabilité</h2>
+<h2>9. Disponibilité et responsabilité</h2>
 <p>JARVIA STUDIO fait ses meilleurs efforts pour que Kopycat soit accessible en permanence et que ses données soient à jour, sans pouvoir le garantir : des interruptions de maintenance ou des incidents techniques peuvent survenir. Sa responsabilité ne peut être engagée pour un dommage indirect, ni pour les décisions prises par le Membre à partir des informations du service.</p>
 
-<h2>9. Données personnelles</h2>
+<h2>10. Données personnelles</h2>
 <p>Les données du Membre sont traitées comme décrit dans la <a href="/confidentialite">politique de confidentialité</a>.</p>
 
-<h2>10. Réclamations et médiation</h2>
+<h2>11. Réclamations et médiation</h2>
 <p>Toute réclamation peut être adressée à JARVIA STUDIO à l’adresse figurant dans les <a href="/mentions-legales#contact">mentions légales</a>. À défaut de solution amiable, le Membre consommateur peut recourir gratuitement à un médiateur de la consommation (article L612-1 du Code de la consommation).</p>
 
-<h2>11. Droit applicable</h2>
+<h2>12. Droit applicable</h2>
 <p>Les présentes CGV sont soumises au droit français. En cas de litige, et à défaut d’accord amiable, les tribunaux français sont compétents ; le Membre consommateur peut saisir la juridiction de son domicile.</p>
 
-<h2>12. Modification des CGV</h2>
+<h2>13. Modification des CGV</h2>
 <p>JARVIA STUDIO peut faire évoluer les CGV. Les CGV applicables sont celles en vigueur à la date de la souscription ou du renouvellement ; le Membre est informé de toute modification avant qu’elle s’applique à lui.</p>
-""", maj="6 décembre 2026")  # test de prix 19,99 (convex/abMath.ts, TEST_PRIX) ; avant : prix en dollars, 1er déc.
+""", maj="7 décembre 2026")  # garantie « Remboursé + 100 € » (paywall D de /plan) ; avant : test de prix 19,99, 6 déc.
 
 conf = page("confidentialite", "Politique de confidentialité",
   "Les données que Kopycat utilise, pourquoi, avec qui, combien de temps, et vos droits.", f"""
@@ -287,24 +296,33 @@ terms_en = page("terms", "Terms of sale",
 <p>A Member who is a consumer may withdraw from the contract within 14 days of subscribing, without giving any reason (Article L221-18 of the French Consumer Code), by writing to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>. They are then refunded within 14 days, using the same payment method.</p>
 <p>Because the service is provided immediately, a Member who asks, when subscribing, to access Kopycat Pro without waiting for the withdrawal period to end, and who expressly waives their right of withdrawal, loses that right as soon as access is granted (Article L221-28 of the French Consumer Code).</p>
 
-<h2>7. Use of the service</h2>
+<h2 id="garantie">7. “Refunded + $100” guarantee</h2>
+<p>When the “Refunded + $100” guarantee is shown to the Member at the time of subscribing, it applies on the following terms:</p>
+<ul>
+<li>the Member publishes at least 2 videos a day for the 30 days following their subscription;</li>
+<li>if, at the end of those 30 days, no customer has paid for what the Member launched, the Member sends the links to their videos to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>;</li>
+<li>after checking those links, JARVIA STUDIO refunds the Member all amounts paid for the subscription, including for the yearly plan, and pays them an additional US$100 (€100 for a subscription in euros), within 14 days.</li>
+</ul>
+<p>This guarantee is in addition to the right of withdrawal in section 6.</p>
+
+<h2>8. Use of the service</h2>
 <p>Each account is personal to its holder. Sharing access, reselling or republishing all or part of Kopycat’s content, or extracting its data by automated means is prohibited. In case of a breach, JARVIA STUDIO may suspend or close the account after informing the Member.</p>
 
-<h2>8. Availability and liability</h2>
+<h2>9. Availability and liability</h2>
 <p>JARVIA STUDIO uses its best efforts to keep Kopycat available at all times and its data up to date, but cannot guarantee either: maintenance downtime or technical incidents may occur. JARVIA STUDIO cannot be held liable for indirect damages, or for decisions the Member makes based on information from the service.</p>
 
-<h2>9. Personal data</h2>
+<h2>10. Personal data</h2>
 <p>The Member’s data is processed as described in the <a href="/en/privacy">privacy policy</a>.</p>
 
-<h2>10. Complaints and mediation</h2>
+<h2>11. Complaints and mediation</h2>
 <p>Any complaint can be sent to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>. If the complaint cannot be resolved amicably, a Member who is a consumer may refer it to a consumer mediator free of charge (Article L612-1 of the French Consumer Code).</p>
 
-<h2>11. Governing law</h2>
+<h2>12. Governing law</h2>
 <p>These Terms are governed by French law. In case of a dispute, and if no amicable agreement is reached, the French courts have jurisdiction; a Member who is a consumer may bring the matter before the court where they live.</p>
 
-<h2>12. Changes to the Terms</h2>
+<h2>13. Changes to the Terms</h2>
 <p>JARVIA STUDIO may update the Terms. The applicable Terms are those in force on the date of subscription or renewal; the Member is informed of any change before it applies to them.</p>
-""", maj="December 6, 2026", lang='en')  # price test at 19.99 (convex/abMath.ts) ; before: prices in US dollars, Dec 1
+""", maj="December 7, 2026", lang='en')  # "Refunded + $100" guarantee (/plan paywall D) ; before: price test at 19.99, Dec 6
 
 privacy_en = page("privacy", "Privacy policy",
   "What data Kopycat uses, why, who it’s shared with, how long it’s kept, and your rights.", f"""

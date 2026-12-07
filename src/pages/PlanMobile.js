@@ -69,7 +69,19 @@ export default class PlanMobile extends DCLogic {
       else L.sort((a, b) => b.comptes - a.comptes);
       return { app: L[0], others: L.slice(1) };
     };
-    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick, tr, trd, LANG, NUM };
+    // Paywall D (07/12/2026) : les 3 apps qui glissent, avec leurs vues des 30 derniers jours (relevé du Radar du 07/12/2026,
+    // en millions) et l'argent estimé (vues × 2,50 à 3,50 € pour 1 000 vues, en milliers, arrondi). Un format sans visage
+    // simple à refaire : messages sur une vidéo (Wing AI, Rizz App), démo d'écran (PolyBuzz), dessin animé (Deengo). En
+    // France, Deengo d'abord : elle n'a pas de site prêt à copier, d'où l'étape « Tu montes ton site ».
+    const PW_APPS = {
+      wing: { nom: "Wing AI", logo: "/media/plan/pw-wing-ai.jpg", cover: "/media/plan/pw-wing-ai-v.jpg", pos: "center 30%", vues: 67, argent: [170, 240] },
+      rizz: { nom: "Rizz App", logo: "/media/plan/pw-rizz-app.jpg", cover: "/media/plan/pw-rizz-app-v.jpg", pos: "center 30%", vues: 49, argent: [120, 170] },
+      poly: { nom: "PolyBuzz", logo: "/media/plan/pw-polybuzz.jpg", cover: "/media/plan/pw-polybuzz-v.jpg", pos: "center 84%", vues: 10, argent: [26, 36] },
+      deengo: { nom: "Deengo", logo: "/media/plan/pw-deengo.jpg", cover: "/media/plan/pw-deengo-v.jpg", pos: "center 40%", vues: 30, argent: [75, 105] }
+    };
+    // Le titre suit le blocage donné à la question 5.
+    const PW_TITRES = { idee: $T("Ton idée, prête à lancer.", "Your idea, ready to launch."), poster: $T("Tes vidéos, déjà écrites.", "Your videos, already written."), vues: $T("Copie ce qui fait des vues.", "Copy what gets views."), lache: $T("Tes 30 jours, déjà écrits.", "Your 30 days, already written.") };
+    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick, tr, trd, LANG, NUM, PW_APPS, PW_TITRES };
   })();
 
   // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") par la phrase dans la langue de la page.
@@ -94,6 +106,8 @@ export default class PlanMobile extends DCLogic {
       popDone: etat === "popup2" ? { 0: true } : {},
       hold: etat === "appui" ? 62 : etat === "signe" ? 100 : 0, holding: false, signed: etat === "signe" || !!(s && s.signed),
       plan: "mensuel", calcOpen: false, busy: false, error: "", exists: false,
+      // Paywall : la fiche ouverte depuis la frise (site, plan, garantie), ou rien.
+      sheet: ["site", "plan", "garantie"].indexOf(etat) >= 0 ? etat : "",
       // Premier écran déjà dessiné par le pré-rendu (plan.html) : il ne rejoue pas son entrée. Faux dès qu'on avance.
       calme: !!p.calme
     };
@@ -107,7 +121,7 @@ export default class PlanMobile extends DCLogic {
       this.auto = true;
       this.clear();
       const step = to === "inscription" && this.props.authed ? "app" : to;
-      this.setState({ step, calme: false, picked: null, popup: 0, pct: step === "calcul" ? 0 : this.state.pct, hold: step === "engagement" && this.state.signed ? 100 : 0, holding: false, error: "", busy: false }, () => { if (step === "calcul") this.runCalc(); });
+      this.setState({ step, calme: false, picked: null, popup: 0, sheet: "", pct: step === "calcul" ? 0 : this.state.pct, hold: step === "engagement" && this.state.signed ? 100 : 0, holding: false, error: "", busy: false }, () => { if (step === "calcul") this.runCalc(); });
     };
     this.next = () => { const i = K.ORDER.indexOf(this.state.step); if (i < K.ORDER.length - 1) this.go(K.ORDER[i + 1]); };
     this.back = () => {
@@ -159,6 +173,13 @@ export default class PlanMobile extends DCLogic {
       if (this.state.signed || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault(); this.setState({ hold: 100, signed: true }); this.later(() => this.next(), 900);
     };
+    // Paywall : chaque étape de la frise ouvre sa fiche (mesurée : on saura laquelle rassure).
+    this.openSheet = (k) => { this.track("paywall_fiche", { fiche: k }); this.setState({ sheet: k }); };
+    this.openSite = () => this.openSheet("site");
+    this.openPlan = () => this.openSheet("plan");
+    this.openGarantie = () => this.openSheet("garantie");
+    this.closeSheet = () => this.setState({ sheet: "" });
+    this.sheetKey = (e) => { if (e.key === "Escape") { e.preventDefault(); this.closeSheet(); } };
     this.pickAnnuel = () => this.setState({ plan: "annuel" });
     this.pickMensuel = () => this.setState({ plan: "mensuel" });
     this.pay = () => {
@@ -214,6 +235,8 @@ export default class PlanMobile extends DCLogic {
     const st = this.state;
     if (st.step === "inscription" && this.props.authed && !prevProps.authed) this.go("app");
     if (st.step !== prevState.step) this.seen(st.step);
+    // Une fiche qui s'ouvre prend le focus (Échap la ferme).
+    if (st.sheet && !prevState.sheet && typeof document !== "undefined") { const el = document.querySelector(".pm-pwsh"); if (el) el.focus(); }
     if (this.props.save) {
       const keep = { step: st.step, answered: st.answered, amountIdx: st.amountIdx, niche: st.niche, time: st.time, visage: st.visage, blocage: st.blocage, marche: st.marche, engage: st.engage, signed: st.signed };
       const was = { step: prevState.step, answered: prevState.answered, amountIdx: prevState.amountIdx, niche: prevState.niche, time: prevState.time, visage: prevState.visage, blocage: prevState.blocage, marche: prevState.marche, engage: prevState.engage, signed: prevState.signed };
@@ -290,10 +313,43 @@ export default class PlanMobile extends DCLogic {
     const others = chosen.others.map((a, i) => ({ logo: a.logo, w1: (42 - i * 6) + "%", w2: (70 - i * 8) + "%" }));
     // Le nombre des autres apps de la niche (01/12/2026 : Productivité et Side hustle n'en ont plus que 2 en tout).
     const autres = others.length === 0 ? "" : others.length === 1 ? $T("ET 1 AUTRE APP POUR TOI", "AND 1 MORE APP FOR YOU") : $T("ET {n} AUTRES APPS POUR TOI", "AND {n} MORE APPS FOR YOU", { n: others.length });
-    const counts = { apps: N.liste.length, formats: N.liste.reduce((t, a) => t + a.formats, 0), comptes: N.liste.reduce((t, a) => t + a.reseau, 0) };
-    const strip = byViews.slice(0, 3).map((a) => a.cover);
-    const planA = { sel: st.plan === "annuel", cls: "pm-plan" + (st.plan === "annuel" ? " is-sel" : "") };
-    const planM = { sel: st.plan === "mensuel", cls: "pm-plan" + (st.plan === "mensuel" ? " is-sel" : "") };
+    const planA = { sel: st.plan === "annuel", cls: "pm-pwplan" + (st.plan === "annuel" ? " is-sel" : "") };
+    const planM = { sel: st.plan === "mensuel", cls: "pm-pwplan" + (st.plan === "mensuel" ? " is-sel" : "") };
+    // Paywall D (07/12/2026). Les cartes : 3 apps, leurs vues par mois et l'argent estimé (France : Deengo d'abord).
+    const enFrance = st.marche === "fr";
+    const pwApps = (enFrance ? ["deengo", "wing", "rizz"] : ["wing", "rizz", "poly"]).map((k) => {
+      const a = K.PW_APPS[k];
+      return {
+        nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, alt: $T("Vidéo de {a}", "{a} video", { a: a.nom }),
+        vues: en ? a.vues + "M" : a.vues + K.NB + "M",
+        argent: en ? "$" + a.argent[0] + "K–$" + a.argent[1] + "K" : a.argent[0] + " à " + a.argent[1] + K.NB + "k€"
+      };
+    });
+    // La frise. Une vidéo sans visage se fait en 10 min (6 en 1 h) ; face caméra, en 20 min (3 en 1 h).
+    const face = st.visage === "face", parCrea = st.visage === "crea";
+    const pwCap = face ? 3 : 6;
+    const e1 = enFrance
+      ? [$T("Tu montes ton site, à ton nom", "You build your site, under your name"), $T("Avec le pas à pas, Stripe encaisse pour toi.", "With the step-by-step guide, Stripe collects for you."), $T("Tu le montes avec Claude, une IA comme ChatGPT, en suivant le pas à pas : à ton nom, avec tes couleurs.", "You build it with Claude, an AI like ChatGPT, following the guide: under your name, in your colors.")]
+      : [$T("Tu copies son site, à ton nom", "You copy their site, under your name"), $T("Notre prompt le refait, Stripe encaisse pour toi.", "Our prompt rebuilds it, Stripe collects for you."), $T("Tu colles notre prompt dans Claude, une IA comme ChatGPT : même mise en page, à ton nom, avec tes couleurs.", "You paste our prompt into Claude, an AI like ChatGPT: same layout, under your name, in your colors.")];
+    const e2 = face ? [$T("Tu postes 3 vidéos, face caméra", "You post 3 videos, on camera"), $T("20 min chacune, soit 1 h par jour.", "20 min each, so 1 hour a day."), $T("20 min chacune, sur 1 compte.", "20 min each, on 1 account.")]
+      : parCrea ? [$T("Des créateurs filment, tu postes", "Creators film, you post"), $T("Payés à la vidéo, 1 h par jour pour toi.", "Paid per video, 1 hour a day for you."), $T("Tournées par des créateurs, sur 2 comptes.", "Filmed by creators, on 2 accounts.")]
+      : [$T("Tu postes 6 vidéos, sans visage", "You post 6 videos, no face"), $T("10 min chacune, soit 1 h par jour.", "10 min each, so 1 hour a day."), $T("10 min chacune, sur 2 comptes.", "10 min each, on 2 accounts.")];
+    // La fiche « Ton plan » : l'objectif donné à la question 1, avec le même calcul que l'écran du plan. Ce qui dépasse
+    // l'heure se comble avec des créateurs payés (2 vidéos chacun par jour).
+    const pwM = K.grp(amount);
+    const cMin = Math.ceil((vidMin - pwCap) / 2), cMax = Math.ceil((vidMax - pwCap) / 2);
+    const vTxt = vidMin === vidMax ? $T("{n} vidéos", "{n} videos", { n: vidMin }) : $T("{a} à {b} vidéos", "{a} to {b} videos", { a: vidMin, b: vidMax });
+    const cTxt = cMax <= 1 ? $T("1 créateur payé", "1 paid creator") : cMin === cMax ? $T("{n} créateurs payés", "{n} paid creators", { n: cMin }) : $T("{a} à {b} créateurs payés", "{a} to {b} paid creators", { a: cMin, b: cMax });
+    const pwObj = vidMin <= pwCap ? $T("Pour viser {m} € par mois, ça tient dans ton heure.", "To aim for ${m} a month, it fits in your hour.", { m: pwM })
+      : $T("Pour viser {m} € par mois : {v} par jour, avec {c}.", "To aim for ${m} a month: {v} a day, with {c}.", { m: pwM, v: vTxt, c: cTxt });
+    const pw = {
+      titre: K.PW_TITRES[st.blocage] || K.PW_TITRES.idee, apps: pwApps,
+      e1: e1[0], e1s: e1[1], siteP: e1[2], e2: e2[0], e2s: e2[1], cap: pwCap, capS: e2[2], obj: pwObj,
+      // Poster aux États-Unis depuis la France : seulement pour qui vise « Partout » sur le site français.
+      us: !en && st.marche === "tout",
+      open: !!st.sheet, isSite: st.sheet === "site", isPlan: st.sheet === "plan", isGar: st.sheet === "garantie",
+      sheetLbl: st.sheet === "site" ? $T("Ton site", "Your site") : st.sheet === "plan" ? $T("Ton plan", "Your plan") : $T("La garantie", "The guarantee")
+    };
     // Le Black Friday (−50 % sur l'annuel) a pris fin le 1er décembre 2026 à minuit, heure de Paris : la même date que le
     // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 12 mois au prix du mensuel.
     // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
@@ -304,7 +360,6 @@ export default class PlanMobile extends DCLogic {
     const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
     const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
     const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("{p} par an", "{p} a year", { p: pAn }), month: bf ? $T("14,99 €", "$14.99") : pMois };
-    const prenom = (this.props.user && this.props.user.prenom) || this.props.prenom || "";
     return {
       v: {
         pMois,
@@ -318,8 +373,7 @@ export default class PlanMobile extends DCLogic {
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
         holdLbl: st.signed ? $T("Signé. On prépare ton plan.", "Signed. Getting your plan ready.") : $T("Maintiens appuyé pour signer", "Press and hold to sign"),
-        app, others, autres, counts, strip, planA, planM, annuel,
-        payTitle: prenom ? $T("Débloque ton plan, {p}.", "Unlock your plan, {p}.", { p: prenom }) : $T("Débloque ton plan.", "Unlock your plan."),
+        app, others, autres, planA, planM, annuel, pw, showProg: !s.paywall,
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
       rootCls: (this.props.nu ? "pm pm-nu" : "pm") + (st.calme ? " pm-calme" : ""),
@@ -327,6 +381,7 @@ export default class PlanMobile extends DCLogic {
       popYes: this.popYes, popNo: this.popNo, toggleCalc: this.toggleCalc,
       holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickAnnuel: this.pickAnnuel, pickMensuel: this.pickMensuel,
       pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google,
+      openSite: this.openSite, openPlan: this.openPlan, openGarantie: this.openGarantie, closeSheet: this.closeSheet, sheetKey: this.sheetKey,
       // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, montré comme validé.
       googleOn: this.props.auth ? !!this.props.auth.googleOn : true
     };
@@ -360,9 +415,16 @@ export default class PlanMobile extends DCLogic {
               $T("kopycat", "kopycat")
             )
           ),
-          $h("div", { "class": "pm-prog", "role": "progressbar", "aria-label": $T("Avancement", "Progress"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": $v.v?.pct },
-            $h("div", { "class": "pm-progf", "style": `width: ${$t($v.v?.progW)}` })
-          )
+          ($v.v?.showProg) ? [
+            $h("div", { "class": "pm-prog", "role": "progressbar", "aria-label": $T("Avancement", "Progress"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": $v.v?.pct },
+              $h("div", { "class": "pm-progf", "style": `width: ${$t($v.v?.progW)}` })
+            )
+          ] : null,
+          ($v.v?.s?.paywall) ? [
+            $h("button", { "type": "button", "class": "pm-pwlater", "onClick": $v.later },
+              $T("Plus tard", "Later")
+            )
+          ] : null
         ),
         ($v.v?.s?.accueil) ? [
           $h("section", { "class": "pm-scr" },
@@ -1353,151 +1415,212 @@ export default class PlanMobile extends DCLogic {
           )
         ] : null,
         ($v.v?.s?.paywall) ? [
-          $h("section", { "class": "pm-scr", "style": "padding-bottom: 24px" },
-            $h("div", { "class": "pm-eb pm-in", "style": "--i: 0" },
-              $h("b", null,
-                "["
-              ),
-              "\u00a0", $T("TON PLAN EST PRÊT", "YOUR PLAN IS READY"), "\u00a0",
-              $h("b", null,
-                "]"
-              )
+          $h("section", { "class": "pm-scr pm-pw" },
+            $h("h1", { "class": "pm-h1 pm-pwt pm-in", "style": "--i: 0" },
+              $t($v.v?.pw?.titre)
             ),
-            $h("h1", { "class": "pm-h1 pm-in", "style": "--i: 1; margin-top: 8px; font-size: 30px" },
-              $t($v.v?.payTitle)
-            ),
-            $h("div", { "class": "pm-recap pm-in", "style": "--i: 2; margin-top: 14px" },
-              $h("span", { "class": "pm-pill" },
-                $t($v.v?.nicheD?.nom)
-              ),
-              $h("span", { "class": "pm-pill" },
-                $h("span", null,
-                  $T("{0} € / mois", "${0} / month", [$t($v.v?.amountTxt)])
-                )
-              ),
-              $h("span", { "class": "pm-pill" },
-                $h("span", null,
-                  $T("{0} / jour", "{0} / day", [$t($v.v?.timeD?.l)])
-                )
-              ),
-              $h("span", { "class": "pm-pill" },
-                $t($v.v?.visageD?.short)
-              )
-            ),
-            $h("div", { "class": "pm-mid", "style": "gap: 12px; justify-content: flex-start; padding-top: 14px" },
-              $h("div", { "class": "pm-inside pm-in", "style": "--i: 3" },
-                $h("div", { "class": "pm-irow" },
-                  $h("b", null,
-                    $t($v.v?.counts?.apps)
+            $h("div", { "class": "pm-pwrail pm-in", "style": "--i: 1", "role": "list", "aria-label": $T("Apps à copier", "Apps to copy") },
+              ($l($v.v?.pw?.apps)).map((a) => [
+                $h("div", { "class": "pm-pwcard", "role": "listitem" },
+                  $h("div", { "class": "pm-pwimg" },
+                    $h("img", { "loading": "lazy", "decoding": "async", "src": $u(a?.cover), "alt": a?.alt, "style": `object-position: ${$t(a?.pos)}` })
                   ),
-                  $h("span", null,
-                    $T("apps à copier", "apps to copy")
-                  ),
-                  $h("span", { "class": "pm-stack", "style": "margin-left: auto" },
-                    $h("img", { "loading": "lazy", "decoding": "async", "src": $u($v.v?.app?.logo), "alt": "" }),
-                    ($l($v.v?.others)).map((o) => [
-                      $h("img", { "loading": "lazy", "decoding": "async", "class": "bl", "src": $u(o?.logo), "alt": "" })
-                    ])
-                  )
-                ),
-                $h("div", { "class": "pm-irow" },
-                  $h("b", null,
-                    $t($v.v?.counts?.formats)
-                  ),
-                  $h("span", null,
-                    $T("formats qui font des vues", "formats that get views")
-                  ),
-                  $h("span", { "class": "pm-strip" },
-                    ($l($v.v?.strip)).map((c) => [
-                      $h("img", { "loading": "lazy", "decoding": "async", "src": $u(c), "alt": "" })
-                    ])
-                  )
-                ),
-                $h("div", { "class": "pm-irow" },
-                  $h("b", null,
-                    $t($v.v?.counts?.comptes)
-                  ),
-                  $h("span", null,
-                    $T("comptes à suivre", "accounts to follow")
-                  ),
-                  $h("span", { "class": "pm-lock", "style": "margin-left: auto; width: 26px; height: 26px" },
-                    $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                ),
-                $h("div", { "class": "pm-irow" },
-                  $h("b", null,
-                    "4"
-                  ),
-                  $h("span", null,
-                    $T("semaines de plan, jour par jour", "weeks, planned day by day")
-                  ),
-                  $h("span", { "class": "pm-lock", "style": "margin-left: auto; width: 26px; height: 26px" },
-                    $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                )
-              ),
-              $h("div", { "class": "pm-plans pm-in", "style": "--i: 4" },
-                $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
-                  ($v.v?.annuel?.bf) ? [
-                    $h("span", { "class": "pm-save" },
-                      $T("−50 %", "50% OFF")
-                    )
-                  ] : null,
-                  $h("span", { "class": "pm-radio" }),
-                  $h("div", null,
-                    $h("div", { "class": "pm-pn" },
-                      $T("Annuel", "Yearly")
+                  $h("div", { "class": "pm-pwtxt" },
+                    $h("div", { "class": "pm-pwapp" },
+                      $h("img", { "loading": "lazy", "decoding": "async", "src": $u(a?.logo), "alt": "" }),
+                      $h("span", null,
+                        $t(a?.nom)
+                      )
                     ),
-                    $h("div", { "class": "pm-ps" },
-                      $t($v.v?.annuel?.billed)
-                    )
-                  ),
-                  $h("div", { "class": "pm-pp" },
-                    $t($v.v?.annuel?.month),
-                    $h("small", null,
-                      $T("par mois", "a month")
+                    $h("div", { "class": "pm-pwnum" },
+                      $t(a?.vues)
+                    ),
+                    $h("div", { "class": "pm-pwsub" },
+                      $T("de vues par mois, soit", "views a month, or")
+                    ),
+                    $h("div", { "class": "pm-pwmoney" },
+                      $T("{0} estimés", "{0} estimated", [$t(a?.argent)])
                     )
                   )
-                ),
+                )
+              ])
+            ),
+            $h("div", { "class": "pm-pwgap" }),
+            $h("div", { "class": "pm-pwsteps pm-in", "style": "--i: 2" },
+              $h("button", { "type": "button", "class": "pm-pwstep", "onClick": $v.openSite, "aria-haspopup": "dialog" },
+                $h("span", { "class": "pm-pwline" }),
+                $h("span", { "class": "pm-pwdot" }),
+                $h("span", { "class": "pm-pwbody" },
+                  $h("span", { "class": "pm-pwlab" },
+                    $T("Aujourd’hui", "Today")
+                  ),
+                  $h("span", { "class": "pm-pwmain" },
+                    $h("span", null,
+                      $t($v.v?.pw?.e1)
+                    ),
+                    $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
+                      $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                    )
+                  ),
+                  $h("span", { "class": "pm-pwdesc" },
+                    $t($v.v?.pw?.e1s)
+                  )
+                )
+              ),
+              $h("button", { "type": "button", "class": "pm-pwstep", "onClick": $v.openPlan, "aria-haspopup": "dialog" },
+                $h("span", { "class": "pm-pwline" }),
+                $h("span", { "class": "pm-pwdot" }),
+                $h("span", { "class": "pm-pwbody" },
+                  $h("span", { "class": "pm-pwlab" },
+                    $T("Chaque jour", "Every day")
+                  ),
+                  $h("span", { "class": "pm-pwmain" },
+                    $h("span", null,
+                      $t($v.v?.pw?.e2)
+                    ),
+                    $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
+                      $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                    )
+                  ),
+                  $h("span", { "class": "pm-pwdesc" },
+                    $t($v.v?.pw?.e2s)
+                  )
+                )
+              ),
+              $h("button", { "type": "button", "class": "pm-pwstep", "onClick": $v.openGarantie, "aria-haspopup": "dialog" },
+                $h("span", { "class": "pm-pwdot" }),
+                $h("span", { "class": "pm-pwbody" },
+                  $h("span", { "class": "pm-pwlab" },
+                    $T("Jour 30", "Day 30")
+                  ),
+                  $h("span", { "class": "pm-pwmain is-acc" },
+                    $h("span", null,
+                      $T("Rien vendu ? Remboursé + 100 €", "Nothing sold? Refunded + $100")
+                    ),
+                    $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
+                      $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                    )
+                  ),
+                  $h("span", { "class": "pm-pwdesc" },
+                    $T("Si tu as posté 2 vidéos par jour.", "If you posted 2 videos a day.")
+                  )
+                )
+              )
+            ),
+            $h("div", { "class": "pm-pwgap2" }),
+            $h("div", { "class": "pm-pwfoot pm-in", "style": "--i: 3" },
+              $h("div", { "class": "pm-pwplans" },
                 $h("button", { "type": "button", "class": $v.v?.planM?.cls, "onClick": $v.pickMensuel, "aria-pressed": $v.v?.planM?.sel },
-                  $h("span", { "class": "pm-radio" }),
-                  $h("div", null,
-                    $h("div", { "class": "pm-pn" },
-                      $T("Mensuel", "Monthly")
+                  $h("span", { "class": "pm-pwpn" },
+                    $T("Mensuel", "Monthly")
+                  ),
+                  $h("span", null,
+                    $h("span", { "class": "pm-pwpp" },
+                      $t($v.v?.pMois)
                     ),
-                    $h("div", { "class": "pm-ps" },
-                      $T("Sans engagement", "No commitment")
+                    $h("span", { "class": "pm-pwpu" },
+                      " ", $T("/ mois", "/ month")
                     )
                   ),
-                  $h("div", { "class": "pm-pp" },
-                    $t($v.v?.pMois),
-                    $h("small", null,
-                      $T("par mois", "a month")
-                    )
+                  $h("span", { "class": "pm-pwps" },
+                    $T("Sans engagement", "No commitment")
                   )
-                )
-              )
-            ),
-            $h("div", { "class": "pm-foot pm-in", "style": "--i: 5; gap: 8px" },
-              $h("span", { "class": "pm-cta" },
-                $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pm-btn", "onClick": $v.pay },
-                  $T("Tout débloquer", "Unlock everything"),
-                  $h("span", { "class": "sw-btn-tile" },
-                    $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                ),
+                $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
+                  $h("span", { "class": "pm-pwpn" },
+                    $T("Annuel", "Yearly"),
+                    ($v.v?.annuel?.bf) ? [
+                      $h("span", { "class": "pm-pwbadge" },
+                        $T("−50 %", "50% OFF")
+                      )
+                    ] : null
+                  ),
+                  $h("span", null,
+                    $h("span", { "class": "pm-pwpp" },
+                      $t($v.v?.annuel?.month)
+                    ),
+                    $h("span", { "class": "pm-pwpu" },
+                      " ", $T("/ mois", "/ month")
                     )
+                  ),
+                  $h("span", { "class": "pm-pwps" },
+                    $t($v.v?.annuel?.billed)
                   )
                 )
               ),
-              $h("button", { "type": "button", "class": "pm-quiet", "style": "height: 36px; font-size: 14px", "onClick": $v.later },
-                $T("Plus tard", "Later")
+              $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg sw-btn-block pm-btn pm-pwbtn", "onClick": $v.pay },
+                $T("Lancer mon idée", "Launch my idea"),
+                $h("span", { "class": "sw-btn-tile" },
+                  $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                    $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                  )
+                )
               )
             )
-          )
+          ),
+          ($v.v?.pw?.open) ? [
+            $h("div", { "class": "pm-pwov", "onClick": $v.closeSheet }),
+            $h("div", { "class": "pm-pwsh", "role": "dialog", "aria-modal": "true", "aria-label": $v.v?.pw?.sheetLbl, "tabindex": "-1", "onKeyDown": $v.sheetKey },
+              $h("button", { "type": "button", "class": "pm-pwgrab", "aria-label": $T("Fermer", "Close"), "onClick": $v.closeSheet }),
+              ($v.v?.pw?.isSite) ? [
+                $h("div", { "class": "pm-pwsht" },
+                  $t($v.v?.pw?.e1)
+                ),
+                $h("p", { "class": "pm-pwp" },
+                  $t($v.v?.pw?.siteP)
+                ),
+                $h("div", { "class": "pm-pwsep" }),
+                $h("div", { "class": "pm-pwsh2" },
+                  $T("Puis tu encaisses", "Then you get paid")
+                ),
+                $h("p", { "class": "pm-pwp2" },
+                  $T("Tu le branches à Stripe ou à Whop. Le pas à pas t’arrive par mail dès le paiement.", "You connect it to Stripe or Whop. The step-by-step guide lands in your inbox as soon as you pay.")
+                )
+              ] : null,
+              ($v.v?.pw?.isPlan) ? [
+                $h("div", { "class": "pm-pwk" },
+                  $T("Ton plan, pour 1 h par jour", "Your plan, for 1 hour a day")
+                ),
+                $h("div", { "class": "pm-pwbig" },
+                  $h("span", { "class": "pm-pwbign" },
+                    $t($v.v?.pw?.cap)
+                  ),
+                  $h("span", { "class": "pm-pwbigu" },
+                    $T("vidéos par jour", "videos a day")
+                  )
+                ),
+                $h("div", { "class": "pm-pwbigs" },
+                  $t($v.v?.pw?.capS)
+                ),
+                $h("p", { "class": "pm-pwobj" },
+                  $t($v.v?.pw?.obj)
+                ),
+                ($v.v?.pw?.us) ? [
+                  $h("div", { "class": "pm-pwsep" }),
+                  $h("div", { "class": "pm-pwsh2" },
+                    $T("Tu postes aux États-Unis, depuis la France", "You post in the US, from France")
+                  ),
+                  $h("p", { "class": "pm-pwp2" },
+                    $T("Il te faut un téléphone réinitialisé en anglais américain et un proxy. La méthode t’arrive par mail.", "You need a phone reset to US English and a proxy. The method lands in your inbox.")
+                  )
+                ] : null
+              ] : null,
+              ($v.v?.pw?.isGar) ? [
+                $h("div", { "class": "pm-pwgk" },
+                  $T("Tu as signé ta part. Voici la nôtre.", "You signed your part. Here’s ours.")
+                ),
+                $h("div", { "class": "pm-pwgt" },
+                  $T("Remboursé + 100 €", "Refunded + $100")
+                ),
+                $h("p", { "class": "pm-pwp" },
+                  $T("Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.", "Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the annual plan, and send you $100 on top within 14 days.")
+                ),
+                $h("a", { "class": "pm-pwcgv", "href": $p("/cgv#garantie") },
+                  $T("Conditions complètes dans les CGV", "Full terms in the Terms of Sale")
+                )
+              ] : null
+            )
+          ] : null
         ] : null
       )
     ];
