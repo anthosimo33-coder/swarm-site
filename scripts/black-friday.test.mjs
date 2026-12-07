@@ -123,12 +123,18 @@ for (const n of ['Plan', 'PlanMobile']) {
 const files = ['convex/whop.ts', ...fs.readdirSync(path.join(root, 'design')).filter((f) => f.endsWith('.dc.html')).map((f) => 'design/' + f),
   ...fs.readdirSync(path.join(root, 'design/app')).filter((f) => f.endsWith('.dc.html')).map((f) => 'design/app/' + f)];
 const dates = new Set();
-for (const f of files) for (const m of fs.readFileSync(path.join(root, f), 'utf8').matchAll(/Date\.parse\(['"](2026-1[12]-[0-9T:+-]+)['"]\)/g)) dates.add(m[1]);
+// L'annuel à -40 % (07/12/2026) a sa propre date, la même partout (const m40 des écrans, ANNUEL_MOINS40_DEPUIS du serveur).
+const m40 = new Set();
+for (const f of files) for (const line of fs.readFileSync(path.join(root, f), 'utf8').split('\n')) {
+  const d = [...line.matchAll(/Date\.parse\(['"](2026-1[12]-[0-9T:+-]+)['"]\)/g)].map((m) => m[1]);
+  for (const x of d) (/const m40 =|ANNUEL_MOINS40_DEPUIS =/.test(line) ? m40 : dates).add(x);
+}
+ok(m40.size === 1 && m40.has('2026-12-07T00:00:00+01:00'), `une seule date pour l’annuel à -40 %, serveur et écrans : ${[...m40].join(', ')}`);
 ok(dates.size === 1 && dates.has(DATE), `une seule fin du Black Friday, serveur et canevas : ${[...dates].join(', ')}`);
 const meta = fs.readFileSync(path.join(root, 'tarifs.html'), 'utf8');
 ok(!/179,88|−50/.test(meta), 'tarifs.html : la description ne promet plus 179,88 € (−50 %) pour toujours');
 const cgv = fs.readFileSync(path.join(root, 'public/cgv.html'), 'utf8');
-ok(/annuel : 359,88 € TTC par an/.test(cgv) && !/Black Friday|179,88/.test(cgv), 'CGV art. 3 : annuel à 359,88 €, plus d’offre Black Friday (terminée le 30/11)');
+ok(/annuel : 215,88 € TTC par an/.test(cgv) && !/Black Friday|179,88/.test(cgv), 'CGV art. 3 : annuel à 215,88 € (−40 % depuis le 7/12), plus d’offre Black Friday (terminée le 30/11)');
 const terms = fs.readFileSync(path.join(root, 'public/en/terms.html'), 'utf8');
-ok(/yearly: €359\.88 per year/.test(terms) && !/Black Friday|179\.88/.test(terms), 'Terms §3 : yearly at €359.88, no Black Friday offer left');
+ok(/yearly: €215\.88 per year/.test(terms) && !/Black Friday|179\.88/.test(terms), 'Terms §3 : yearly at €215.88 (−40% since Dec 7), no Black Friday offer left');
 end();

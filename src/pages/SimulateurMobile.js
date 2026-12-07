@@ -387,7 +387,6 @@ export default class SimulateurMobile extends DCLogic {
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
     const pVis = prixP.prix === null ? 'hidden' : 'visible';
     const pSans = $T('{p} par mois, sans engagement', "{p} a month, no commitment", { p: pMois });
     const pNum = p19 ? $T('19,99', "19.99") : $T('29,99', "29.99");

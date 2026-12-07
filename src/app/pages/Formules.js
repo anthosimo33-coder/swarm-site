@@ -35,13 +35,17 @@ export default class Formules extends DCLogic {
     // au prix du mensuel, facturé 12 mois (décision du 20/11, audit Q1), comme sur le paywall D.
     const p19 = p.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
+    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
+    const m40 = Date.now() >= Date.parse('2026-12-07T00:00:00+01:00');
+    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
     const plan = st.plan === 'annuel' ? 'annuel' : 'mensuel';
     const vue = st.vue || (p.vue === 'garantie' ? 'garantie' : 'formules');
     const checkout = p.checkout || {};
     const card = (on) => ({ cls: 'for-plan' + (on ? ' is-sel' : ''), sel: on ? 'true' : 'false' });
     return {
-      pMois, annualBilled: $T('{p} par an', "{p} per year", { p: pAn }),
+      pMois, pMoisAn, m40, annualBilled: $T('{p} par an', "{p} per year", { p: pAn }),
       planM: card(plan === 'mensuel'), planA: card(plan === 'annuel'),
       pickMensuel: () => this.setState({ plan: 'mensuel' }), pickAnnuel: () => this.setState({ plan: 'annuel' }),
       payHref: (plan === 'annuel' ? checkout.annuel : checkout.mensuel) || '/tarifs',
@@ -85,12 +89,17 @@ export default class Formules extends DCLogic {
                 )
               ),
               $h("button", { "type": "button", "class": $v.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.planA?.sel },
-                $h("span", { "class": "for-pn" },
-                  $T("Annuel", "Yearly")
+                $h("span", { "class": "for-pn", "style": "display: flex; align-items: center" },
+                  $T("Annuel", "Yearly"),
+                  ($v.m40) ? [
+                    $h("span", { "style": "margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #4C9AFF; color: #05070C; font-size: 12px; font-weight: 700; line-height: 1.4" },
+                      $T("−40 %", "−40%")
+                    )
+                  ] : null
                 ),
                 $h("span", null,
                   $h("span", { "class": "for-pp" },
-                    $t($v.pMois)
+                    $t($v.pMoisAn)
                   ),
                   $h("span", { "class": "for-pu" },
                     " ", $T("/ mois", "/ month")

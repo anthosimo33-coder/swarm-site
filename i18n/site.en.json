@@ -597,12 +597,16 @@
   "Voir mon idée": "See my idea",
   "autres apps dans Kopycat": "more apps in Kopycat",
   "autres apps en {x}": "more apps in {x}",
-  "de vues": "views",
   "vues par mois": "views a month",
   "{n} comptes la poussent. Crée ton compte pour voir laquelle.": "{n} accounts are pushing it. Create your account to see which one.",
   "{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créateurs.": "{v}, at 10 minutes each. For ${m}, you need {r}: creators will fill the gap.",
   "{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : ça passe.": "{v}, at 10 minutes each. For ${m}, you need {r}: that works.",
   "Je veux vivre de mon business": "I want to live off my business",
   "Sans montrer ton visage, 1 h par jour.": "Without showing your face, 1 hour a day.",
-  "Ton idée d’app, prête à lancer.": "Your app idea, ready to launch."
+  "Ton idée d’app, prête à lancer.": "Your app idea, ready to launch.",
+  "11,99 €": "$11.99",
+  "17,99 €": "$17.99",
+  "143,88 €": "$143.88",
+  "215,88 €": "$215.88",
+  "−40 %": "−40%"
 }

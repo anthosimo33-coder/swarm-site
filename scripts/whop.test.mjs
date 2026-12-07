@@ -46,6 +46,11 @@ function resetWhop() {
       plan_NVuiBUgNyktVW: { id: 'plan_NVuiBUgNyktVW', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 239.88, initial_price: 0, currency: 'usd', visibility: 'hidden' },
       plan_Zis8G0nKqoxYi: { id: 'plan_Zis8G0nKqoxYi', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 9.99, trial_period_days: 30, currency: 'eur', visibility: 'hidden' },
       plan_ITaNxkzNXpqEY: { id: 'plan_ITaNxkzNXpqEY', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 30, renewal_price: 19.99, initial_price: 9.99, trial_period_days: 30, currency: 'usd', visibility: 'hidden' },
+      // L'annuel à −40 % (créés le 07/12/2026 par creerTarifsAnnuelMoins40, masqués) : 215,88 et 143,88 par an.
+      plan_5u7sahwX5U7Mq: { id: 'plan_5u7sahwX5U7Mq', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 215.88, initial_price: 0, currency: 'eur', visibility: 'hidden' },
+      plan_ufJ8p9dGcxV96: { id: 'plan_ufJ8p9dGcxV96', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 215.88, initial_price: 0, currency: 'usd', visibility: 'hidden' },
+      plan_wKT3yQeXLuSCB: { id: 'plan_wKT3yQeXLuSCB', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 143.88, initial_price: 0, currency: 'eur', visibility: 'hidden' },
+      plan_ezsksCkt0cIBJ: { id: 'plan_ezsksCkt0cIBJ', product: { id: PRODUCT }, billing_type: 'renewal', billing_period: 365, renewal_price: 143.88, initial_price: 0, currency: 'usd', visibility: 'hidden' },
     },
     memberships: {}, payments: {},
   };
