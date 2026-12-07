@@ -11,12 +11,14 @@ export default class SimulateurMobile extends DCLogic {
     const trd = $tr; // une valeur des données, dans la langue de la page (src/i18n.js)
     const LANG = $lang; // la langue de la page, lue à chaque appel (src/i18n.js)
     const NUM = $num; // un nombre écrit à la française, à l'anglaise sur le site anglais
-    const DATA = {"releve":"01/12/2026","releveUS":"01/12/2026","niches":[{"nom":"Social et loisirs","apps":174,"vuesParVideo":10460,"top":[{"nom":"Projeto Grau","store":"Projeto Grau","logo":"/media/simulateur/projeto-grau.jpg","comptes":271,"comptesFR":0,"videosSemaine":1160,"meilleure":{"vues":"1,7 M","compte":"dutra.pj2","video":"7706712857898994945"},"note":null,"prix":null,"accroches":[{"texte":"Quando vc está dando uma volta e de repente vc bate de frente com esse lugar: · …","vuesTxt":"1,7 M","compte":"dutra.pj2","comptes":3,"video":"7706712857898994945"},{"texte":"POV: MOTO FEIA NEM DEVE CORRER TANTO","vuesTxt":"1,4 M","compte":"dkzin.244","comptes":4,"video":"7709188787212913941"},{"texte":"Si chocó apagó live","vuesTxt":"1,3 M","compte":"prettygames1","comptes":2,"video":"7709653039073856798"}],"quoi":"Jeu de motos","reseau":[{"pseudo":"hard012_","abonnes":"764 k","vuesMed":"972 k","pays":"BR"},{"pseudo":"wand.z7","abonnes":"13,5 k","vuesMed":"447 k","pays":"BR"},{"pseudo":"_vtm2k05","abonnes":"23,3 k","vuesMed":"443 k","pays":"BR"},{"pseudo":"bracindograu","abonnes":"18,3 k","vuesMed":"279 k","pays":"BR"},{"pseudo":"prettygames1","abonnes":"78,4 k","vuesMed":"257 k","pays":"DO"},{"pseudo":"oigorstn","abonnes":"1,4 M","vuesMed":"226 k","pays":"BR"}],"en":{"quoi":"Motorcycle stunt game","note":{"note":"4.6","avis":"975"},"prix":{"min":"1.99","max":"1.99"},"comptesUS":0}},{"nom":"Wattpad","store":"Wattpad","logo":"/media/simulateur/wattpad.jpg","comptes":242,"comptesFR":68,"videosSemaine":1263,"meilleure":{"vues":"1,1 M","compte":"zeily.tn","video":"7707817765389831438"},"note":{"note":"4,7","avis":"164 k"},"prix":{"min":"4,99","max":"99,99"},"accroches":[{"texte":"Vistiendo a T/N ꒰˶˙ . . ˙˶꒱ ୨ৎ esposa del jefe de la mafia","vuesTxt":"1,1 M","compte":"zeily.tn","comptes":1,"video":"7707817765389831438"},{"texte":"La clave está en hacerlos tan ENEMIES que tengas que hacer que fxllen sin el lovers.","vuesTxt":"1,1 M","compte":"hillary_book","comptes":14,"video":"7698102764609604916"},{"texte":"LE PARI SAISON 3 EPISODE 1","vuesTxt":"874 k","compte":"92istory","comptes":3,"video":"7700662994899864864"}],"quoi":"Lire et écrire des histoires","reseau":[{"pseudo":"episodezerooo","abonnes":"90,6 k","vuesMed":"334 k","pays":"FR"},{"pseudo":"chronique_wtppp","abonnes":"192 k","vuesMed":"313 k","pays":"FR"},{"pseudo":"92istory","abonnes":"144 k","vuesMed":"257 k","pays":"FR"},{"pseudo":"bazookahh","abonnes":"47,5 k","vuesMed":"169 k","pays":"CA"},{"pseudo":"chronique_de_lina_","abonnes":"236 k","vuesMed":"164 k","pays":"FR"},{"pseudo":"zeily.tn","abonnes":"55,1 k","vuesMed":"117 k","pays":"US"}],"en":{"quoi":"Read & Write Stories","note":{"note":"4.7","avis":"706K"},"prix":{"min":"3.99","max":"89.99"},"comptesUS":21}},{"nom":"PolyBuzz","store":"PolyBuzz","logo":"/media/simulateur/polybuzz.jpg","comptes":115,"comptesFR":9,"videosSemaine":328,"meilleure":{"vues":"619 k","compte":"nah_polybuzz","video":"7700499372177362196"},"note":null,"prix":null,"accroches":[{"texte":"\"perempuan dengan game berbahaya nya\"","vuesTxt":"619 k","compte":"nah_polybuzz","comptes":2,"video":"7700499372177362196"},{"texte":"Yo cuando el bot “aprieta los nudillos asta que se le llenen blancos”","vuesTxt":"522 k","compte":"obando..12","comptes":1,"video":"7705557494306819359"},{"texte":"\"generic messages\" \"unhinged flirting\" Crushon AI \"he plays it cool\"","vuesTxt":"517 k","compte":"daredevww1","comptes":2,"video":"7712047998628400392"}],"quoi":"Chat avec des personnages IA","reseau":[{"pseudo":"emo_buzzy","abonnes":"29 k","vuesMed":"185 k","pays":"MX"},{"pseudo":"hlimts.diyahh","abonnes":"2,5 k","vuesMed":"128 k","pays":"ID"},{"pseudo":"calypso_h24","abonnes":"135 k","vuesMed":"123 k","pays":"CO"},{"pseudo":"polybuzz_ai_official","abonnes":"215 k","vuesMed":"75,4 k","pays":"US"},{"pseudo":"ale_ni_na","abonnes":"26,7 k","vuesMed":"55,3 k","pays":"NL"},{"pseudo":"daredevww1","abonnes":"1,7 k","vuesMed":"50,8 k","pays":"US"}],"en":{"quoi":"AI character chat","note":null,"prix":null,"comptesUS":28}}]},{"nom":"Santé et physique","apps":114,"vuesParVideo":4598,"top":[{"nom":"MenuFit","store":"MenuFit - Healthy Eating Out","logo":"/media/simulateur/menufit.jpg","comptes":71,"comptesFR":0,"videosSemaine":800,"meilleure":{"vues":"998 k","compte":"jerriettedubay","video":"7711490828803394830"},"note":{"note":"4,8","avis":"29"},"prix":{"min":"9,99","max":"49,00"},"accroches":[{"texte":"Dinner for my family Of 8 as an Only parent Whose busy cooking Thanksgiving","vuesTxt":"998 k","compte":"jerriettedubay","comptes":1,"video":"7711490828803394830"},{"texte":"Watch me eat 10 McDoubles from McDonald’s · 230g Protein","vuesTxt":"580 k","compte":"zonaeats","comptes":1,"video":"7696912540365835551"},{"texte":"POV: you're in a a calorie deficit","vuesTxt":"452 k","compte":"danorans","comptes":6,"video":"7707024926762388750"}],"quoi":"Manger sain au restaurant","reseau":[{"pseudo":"yourtrainerjay","abonnes":"22 k","vuesMed":"30,9 M","pays":"US"},{"pseudo":"thetacofiend","abonnes":"968 k","vuesMed":"282 k","pays":"US"},{"pseudo":"sammiebry","abonnes":"494 k","vuesMed":"222 k","pays":"US"},{"pseudo":"ethanbenardlive","abonnes":"667 k","vuesMed":"153 k","pays":"US"},{"pseudo":"jerriettedubay","abonnes":"1,3 M","vuesMed":"131 k","pays":"US"},{"pseudo":"benjixavier","abonnes":"4,2 M","vuesMed":"79,5 k","pays":"US"}],"en":{"quoi":"Healthy Eating Out","note":{"note":"4.8","avis":"54.6K"},"prix":{"min":"9.99","max":"48.00"},"comptesUS":67}},{"nom":"PSL","store":"PSL - Looksmax & Ascend","logo":"/media/simulateur/psl.jpg","comptes":66,"comptesFR":0,"videosSemaine":479,"meilleure":{"vues":"486 k","compte":"unslyr","video":"7712896459259120910"},"note":{"note":"4,5","avis":"873"},"prix":{"min":"5,99","max":"59,99"},"accroches":[{"texte":"What bros crush looks like:","vuesTxt":"486 k","compte":"unslyr","comptes":1,"video":"7712896459259120910"},{"texte":"Gatis day in the life","vuesTxt":"258 k","compte":"gatiscclips","comptes":1,"video":"7705449143254207766"},{"texte":"Name: Vmogsu Age: 24 From: Russia","vuesTxt":"199 k","compte":"unslyr","comptes":1,"video":"7712281147987725598"}],"quoi":"Coach looksmaxxing","reseau":[{"pseudo":"vitobsso","abonnes":"10,2 k","vuesMed":"169 k","pays":"US"},{"pseudo":"adiganian","abonnes":"476","vuesMed":"138 k","pays":"DE"},{"pseudo":"slowqyreal","abonnes":"17,9 k","vuesMed":"112 k","pays":"SE"},{"pseudo":"trueadam222","abonnes":"40,5 k","vuesMed":"93,1 k","pays":"US"},{"pseudo":"unslyr","abonnes":"9,3 k","vuesMed":"93 k","pays":"US"},{"pseudo":"sky_psl","abonnes":"15,1 k","vuesMed":"78,8 k","pays":"CZ"}],"en":{"quoi":"Looksmax & Ascend","note":{"note":"4.7","avis":"12.8K"},"prix":{"min":"4.99","max":"49.99"},"comptesUS":19}},{"nom":"Ladder","store":"LADDER Strength Training Plans","logo":"/media/simulateur/ladder.jpg","comptes":36,"comptesFR":0,"videosSemaine":234,"meilleure":{"vues":"574 k","compte":"carlyfromladder","video":"7704688123195788557"},"note":{"note":"4,9","avis":"356"},"prix":{"min":"15,99","max":"499,99"},"accroches":[{"texte":"DON'T WAIT UNTIL JANUARY TO JOIN LADDER","vuesTxt":"574 k","compte":"carlyfromladder","comptes":4,"video":"7704688123195788557"},{"texte":"LADDER APP REVIEW","vuesTxt":"117 k","compte":"carlyfromladder","comptes":1,"video":"7698003112736476429"},{"texte":"Why I switched from Team Ignite Team Ascend · Team Ignite: Beginner Strength Training · Team Ascend: Hourglass Bodybuilding · Why I switched","vuesTxt":"109 k","compte":"cabrinafromladder","comptes":1,"video":"7704072901359619359"}],"quoi":"Programmes de musculation","reseau":[{"pseudo":"dani_fromladder","abonnes":"2,6 k","vuesMed":"124 k","pays":"US"},{"pseudo":"joinladder","abonnes":"50,8 k","vuesMed":"1,5 k","pays":"US"},{"pseudo":"kendallfromladder","abonnes":"3,1 k","vuesMed":"980","pays":"CA"},{"pseudo":"kp_mom_journey","abonnes":"4,3 k","vuesMed":"757","pays":"US"},{"pseudo":"kirawithladder","abonnes":"187","vuesMed":"660","pays":"GB"},{"pseudo":"kezyscafe","abonnes":"1 k","vuesMed":"604","pays":"US"}],"en":{"quoi":"Strength Training Plans","note":{"note":"5.0","avis":"229K"},"prix":{"min":"29.99","max":"479.99"},"comptesUS":25}}]},{"nom":"Side hustle","apps":77,"vuesParVideo":1405,"top":[{"nom":"Wyndy","store":"Wyndy: Trusted Babysitting App","logo":"/media/simulateur/wyndy.jpg","comptes":76,"comptesFR":0,"videosSemaine":431,"meilleure":{"vues":"2,6 M","compte":"wyndywithnat","video":"7702242603340680461"},"note":null,"prix":null,"accroches":[{"texte":"\"hey can you babysit Saturday?\"","vuesTxt":"2,6 M","compte":"wyndywithnat","comptes":3,"video":"7702242603340680461"},{"texte":"when i tell someone im at SAHM but my husband cleans more than I do, he rarely comes home to a cooked meal, my son goes to daycare 3 times a","vuesTxt":"1,4 M","compte":"makaylaskyi","comptes":7,"video":"7707014706149608734"},{"texte":"Hi! I am SO sorry but we are running an hour or so behind... I am happy to pay for the extra hour along with a small bonus for inconvenience","vuesTxt":"479 k","compte":"babysittingwithalayna","comptes":8,"video":"7710778750035610893"}],"quoi":"Baby-sitting de confiance","reseau":[{"pseudo":"wyndy_pa","abonnes":"30 k","vuesMed":"89,3 k","pays":"VN"},{"pseudo":"pastamadam","abonnes":"16,9 k","vuesMed":"25,5 k","pays":"US"},{"pseudo":"_victoriaroberts_","abonnes":"7,3 k","vuesMed":"20,9 k","pays":"US"},{"pseudo":"__laurrrr","abonnes":"413","vuesMed":"10,7 k","pays":"US"},{"pseudo":"sarahbbabysitting","abonnes":"1,1 k","vuesMed":"10,7 k","pays":"US"},{"pseudo":"itscatcruz","abonnes":"66","vuesMed":"10,6 k","pays":"US"}],"en":{"quoi":"Trusted Babysitting","note":{"note":"4.6","avis":"2.5K"},"prix":{"min":"13.99","max":"191.99"},"comptesUS":69}},{"nom":"SnapDub","store":"Snapdub - Video Translate","logo":"/media/simulateur/snapdub.jpg","comptes":23,"comptesFR":0,"videosSemaine":99,"meilleure":{"vues":"862 k","compte":"justcliipssss","video":"7712177467410124046"},"note":null,"prix":{"min":"5,99","max":"39,99"},"accroches":[{"texte":"LA REACCION DE XOKAS A LA CRÍTICA DE WILLYREX SOBRE GTA VI","vuesTxt":"862 k","compte":"justcliipssss","comptes":1,"video":"7712177467410124046"},{"texte":"EL PARTIDO AL QUE VOTARA JORDI WILD","vuesTxt":"681 k","compte":"ggcliipsss","comptes":1,"video":"7711404784632270111"},{"texte":"LA CRÍTICA DE WILLIREX SOBRE GTA VI","vuesTxt":"160 k","compte":"justcliipssss","comptes":2,"video":"7712174418318888222"}],"quoi":"Traduction de vidéos","reseau":[{"pseudo":"justcliipssss","abonnes":"5,1 k","vuesMed":"19,4 k","pays":"LT"},{"pseudo":"ggcliipsss","abonnes":"104 k","vuesMed":"14 k","pays":"PL"},{"pseudo":"imijoshua","abonnes":"4,7 k","vuesMed":"5 k","pays":"UG"},{"pseudo":"casmdubs","abonnes":"100","vuesMed":"1,4 k","pays":"PH"},{"pseudo":"clip.the.world_","abonnes":"3","vuesMed":"571","pays":"IT"},{"pseudo":"axlclipsz","abonnes":"53","vuesMed":"502","pays":"PH"}],"en":{"quoi":"Video Translate","note":null,"prix":{"min":"4.99","max":"39.99"},"comptesUS":7}},{"nom":"ZZEND","store":"ZZEND: Get Your Ex Back","logo":"/media/simulateur/zzend.jpg","comptes":4,"comptesFR":0,"videosSemaine":5,"meilleure":{"vues":"1,4 M","compte":"zzend_edits","video":"7699492049673784609"},"note":null,"prix":{"min":"2,99","max":"69,99"},"accroches":[{"texte":"Dad now: · Dad prime:","vuesTxt":"1,4 M","compte":"zzend_edits","comptes":1,"video":"7699492049673784609"},{"texte":"How me and Bro start acting as soon as we‘re back together","vuesTxt":"666 k","compte":"zzend_edits","comptes":1,"video":"7711001940498337056"},{"texte":"Realising me and Bro are the same but one‘s just shorter","vuesTxt":"135 k","compte":"zzend_edits","comptes":1,"video":"7711767426739801383"}],"quoi":"Récupérer son ex","reseau":[{"pseudo":"zzenddl","abonnes":"4,5 k","vuesMed":"1 k","pays":"DE"},{"pseudo":"zzend_edits","abonnes":"886","vuesMed":"840","pays":"DE"},{"pseudo":"zzend01","abonnes":"524","vuesMed":"367","pays":"PH"},{"pseudo":"tjrclips658","abonnes":"0","vuesMed":null,"pays":"NG"}],"en":{"quoi":"Get Your Ex Back","note":null,"prix":{"min":"2.99","max":"59.99"},"comptesUS":0}}]},{"nom":"Création de contenu","apps":68,"vuesParVideo":19873,"top":[{"nom":"Kapi Cam","store":"Kapi Cam - Y2K & CCD Camera","logo":"/media/simulateur/kapi-cam.jpg","comptes":21,"comptesFR":0,"videosSemaine":33,"meilleure":{"vues":"3,3 M","compte":"isadoravioletta2","video":"7701161268576619790"},"note":{"note":"4,6","avis":"82"},"prix":{"min":"1,99","max":"179,99"},"accroches":[{"texte":"When I take a bunch of photos and want to give them more Halloween vibes, I open Kapicam!","vuesTxt":"3,3 M","compte":"isadoravioletta2","comptes":2,"video":"7701161268576619790"},{"texte":"POV: how I turn my vacation pics into miniature world with Kapicam","vuesTxt":"2,6 M","compte":"isadoravioletta2","comptes":1,"video":"7710185389377555725"},{"texte":"ẢNH LIVE KAPI CAM","vuesTxt":"2,6 M","compte":"irisday01","comptes":3,"video":"7710166399410375944"}],"quoi":"Appareil photo rétro","reseau":[{"pseudo":"maioney5","abonnes":"9,6 k","vuesMed":"80,6 k","pays":"AU"},{"pseudo":"isadoravioletta2","abonnes":"38,7 k","vuesMed":"59,3 k","pays":"US"},{"pseudo":"siimipie","abonnes":"22,9 k","vuesMed":"27,2 k","pays":"BD"},{"pseudo":"rahelthebarbiee","abonnes":"32,2 k","vuesMed":"15 k","pays":"NP"},{"pseudo":"_bkeii","abonnes":"11,3 k","vuesMed":"8 k","pays":"PH"},{"pseudo":"sh1zukis","abonnes":"1,4 k","vuesMed":"7 k","pays":"PH"}],"en":{"quoi":"Y2K & CCD Camera","note":{"note":"4.7","avis":"1.7K"},"prix":{"min":"4.99","max":"149.00"},"comptesUS":2}},{"nom":"Higgsfield","store":"Higgsfield","logo":"/media/simulateur/higgsfield.jpg","comptes":243,"comptesFR":16,"videosSemaine":1456,"meilleure":{"vues":"4,4 M","compte":"techoriginals0","video":"7711560300897586463"},"note":null,"prix":null,"accroches":[{"texte":"The Wife Effect","vuesTxt":"2,5 M","compte":"capisean_capisara","comptes":1,"video":"7712564482303741197"},{"texte":"The Husband Effect","vuesTxt":"2,1 M","compte":"capisean_capisara","comptes":1,"video":"7713309717480754462"},{"texte":"Ilia Topuria @Topuriailia Paddy and I coach The Ultimate Fighter. Then I rip his head off.","vuesTxt":"1,2 M","compte":"cageculture","comptes":1,"video":"7711471884608490765"}],"quoi":"Vidéos par IA","reseau":[{"pseudo":"fatanime_","abonnes":"29,9 k","vuesMed":"1,5 M","pays":"GB"},{"pseudo":"baronques","abonnes":"487 k","vuesMed":"907 k","pays":"US"},{"pseudo":"po_gostu.tv","abonnes":"161 k","vuesMed":"674 k","pays":"UA"},{"pseudo":"footballcinematicstudio","abonnes":"92,2 k","vuesMed":"628 k","pays":"GB"},{"pseudo":"exitdreamnow","abonnes":"709 k","vuesMed":"597 k","pays":"DE"},{"pseudo":"arx.vhs","abonnes":"104 k","vuesMed":"577 k","pays":"US"}],"en":{"quoi":"AI video generation","note":null,"prix":null,"comptesUS":83}},{"nom":"Suno","store":"Suno - IA Musique & Chanson","logo":"/media/simulateur/suno.jpg","comptes":217,"comptesFR":22,"videosSemaine":1098,"meilleure":{"vues":"689 k","compte":"vivs.jamz","video":"7712254066532896030"},"note":{"note":"4,8","avis":"60,3 k"},"prix":{"min":"2,99","max":"299,00"},"accroches":[{"texte":"texts from my CRAZY aunt","vuesTxt":"689 k","compte":"vivs.jamz","comptes":1,"video":"7712254066532896030"},{"texte":"My friend doesn’t want to get a permanent tattoo on her body to commemorate someone else’s wedding… · Song made on suno","vuesTxt":"646 k","compte":"riley_jamz1","comptes":1,"video":"7713124491890543886"},{"texte":"rating my friends excuses for bailing on friendsgiving · 3/10 · 4/10 · 1/10 · made w suno · 0/10???? · 4/10","vuesTxt":"402 k","compte":"vivs.jamz","comptes":2,"video":"7712470316814978318"}],"quoi":"Musique et chansons par IA","reseau":[{"pseudo":"uchewallywallyy","abonnes":"37,7 k","vuesMed":"252 k","pays":"US"},{"pseudo":"eliyau1122","abonnes":"3,6 k","vuesMed":"163 k","pays":"IL"},{"pseudo":"artemysia.ai","abonnes":"94,6 k","vuesMed":"159 k","pays":"IT"},{"pseudo":"elodielavoixdescoms","abonnes":"63,9 k","vuesMed":"152 k","pays":"FR"},{"pseudo":"sound0fcomments","abonnes":"27 k","vuesMed":"96 k","pays":"FR"},{"pseudo":"michelle.jamz","abonnes":"318 k","vuesMed":"76,3 k","pays":"CA"}],"en":{"quoi":"AI Songs, Music, Lyrics","note":{"note":"4.9","avis":"410K"},"prix":{"min":"2.99","max":"289.00"},"comptesUS":78}}]},{"nom":"Langues","apps":57,"vuesParVideo":6669,"top":[{"nom":"HelloTalk","store":"HelloTalk: Apprendre la langue","logo":"/media/simulateur/hellotalk.jpg","comptes":147,"comptesFR":0,"videosSemaine":1131,"meilleure":{"vues":"1,1 M","compte":"yenyenluong11","video":"7705767966045916422"},"note":{"note":"4,6","avis":"9,3 k"},"prix":{"min":"0,29","max":"78,99"},"accroches":[{"texte":"wow you are so amazing wow cậu hay vữ luôn á","vuesTxt":"1,1 M","compte":"yenyenluong11","comptes":1,"video":"7705767966045916422"},{"texte":"How many watermelon seeds can you see? Four 四颗？？ Four? Where did you get four from?","vuesTxt":"1,1 M","compte":"alice.wang480","comptes":4,"video":"7701547618693811463"},{"texte":"Vine al rancho de mis abuelos Qué es rancho? 아~ 이제 알겠다. 시골집 같은 거냐나 Ah ya veo, es como una casa de campo 우리 가족도 도시 외곽에 그런 집이 있어 Mi familia ta","vuesTxt":"1,1 M","compte":"danii.garzaa","comptes":1,"video":"7710098066837179669"}],"quoi":"Apprendre une langue","reseau":[{"pseudo":"opsitsangel","abonnes":"94,9 k","vuesMed":"327 k","pays":"BR"},{"pseudo":"anes_salmi","abonnes":"9,4 k","vuesMed":"242 k","pays":"DZ"},{"pseudo":"shadderals_art","abonnes":"20,1 k","vuesMed":"186 k","pays":"PH"},{"pseudo":"erenahanami","abonnes":"11 k","vuesMed":"77,2 k","pays":"ES"},{"pseudo":"colacola.here","abonnes":"596 k","vuesMed":"56,5 k","pays":"VN"},{"pseudo":"xiaoyuhoctiengtrung","abonnes":"128 k","vuesMed":"48,8 k","pays":"VN"}],"en":{"quoi":"Language Learning","note":{"note":"4.6","avis":"44.4K"},"prix":{"min":"0.99","max":"149.99"},"comptesUS":17}},{"nom":"Lingopanda","store":"Lingopanda: Parlez anglais","logo":"/media/simulateur/lingopanda.jpg","comptes":71,"comptesFR":0,"videosSemaine":390,"meilleure":{"vues":"2,4 M","compte":"ngocmyhoctienganh","video":"7707804832278514964"},"note":{"note":"4,7","avis":"903"},"prix":{"min":"5,99","max":"69,99"},"accroches":[{"texte":"Sao tiếng Anh khó thế này?! rice please","vuesTxt":"2,4 M","compte":"ngocmyhoctienganh","comptes":1,"video":"7707804832278514964"},{"texte":"Yurt dışında McDonald's'ta sipariş verirken rezil olma!","vuesTxt":"2,4 M","compte":"english.with.sevda","comptes":14,"video":"7708913116637515029"},{"texte":"Tu inglés cuando vas de compras YES LET'S GO","vuesTxt":"411 k","compte":"inglesconlau","comptes":14,"video":"7705126469718084897"}],"quoi":"Parler anglais","reseau":[{"pseudo":"buseyleingilizce","abonnes":"1,4 k","vuesMed":"10,4 k","pays":"TR"},{"pseudo":"lauralerntenglisc","abonnes":"713","vuesMed":"7,6 k","pays":"DE"},{"pseudo":"ngocmyhoctienganh","abonnes":"4,3 k","vuesMed":"7,4 k","pays":"VN"},{"pseudo":"sevdayla.almanca","abonnes":"948","vuesMed":"6 k","pays":"TR"},{"pseudo":"english.with.sevda","abonnes":"2,4 k","vuesMed":"5,7 k","pays":"TR"},{"pseudo":"ingles.con.vivi","abonnes":"12,7 k","vuesMed":"4,6 k","pays":"MX"}],"en":{"quoi":"Speak English","note":{"note":"4.8","avis":"21.8K"},"prix":{"min":"6.99","max":"99.99"},"comptesUS":13}},{"nom":"LingoTok","store":"LingoTok - AI Language Tutor","logo":"/media/simulateur/lingotok.jpg","comptes":44,"comptesFR":0,"videosSemaine":61,"meilleure":{"vues":"3,2 M","compte":"sky.learning.kore5","video":"7702136917155908895"},"note":{"note":"4,1","avis":"75"},"prix":{"min":"7,99","max":"229,99"},"accroches":[{"texte":"how do you say \"soy sauce\" in korean?","vuesTxt":"3,2 M","compte":"sky.learning.kore5","comptes":7,"video":"7702136917155908895"},{"texte":"pão · mão · chão · cão · não · são · Não, são as mãos do cão! Põe no chão!","vuesTxt":"643 k","compte":"britttttlearnsportuguese","comptes":1,"video":"7697904446910713119"},{"texte":"so how would you say “little Pablo nailed a little nail into the head of a little bald man. · Into the bald head of a little bald man, a lit","vuesTxt":"394 k","compte":"anispanish.expert","comptes":1,"video":"7699207877390535949"}],"quoi":"Prof de langue IA","reseau":[{"pseudo":"britttttlearnsportuguese","abonnes":"23,9 k","vuesMed":"119 k","pays":"US"},{"pseudo":"imalingoholic","abonnes":"33,9 k","vuesMed":"92,7 k","pays":"US"},{"pseudo":"sami.learns.german.again","abonnes":"1,8 k","vuesMed":"55,2 k","pays":"US"},{"pseudo":"katie.speaks.swed","abonnes":"901","vuesMed":"51,9 k","pays":"US"},{"pseudo":"sky.learning.kore5","abonnes":"14,8 k","vuesMed":"45,1 k","pays":"US"},{"pseudo":"sky.learns.spanis","abonnes":"117 k","vuesMed":"20,3 k","pays":"US"}],"en":{"quoi":"AI Language Tutor","note":{"note":"4.5","avis":"10.4K"},"prix":{"min":"6.99","max":"199.99"},"comptesUS":43}}]},{"nom":"Études","apps":82,"vuesParVideo":4542,"top":[{"nom":"Nomad Education","store":"Nomad Education Brevet Bac Sup","logo":"/media/simulateur/nomad-education.jpg","comptes":7,"comptesFR":5,"videosSemaine":34,"meilleure":{"vues":"1,8 M","compte":"elana.study","video":"7698390983553174817"},"note":{"note":"4,6","avis":"61,2 k"},"prix":{"min":"29,99","max":"119,99"},"accroches":[{"texte":"POV : tu as fini d’étudier 3 heures plus tôt parce que tu as suivi les conseils de cette terminale qui avait une moyenne de 18 et qui t’a re","vuesTxt":"1,8 M","compte":"elana.study","comptes":1,"video":"7698390983553174817"},{"texte":"‼ 20/20 à ton DS de spé ‼","vuesTxt":"1,6 M","compte":"elana.study","comptes":5,"video":"7707219175831293217"},{"texte":"en terminale il te reste que 3h par jour pour réviser ⏳","vuesTxt":"1,1 M","compte":"elana.study","comptes":4,"video":"7709599766241447201"}],"quoi":"Révisions du brevet au bac","reseau":[{"pseudo":"elana.study","abonnes":"2,9 k","vuesMed":"409 k","pays":"FR"},{"pseudo":"johan.study","abonnes":"3,4 k","vuesMed":"64,7 k","pays":"FR"},{"pseudo":"nomad_education","abonnes":"150 k","vuesMed":"22 k","pays":"FR"},{"pseudo":"victor.studyy","abonnes":"31","vuesMed":"1,2 k","pays":"BE"},{"pseudo":"studywithlilou","abonnes":"11","vuesMed":"946","pays":"FR"},{"pseudo":"samuelstudieux","abonnes":"8","vuesMed":"886","pays":"FR"}],"en":{"quoi":"Exam prep, middle to high school","note":{"note":"4.5","avis":"326"},"prix":{"min":"10.99","max":"99.99"},"comptesUS":0}},{"nom":"Knowunity","store":"Knowunity: Appli d'étude IA","logo":"/media/simulateur/knowunity.jpg","comptes":155,"comptesFR":0,"videosSemaine":955,"meilleure":{"vues":"3 M","compte":"im_ana_.f","video":"7698981257497201926"},"note":{"note":"4,7","avis":"41,2 k"},"prix":{"min":"8,99","max":"54,99"},"accroches":[{"texte":"Un día antes del examen y lo acabo de encontrar","vuesTxt":"3 M","compte":"im_ana_.f","comptes":1,"video":"7698981257497201926"},{"texte":"Tratado de Versalles parte 2","vuesTxt":"815 k","compte":"alejandrogmt7","comptes":1,"video":"7712970630651497749"},{"texte":"POV: قاعد احصل كل يوم شخص جديد ينافسني في المذاكرة","vuesTxt":"493 k","compte":"thepovdoctor","comptes":5,"video":"7708844192071421202"}],"quoi":"Révisions avec l'IA","reseau":[{"pseudo":"alejandrogmt7","abonnes":"185 k","vuesMed":"490 k","pays":"BR"},{"pseudo":"estudio2bach","abonnes":"926","vuesMed":"390 k","pays":"ES"},{"pseudo":"mahekstudies","abonnes":"577","vuesMed":"372 k","pays":"US"},{"pseudo":"lisacheby","abonnes":"199 k","vuesMed":"278 k","pays":"ES"},{"pseudo":".vargasluv_","abonnes":"35 k","vuesMed":"156 k","pays":"MX"},{"pseudo":"miree.asmr","abonnes":"141 k","vuesMed":"152 k","pays":"ES"}],"en":{"quoi":"AI Study & Homework","note":{"note":"4.7","avis":"18.2K"},"prix":{"min":"9.99","max":"49.99"},"comptesUS":21}},{"nom":"Proxus","store":"ProxUs","logo":"/media/simulateur/proxus.jpg","comptes":80,"comptesFR":0,"videosSemaine":508,"meilleure":{"vues":"775 k","compte":"soyzurabii","video":"7702594866563321121"},"note":null,"prix":null,"accroches":[{"texte":"COMO SACARSE EL CARNET DE CONDUCIR EN 1-2 SEMANAS","vuesTxt":"775 k","compte":"soyzurabii","comptes":1,"video":"7702594866563321121"},{"texte":"1 2 3 · TOP 3 PEORES CARRERAS QUE NO HARÍA · · Medicina · Ingeniería · Magisterio","vuesTxt":"519 k","compte":"itspaula.lifestyle","comptes":15,"video":"7709589838504135968"},{"texte":"ESTE AÑO VA A SER LA PAES MÁS FÁCIL DE LA HISTORIA","vuesTxt":"477 k","compte":"javiifrxnn","comptes":2,"video":"7700360902721260801"}],"quoi":"Révisions pour la fac","reseau":[{"pseudo":"nosoyadrisancho","abonnes":"1,9 k","vuesMed":"71,5 k","pays":"ES"},{"pseudo":"patricialeonors","abonnes":"178 k","vuesMed":"34,4 k","pays":"ES"},{"pseudo":"studyywithsofi","abonnes":"4 k","vuesMed":"12,6 k","pays":"ES"},{"pseudo":"sof.medvlog","abonnes":"859","vuesMed":"11,8 k","pays":"CL"},{"pseudo":"lucassotodeney.study","abonnes":"332","vuesMed":"10,8 k","pays":"CL"},{"pseudo":"baul.sandriitox","abonnes":"956","vuesMed":"9 k","pays":"CL"}],"en":{"quoi":"University exam prep","note":null,"prix":null,"comptesUS":0}}]},{"nom":"Productivité","apps":54,"vuesParVideo":4020,"top":[{"nom":"LockedIn AI","store":"LockedIn AI: Entretiens IA","logo":"/media/simulateur/lockedin-ai.jpg","comptes":63,"comptesFR":0,"videosSemaine":315,"meilleure":{"vues":"178 k","compte":"saurvision0","video":"7707941060328082708"},"note":null,"prix":{"min":"79,99","max":"249,99"},"accroches":[{"texte":"This is why my generation is messed up","vuesTxt":"178 k","compte":"saurvision0","comptes":2,"video":"7707941060328082708"},{"texte":"This job market got people doing crazy things","vuesTxt":"119 k","compte":"saurvision0","comptes":2,"video":"7711293009693805845"},{"texte":"The craziest interview hack","vuesTxt":"112 k","compte":"lockedinaiash","comptes":7,"video":"7710694316066245909"}],"quoi":"Préparer ses entretiens","reseau":[{"pseudo":"thandolockedin","abonnes":"26,4 k","vuesMed":"46,3 k","pays":"ZA"},{"pseudo":"techwithlondiwe","abonnes":"717","vuesMed":"21,9 k","pays":"ZA"},{"pseudo":"musfikur.nayeem69","abonnes":"831","vuesMed":"8,3 k","pays":"BD"},{"pseudo":"lockedinaiash","abonnes":"1,5 k","vuesMed":"7,1 k","pays":"PK"},{"pseudo":"techie.mohit","abonnes":"19","vuesMed":"4,4 k","pays":"BY"},{"pseudo":"careerwithfiza","abonnes":"7,7 k","vuesMed":"4,3 k","pays":"PK"}],"en":{"quoi":"Interview Prep","note":{"note":"4.4","avis":"26"},"prix":{"min":"69.99","max":"239.99"},"comptesUS":13}}]},{"nom":"Foi","apps":31,"vuesParVideo":4871,"top":[{"nom":"Follow Jesus","store":"Follow Jesus: Obey","logo":"/media/simulateur/follow-jesus.jpg","comptes":51,"comptesFR":0,"videosSemaine":347,"meilleure":{"vues":"567 k","compte":"chloehoop","video":"7710333525228047647"},"note":{"note":"4,8","avis":"42"},"prix":{"min":"3,99","max":"69,99"},"accroches":[{"texte":"“islam is what people act like Christianity is”","vuesTxt":"567 k","compte":"chloehoop","comptes":3,"video":"7710333525228047647"},{"texte":"GOD WANTS YOU TO PRAY FOR YOUR RELATIONSHIP","vuesTxt":"495 k","compte":"theprayerguy777","comptes":6,"video":"7702843526337416479"},{"texte":"WARNING FROM GOD FOR A YOUNG WOMAN","vuesTxt":"341 k","compte":"theprayerguy777","comptes":2,"video":"7701132940398415134"}],"quoi":"Bible et prière","reseau":[{"pseudo":"warriorchick73","abonnes":"22,5 k","vuesMed":"40,2 k","pays":"AU"},{"pseudo":"deborahpaulenenche","abonnes":"244 k","vuesMed":"39,9 k","pays":"NG"},{"pseudo":"trust1god100","abonnes":"45,1 k","vuesMed":"24,6 k","pays":"SE"},{"pseudo":"followandlovegod","abonnes":"1,5 k","vuesMed":"18,1 k","pays":"RS"},{"pseudo":"theprayerguy777","abonnes":"50,1 k","vuesMed":"15,5 k","pays":"US"},{"pseudo":"jesus_love_everyone25","abonnes":"29 k","vuesMed":"15 k","pays":"PH"}],"en":{"quoi":"Bible & prayer","note":{"note":"4.9","avis":"7.4K"},"prix":{"min":"3.99","max":"59.99"},"comptesUS":28}},{"nom":"Pravoslavlje","store":"Pravoslavlje","logo":"/media/simulateur/pravoslavlje.jpg","comptes":92,"comptesFR":0,"videosSemaine":288,"meilleure":{"vues":"988 k","compte":"marko.ilic946","video":"7709202751082777876"},"note":null,"prix":null,"accroches":[{"texte":"NIKADA nemojte govoriti loše o svojoj deci","vuesTxt":"988 k","compte":"marko.ilic946","comptes":6,"video":"7709202751082777876"},{"texte":"Никада није срећа, увек је Бог. ︎","vuesTxt":"651 k","compte":"verujuboga3","comptes":13,"video":"7703301642141158676"},{"texte":"Najkraća molitva za decu pred spavanje","vuesTxt":"329 k","compte":"marko.ilic946","comptes":7,"video":"7705862610746363188"}],"quoi":"Prières orthodoxes","reseau":[{"pseudo":"nanncyy08","abonnes":"15,3 k","vuesMed":"889 k","pays":"GR"},{"pseudo":"sestresantrac","abonnes":"44,9 k","vuesMed":"104 k","pays":"BA"},{"pseudo":"matori_daco","abonnes":"8,9 k","vuesMed":"97,2 k","pays":"RS"},{"pseudo":"mirkapisic","abonnes":"30,2 k","vuesMed":"72,7 k","pays":"BA"},{"pseudo":"s0methiingg","abonnes":"852","vuesMed":"63,7 k","pays":"RS"},{"pseudo":"stefanovpecat","abonnes":"37,2 k","vuesMed":"46,8 k","pays":"ME"}],"en":{"quoi":"Orthodox prayers","note":null,"prix":null,"comptesUS":0}}]},{"nom":"Beauté IA","apps":43,"vuesParVideo":11777,"top":[{"nom":"HairOn","store":"HairOn: IA Coiffure & Couleur","logo":"/media/simulateur/hairon.jpg","comptes":12,"comptesFR":2,"videosSemaine":147,"meilleure":{"vues":"1,2 M","compte":"haar.zauber","video":"7699901176019537184"},"note":null,"prix":{"min":"5,99","max":"59,99"},"accroches":[{"texte":"STUFENSCHNITT MIT SEITENSCHEITEL","vuesTxt":"1,2 M","compte":"haar.zauber","comptes":7,"video":"7699901176019537184"},{"texte":"HAIRON HAIRCUT EDIT Soft Layered Bob Find your next look with HairOn. HairOn","vuesTxt":"293 k","compte":"glowi130","comptes":1,"video":"7701628435130551565"},{"texte":"TWO-TONE HAIR COLOUR INSPO Burgundy × Rose Pink HairOn","vuesTxt":"212 k","compte":"glowi130","comptes":1,"video":"7702065774197869838"}],"quoi":"Coiffures et couleurs par IA","reseau":[{"pseudo":"haironsupremacy","abonnes":"251","vuesMed":"5,2 k","pays":"PH"},{"pseudo":"miss.valentina80","abonnes":"65","vuesMed":"2,5 k","pays":"DK"},{"pseudo":"glowi130","abonnes":"7,6 k","vuesMed":"2,4 k","pays":"US"},{"pseudo":"jameshunter946","abonnes":"7,3 k","vuesMed":"2,1 k","pays":"US"},{"pseudo":"haar.zauber","abonnes":"11,8 k","vuesMed":"1,9 k","pays":"DE"},{"pseudo":"expertencoiffurehairon","abonnes":"4,2 k","vuesMed":"1,2 k","pays":"FR"}],"en":{"quoi":"AI Hairstyle Filter","note":{"note":"4.0","avis":"42"},"prix":{"min":"4.99","max":"49.99"},"comptesUS":4}},{"nom":"Hypic","store":"Hypic - Photo Editor & AI Art","logo":"/media/simulateur/hypic.jpg","comptes":288,"comptesFR":15,"videosSemaine":3033,"meilleure":{"vues":"792 k","compte":"sofia3336665","video":"7713005198138035474"},"note":{"note":"4,6","avis":"3,5 k"},"prix":{"min":"5,99","max":"64,99"},"accroches":[{"texte":"ချစ်သူ့ အနားမှာပဲ ရှိနေချင်တာ ခြေလက်တွေ အမြဲ အေးတတ်တဲ့သူမို့လို့ ချစ်သူ့ လက်လေးကိုပဲ ဆုတ်ကိုင်ထားချင်မိတယ် ထွေးဖက်မှုတွေကို အရမ်း မြတ်နိုးတတ","vuesTxt":"114 k","compte":"gwamarchar","comptes":1,"video":"7712844862831332629"},{"texte":"ဘယ်လောက်ထိ ချစ်သလဲလို့ မမေးပါနဲ့ ဖြေလို့မတတ်အောင်ချစ်လို့ ဖြေလဲမဖြေတတ်ဘူး ပြောလို့မကုန်အောင်ချစ်လို့ ပြောလဲ မပြတတ်ပါဘူး ချစ်တာတော့ အသားတောင်","vuesTxt":"84,6 k","compte":"gwamarchar","comptes":1,"video":"7712491573581253908"},{"texte":"GAWING GANITONG STYLE","vuesTxt":"82,3 k","compte":"user4167922298370","comptes":1,"video":"7712356059758808341"}],"quoi":"Retouche photo IA","reseau":[{"pseudo":"md1_10_10","abonnes":"362 k","vuesMed":"101 k","pays":"MX"},{"pseudo":"hypic_global","abonnes":"254 k","vuesMed":"90,5 k","pays":"US"},{"pseudo":"zero.zone_0","abonnes":"5,5 k","vuesMed":"86 k","pays":"GB"},{"pseudo":"gqdxa42","abonnes":"35,2 k","vuesMed":"64,2 k","pays":"GB"},{"pseudo":"mikayla.lexi","abonnes":"142 k","vuesMed":"57,9 k","pays":"NG"},{"pseudo":"rmraedkfo5","abonnes":"23 k","vuesMed":"42 k","pays":"MX"}],"en":{"quoi":"Photo Editor & AI Art","note":{"note":"4.5","avis":"17.4K"},"prix":{"min":"6.99","max":"69.99"},"comptesUS":63}}]},{"nom":"Jalousie et ex","apps":27,"vuesParVideo":4219,"top":[{"nom":"Followpeek","store":"Followpeek: Follow Tracker","logo":"/media/simulateur/followpeek.jpg","comptes":23,"comptesFR":0,"videosSemaine":217,"meilleure":{"vues":"780 k","compte":"amarafindnow","video":"7712709814903655693"},"note":null,"prix":{"min":"7,99","max":"59,99"},"accroches":[{"texte":"Letting go is hard. But, staying with a man who makes you explain every day how you want to be loved is draining.","vuesTxt":"780 k","compte":"amarafindnow","comptes":2,"video":"7712709814903655693"},{"texte":"no revenge because while you were too busy cheating on me i was telling everyone how in love i was with you","vuesTxt":"581 k","compte":"maddygirlsgirl","comptes":1,"video":"7713563652778888479"},{"texte":"i want a cheater to explain to me why they cheated.","vuesTxt":"513 k","compte":"chels.forthegirlies","comptes":1,"video":"7697405626753830152"}],"quoi":"Suivre les abonnements d'un compte","reseau":[{"pseudo":"kaylynmarie10","abonnes":"1,7 k","vuesMed":"9 k","pays":"US"},{"pseudo":"amarafindnow","abonnes":"2,5 k","vuesMed":"9 k","pays":"US"},{"pseudo":"maddygirlsgirl","abonnes":"4,8 k","vuesMed":"8 k","pays":"US"},{"pseudo":"mia.girltalkk","abonnes":"2 k","vuesMed":"6,7 k","pays":"US"},{"pseudo":"bayyxoxo_","abonnes":"1,4 k","vuesMed":"5,7 k","pays":"US"},{"pseudo":"caiaaaxoxo","abonnes":"1,1 k","vuesMed":"5,6 k","pays":"US"}],"en":{"quoi":"Follow Tracker","note":null,"prix":{"min":"6.99","max":"49.99"},"comptesUS":13}},{"nom":"Wachu","store":"Wachu","logo":"/media/simulateur/wachu.jpg","comptes":45,"comptesFR":0,"videosSemaine":177,"meilleure":{"vues":"464 k","compte":"em.receipts","video":"7713714470706564374"},"note":null,"prix":null,"accroches":[{"texte":"Storytime while flying home from the WORST DATE OF MY LIFE PART 1","vuesTxt":"464 k","compte":"em.receipts","comptes":3,"video":"7713714470706564374"},{"texte":"Following my brother in law as he’s in a car with another woman when he’s supposed to be away with work Part 1","vuesTxt":"326 k","compte":"girlcodelettie","comptes":4,"video":"7712452369900145922"},{"texte":"EasyJet & Heathrow Airport have just exposed my best friends husbands affair Part 1","vuesTxt":"285 k","compte":"girlcodelettie","comptes":2,"video":"7712805060572630275"}],"quoi":"Savoir si on te trompe","reseau":[{"pseudo":"girlcodelettie","abonnes":"31,5 k","vuesMed":"54,4 k","pays":"GB"},{"pseudo":"am_mjombawachuo","abonnes":"57,6 k","vuesMed":"42,4 k","pays":"TZ"},{"pseudo":"wachu_renta","abonnes":"1 k","vuesMed":"13,9 k","pays":"PL"},{"pseudo":"milki.eyob","abonnes":"26,7 k","vuesMed":"12,6 k","pays":"ET"},{"pseudo":"adrianlarat","abonnes":"261 k","vuesMed":"11,8 k","pays":"VE"},{"pseudo":"wachu.hubi.prince.fanpge","abonnes":"1,1 k","vuesMed":"11,1 k","pays":"PL"}],"en":{"quoi":"Find out if they're cheating","note":null,"prix":null,"comptesUS":6}},{"nom":"RecentFollow","store":"Recent Follow","logo":"/media/simulateur/recentfollow.jpg","comptes":39,"comptesFR":0,"videosSemaine":435,"meilleure":{"vues":"1,6 M","compte":"kia.girlhacks","video":"7712825025065225494"},"note":null,"prix":null,"accroches":[{"texte":"When ppl in a relationship for years & never post their partner, then break up, start a new relationship, & immediately flood their feed wit","vuesTxt":"1,6 M","compte":"kia.girlhacks","comptes":2,"video":"7712825025065225494"},{"texte":"I dated a married man without knowing he has a wife. When I found out, I t3rminated the pregnancy and moved on. 9 months later, he contacted","vuesTxt":"804 k","compte":"kia.girlhacks","comptes":1,"video":"7713881978046631190"},{"texte":"Hot take: If this is a safe space to be a hater. I don’t think men should be allowed to be in bad moods. Why are you irritable??? Your hormo","vuesTxt":"216 k","compte":"kia.girlhacks","comptes":1,"video":"7713961248500485398"}],"quoi":"Voir les derniers abonnements","reseau":[{"pseudo":"alex.broreceipts","abonnes":"594","vuesMed":"36,9 k","pays":"US"},{"pseudo":"guada_2204","abonnes":"1,3 k","vuesMed":"11,1 k","pays":"UY"},{"pseudo":"laura45851","abonnes":"859","vuesMed":"9,9 k","pays":"FR"},{"pseudo":"giuligirlcode","abonnes":"494","vuesMed":"8,7 k","pays":"AR"},{"pseudo":"kia.girlhacks","abonnes":"5,7 k","vuesMed":"8,5 k","pays":"GB"},{"pseudo":"maddy.girlhacks","abonnes":"416","vuesMed":"8,5 k","pays":"US"}],"en":{"quoi":"See recent follows","note":null,"prix":null,"comptesUS":10}}]},{"nom":"Bien-être mental","apps":32,"vuesParVideo":1580,"top":[{"nom":"Character.ai","store":"Character AI: Chat, Talk, Text","logo":"/media/simulateur/character-ai.jpg","comptes":79,"comptesFR":0,"videosSemaine":236,"meilleure":{"vues":"2,2 M","compte":"_chrysa1is","video":"7703035029869333792"},"note":{"note":"4,2","avis":"35,7 k"},"prix":{"min":"0,99","max":"99,99"},"accroches":[{"texte":"Disney reading all our chats:","vuesTxt":"2,2 M","compte":"_chrysa1is","comptes":3,"video":"7703035029869333792"},{"texte":"me reading my c.ai chats from last night","vuesTxt":"1,6 M","compte":"shionjoo","comptes":1,"video":"7703975039451925767"},{"texte":"Delete character ai. · They’ve officially filed for bankruptcy. If there’s ever been a sign, this is it. · “It’s an addiction” and this is y","vuesTxt":"883 k","compte":"_.horror.vacui._","comptes":10,"video":"7697073186764115214"}],"quoi":"Chat avec des personnages IA","reseau":[{"pseudo":"_chrysa1is","abonnes":"4,6 k","vuesMed":"530 k","pays":"DE"},{"pseudo":"ponaful","abonnes":"59,3 k","vuesMed":"215 k","pays":"FR"},{"pseudo":"old.character.ai7","abonnes":"8,6 k","vuesMed":"111 k","pays":"PL"},{"pseudo":"aiketokita","abonnes":"81,4 k","vuesMed":"49,5 k","pays":"MX"},{"pseudo":"shionjoo","abonnes":"110 k","vuesMed":"48,7 k","pays":"ID"},{"pseudo":"characterai","abonnes":"1,2 M","vuesMed":"47,5 k","pays":"US"}],"en":{"quoi":"AI character chat","note":{"note":"4.3","avis":"563K"},"prix":{"min":"0.99","max":"94.99"},"comptesUS":30}},{"nom":"No Contact","store":"No Contact","logo":"/media/simulateur/no-contact.jpg","comptes":26,"comptesFR":0,"videosSemaine":63,"meilleure":{"vues":"1,5 M","compte":"healwith.katara","video":"7703295745717259550"},"note":null,"prix":null,"accroches":[{"texte":"guys I can confirm the November theory is 100% real ·","vuesTxt":"1,5 M","compte":"healwith.katara","comptes":2,"video":"7703295745717259550"},{"texte":"girl to girl, what's the thing you did after a breakup that lowke healed you? i need tips that seriously work · remembering the reality of u","vuesTxt":"988 k","compte":"itsemily2768","comptes":4,"video":"7703386135552167198"},{"texte":"trying not to cry during no contact bc i remembered theres a 3 month rule and im almost there","vuesTxt":"605 k","compte":"healwith.jord","comptes":5,"video":"7699679568805842207"}],"quoi":"Se remettre d'une rupture","reseau":[{"pseudo":"healingwithteesha","abonnes":"2 k","vuesMed":"26,8 k","pays":"GB"},{"pseudo":"itsemily2768","abonnes":"882","vuesMed":"15,7 k","pays":"US"},{"pseudo":"kylie.healingjourney","abonnes":"616","vuesMed":"13,5 k","pays":"PH"},{"pseudo":"karims.journey","abonnes":"8,9 k","vuesMed":"8,6 k","pays":"GB"},{"pseudo":"krissy.single.era","abonnes":"2,6 k","vuesMed":"6 k","pays":"US"},{"pseudo":"heal.with.izzy","abonnes":"464","vuesMed":"5,6 k","pays":"US"}],"en":{"quoi":"Breakup recovery","note":null,"prix":null,"comptesUS":19}},{"nom":"Daimon","store":"Daimon: Honest Advice","logo":"/media/simulateur/daimon.jpg","comptes":71,"comptesFR":0,"videosSemaine":199,"meilleure":{"vues":"2,6 M","compte":"_alexa.20_","video":"7702767680083856660"},"note":{"note":"4,9","avis":"923"},"prix":{"min":"0,99","max":"9,99"},"accroches":[{"texte":"hình xăm dán thời trang thôi","vuesTxt":"2,6 M","compte":"_alexa.20_","comptes":1,"video":"7702767680083856660"},{"texte":"nurse x (2026) doctor x (2012) doctor x (2026)","vuesTxt":"827 k","compte":"r860169","comptes":1,"video":"7698141495445982484"},{"texte":"bayaran nagih sendiri","vuesTxt":"581 k","compte":"r860169","comptes":1,"video":"7698495726929644852"}],"quoi":"Conseils francs par IA","reseau":[{"pseudo":"r860169","abonnes":"220","vuesMed":"373 k","pays":"ID"},{"pseudo":"_alexa.20_","abonnes":"8,1 k","vuesMed":"280 k","pays":"VN"},{"pseudo":"damohp7","abonnes":"2,9 k","vuesMed":"72,8 k","pays":"JP"},{"pseudo":"heerabutt81","abonnes":"24,6 k","vuesMed":"43,8 k","pays":"IT"},{"pseudo":"wirarin0","abonnes":"63","vuesMed":"42,7 k","pays":"ID"},{"pseudo":"fiannd1","abonnes":"68","vuesMed":"30,5 k","pays":"ID"}],"en":{"quoi":"Honest Advice","note":{"note":"4.9","avis":"96.4K"},"prix":{"min":"0.99","max":"9.99"},"comptesUS":23}}]},{"nom":"Séduction IA","apps":19,"vuesParVideo":18550,"top":[{"nom":"Wing AI","store":"WingAI: Your AI Wingman","logo":"/media/simulateur/wing-ai.jpg","comptes":275,"comptesFR":17,"videosSemaine":1012,"meilleure":{"vues":"765 k","compte":"pixeltales45","video":"7712944738558643478"},"note":{"note":"4,6","avis":"486"},"prix":{"min":"3,99","max":"89,99"},"accroches":[{"texte":"Nolan proposed. The wedding is Saturday.","vuesTxt":"765 k","compte":"pixeltales45","comptes":1,"video":"7712944738558643478"},{"texte":"your half is nine hundred now. landlord raised it","vuesTxt":"479 k","compte":"quicktales528","comptes":1,"video":"7712478635529096470"},{"texte":"Good morning. Before you read anything from Josh","vuesTxt":"170 k","compte":"pixeltales45","comptes":1,"video":"7712219220548783382"}],"quoi":"Ton coach de drague IA","reseau":[{"pseudo":"chatsvirales","abonnes":"22,2 k","vuesMed":"542 k","pays":"AR"},{"pseudo":"chat.de.medianoche","abonnes":"82,2 k","vuesMed":"255 k","pays":"AR"},{"pseudo":"historias.texteadas","abonnes":"314 k","vuesMed":"226 k","pays":"AR"},{"pseudo":"chatt.historiass","abonnes":"42,9 k","vuesMed":"180 k","pays":"FR"},{"pseudo":"mensajify","abonnes":"230 k","vuesMed":"143 k","pays":"AR"},{"pseudo":"pixeltales45","abonnes":"23,5 k","vuesMed":"89 k","pays":"US"}],"en":{"quoi":"Your AI Wingman","note":{"note":"4.8","avis":"25.8K"},"prix":{"min":"3.99","max":"79.99"},"comptesUS":64}},{"nom":"Rizz App","store":"RIZZ","logo":"/media/simulateur/rizz-app.jpg","comptes":136,"comptesFR":0,"videosSemaine":766,"meilleure":{"vues":"434 k","compte":"textgone","video":"7710282105598545165"},"note":{"note":"4,7","avis":"671"},"prix":{"min":"3,99","max":"99,99"},"accroches":[{"texte":"you have to save my life in seventeen days","vuesTxt":"434 k","compte":"textgone","comptes":1,"video":"7710282105598545165"},{"texte":"do i always have to text you first yes because i'm out of your league","vuesTxt":"68,9 k","compte":"textscar","comptes":2,"video":"7712183910922226958"},{"texte":"kiara ...ly you... I told me","vuesTxt":"66,6 k","compte":"msgzoro","comptes":1,"video":"7711830897082895638"}],"quoi":"Réponses de drague par IA","reseau":[{"pseudo":"paper.texts","abonnes":"3 k","vuesMed":"310 k","pays":"US"},{"pseudo":"uk27657","abonnes":"2,9 k","vuesMed":"286 k","pays":"GB"},{"pseudo":"universe.texts","abonnes":"6,8 k","vuesMed":"256 k","pays":"US"},{"pseudo":"povestimacabre","abonnes":"11,8 k","vuesMed":"256 k","pays":"HU"},{"pseudo":"okaygesture","abonnes":"151 k","vuesMed":"218 k","pays":"DE"},{"pseudo":"textgenie01","abonnes":"5,3 k","vuesMed":"209 k","pays":"FR"}],"en":{"quoi":"AI texting replies","note":{"note":"4.8","avis":"40.4K"},"prix":{"min":"3.99","max":"99.99"},"comptesUS":60}}]},{"nom":"Rencontres","apps":22,"vuesParVideo":9647,"top":[{"nom":"Hily","store":"Hily: App de dating. Rencontre","logo":"/media/simulateur/hily.jpg","comptes":15,"comptesFR":1,"videosSemaine":16,"meilleure":{"vues":"1,1 M","compte":"lukas.juodkunaitis","video":"7703326532646833410"},"note":{"note":"4,3","avis":"33,9 k"},"prix":{"min":"6,49","max":"27,49"},"accroches":[{"texte":"The whole world can’t be on a career mode, someone’s gotta hold down their la la land arc and be on Hily","vuesTxt":"1,1 M","compte":"lukas.juodkunaitis","comptes":1,"video":"7703326532646833410"},{"texte":"Playing it cool on the outside while internally screaming bc my Hily match just said exactly what I had in mind","vuesTxt":"262 k","compte":"lukas.juodkunaitis","comptes":1,"video":"7703327097254645014"},{"texte":"When you finally get the information you need to move on and get on Hily","vuesTxt":"224 k","compte":"lukas.juodkunaitis","comptes":3,"video":"7703327250644552982"}],"quoi":"Appli de rencontre","reseau":[{"pseudo":"lukas.juodkunaitis","abonnes":"99,6 k","vuesMed":"324 k","pays":"US"},{"pseudo":"yungsmexy","abonnes":"40 k","vuesMed":"83,5 k","pays":"US"},{"pseudo":"camilledlg.smr","abonnes":"12 k","vuesMed":"12,8 k","pays":"FR"},{"pseudo":"emilybmontgomery","abonnes":"23,9 k","vuesMed":"5,9 k","pays":"US"},{"pseudo":"majtasyy","abonnes":"2,2 k","vuesMed":"4,4 k","pays":"PL"},{"pseudo":"jexxstar","abonnes":"159 k","vuesMed":"2,4 k","pays":"GB"}],"en":{"quoi":"Dating app","note":{"note":"4.4","avis":"397K"},"prix":{"min":"4.99","max":"24.99"},"comptesUS":8}},{"nom":"MeYo","store":"MeYo : soyez amis","logo":"/media/simulateur/meyo.jpg","comptes":55,"comptesFR":0,"videosSemaine":255,"meilleure":{"vues":"518 k","compte":"imeyokhaela","video":"7706245869338643719"},"note":{"note":"4,7","avis":"102"},"prix":{"min":"0,99","max":"99,99"},"accroches":[{"texte":"my moon my maaaa","vuesTxt":"518 k","compte":"imeyokhaela","comptes":1,"video":"7706245869338643719"},{"texte":"When GTA6 radio plays an absolute masterpiece","vuesTxt":"443 k","compte":"goldmeyo","comptes":1,"video":"7711037110043675926"},{"texte":"MEYO Nueva äpp Viral de msjs chicas","vuesTxt":"116 k","compte":"itsvannygle","comptes":2,"video":"7696548339743149333"}],"quoi":"Se faire des amis","reseau":[{"pseudo":"solsitom2","abonnes":"22 k","vuesMed":"317 k","pays":"AR"},{"pseudo":"meyo314","abonnes":"122 k","vuesMed":"37,9 k","pays":"US"},{"pseudo":"imeyokhaela","abonnes":"5,8 k","vuesMed":"15,1 k","pays":"ID"},{"pseudo":"itsvannygle","abonnes":"6,7 k","vuesMed":"13,8 k","pays":"VE"},{"pseudo":"gissellgames","abonnes":"11,4 k","vuesMed":"10,5 k","pays":"EC"},{"pseudo":"goldmeyo","abonnes":"992 k","vuesMed":"10 k","pays":"SE"}],"en":{"quoi":"Make friends","note":{"note":"4.6","avis":"1.4K"},"prix":{"min":"0.99","max":"99.99"},"comptesUS":5}}]},{"nom":"Finance","apps":37,"vuesParVideo":4049,"top":[{"nom":"Cashea","store":"Cashea","logo":"/media/simulateur/cashea.jpg","comptes":132,"comptesFR":0,"videosSemaine":752,"meilleure":{"vues":"889 k","compte":"fagustradamusfr","video":"7708975628103552288"},"note":null,"prix":null,"accroches":[{"texte":"QUE PASA SI NO LE PAGAS A","vuesTxt":"889 k","compte":"fagustradamusfr","comptes":2,"video":"7708975628103552288"},{"texte":"Black friday en tiendas DAKA","vuesTxt":"490 k","compte":"revistaamarilla.vzla","comptes":7,"video":"7712514543494106386"},{"texte":"Shakira en Venezuela y yo cambiando el jamón de $3,70 por el de $3,45","vuesTxt":"448 k","compte":"medicencampero","comptes":1,"video":"7708960071425805575"}],"quoi":"Paiement en plusieurs fois","reseau":[{"pseudo":"cashealo123","abonnes":"33 k","vuesMed":"441 k","pays":"VE"},{"pseudo":"cashealo200","abonnes":"63,6 k","vuesMed":"270 k","pays":"VE"},{"pseudo":"valeriamarquezmakeup","abonnes":"747 k","vuesMed":"97,3 k","pays":"VE"},{"pseudo":"arixloyo","abonnes":"108 k","vuesMed":"72,5 k","pays":"VE"},{"pseudo":"luisasesoremprendimiento","abonnes":"22,4 k","vuesMed":"64,5 k","pays":"VE"},{"pseudo":"clermont_store","abonnes":"458 k","vuesMed":"49,9 k","pays":"VE"}],"en":{"quoi":"Buy now, pay later","note":{"note":"4.7","avis":"2.2K"},"prix":null,"comptesUS":0}},{"nom":"Bloom","store":"Bloom","logo":"/media/simulateur/bloom.jpg","comptes":32,"comptesFR":0,"videosSemaine":139,"meilleure":{"vues":"1,7 M","compte":"lifewithliaj","video":"7713349147025280270"},"note":null,"prix":null,"accroches":[{"texte":"i’m 20 with $2,100 in savings, $198 in checking and $0 in debt, am i fineeee?","vuesTxt":"1,7 M","compte":"lifewithliaj","comptes":22,"video":"7713349147025280270"},{"texte":"had a good day until another couple our age said they have $5k invested and they’re planning a trip to italy. we’re still debating if we sho","vuesTxt":"1,3 M","compte":"madi.andchris","comptes":2,"video":"7697374469198859550"},{"texte":"lowkey $200 short on rent this month but also we're 20 is this normal at our age or are we actually behind??","vuesTxt":"438 k","compte":"itsirisarchive","comptes":21,"video":"7710328526188154125"}],"quoi":"Apprendre à gérer son argent","reseau":[{"pseudo":"beainvests","abonnes":"3,4 k","vuesMed":"9 k","pays":"US"},{"pseudo":"kaitlyn.madeleine","abonnes":"1,2 k","vuesMed":"8,9 k","pays":"US"},{"pseudo":"investedinlyric","abonnes":"554","vuesMed":"8,5 k","pays":"US"},{"pseudo":"itsirisarchive","abonnes":"423","vuesMed":"8,3 k","pays":"US"},{"pseudo":"itsscheyennee","abonnes":"2,3 k","vuesMed":"7,9 k","pays":"US"},{"pseudo":"investingwithta","abonnes":"518","vuesMed":"7,2 k","pays":"US"}],"en":{"quoi":"Learn to manage money","note":{"note":"4.8","avis":"99"},"prix":null,"comptesUS":30}}]},{"nom":"Couple","apps":17,"vuesParVideo":5149,"top":[{"nom":"Couple360","store":"Couple360 – App de couple","logo":"/media/simulateur/couple360.jpg","comptes":43,"comptesFR":0,"videosSemaine":276,"meilleure":{"vues":"927 k","compte":"yanandyanathings","video":"7699407562843901205"},"note":{"note":"4,4","avis":"54"},"prix":{"min":"2,99","max":"44,99"},"accroches":[{"texte":"rich in life because this is my boyfriends lockscreen","vuesTxt":"927 k","compte":"yanandyanathings","comptes":11,"video":"7699407562843901205"},{"texte":"Him checking my sleep status: · \"Us cuddling till we fall asleep?!!\"","vuesTxt":"432 k","compte":"yuyoyouu","comptes":5,"video":"7707985917729869076"},{"texte":"Yo sé que sabes manejar súper bien mi amor, pero ve con cuidado que yo siempre estaré esperándote.","vuesTxt":"318 k","compte":"lourdailyheart","comptes":2,"video":"7708765566240115986"}],"quoi":"Appli de couple","reseau":[{"pseudo":"yuyoyouu","abonnes":"168 k","vuesMed":"10,4 k","pays":"PH"},{"pseudo":"oriiiii9113","abonnes":"1,1 k","vuesMed":"5,8 k","pays":"VE"},{"pseudo":"vapime360","abonnes":"1,2 k","vuesMed":"5,6 k","pays":"MX"},{"pseudo":"takoyakat","abonnes":"217","vuesMed":"4,2 k","pays":"PH"},{"pseudo":"yanandyanathings","abonnes":"4,6 k","vuesMed":"4,1 k","pays":"US"},{"pseudo":"lourdailyheart","abonnes":"1,2 k","vuesMed":"3,2 k","pays":"AR"}],"en":{"quoi":"Couples app","note":{"note":"4.6","avis":"3.7K"},"prix":{"min":"0.59","max":"29.99"},"comptesUS":8}},{"nom":"Yope","store":"yope : jeu social entre amis","logo":"/media/simulateur/yope.jpg","comptes":171,"comptesFR":0,"videosSemaine":1290,"meilleure":{"vues":"2,2 M","compte":"virgi.lifestyle","video":"7713045439079107862"},"note":{"note":"4,6","avis":"8,8 k"},"prix":{"min":"3,99","max":"3,99"},"accroches":[{"texte":"mi ex me bloqueo asi que le mande un ultimo recuerdito","vuesTxt":"540 k","compte":"yis.lifestyle","comptes":6,"video":"7706770572331535668"},{"texte":"fortunately I’ll never relate to these lyrics because he supports my dreams and I support his, even if it’s from afar and through yope","vuesTxt":"288 k","compte":"notes.by.giannamae","comptes":1,"video":"7699476761116970270"},{"texte":"Tengo una cita esta noche; vamos a ver qué me escribe durante el día.","vuesTxt":"146 k","compte":"bella.martzz","comptes":1,"video":"7697019538541481234"}],"quoi":"Photos entre amis","reseau":[{"pseudo":"joseppppp0_","abonnes":"155 k","vuesMed":"132 k","pays":"ID"},{"pseudo":"dndrhma05","abonnes":"272 k","vuesMed":"109 k","pays":"ID"},{"pseudo":"ushna353","abonnes":"12,6 k","vuesMed":"43,2 k","pays":"BD"},{"pseudo":"taisuan","abonnes":"401 k","vuesMed":"33,3 k","pays":"VN"},{"pseudo":"notzabir","abonnes":"2 k","vuesMed":"32,9 k","pays":"BD"},{"pseudo":"annaaa147_","abonnes":"20 k","vuesMed":"31,1 k","pays":"VN"}],"en":{"quoi":"Friends-only photos","note":{"note":"4.7","avis":"11.5K"},"prix":{"min":"3.99","max":"3.99"},"comptesUS":22}}]}]};
+    const DATA = {"releve":"07/12/2026","releveUS":"01/12/2026","niches":[{"nom":"Social et loisirs","apps":200,"vuesParVideo":10460,"top":[{"nom":"Wing AI","logo":"/media/simulateur/wing-ai.jpg","quoi":"Ton coach de drague IA","comptes":287,"comptesFR":0,"videosSemaine":722,"vues30":67681351,"pw":{"vues":67,"argent":[170,240]},"videos":[{"video":"7705478897139338504","vues":"4 M","compte":"chat.de.medianoche","cover":"/media/simulateur/v-7705478897139338504.webp"},{"video":"7711853970234314006","vues":"3,4 M","compte":"pixeltales45","cover":"/media/simulateur/v-7711853970234314006.webp"},{"video":"7706592432279899412","vues":"1,5 M","compte":"historias.texteadas","cover":"/media/simulateur/v-7706592432279899412.webp"}],"meilleure":{"vues":"4 M","compte":"chat.de.medianoche","video":"7705478897139338504","cover":"/media/simulateur/v-7705478897139338504.webp"},"en":{"quoi":"Your AI Wingman","comptesUS":109}},{"nom":"Rizz App","logo":"/media/simulateur/rizz-app.jpg","quoi":"Réponses de drague par IA","comptes":131,"comptesFR":4,"videosSemaine":392,"vues30":49125466,"pw":{"vues":49,"argent":[120,170]},"videos":[{"video":"7710007654617189665","vues":"899 k","compte":"speakingtexts","cover":"/media/simulateur/v-7710007654617189665.webp"},{"video":"7710282105598545165","vues":"697 k","compte":"textgone","cover":"/media/simulateur/v-7710282105598545165.webp"},{"video":"7707433655513271584","vues":"644 k","compte":"cookie.text","cover":"/media/simulateur/v-7707433655513271584.webp"}],"meilleure":{"vues":"899 k","compte":"speakingtexts","video":"7710007654617189665","cover":"/media/simulateur/v-7710007654617189665.webp"},"en":{"quoi":"AI texting replies","comptesUS":67}},{"nom":"Plug AI","logo":"/media/simulateur/plug-ai.jpg","quoi":"Note chaque message de ta drague","comptes":204,"comptesFR":18,"videosSemaine":514,"vues30":29111937,"pw":{"vues":29,"argent":[73,100]},"videos":[{"video":"7709131509055245589","vues":"541 k","compte":"reverserizzler","cover":"/media/simulateur/v-7709131509055245589.webp"},{"video":"7708886080107384095","vues":"518 k","compte":"animalchaos281","cover":"/media/simulateur/v-7708886080107384095.webp"},{"video":"7709278517531381022","vues":"514 k","compte":"animalchaos281","cover":"/media/simulateur/v-7709278517531381022.webp"}],"meilleure":{"vues":"541 k","compte":"reverserizzler","video":"7709131509055245589","cover":"/media/simulateur/v-7709131509055245589.webp"},"en":{"quoi":"Rates every text you send","comptesUS":67}}],"topFR":[{"nom":"Deengo","logo":"/media/simulateur/deengo.jpg","quoi":"Apprendre l'islam","comptes":15,"comptesFR":9,"videosSemaine":46,"vues30":30118538,"pw":{"vues":30,"argent":[75,105]},"videos":[{"video":"7707471743123852575","vues":"2,2 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7707471743123852575.webp"},{"video":"7708945323158261005","vues":"1,4 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7708945323158261005.webp"},{"video":"7707270367601003778","vues":"1,2 M","compte":"preuvealappuifr","cover":"/media/simulateur/v-7707270367601003778.webp"}],"meilleure":{"vues":"2,2 M","compte":"my.deen.diary4","video":"7707471743123852575","cover":"/media/simulateur/v-7707471743123852575.webp"},"en":{"quoi":"Learn Islam","comptesUS":6}},{"nom":"Wing AI","logo":"/media/simulateur/wing-ai.jpg","quoi":"Ton coach de drague IA","comptes":287,"comptesFR":0,"videosSemaine":722,"vues30":67681351,"pw":{"vues":67,"argent":[170,240]},"videos":[{"video":"7705478897139338504","vues":"4 M","compte":"chat.de.medianoche","cover":"/media/simulateur/v-7705478897139338504.webp"},{"video":"7711853970234314006","vues":"3,4 M","compte":"pixeltales45","cover":"/media/simulateur/v-7711853970234314006.webp"},{"video":"7706592432279899412","vues":"1,5 M","compte":"historias.texteadas","cover":"/media/simulateur/v-7706592432279899412.webp"}],"meilleure":{"vues":"4 M","compte":"chat.de.medianoche","video":"7705478897139338504","cover":"/media/simulateur/v-7705478897139338504.webp"},"en":{"quoi":"Your AI Wingman","comptesUS":109}},{"nom":"Rizz App","logo":"/media/simulateur/rizz-app.jpg","quoi":"Réponses de drague par IA","comptes":131,"comptesFR":4,"videosSemaine":392,"vues30":49125466,"pw":{"vues":49,"argent":[120,170]},"videos":[{"video":"7710007654617189665","vues":"899 k","compte":"speakingtexts","cover":"/media/simulateur/v-7710007654617189665.webp"},{"video":"7710282105598545165","vues":"697 k","compte":"textgone","cover":"/media/simulateur/v-7710282105598545165.webp"},{"video":"7707433655513271584","vues":"644 k","compte":"cookie.text","cover":"/media/simulateur/v-7707433655513271584.webp"}],"meilleure":{"vues":"899 k","compte":"speakingtexts","video":"7710007654617189665","cover":"/media/simulateur/v-7710007654617189665.webp"},"en":{"quoi":"AI texting replies","comptesUS":67}}]},{"nom":"Santé et physique","apps":116,"vuesParVideo":4598,"top":[{"nom":"PSL","logo":"/media/simulateur/psl.jpg","quoi":"Coach looksmaxxing","comptes":64,"comptesFR":0,"videosSemaine":336,"vues30":56689172,"pw":{"vues":57,"argent":[140,200]},"videos":[{"video":"7712970672976268557","vues":"815 k","compte":"vitobsso","cover":"/media/simulateur/v-7712970672976268557.webp"},{"video":"7705449143254207766","vues":"258 k","compte":"gatiscclips","cover":"/media/simulateur/v-7705449143254207766.webp"}],"meilleure":{"vues":"815 k","compte":"vitobsso","video":"7712970672976268557","cover":"/media/simulateur/v-7712970672976268557.webp"},"en":{"quoi":"Looksmax & Ascend","comptesUS":33}},{"nom":"mise","logo":"/media/simulateur/mise.jpg","quoi":"Repas simples et pas chers","comptes":132,"comptesFR":51,"videosSemaine":616,"vues30":33986770,"pw":{"vues":34,"argent":[85,120]},"videos":[{"video":"7705702518604582162","vues":"81 k","compte":"mise_ae","cover":"/media/simulateur/v-7705702518604582162.webp"},{"video":"7707627923339037985","vues":"63 k","compte":"kamile.eats","cover":"/media/simulateur/v-7707627923339037985.webp"},{"video":"7708847278500482337","vues":"45 k","compte":"venteauto78500","cover":"/media/simulateur/v-7708847278500482337.webp"}],"meilleure":{"vues":"81 k","compte":"mise_ae","video":"7705702518604582162","cover":"/media/simulateur/v-7705702518604582162.webp"},"en":{"quoi":"Simple, cheap meal plans","comptesUS":22}},{"nom":"Exposr","logo":"/media/simulateur/exposr.jpg","quoi":"Scanne les ingrédients toxiques","comptes":10,"comptesFR":0,"videosSemaine":4,"vues30":23403280,"pw":{"vues":23,"argent":[59,82]},"videos":[{"video":"7714511004607974687","vues":"6,4 M","compte":"exposrfoodapp","cover":"/media/simulateur/v-7714511004607974687.webp"},{"video":"7710805757679111437","vues":"5,6 M","compte":"exposrfoodapp","cover":"/media/simulateur/v-7710805757679111437.webp"},{"video":"7708234474366061855","vues":"3,8 M","compte":"exposrfoodapp","cover":"/media/simulateur/v-7708234474366061855.webp"}],"meilleure":{"vues":"6,4 M","compte":"exposrfoodapp","video":"7714511004607974687","cover":"/media/simulateur/v-7714511004607974687.webp"},"en":{"quoi":"Scans food for toxic ingredients","comptesUS":10}}]},{"nom":"Side hustle","apps":74,"vuesParVideo":1405,"top":[{"nom":"SideShift","logo":"/media/simulateur/sideshift.jpg","quoi":"Missions UGC payées","comptes":181,"comptesFR":18,"videosSemaine":937,"vues30":28337060,"pw":{"vues":28,"argent":[100,500]},"videos":[{"video":"7710695480325311765","vues":"6,1 M","compte":"prankswithgenn_","cover":"/media/simulateur/v-7710695480325311765.webp"},{"video":"7705866629313252609","vues":"2,8 M","compte":"kingspranks","cover":"/media/simulateur/v-7705866629313252609.webp"},{"video":"7712028053731429665","vues":"472 k","compte":"fernandaj_ugc","cover":"/media/simulateur/v-7712028053731429665.webp"}],"meilleure":{"vues":"6,1 M","compte":"prankswithgenn_","video":"7710695480325311765","cover":"/media/simulateur/v-7710695480325311765.webp"},"en":{"quoi":"Paid UGC gigs","comptesUS":47}},{"nom":"Wyndy","logo":"/media/simulateur/wyndy.jpg","quoi":"Baby-sitting de confiance","comptes":75,"comptesFR":0,"videosSemaine":210,"vues30":14819744,"pw":{"vues":15,"argent":[150,155]},"videos":[{"video":"7715196321803619598","vues":"754 k","compte":"ckirbsss","cover":"/media/simulateur/v-7715196321803619598.webp"},{"video":"7710778750035610893","vues":"479 k","compte":"babysittingwithalayna","cover":"/media/simulateur/v-7710778750035610893.webp"},{"video":"7714817867388095774","vues":"200 k","compte":"wyndy.viv","cover":"/media/simulateur/v-7714817867388095774.webp"}],"meilleure":{"vues":"754 k","compte":"ckirbsss","video":"7715196321803619598","cover":"/media/simulateur/v-7715196321803619598.webp"},"en":{"quoi":"Trusted Babysitting","comptesUS":43}}]},{"nom":"Création de contenu","apps":68,"vuesParVideo":19873,"top":[{"nom":"Higgsfield","logo":"/media/simulateur/higgsfield.jpg","quoi":"Vidéos par IA","comptes":238,"comptesFR":2,"videosSemaine":969,"vues30":221582989,"pw":{"vues":222,"argent":[550,780]},"videos":[{"video":"7707747489402621204","vues":"13,1 M","compte":"mr.porkpie_","cover":"/media/simulateur/v-7707747489402621204.webp"},{"video":"7714060314471353618","vues":"7,6 M","compte":"marcel.monsieur.c","cover":"/media/simulateur/v-7714060314471353618.webp"},{"video":"7713095427444362504","vues":"6,2 M","compte":"marcel.monsieur.c","cover":"/media/simulateur/v-7713095427444362504.webp"}],"meilleure":{"vues":"13,1 M","compte":"mr.porkpie_","video":"7707747489402621204","cover":"/media/simulateur/v-7707747489402621204.webp"},"en":{"quoi":"AI video generation","comptesUS":62}},{"nom":"PixVerse","logo":"/media/simulateur/pixverse.jpg","quoi":"Vidéos par IA en un clic","comptes":88,"comptesFR":18,"videosSemaine":385,"vues30":105395265,"pw":{"vues":105,"argent":[260,370]},"videos":[{"video":"7709474056730512646","vues":"2,3 M","compte":"mermangian","cover":"/media/simulateur/v-7709474056730512646.webp"},{"video":"7713732187241205005","vues":"260 k","compte":"zerovoid7789","cover":"/media/simulateur/v-7713732187241205005.webp"},{"video":"7707452345411554573","vues":"236 k","compte":"user105013417861","cover":"/media/simulateur/v-7707452345411554573.webp"}],"meilleure":{"vues":"2,3 M","compte":"mermangian","video":"7709474056730512646","cover":"/media/simulateur/v-7709474056730512646.webp"},"en":{"quoi":"One-tap AI videos","comptesUS":10}},{"nom":"Kapi Cam","logo":"/media/simulateur/kapi-cam.jpg","quoi":"Appareil photo rétro","comptes":18,"comptesFR":0,"videosSemaine":16,"vues30":21771296,"pw":{"vues":22,"argent":[54,76]},"videos":[{"video":"7710185389377555725","vues":"2,6 M","compte":"isadoravioletta2","cover":"/media/simulateur/v-7710185389377555725.webp"},{"video":"7709869143092235533","vues":"1,2 M","compte":"maioney5","cover":"/media/simulateur/v-7709869143092235533.webp"},{"video":"7707595342304333074","vues":"564 k","compte":"hironhyo","cover":"/media/simulateur/v-7707595342304333074.webp"}],"meilleure":{"vues":"2,6 M","compte":"isadoravioletta2","video":"7710185389377555725","cover":"/media/simulateur/v-7710185389377555725.webp"},"en":{"quoi":"Y2K & CCD Camera","comptesUS":3}}]},{"nom":"Langues","apps":61,"vuesParVideo":6669,"top":[{"nom":"HelloTalk","logo":"/media/simulateur/hellotalk.jpg","quoi":"Apprendre une langue","comptes":162,"comptesFR":0,"videosSemaine":1031,"vues30":50716594,"pw":{"vues":51,"argent":[130,180]},"videos":[{"video":"7709072097460440350","vues":"2,3 M","compte":"citi3650","cover":"/media/simulateur/v-7709072097460440350.webp"},{"video":"7709722464292457759","vues":"1,9 M","compte":"citi3650","cover":"/media/simulateur/v-7709722464292457759.webp"},{"video":"7712378538023816478","vues":"1,9 M","compte":"elizabethanderson713","cover":"/media/simulateur/v-7712378538023816478.webp"}],"meilleure":{"vues":"2,3 M","compte":"citi3650","video":"7709072097460440350","cover":"/media/simulateur/v-7709072097460440350.webp"},"en":{"quoi":"Language Learning","comptesUS":40}},{"nom":"Pingo AI","logo":"/media/simulateur/pingo-ai.jpg","quoi":"Parle une langue avec une IA","comptes":147,"comptesFR":0,"videosSemaine":370,"vues30":33090468,"pw":{"vues":33,"argent":[83,120]},"videos":[{"video":"7705992858561563911","vues":"500 k","compte":"dayspanish","cover":"/media/simulateur/v-7705992858561563911.webp"},{"video":"7712312273175317778","vues":"288 k","compte":"dayspanish","cover":"/media/simulateur/v-7712312273175317778.webp"},{"video":"7708769313393511687","vues":"246 k","compte":"englishgurukat","cover":"/media/simulateur/v-7708769313393511687.webp"}],"meilleure":{"vues":"500 k","compte":"dayspanish","video":"7705992858561563911","cover":"/media/simulateur/v-7705992858561563911.webp"},"en":{"quoi":"Speak a language with AI","comptesUS":49}},{"nom":"Praktika","logo":"/media/simulateur/praktika.jpg","quoi":"L'anglais avec un prof IA","comptes":134,"comptesFR":7,"videosSemaine":773,"vues30":29317342,"pw":{"vues":29,"argent":[73,100]},"videos":[{"video":"7711083934687251713","vues":"4 k","compte":"corporate.daily","cover":"/media/simulateur/v-7711083934687251713.webp"}],"meilleure":{"vues":"4 k","compte":"corporate.daily","video":"7711083934687251713","cover":"/media/simulateur/v-7711083934687251713.webp"},"en":{"quoi":"English with an AI tutor","comptesUS":1}}]},{"nom":"Études","apps":88,"vuesParVideo":4542,"top":[{"nom":"Knowunity","logo":"/media/simulateur/knowunity.jpg","quoi":"Révisions avec l'IA","comptes":156,"comptesFR":5,"videosSemaine":398,"vues30":57360779,"pw":{"vues":57,"argent":[300,500]},"videos":[{"video":"7705081015563242784","vues":"4,1 M","compte":"consiglibyalice1","cover":"/media/simulateur/v-7705081015563242784.webp"},{"video":"7712970630651497749","vues":"1,4 M","compte":"alejandrogmt7","cover":"/media/simulateur/v-7712970630651497749.webp"},{"video":"7708844192071421202","vues":"500 k","compte":"thepovdoctor","cover":"/media/simulateur/v-7708844192071421202.webp"}],"meilleure":{"vues":"4,1 M","compte":"consiglibyalice1","video":"7705081015563242784","cover":"/media/simulateur/v-7705081015563242784.webp"},"en":{"quoi":"AI Study & Homework","comptesUS":3}},{"nom":"Astra AI","logo":"/media/simulateur/astra-ai.jpg","quoi":"Tes cours en fiches, par IA","comptes":290,"comptesFR":6,"videosSemaine":587,"vues30":43889191,"pw":{"vues":44,"argent":[110,150]},"videos":[{"video":"7713671437583781142","vues":"20 k","compte":"study.with.phiphi","cover":"/media/simulateur/v-7713671437583781142.webp"},{"video":"7707397407427841301","vues":"13 k","compte":"ziad.studies.engi","cover":"/media/simulateur/v-7707397407427841301.webp"},{"video":"7711096490034269460","vues":"7 k","compte":"ziad.studies.engi","cover":"/media/simulateur/v-7711096490034269460.webp"}],"meilleure":{"vues":"20 k","compte":"study.with.phiphi","video":"7713671437583781142","cover":"/media/simulateur/v-7713671437583781142.webp"},"en":{"quoi":"Turns your notes into study sets","comptesUS":0}},{"nom":"Diane AI","logo":"/media/simulateur/diane-ai.jpg","quoi":"Révisions des concours de santé","comptes":62,"comptesFR":60,"videosSemaine":264,"vues30":5548070,"pw":{"vues":5.5,"argent":[60]},"videos":[{"video":"7708731515743604001","vues":"72 k","compte":"el1ott_lapt","cover":"/media/simulateur/v-7708731515743604001.webp"},{"video":"7708880770324024608","vues":"65 k","compte":"fantine.diane","cover":"/media/simulateur/v-7708880770324024608.webp"},{"video":"7709067486318087456","vues":"65 k","compte":"arthur_studydoc","cover":"/media/simulateur/v-7709067486318087456.webp"}],"meilleure":{"vues":"72 k","compte":"el1ott_lapt","video":"7708731515743604001","cover":"/media/simulateur/v-7708731515743604001.webp"},"en":{"quoi":"Med school exam prep","comptesUS":2}}]},{"nom":"Foi","apps":34,"vuesParVideo":4871,"top":[{"nom":"Scroll The Bible","logo":"/media/simulateur/scroll-the-bible.jpg","quoi":"La Bible à faire défiler","comptes":31,"comptesFR":0,"videosSemaine":149,"vues30":8126987,"pw":{"vues":8.1,"argent":[500,700]},"videos":[{"video":"7711219585697058062","vues":"824 k","compte":"juless4jesus","cover":"/media/simulateur/v-7711219585697058062.webp"}],"meilleure":{"vues":"824 k","compte":"juless4jesus","video":"7711219585697058062","cover":"/media/simulateur/v-7711219585697058062.webp"},"en":{"quoi":"Scroll the Bible","comptesUS":31}},{"nom":"Deengo","logo":"/media/simulateur/deengo.jpg","quoi":"Apprendre l'islam","comptes":15,"comptesFR":9,"videosSemaine":46,"vues30":30118538,"pw":{"vues":30,"argent":[75,105]},"videos":[{"video":"7707471743123852575","vues":"2,2 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7707471743123852575.webp"},{"video":"7708945323158261005","vues":"1,4 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7708945323158261005.webp"},{"video":"7707270367601003778","vues":"1,2 M","compte":"preuvealappuifr","cover":"/media/simulateur/v-7707270367601003778.webp"}],"meilleure":{"vues":"2,2 M","compte":"my.deen.diary4","video":"7707471743123852575","cover":"/media/simulateur/v-7707471743123852575.webp"},"en":{"quoi":"Learn Islam","comptesUS":6}},{"nom":"Creed","logo":"/media/simulateur/creed.jpg","quoi":"Un ami IA inspiré de la Bible","comptes":26,"comptesFR":0,"videosSemaine":33,"vues30":10970688,"pw":{"vues":11,"argent":[75,100]},"videos":[{"video":"7713672202016591117","vues":"1,7 M","compte":"victoria.blessed70","cover":"/media/simulateur/v-7713672202016591117.webp"}],"meilleure":{"vues":"1,7 M","compte":"victoria.blessed70","video":"7713672202016591117","cover":"/media/simulateur/v-7713672202016591117.webp"},"en":{"quoi":"Bible-based AI friend","comptesUS":26}}],"topFR":[{"nom":"Deengo","logo":"/media/simulateur/deengo.jpg","quoi":"Apprendre l'islam","comptes":15,"comptesFR":9,"videosSemaine":46,"vues30":30118538,"pw":{"vues":30,"argent":[75,105]},"videos":[{"video":"7707471743123852575","vues":"2,2 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7707471743123852575.webp"},{"video":"7708945323158261005","vues":"1,4 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7708945323158261005.webp"},{"video":"7707270367601003778","vues":"1,2 M","compte":"preuvealappuifr","cover":"/media/simulateur/v-7707270367601003778.webp"}],"meilleure":{"vues":"2,2 M","compte":"my.deen.diary4","video":"7707471743123852575","cover":"/media/simulateur/v-7707471743123852575.webp"},"en":{"quoi":"Learn Islam","comptesUS":6}},{"nom":"Scroll The Bible","logo":"/media/simulateur/scroll-the-bible.jpg","quoi":"La Bible à faire défiler","comptes":31,"comptesFR":0,"videosSemaine":149,"vues30":8126987,"pw":{"vues":8.1,"argent":[500,700]},"videos":[{"video":"7711219585697058062","vues":"824 k","compte":"juless4jesus","cover":"/media/simulateur/v-7711219585697058062.webp"}],"meilleure":{"vues":"824 k","compte":"juless4jesus","video":"7711219585697058062","cover":"/media/simulateur/v-7711219585697058062.webp"},"en":{"quoi":"Scroll the Bible","comptesUS":31}},{"nom":"Creed","logo":"/media/simulateur/creed.jpg","quoi":"Un ami IA inspiré de la Bible","comptes":26,"comptesFR":0,"videosSemaine":33,"vues30":10970688,"pw":{"vues":11,"argent":[75,100]},"videos":[{"video":"7713672202016591117","vues":"1,7 M","compte":"victoria.blessed70","cover":"/media/simulateur/v-7713672202016591117.webp"}],"meilleure":{"vues":"1,7 M","compte":"victoria.blessed70","video":"7713672202016591117","cover":"/media/simulateur/v-7713672202016591117.webp"},"en":{"quoi":"Bible-based AI friend","comptesUS":26}}]}],"tout":{"top":[{"nom":"Wing AI","logo":"/media/simulateur/wing-ai.jpg","quoi":"Ton coach de drague IA","comptes":287,"comptesFR":0,"videosSemaine":722,"vues30":67681351,"pw":{"vues":67,"argent":[170,240]},"videos":[{"video":"7705478897139338504","vues":"4 M","compte":"chat.de.medianoche","cover":"/media/simulateur/v-7705478897139338504.webp"},{"video":"7711853970234314006","vues":"3,4 M","compte":"pixeltales45","cover":"/media/simulateur/v-7711853970234314006.webp"},{"video":"7706592432279899412","vues":"1,5 M","compte":"historias.texteadas","cover":"/media/simulateur/v-7706592432279899412.webp"}],"meilleure":{"vues":"4 M","compte":"chat.de.medianoche","video":"7705478897139338504","cover":"/media/simulateur/v-7705478897139338504.webp"},"en":{"quoi":"Your AI Wingman","comptesUS":109}},{"nom":"Knowunity","logo":"/media/simulateur/knowunity.jpg","quoi":"Révisions avec l'IA","comptes":156,"comptesFR":5,"videosSemaine":398,"vues30":57360779,"pw":{"vues":57,"argent":[300,500]},"videos":[{"video":"7705081015563242784","vues":"4,1 M","compte":"consiglibyalice1","cover":"/media/simulateur/v-7705081015563242784.webp"},{"video":"7712970630651497749","vues":"1,4 M","compte":"alejandrogmt7","cover":"/media/simulateur/v-7712970630651497749.webp"},{"video":"7708844192071421202","vues":"500 k","compte":"thepovdoctor","cover":"/media/simulateur/v-7708844192071421202.webp"}],"meilleure":{"vues":"4,1 M","compte":"consiglibyalice1","video":"7705081015563242784","cover":"/media/simulateur/v-7705081015563242784.webp"},"en":{"quoi":"AI Study & Homework","comptesUS":3}},{"nom":"HelloTalk","logo":"/media/simulateur/hellotalk.jpg","quoi":"Apprendre une langue","comptes":162,"comptesFR":0,"videosSemaine":1031,"vues30":50716594,"pw":{"vues":51,"argent":[130,180]},"videos":[{"video":"7709072097460440350","vues":"2,3 M","compte":"citi3650","cover":"/media/simulateur/v-7709072097460440350.webp"},{"video":"7709722464292457759","vues":"1,9 M","compte":"citi3650","cover":"/media/simulateur/v-7709722464292457759.webp"},{"video":"7712378538023816478","vues":"1,9 M","compte":"elizabethanderson713","cover":"/media/simulateur/v-7712378538023816478.webp"}],"meilleure":{"vues":"2,3 M","compte":"citi3650","video":"7709072097460440350","cover":"/media/simulateur/v-7709072097460440350.webp"},"en":{"quoi":"Language Learning","comptesUS":40}}],"topFR":[{"nom":"Deengo","logo":"/media/simulateur/deengo.jpg","quoi":"Apprendre l'islam","comptes":15,"comptesFR":9,"videosSemaine":46,"vues30":30118538,"pw":{"vues":30,"argent":[75,105]},"videos":[{"video":"7707471743123852575","vues":"2,2 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7707471743123852575.webp"},{"video":"7708945323158261005","vues":"1,4 M","compte":"my.deen.diary4","cover":"/media/simulateur/v-7708945323158261005.webp"},{"video":"7707270367601003778","vues":"1,2 M","compte":"preuvealappuifr","cover":"/media/simulateur/v-7707270367601003778.webp"}],"meilleure":{"vues":"2,2 M","compte":"my.deen.diary4","video":"7707471743123852575","cover":"/media/simulateur/v-7707471743123852575.webp"},"en":{"quoi":"Learn Islam","comptesUS":6}},{"nom":"Wing AI","logo":"/media/simulateur/wing-ai.jpg","quoi":"Ton coach de drague IA","comptes":287,"comptesFR":0,"videosSemaine":722,"vues30":67681351,"pw":{"vues":67,"argent":[170,240]},"videos":[{"video":"7705478897139338504","vues":"4 M","compte":"chat.de.medianoche","cover":"/media/simulateur/v-7705478897139338504.webp"},{"video":"7711853970234314006","vues":"3,4 M","compte":"pixeltales45","cover":"/media/simulateur/v-7711853970234314006.webp"},{"video":"7706592432279899412","vues":"1,5 M","compte":"historias.texteadas","cover":"/media/simulateur/v-7706592432279899412.webp"}],"meilleure":{"vues":"4 M","compte":"chat.de.medianoche","video":"7705478897139338504","cover":"/media/simulateur/v-7705478897139338504.webp"},"en":{"quoi":"Your AI Wingman","comptesUS":109}},{"nom":"Rizz App","logo":"/media/simulateur/rizz-app.jpg","quoi":"Réponses de drague par IA","comptes":131,"comptesFR":4,"videosSemaine":392,"vues30":49125466,"pw":{"vues":49,"argent":[120,170]},"videos":[{"video":"7710007654617189665","vues":"899 k","compte":"speakingtexts","cover":"/media/simulateur/v-7710007654617189665.webp"},{"video":"7710282105598545165","vues":"697 k","compte":"textgone","cover":"/media/simulateur/v-7710282105598545165.webp"},{"video":"7707433655513271584","vues":"644 k","compte":"cookie.text","cover":"/media/simulateur/v-7707433655513271584.webp"}],"meilleure":{"vues":"899 k","compte":"speakingtexts","video":"7710007654617189665","cover":"/media/simulateur/v-7710007654617189665.webp"},"en":{"quoi":"AI texting replies","comptesUS":67}}]}};
     const NICHES = DATA.niches;
     const NNBSP = " ", NBSP = " ";
     const AMOUNTS = [500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
     const QUICK = [1000, 3000, 5000, 10000];
-    const TIMES = [{ v: 30, label: $T("30 min", "30 min"), vids: 1 }, { v: 60, label: $T("1 h", "1 hr"), vids: 3 }, { v: 120, label: $T("2 h", "2 hrs"), vids: 6 }, { v: 180, label: $T("3 h +", "3+ hrs"), vids: 9 }];
+    // 07/12 : une vidéo sans visage = 10 min ; le simulateur compte tout sans visage.
+    const MIN_VIDEO = 10;
+    const TIMES = [{ v: 30, label: $T("30 min", "30 min"), vids: 3 }, { v: 60, label: $T("1 h", "1 hr"), vids: 6 }, { v: 120, label: $T("2 h", "2 hrs"), vids: 12 }, { v: 180, label: $T("3 h +", "3+ hrs"), vids: 18 }];
     const BUDGETS = [{ v: "0", label: $T("0 €", "$0"), coins: 1 }, { v: "lt100", label: $T("Moins de 100 €", "Under $100"), coins: 2 }, { v: "100-500", label: $T("100 à 500 €", "$100–$500"), coins: 3 }, { v: "gt500", label: $T("Plus de 500 €", "Over $500"), coins: 4 }];
     const CODES = ["non", "outils", "oui"];
     const MARKETS = ["FR", "US", "GB", "ES", "BR", "ALL"];
@@ -72,13 +74,44 @@ export default class SimulateurMobile extends DCLogic {
       const l = LANG();
       try { REGIONS[l] = REGIONS[l] || new Intl.DisplayNames([l], { type: "region" }); return REGIONS[l].of(k) || k; } catch (e) { return k; }
     }
+    // Vues par mois : « 67 M », « 450 k », arrondies vers le bas comme le paywall D de /plan (67 681 351 -> 67 M).
+    function big(n) {
+      n = Math.max(0, Math.round(n || 0));
+      const en = LANG() === "en";
+      if (n >= 1e6) { const m = n / 1e6; return (m >= 10 ? String(Math.floor(m)) : fr(Math.floor(m * 10) / 10, 1)) + (en ? "M" : NBSP + "M"); }
+      if (n >= 1e3) { const k = n / 1e3; return (k >= 10 ? String(Math.floor(k)) : fr(Math.floor(k * 10) / 10, 1)) + (en ? "K" : NBSP + "k"); }
+      return String(n);
+    }
+    // L'argent estimé, comme le paywall D de /plan (07/12/2026) : vues par mois × 2,50 à 3,50 € pour 1 000 vues.
+    // 170 à 240 k€ au-delà de 100 k€ (à 10 k€ près), 26 à 36 k€ au-delà de 10 k€, sinon à 100 € près.
+    function argent(v) {
+      const en = LANG() === "en";
+      const lo = v * 2.5 / 1000, hi = v * 3.5 / 1000;
+      if (hi >= 1e4) {
+        const st = hi >= 1e5 ? 10 : 1, f = (x) => Math.round(x / 1e3 / st) * st;
+        return en ? "$" + f(lo) + "K–$" + f(hi) + "K" : f(lo) + " à " + f(hi) + NBSP + "k€";
+      }
+      const f = (x) => grp(Math.max(100, Math.round(x / 100) * 100));
+      return en ? "$" + f(lo) + "–$" + f(hi) : f(lo) + " à " + f(hi) + NBSP + "€";
+    }
     function range(n) { return Array.from({ length: n }, (_, i) => i); }
     function plural(n, one, many) { return n + " " + ((LANG() === "en" ? n !== 1 : n > 1) ? many : one); }
 
-    const ALL_TOP = NICHES.reduce((acc, n) => acc.concat(n.top), []).filter((a) => a.meilleure)
-      .sort((a, b) => parseV(b.meilleure.vues) - parseV(a.meilleure.vues)).slice(0, 3);
-    const ALL = { nom: "toutes les niches", apps: 1156, vuesParVideo: 7400, top: ALL_TOP, all: true };
-    return { DATA, NICHES, NNBSP, NBSP, AMOUNTS, QUICK, TIMES, BUDGETS, CODES, MARKETS, RADAR_BIG, RADAR_SMALL, PARTICLES, grp, fr, fmtDur, parseV, vuesTxt, clean, bgOf, embed, profil, cut, count, paysNom, range, plural, ALL_TOP, ALL, tr, trd, LANG, NUM };
+    // « Toutes les niches » : les apps du paywall D de /plan pour « Toutes » (Deengo d'abord en France).
+    const ALL = { nom: "toutes les niches", apps: 1156, vuesParVideo: 7400, top: DATA.tout.top, topFR: DATA.tout.topFR, all: true };
+    // Vues par mois et argent estimé d'une app, tels que le paywall D de /plan les affiche (07/12/2026) : « 67 M de vues
+    // par mois, soit 170 à 240 k€ estimés ». L'argent est repris tel quel du paywall D quand il le donne (a.pw).
+    function vuesApp(a) {
+      if (!a.pw) return a.vues30 ? big(a.vues30) : "—";
+      return LANG() === "en" ? a.pw.vues + "M" : String(a.pw.vues).replace(".", ",") + NBSP + "M";
+    }
+    function argentApp(a) {
+      if (!a.pw) return a.vues30 ? argent(a.vues30) : "";
+      const lo = a.pw.argent[0], hi = a.pw.argent[1];
+      return LANG() === "en" ? (hi ? "$" + lo + "K–$" + hi + "K" : "$" + lo + "K") : (hi ? lo + " à " + hi : lo) + NBSP + "k€";
+    }
+    function vuesMois(a) { return a.pw ? a.pw.vues * 1e6 : (a.vues30 || 0); }
+    return { big, argent, vuesApp, argentApp, vuesMois, DATA, NICHES, NNBSP, NBSP, AMOUNTS, QUICK, MIN_VIDEO, TIMES, BUDGETS, CODES, MARKETS, RADAR_BIG, RADAR_SMALL, PARTICLES, grp, fr, fmtDur, parseV, vuesTxt, clean, bgOf, embed, profil, cut, count, paysNom, range, plural, ALL, tr, trd, LANG, NUM };
   })();
 
   // Langue : sur le site, scripts/dc2preact.py remplace chaque $T('…', "…") par la phrase dans la langue de la page.
@@ -90,7 +123,7 @@ export default class SimulateurMobile extends DCLogic {
     const { AMOUNTS } = this.constructor.K;
     this.state = {
       step: 1, prevStep: 1, amount: 3000, niche: "Santé et physique", time: 120, budget: "lt100", code: "non", market: this.lang === "en" ? "US" : "FR",
-      app: 0, showCalc: false, paywallOpen: false, pwOut: false, sheet: false, shOut: false, leaving: false, leaveY: 380,
+      app: 0, rail: 0, shv: null, sheet: false, shOut: false, leaving: false, leaveY: 380,
       armed: false, picked: false, touched: false, ripple: null, bump: 0, phase: 0, seen: {}, scrolled: false, hookHit: -1, hookN: 0,
     };
     this.timers = [];
@@ -110,20 +143,23 @@ export default class SimulateurMobile extends DCLogic {
       if (AMOUNTS[i] === this.state.amount) return;
       this.setState({ amount: AMOUNTS[i], bump: this.state.bump + 1, ripple: null, touched: true });
     };
-    this.back = () => { const s = this.state.step; if (s === 9) this.go(8); else if (s > 1 && s <= 6) this.go(s - 1); };
+    this.back = () => { const s = this.state.step; if (s === 10) this.go(9); else if (s === 9) this.go(8); else if (s > 1 && s <= 6) this.go(s - 1); };
     this.restart = () => this.go(1);
     this.next = () => { const s = this.state.step; if (s >= 1 && s <= 6) this.go(s + 1); };
-    this.toggleCalc = () => this.setState({ showCalc: !this.state.showCalc });
-    this.openPaywall = () => { if (this.isPaywall()) this.setState({ paywallOpen: true, pwOut: false }); };
-    this.closePaywall = () => {
-      if (!this.state.paywallOpen || this.state.pwOut) return;
-      this.setState({ pwOut: true });
-      this.later(() => this.setState({ paywallOpen: false, pwOut: false }), this.rm ? 0 : 220);
+    // Les carrousels : le point allumé suit la carte la plus à gauche.
+    this.railRef = (el) => { this.rail = el || null; };
+    this.onRail = (e) => {
+      const el = e && e.currentTarget;
+      const c = el && el.firstElementChild;
+      if (!c) return;
+      const i = Math.max(0, Math.round(el.scrollLeft / ((c.offsetWidth || 1) + 12)));
+      if (i !== this.state.rail) this.setState({ rail: i });
     };
     // Résultat : la meilleure vidéo de l'app en clair, dans une feuille qui monte du bas (croix, fond ou Échap).
-    this.openSheet = () => {
+    this.openSheet = (v) => {
+      if (!v || !v.video) return;
       try { this.sheetFrom = document.activeElement; } catch (e) { this.sheetFrom = null; }
-      this.setState({ sheet: true, shOut: false });
+      this.setState({ sheet: true, shOut: false, shv: v });
     };
     this.closeSheet = () => {
       if (!this.state.sheet || this.state.shOut) return;
@@ -136,8 +172,9 @@ export default class SimulateurMobile extends DCLogic {
     };
     this.onSheetKey = (e) => { if (e && e.key === "Escape") { e.preventDefault(); this.closeSheet(); } };
     this.sheetX = (el) => { if (el && el.focus) { try { el.focus({ preventScroll: true }); } catch (e) { /* rien */ } } };
-    this.nextApp = () => { const n = this.sortedApps(this.nicheData()).length || 1; this.go(9, { app: ((this.state.app || 0) + 1) % n }); };
+    this.nextApp = () => { const n = this.sortedApps(this.nicheData()).length || 1; this.go(10, { app: ((this.state.app || 0) + 1) % n }); };
     this.toPlan = () => this.go(8);
+    this.toApps = () => this.go(9);
   }
 
   componentDidMount() {
@@ -182,11 +219,11 @@ export default class SimulateurMobile extends DCLogic {
     clearTimeout(this.pickT);
     const sc = this.scroller;
     const y = sc ? sc.scrollTop + 380 : 380;
-    this.setState({ leaving: true, leaveY: y, paywallOpen: false, pwOut: false, sheet: false, shOut: false });
+    this.setState({ leaving: true, leaveY: y, sheet: false, shOut: false });
     const swap = () => {
       if (this.io) this.io.disconnect();
       if (this.scroller) this.scroller.scrollTop = 0;
-      const base = Object.assign({ leaving: false, picked: false, touched: false, ripple: null, showCalc: false, scrolled: false, phase: 0, seen: {}, armed: false, hookHit: -1 }, patch || {});
+      const base = Object.assign({ leaving: false, picked: false, touched: false, ripple: null, rail: 0, scrolled: false, phase: 0, seen: {}, armed: false, hookHit: -1 }, patch || {});
       if (n === this.state.step) {
         this.setState(Object.assign(base, { step: 0, prevStep: n }));
         this.later(() => { this.setState({ step: n }); this.onEnter(n); }, 40);
@@ -199,7 +236,7 @@ export default class SimulateurMobile extends DCLogic {
   }
 
   onEnter(n) {
-    const at = n === 1 ? 420 : n === 8 ? 320 : 260;
+    const at = n === 1 ? 420 : n >= 8 ? 320 : 260;
     this.later(() => this.setState({ armed: true }), this.rm ? 0 : at);
     if (n === 7) this.runCalc();
   }
@@ -255,34 +292,39 @@ export default class SimulateurMobile extends DCLogic {
     return Object.assign({}, a, en, { comptesUS: a.en ? a.en.comptesUS : 0 });
   }
   sortedApps(nd) {
-    const k = this.state.market === "FR" ? "comptesFR" : this.state.market === "US" ? "comptesUS" : null;
-    return nd.top.map((a) => this.local(a)).sort((a, b) => k
-      ? ((b[k] || 0) - (a[k] || 0)) || ((b.videosSemaine || 0) - (a.videosSemaine || 0))
-      : ((b.videosSemaine || 0) - (a.videosSemaine || 0)));
+    // Les apps et leur ordre : ceux du paywall D de /plan ; en France, sa liste France (Deengo d'abord en Social, en Foi
+    // et dans « Toutes les niches »).
+    const L = this.state.market === "FR" && nd.topFR ? nd.topFR : nd.top;
+    return L.map((a) => this.local(a));
   }
+
   plan(nd) {
-    const { fmtDur } = this.constructor.K;
+    const { fmtDur, MIN_VIDEO } = this.constructor.K;
     const s = this.state, A = s.amount, vpv = nd.vuesParVideo;
     const vMin = A / 3.5 * 1000, vMax = A / 2.5 * 1000;
-    const mn = Math.max(1, Math.round(vMin / vpv / 30));
-    const mx = Math.max(mn, Math.ceil(vMax / vpv / 30), 1);
-    const comptes = Math.max(1, Math.ceil(mx / 3));
-    // tConseil = moyenne(mini, maxi) × 20 min, arrondi à la demi-heure.
-    const tmin = Math.max(30, Math.round(((mn + mx) / 2) * 20 / 30) * 30);
-    const cap = Math.floor(s.time / 20);
-    const manque = Math.max(0, mn - cap);
-    const crea = Math.ceil(manque / 2); // hypothèse : une créatrice fait 2 vidéos par jour
-    const cout = manque * 5 * 30;
+    // Même calcul que /plan (07/12) : arrondi au plus proche, jamais moins de 2 vidéos par jour (la garantie se joue à
+    // 2 vidéos par jour pendant 30 jours).
+    const raw = Math.round(vMin / vpv / 30);
+    const mn = Math.max(2, raw);
+    const mx = Math.max(mn, Math.round(vMax / vpv / 30));
+    // tConseil = moyenne(mini, maxi) × 10 min, arrondi à la demi-heure.
+    const tmin = Math.max(30, Math.round(((mn + mx) / 2) * MIN_VIDEO / 30) * 30);
+    const cap = Math.floor(s.time / MIN_VIDEO);
+    const manque = Math.max(0, mn - cap), manqueMax = Math.max(0, mx - cap);
+    // Ses comptes à lui : ce qu'il poste lui-même, 3 vidéos par compte (même règle que /plan, 07/12).
+    const comptes = Math.max(1, Math.ceil(Math.min(mx, cap) / 3));
+    // Un créateur payé fait 2 vidéos par jour, 5 € la vidéo.
+    const crea = Math.ceil(manque / 2), creaMax = Math.ceil(manqueMax / 2);
+    const cout = manque * 5 * 30, coutMax = manqueMax * 5 * 30;
     let kind;
     if (manque === 0) kind = "A";
-    // « Plus de 500 € » : sans plafond ; « 100 à 500 € » : les créatrices doivent tenir dans 500 €.
+    // « Plus de 500 € » : sans plafond ; « 100 à 500 € » : les créateurs doivent tenir dans 500 €.
     else if (s.budget === "gt500" || (s.budget === "100-500" && cout <= 500)) kind = "B";
     else kind = "C";
-    const creaTxt = crea === 1 ? $T("une créatrice", "one creator") : $T("{n} créatrices", "{n} creators", { n: crea });
-    const verdict = kind === "A" ? $T("Faisable avec ton temps", "Doable with the time you have") : kind === "B" ? $T("Faisable avec {c}", "Doable with {c}", { c: creaTxt }) : $T("Trop juste avec {d}", "Too tight with {d}", { d: fmtDur(s.time) });
-    // 2e pastille : jamais plus de 10 h affichées.
-    const pillTime = kind === "A" || (kind === "C" && tmin <= 600);
-    return { A, vpv, vMin, vMax, mn, mx, comptes, tmin, cap, manque, crea, cout, kind, verdict, ok: kind !== "C", pillTime, perAcc: Math.max(1, Math.ceil(mx / comptes)) };
+    const creaTxt = crea === creaMax
+      ? (crea === 1 ? $T("un créateur", "one creator") : $T("{n} créateurs", "{n} creators", { n: crea }))
+      : $T("{a} à {b} créateurs", "{a} to {b} creators", { a: crea, b: creaMax });
+    return { A, vpv, vMin, vMax, raw, mn, mx, comptes, tmin, cap, manque, manqueMax, crea, creaMax, creaTxt, cout, coutMax, kind, perAcc: Math.max(1, Math.ceil(Math.min(mx, cap) / comptes)) };
   }
   viewsTxt(a, b) {
     const { NBSP, fr, LANG } = this.constructor.K;
@@ -337,7 +379,7 @@ export default class SimulateurMobile extends DCLogic {
   rv(k, extra) { return "kpm-rv" + (extra ? " " + extra : "") + (this.state.seen[k] ? " is-seen" : ""); }
 
   renderVals() {
-    const { NICHES, NNBSP, NBSP, AMOUNTS, QUICK, TIMES, BUDGETS, CODES, MARKETS, RADAR_BIG, RADAR_SMALL, PARTICLES, grp, fmtDur, vuesTxt, clean, bgOf, embed, profil, cut, count, paysNom, range, plural, trd, LANG, NUM } = this.constructor.K;
+    const { big, argent, vuesApp, argentApp, vuesMois, NICHES, NNBSP, NBSP, AMOUNTS, QUICK, TIMES, BUDGETS, CODES, MARKETS, RADAR_BIG, RADAR_SMALL, PARTICLES, grp, fmtDur, vuesTxt, clean, bgOf, embed, profil, cut, count, paysNom, range, plural, trd, LANG, NUM } = this.constructor.K;
     const tr = this.tr;
     const en = this.lang === "en";
     // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
@@ -359,8 +401,8 @@ export default class SimulateurMobile extends DCLogic {
     const P = this.plan(nd);
     const v = {};
     Object.assign(v, { pMois, pVis, pSans, pNum });
-    for (let i = 1; i <= 9; i++) v["isStep" + i] = step === i;
-    v.paywall = pw; v.film = !pw;
+    for (let i = 1; i <= 10; i++) v["isStep" + i] = step === i;
+    v.paywall = pw;
     v.scrollRef = this.scrollRef; v.rvRef = this.rvRef; v.onScroll = this.onScroll;
     v.stageCls = "kpm-stage" + (s.leaving ? " is-leaving" : "");
     v.stageStyle = "transform-origin: 50% " + Math.round(s.leaveY || 380) + "px;";
@@ -374,8 +416,8 @@ export default class SimulateurMobile extends DCLogic {
       return { cls: c };
     });
     v.progNow = String(Math.min(6, shown));
-    v.hasBack = (shown >= 2 && shown <= 6) || shown === 9;
-    v.backLabel = shown === 9 ? $T("Retour au plan", "Back to my plan") : $T("Question précédente", "Previous question");
+    v.hasBack = (shown >= 2 && shown <= 6) || shown === 9 || shown === 10;
+    v.backLabel = shown === 10 ? $T("Retour aux apps", "Back to the apps") : shown === 9 ? $T("Retour au plan", "Back to my plan") : $T("Question précédente", "Previous question");
     // Les questions, mot par mot (--w : rang du mot pour l'animation) : l'ordre des mots change avec la langue.
     const words = (q) => q.split(" ").map((w, i) => ({ w: w, sp: i ? " " : "", st: "--w: " + i + ";" }));
     v.qw1 = words($T("Combien tu veux gagner par mois ?", "How much do you want to make a month?"));
@@ -440,14 +482,12 @@ export default class SimulateurMobile extends DCLogic {
 
     // 7 — Calcul
     const ph = s.phase || 0;
-    const cnt = ph >= 4 ? nTop : ph >= 1 ? nd.apps : this.constructor.K.ALL.apps;
+    const cnt = ph >= 1 ? nd.apps : this.constructor.K.ALL.apps;
     v.calcRollA = this.roller(String(cnt), "###", true, 0);
-    v.calcRollB = this.roller(String(ph >= 4 ? nTop : nd.apps), "###", true, 0);
-    v.lineACls = "kpm-lineA kpm-c7f" + (ph >= 3 ? " is-out" : "");
+        v.lineACls = "kpm-lineA kpm-c7f" + (ph >= 3 ? " is-out" : "");
     v.phase3 = ph >= 3;
     v.burst = ph >= 4;
-    v.foundWord = nTop > 1 ? $T("apps trouvées", "apps found") : $T("app trouvée", "app found");
-    v.foundSr = String(nTop);
+    v.foundTxt = $T("{a} sort en tête", "{a} comes out on top", { a: apps[0].nom });
     v.ck0 = "kpm-ckli" + (ph >= 1 ? " is-done" : "");
     v.ck1 = "kpm-ckli" + (ph >= 2 ? " is-done" : "");
     v.ck2 = "kpm-ckli" + (ph >= 3 ? " is-done" : "");
@@ -468,167 +508,103 @@ export default class SimulateurMobile extends DCLogic {
       .map((l, i) => { const b = RADAR_SMALL[i]; return { bg: bgOf(l), st: "left: " + b.l + "%; top: " + b.t + "%; width: 22px; height: 22px; margin: -11px 0 0 -11px; animation-delay: " + b.d + "s;" }; });
     v.particles = PARTICLES;
 
-    // 8 — Résultat
-    v.resRollMin = this.roller(String(P.mn), "###", s.armed, 0);
-    v.resRollMax = this.roller(String(P.mx), "###", s.armed, 90);
-    v.resRange = P.mn !== P.mx;
-    v.resSr = v.resRange ? $T("{a} à {b}", "{a} to {b}", { a: P.mn, b: P.mx }) : String(P.mn);
-    v.resUnit = (en ? P.mx !== 1 : P.mx > 1) ? $T("vidéos par jour", "videos a day") : $T("vidéo par jour", "video a day");
-    const nd8 = String(P.mn).length + (v.resRange ? String(P.mx).length : 0);
-    const fs8 = nd8 <= 2 ? 80 : nd8 === 3 ? 76 : nd8 === 4 ? 66 : nd8 === 5 ? 56 : 50;
-    v.resNumStyle = "font-size: " + fs8 + "px;";
-    v.resAStyle = "font-size: " + Math.round(fs8 * 0.45) + "px; margin: " + Math.round(fs8 * 0.26) + "px " + Math.round(fs8 * 0.15) + "px 0 " + Math.round(fs8 * 0.1) + "px;";
-    v.comptesTxt = plural(P.comptes, $T("compte", "account"), $T("comptes", "accounts"));
-    // 2e pastille : A -> temps conseillé ; B -> coût des créatrices ; C -> temps conseillé (≤ 10 h) sinon nombre de créatrices.
-    v.pill2Cost = P.kind === "B";
-    v.pill2Time = P.pillTime; v.pill2Crea = !P.pillTime && !v.pill2Cost;
-    v.pill2Txt = v.pill2Cost ? $T("{n} € par mois", "${n} a month", { n: grp(P.cout) }) : P.pillTime ? $T("{d} par jour", "{d} a day", { d: fmtDur(P.tmin) }) : plural(P.crea, $T("créatrice", "creator"), $T("créatrices", "creators"));
-    v.verdict = P.verdict; v.vOk = P.ok; v.vWarn = !P.ok;
-    v.calcCls = "kpm-acc" + (s.showCalc ? " is-open" : "");
-    v.calcAria = s.showCalc ? "true" : "false";
-    v.toggleCalc = this.toggleCalc;
-    v.calc1 = $T("{n} € ÷ 2,50 à 3,50 € pour 1 000 vues", "${n} ÷ $2.50–$3.50 per 1,000 views", { n: grp(P.A) });
-    v.calc2 = $T("= {v} par mois", "= {v} a month", { v: this.viewsTxt(P.vMin, P.vMax) });
-    v.calc3 = $T("÷ {n} vues par vidéo ÷ 30 jours", "÷ {n} views per video ÷ 30 days", { n: grp(P.vpv) });
-    v.calc4 = "= " + v.resSr + " " + v.resUnit;
-    v.calcCrea = P.kind !== "A";
-    v.calc5 = $T("Créatrices : {m} × 5 € × 30 = {n} € par mois", "Creators: {m} × $5 × 30 = ${n} a month", { m: P.manque, n: grp(P.cout) });
-    v.nApps = nTop;
-    // Une seule app dans la niche (01/12/2026 : seuil des accroches à 50 000 vues) : au singulier.
-    v.appsTitle = nTop === 1 ? $T("Ton app à copier", "Your app to copy") : $T("Tes {n} apps à copier", "Your {n} apps to copy", { n: nTop });
-    v.filmNext = !pw && nTop > 1;
-    const a0 = apps[0];
-    const best0 = a0.meilleure ? embed(a0.meilleure.video) : "";
-    v.f = {
-      bg: bgOf(a0.logo), nom: a0.nom, quoi: a0.quoi || "",
-      hasBest: !!a0.meilleure,
-      // Avec sa vidéo, le chiffre l'ouvre (feuille du bas) ; sans, il reste un simple chiffre.
-      bestVid: !!best0, bestTxt: !!a0.meilleure && !best0, play: this.openSheet,
-      bestSr: a0.meilleure ? NUM(String(a0.meilleure.vues)) : "",
-      best: a0.meilleure ? this.roller(en ? NUM(String(a0.meilleure.vues)).replace(/\s/g, "") : String(a0.meilleure.vues).replace(/\s/g, NBSP), null, s.armed, 650) : [],
-      comptesTxt: plural(a0.comptes, $T("compte", "account"), $T("comptes", "accounts")),
-      open: () => this.go(9, { app: 0 }),
-    };
-    v.others = apps.slice(1).map((a, i) => ({
-      bg: bgOf(a.logo), nom: a.nom, quoi: a.quoi || "",
-      line: a.meilleure ? $T("{v} sur sa meilleure vidéo", "{v} on its top video", { v: vuesTxt(a.meilleure.vues) }) : (a.quoi || ""),
-      aria: $T("Voir la stratégie de {a}", "See {a}’s strategy", { a: a.nom }),
-      open: () => this.go(9, { app: i + 1 }),
-      rvKey: "s8-row" + i,
-      rowCls: "kpm-row " + this.rv("s8-row" + i, "kpm-rv3"),
-      rowStyle: "--d: " + (i * 90) + "ms;",
-    }));
-    v.lockedGrid = "grid-template-columns: repeat(" + Math.max(1, Math.min(2, nTop - 1)) + ", minmax(0, 1fr));";
-    v.rvLocked = this.rv("s8-locked", "kpm-rv3");
-    v.rvBand = this.rv("s8-band");
-    const moreN = Math.max(0, nd.apps - nTop);
-    v.moreTxt = $T("+ {n} autres apps", "+ {n} other apps", { n: grp(moreN) });
-    v.moreFilm = v.moreTxt + " " + (nd.all ? $T("sur le Radar", "on the Radar") : $T("dans {n}", "in {n}", { n: trd(nd.nom) }));
-    v.openPaywall = this.openPaywall;
-    v.showPaywall = pw && s.paywallOpen;
-    v.pwCls = "kpm-pw" + (s.pwOut ? " is-out" : "");
-    v.closePaywall = this.closePaywall;
-    v.showSheet = !!(s.sheet && best0);
-    v.sheetCls = "kpm-sh" + (s.shOut ? " is-out" : "");
-    v.closeSheet = this.closeSheet; v.onSheetKey = this.onSheetKey; v.sheetX = this.sheetX;
-    const pc0 = a0.meilleure ? profil(a0.meilleure.compte) : "";
-    v.sh = {
-      titre: $T("Sa meilleure vidéo", "Its top video"),
-      embed: best0,
-      title: a0.meilleure ? $T("Vidéo TikTok de @{c}, la plus vue pour {a}", "TikTok video by @{c}, the most viewed for {a}", { c: a0.meilleure.compte, a: a0.nom }) : "",
-      vues: a0.meilleure ? vuesTxt(a0.meilleure.vues) : "",
-      compte: a0.meilleure ? "@" + a0.meilleure.compte : "",
-      profil: pc0, hasProfil: !!pc0,
-      profilAria: a0.meilleure ? $T("Profil TikTok de @{c}", "@{c}’s TikTok profile", { c: a0.meilleure.compte }) : "",
-    };
+    // 8 — Le plan
+    // Ce qu'on reçoit, avec les mots du paywall D de /plan : le site (le prompt), quoi poster chaque jour, la garantie.
+    // En France, l'idée n° 1 (Deengo) n'a pas de page prête : on monte son site avec le pas à pas.
+    const vidsTxt = P.mn === P.mx ? String(P.mn) : $T("{a} à {b}", "{a} to {b}", { a: P.mn, b: P.mx });
+    const tonTemps = s.time === 60 ? $T("ton heure", "your hour") : $T("tes {d}", "your {d}", { d: fmtDur(s.time) });
+    const creaRange = P.crea === P.creaMax ? String(P.crea) : $T("{a} à {b}", "{a} to {b}", { a: P.crea, b: P.creaMax });
+    // Espace insécable normal : la fine de grp() disparaît en gros caractères (« 5000 »).
+    v.planTitre = $T("Ton plan pour {n} € par mois", "Your plan for ${n} a month", { n: en ? grp(s.amount) : grp(s.amount).replace(/\u202f/g, NBSP) });
+    v.planSteps = [
+      s.market === "FR"
+        ? { lab: $T("Aujourd’hui", "Today"), main: $T("Tu montes ton site, à ton nom", "You build your site, under your name"), sub: $T("Avec le pas à pas, Stripe encaisse pour toi.", "With the step-by-step guide, Stripe collects for you.") }
+        : { lab: $T("Aujourd’hui", "Today"), main: $T("Tu copies son site, à ton nom", "You copy their site, under your name"), sub: $T("Notre prompt refait sa page d’accueil, Stripe encaisse pour toi.", "Our prompt rebuilds their homepage, Stripe collects for you.") },
+      P.manque === 0
+        ? { lab: $T("Chaque jour", "Every day"), main: $T("Tu postes {v} vidéos, sans visage", "You post {v} videos, no face", { v: vidsTxt }),
+            sub: s.market === "US" ? $T("On te dit quoi poster, et comment poster aux États-Unis.", "We tell you what to post, and how to post in the US.") : $T("On te dit quoi poster. 10 min par vidéo, ça tient dans {t}.", "We tell you what to post. 10 min per video, it fits in {t}.", { t: tonTemps }) }
+        : { lab: $T("Chaque jour", "Every day"), main: $T("Tu postes {v} vidéos par jour", "You post {v} videos a day", { v: vidsTxt }),
+            sub: P.creaMax === 1
+              ? $T("{n} dans {t}, sans visage. Un créateur payé fait le reste.", "{n} in {t}, no face. One paid creator does the rest.", { n: P.cap, t: tonTemps })
+              : $T("{n} dans {t}, sans visage. {c} créateurs payés font le reste.", "{n} in {t}, no face. {c} paid creators do the rest.", { n: P.cap, t: tonTemps, c: creaRange }) },
+      { lab: $T("Jour 30", "Day 30"), main: $T("Rien vendu ? Remboursé {m}", "Nothing sold? Refunded {m}", { m: "+" + NBSP + (en ? "$100" : "100" + NBSP + "€") }), sub: $T("2 vidéos par jour pendant 30 jours, liens à l’appui.", "2 videos a day for 30 days, with your links as proof."), acc: true },
+    ].map((e, k) => ({ ...e, line: k < 2, mainCls: "kpm-stm" + (e.acc ? " is-acc" : "") }));
+    v.toApps = this.toApps;
+    v.toAppsTxt = nTop > 1 ? $T("Voir mes apps", "See my apps") : $T("Voir mon app", "See my app");
 
-    // 9 — Stratégie
-    // Version normale : seule l'app en clair a sa stratégie ; les vidéos et les comptes des autres ne sont jamais chargés.
-    const ix = pw ? 0 : Math.min(Math.max(0, s.app || 0), nTop - 1);
-    const a = apps[ix];
-    const hooksRaw = (a.accroches || []).map((h) => Object.assign({}, h, { texte: clean(h.texte) })).filter((h) => h.texte);
-    const hasHooks = hooksRaw.length > 0;
-    const rots = [-2, 1, 2.5];
-    // Une carte du carrousel : la vraie vidéo (lecteur TikTok, droite, 224 px de large) ou, sans vidéo, la carte texte.
-    const card = (i, vid, rot) => ({
-      isVid: !!vid, isCard: !vid, embed: vid,
-      st: "--k: " + i + "; --rot: " + (vid ? 0 : rot) + "deg; --kx: " + (vid ? 236 : 162) + "px; z-index: " + (3 - i) + "; width: " + (vid ? 224 : 150) + "px;",
-      cls: "kpm-hook" + (s.hookHit === i ? (s.hookN % 2 ? " kpm-hA" : " kpm-hB") : ""),
-      tap: () => this.tapHook(i),
-    });
-    const who = (c) => { const u = profil(c); return { compte: "@" + c, profil: u, hasProfil: !!u, noProfil: !u, profilAria: $T("Profil TikTok de @{c}", "@{c}’s TikTok profile", { c: c }) }; };
-    let hooks = hooksRaw.slice(0, 3).map((h, i) => {
-      const vid = embed(h.video);
-      const L = h.texte.length;
-      const fs = L <= 30 ? 19 : L <= 55 ? 17 : L <= 80 ? 15 : 14;
-      return Object.assign(card(i, vid, rots[i]), who(h.compte), {
-        isHook: true, isBest: false, hasCap: true, texte: vid ? cut(h.texte) : h.texte, big: "",
-        title: $T("Vidéo TikTok de @{c} : {t}", "TikTok video by @{c}: {t}", { c: h.compte, t: cut(h.texte) }),
-        textSt: "font-size: " + fs + "px;",
-        vues: vuesTxt(h.vuesTxt),
-      });
-    });
-    if (!hasHooks && a.meilleure) {
-      const vid = embed(a.meilleure.video);
-      hooks = [Object.assign(card(0, vid, -2), who(a.meilleure.compte), {
-        isHook: false, isBest: true, hasCap: false, texte: "", big: en ? NUM(String(a.meilleure.vues)).replace(/\s/g, "") : String(a.meilleure.vues).replace(/\s/g, NBSP), textSt: "",
-        title: $T("Vidéo TikTok de @{c}, la plus vue pour {a}", "TikTok video by @{c}, the most viewed for {a}", { c: a.meilleure.compte, a: a.nom }),
-        vues: vid ? vuesTxt(a.meilleure.vues) : "",
-      })];
-    }
-    // Ses vrais comptes (6 au plus) : pseudo, abonnés, vues médianes par vidéo, pays.
-    const reseau = (a.reseau || []).filter((r) => r && profil(r.pseudo)).slice(0, 6).map((r, j) => {
-      const m = String(r.pseudo).match(/[A-Za-z0-9]/);
-      const abo = count(r.abonnes, $T("abonné", "follower"), $T("abonnés", "followers"), $T("d’abonnés", "followers"));
-      const vues = count(r.vuesMed, $T("vue par vidéo", "view per video"), $T("vues par vidéo", "views per video"), $T("de vues par vidéo", "views per video"));
-      const pays = paysNom(r.pays);
-      const stats = [abo, vues].filter(Boolean).join(NBSP + "· ");
+    // 9 — Les apps, en carrousel : chacune avec sa meilleure vidéo, ses vues par mois et l'argent estimé (comme le paywall D).
+    const tot = apps.reduce((n, a) => n + vuesMois(a), 0);
+    const totTxt = tot >= 1e6 ? $T("{n} millions de vues", "{n} million views", { n: grp(Math.round(tot / 1e6)) }) : $T("{n} vues", "{n} views", { n: grp(Math.round(tot / 1000) * 1000) });
+    v.qw9 = words(nTop > 1 ? $T("Ces apps font {v} par mois", "These apps get {v} a month", { v: totTxt }) : $T("Cette app fait {v} par mois", "This app gets {v} a month", { v: totTxt }));
+    const moreN = Math.max(0, nd.apps - nTop);
+    const sheetOf = (a, h) => ({ video: h.video, vues: h.vues, compte: h.compte, app: a.nom });
+    const appCard = (a, i) => {
+      const best = a.meilleure;
+      const bestV = best ? (en ? NUM(String(best.vues)).replace(/\s/g, "") : String(best.vues).replace(/\s/g, NBSP)) : "";
       return {
-        handle: "@" + r.pseudo, href: profil(r.pseudo), ini: m ? m[0].toUpperCase() : "@", pays, stats,
-        aria: $T("{c} : ouvrir son profil TikTok", "{c}: open their TikTok profile", { c: ["@" + r.pseudo, abo, vues, pays].filter(Boolean).join(", ") }),
-        st: "--j: " + j + ";",
+        isApp: true, isMore: false, cls: "",
+        cover: best && best.cover ? bgOf(best.cover) : "",
+        hasBest: !!best, best: bestV, bestUnit: best ? (/M$/.test(String(best.vues)) && !en ? $T("de vues", "views") : $T("vues", "views")) : "",
+        playAria: $T("{v} sur la meilleure vidéo de {a} : la regarder", "{v} on {a}'s best video: watch it", { v: best ? vuesTxt(best.vues) : "", a: a.nom }),
+        play: () => best && this.openSheet(sheetOf(a, { video: best.video, vues: best.vues, compte: best.compte })),
+        bg: bgOf(a.logo), nom: a.nom, quoi: a.quoi || "",
+        vues: vuesApp(a), vuesLbl: vuesMois(a) >= 1e6 && !en ? $T("de vues par mois, soit", "views a month, or") : $T("vues par mois, soit", "views a month, or"),
+        argent: argentApp(a) ? $T("{m} estimés", "{m} estimated", { m: argentApp(a) }) : "",
+        go: () => this.go(10, { app: i }),
       };
-    });
-    const codeTxt = s.code === "oui" ? $T("en code", "in code") : s.code === "outils" ? $T("avec des outils sans code", "with no-code tools") : $T("sans coder", "without coding");
-    const pub = Math.max(1, P.perAcc - 1);
-    const pMinS = a.prix ? String(a.prix.min) : "", pMaxS = a.prix ? String(a.prix.max) : "";
-    const pLen = pMinS.length + pMaxS.length;
-    const pfs = pLen <= 9 ? 44 : pLen <= 10 ? 40 : 36;
-    const priceSeen = !!s.seen["s9-price"];
-    v.s9 = {
-      bg: bgOf(a.logo), nom: a.nom, alt: $T("Logo de {a}", "{a} logo", { a: a.nom }),
-      sub: [a.quoi, a.note && a.note.note ? $T("{n} sur l’App Store", "{n} on the App Store", { n: NUM(a.note.note) }) : ""].filter(Boolean).join(NBSP + "·" + NBSP),
-      hasHooks: hooks.length > 0,
-      hooksTitle: hasHooks ? $T("Les accroches qui marchent", "Hooks that work") : $T("Sa meilleure vidéo", "Its top video"),
-      hooks,
-      hasRes: reseau.length > 0, reseau,
-      planA: $T("Ouvre {c} comme eux", "Start {c} like theirs", { c: plural(P.comptes, $T("compte", "account"), $T("comptes", "accounts")) }),
-      planB: P.comptes > 1 ? plural(P.perAcc, $T("vidéo par jour chacun", "video a day each"), $T("vidéos par jour chacun", "videos a day each")) : plural(P.perAcc, $T("vidéo par jour", "video a day"), $T("vidéos par jour", "videos a day")),
-      appComptes: grp(a.comptes),
-      weeks: [
-        { n: "1", k: $T("Construire", "Build"), t: $T("Ta version de l’app, {c}", "Your version of the app, {c}", { c: codeTxt }) },
-        { n: "2", k: $T("Chauffer", "Warm up"), t: $T("{c} : regarde et like la niche", "{c}: watch and like videos in the niche", { c: plural(P.comptes, $T("compte", "account"), $T("comptes", "accounts")) }) },
-        { n: "3", k: $T("Publier", "Post"), t: plural(pub, $T("vidéo par jour et par compte", "video a day per account"), $T("vidéos par jour et par compte", "videos a day per account")) },
-        { n: "4", k: $T("Doubler", "Double down"), t: $T("Ce qui marche, à {v}", "More of what works: {v}", { v: plural(P.perAcc, $T("vidéo par jour", "video a day"), $T("vidéos par jour", "videos a day")) }) },
-      ].map((w, j) => Object.assign(w, { st: "--j: " + j + ";" })),
-      hasPrice: !!a.prix,
-      priceSr: a.prix ? (en ? $T("${a} à ${b}", "${a} to ${b}", { a: pMinS, b: pMaxS }) : pMinS + " à " + pMaxS + " €") : "",
-      priceStyle: "font-size: " + pfs + "px;",
-      priceAStyle: "font-size: " + Math.round(pfs * 0.5) + "px; margin: " + Math.round(pfs * 0.28) + "px " + Math.round(pfs * 0.2) + "px 0 " + Math.round(pfs * 0.16) + "px;",
-      pMin: a.prix ? this.roller(pMinS, null, priceSeen, 250) : [],
-      pMax: a.prix ? this.roller(pMaxS, null, priceSeen, 420) : [],
-      lockN: $T("{n} autres apps", "{n} other apps", { n: grp(Math.max(0, nd.apps - 1)) }),
-      lockTitle: apps.length > 1 ? $T("Copie {a}", "Copy {a}", { a: apps[ix === 0 ? 1 : 0].nom }) : $T("Copie", "Copy"),
-      lockLogos: apps.filter((x, j) => j !== ix).slice(0, 2).map((x, j) => ({ st: bgOf(x.logo) + " margin-left: " + (j ? -12 : 0) + "px;" })),
     };
-    v.rvHooks = this.rv("s9-hooks");
-    v.rvAcc = this.rv("s9-acc");
-    v.rvWeeks = this.rv("s9-weeks");
-    v.rvPrice = this.rv("s9-price");
-    v.rvEnd = this.rv("s9-end");
+    const cards = apps.map(appCard);
+    if (moreN > 0) cards.push({
+      isApp: false, isMore: true, cls: "is-more",
+      moreN: "+" + NBSP + grp(moreN),
+      moreTxt: nd.all ? $T("autres apps sur le Radar", "other apps on the Radar") : $T("autres apps en {n}", "other apps in {n}", { n: trd(nd.nom) }),
+      logos: NICHES.filter((n) => n.nom !== nd.nom).slice(0, 3).map((n, j) => ({ st: bgOf(n.top[0] && n.top[0].logo) + " margin-left: " + (j ? -14 : 0) + "px; z-index: " + (3 - j) + ";" })),
+    });
+    v.cards = cards;
+    v.railRef = this.railRef; v.onRail = this.onRail;
+    v.pager = cards.map((c, i) => ({ cls: "kpm-pdot" + (i === Math.min(s.rail || 0, cards.length - 1) ? " is-on" : "") }));
+
+    // 10 — L'app : son nom, ses vues par mois, l'argent estimé, ses vidéos.
+    // Toutes les apps s'ouvrent (07/12 : plus de verrou).
+    const ix = Math.min(Math.max(0, s.app || 0), nTop - 1);
+    const a = apps[ix];
+    // Ses vidéos les plus vues du relevé (DATA.releve), avec leur couverture ; à défaut, sa meilleure vidéo.
+    const vids0 = (a.videos && a.videos.length ? a.videos.slice(0, 3)
+      : (a.meilleure ? [{ video: a.meilleure.video, vues: a.meilleure.vues, compte: a.meilleure.compte, cover: a.meilleure.cover }] : []));
+    v.s9 = {
+      bg: bgOf(a.logo), nom: a.nom, quoi: a.quoi || "", alt: $T("Logo de {a}", "{a} logo", { a: a.nom }),
+      vues: vuesApp(a), vuesLbl: vuesMois(a) >= 1e6 && !en ? $T("de vues par mois, soit", "views a month, or") : $T("vues par mois, soit", "views a month, or"),
+      argent: argentApp(a) ? $T("{m} estimés", "{m} estimated", { m: argentApp(a) }) : "",
+      vidsAria: $T("Les vidéos de {a}", "Videos for {a}", { a: a.nom }),
+      vids: vids0.map((h) => ({
+        cover: h.cover ? bgOf(h.cover) : "",
+        vues: vuesTxt(h.vues), compte: "@" + h.compte,
+        aria: $T("Vidéo de @{c}, {v} : la regarder", "Video by @{c}, {v}: watch it", { c: h.compte, v: vuesTxt(h.vues) }),
+        play: () => this.openSheet(sheetOf(a, h)),
+      })),
+    };
+    v.filmNext = nTop > 1;
     v.nextApp = this.nextApp;
     v.toPlan = this.toPlan;
+
+    // La vidéo ouverte (feuille du bas)
+    const shv = s.shv;
+    const shEmbed = shv ? embed(shv.video) : "";
+    v.showSheet = !!(s.sheet && shEmbed);
+    v.sheetCls = "kpm-sh" + (s.shOut ? " is-out" : "");
+    v.closeSheet = this.closeSheet; v.onSheetKey = this.onSheetKey; v.sheetX = this.sheetX;
+    const pc = shv ? profil(shv.compte) : "";
+    v.sh = {
+      titre: shv ? shv.app : "",
+      embed: shEmbed,
+      title: shv ? $T("Vidéo TikTok de @{c} pour {a}", "TikTok video by @{c} for {a}", { c: shv.compte, a: shv.app }) : "",
+      vues: shv ? vuesTxt(shv.vues) : "",
+      compte: shv ? "@" + shv.compte : "",
+      profil: pc, hasProfil: !!pc,
+      profilAria: shv ? $T("Profil TikTok de @{c}", "@{c}’s TikTok profile", { c: shv.compte }) : "",
+    };
     return v;
+
   }
 
   render() {
@@ -941,7 +917,7 @@ export default class SimulateurMobile extends DCLogic {
                           $h("span", { "class": "kpm-tlbl" },
                             $t(o?.label)
                           ),
-                          $h("span", { "aria-hidden": "true", "style": "position: relative; margin-top: auto; display: flex; gap: 3px;" },
+                          $h("span", { "aria-hidden": "true", "class": "kpm-tbars" },
                             ($l(o?.thumbs)).map((t) => [
                               $h("span", { "class": "kpm-v" },
                                 $h("span", { "class": "kpm-vf", "style": t?.st })
@@ -1493,65 +1469,8 @@ export default class SimulateurMobile extends DCLogic {
                     )
                   ),
                   ($v.phase3) ? [
-                    $h("h1", { "class": "kpm-found kpm-c7f", "style": "grid-area: 1 / 1; margin: 0; display: flex; align-items: flex-start; line-height: 1; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.04em; color: #0E0F12; white-space: nowrap;" },
-                      $h("span", { "class": "visually-hidden" },
-                        $t($v.foundSr)
-                      ),
-                      $h("span", { "aria-hidden": "true", "class": "kpm-roll kpm-grad", "style": "font-weight: 800;" },
-                        ($l($v.calcRollB)).map((r) => [
-                          $h("span", { "class": r?.cls },
-                            (r?.isD) ? [
-                              $h("span", { "class": "kpm-stack", "style": r?.st },
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9",
-                                $h("br", null),
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9"
-                              )
-                            ] : null,
-                            (r?.isS) ? [
-                              $t(r?.ch)
-                            ] : null
-                          )
-                        ])
-                      ),
-                      $h("span", null,
-                        " ", $t($v.foundWord)
-                      )
+                    $h("h1", { "class": "kpm-found kpm-c7f", "style": "grid-area: 1 / 1; margin: 0; line-height: 1; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.04em; color: #0E0F12; max-width: 340px; text-align: center; text-wrap: balance;" },
+                      $t($v.foundTxt)
                     )
                   ] : null
                 ),
@@ -1593,851 +1512,226 @@ export default class SimulateurMobile extends DCLogic {
               )
             ] : null,
             ($v.isStep8) ? [
-              $h("main", { "style": "position: relative; overflow-x: clip; flex: 1 0 auto; padding: 0 20px 64px; box-sizing: border-box;" },
-                $h("section", { "aria-labelledby": "plan-titre", "style": "position: relative; padding-top: 40px; display: flex; flex-direction: column; align-items: center; text-align: center;" },
-                  $h("div", { "aria-hidden": "true", "class": "kpm-halo", "style": "position: absolute; left: 50%; top: -20px; width: 520px; height: 420px; margin-left: -260px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.16), rgba(11,111,224,0.05) 60%, rgba(11,111,224,0) 100%); pointer-events: none;" }),
-                  $h("span", { "class": "kpm-in", "style": "--i: 0; position: relative; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,24,40,0.06), 0 6px 16px rgba(16,24,40,0.05); font-size: 15px; font-weight: 600; color: var(--ink-soft);" },
-                    $h("span", { "aria-hidden": "true", "style": "width: 7px; height: 7px; border-radius: 50%; background: #0B6FE0;" }),
-                    $T("Ton plan", "Your plan")
+              $h("main", { "class": "kpm-q kpm-r8" },
+                $h("div", { "aria-hidden": "true", "class": "kpm-halo", "style": "position: absolute; left: 50%; top: -20px; width: 520px; height: 420px; margin-left: -260px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.16), rgba(11,111,224,0.05) 60%, rgba(11,111,224,0) 100%); pointer-events: none;" }),
+                $h("section", { "aria-labelledby": "plan-titre", "class": "kpm-qm", "style": "position: relative; width: 100%;" },
+                  $h("h1", { "id": "plan-titre", "class": "kpm-in kpm-r8t", "style": "--i: 0;" },
+                    $t($v.planTitre)
                   ),
-                  $h("h1", { "id": "plan-titre", "style": "position: relative; margin: 16px 0 0; display: flex; flex-direction: column; align-items: center;" },
-                    $h("span", { "class": "visually-hidden" },
-                      $t($v.resSr)
-                    ),
-                    $h("span", { "aria-hidden": "true", "class": "kpm-in", "style": "--i: 1; display: block;" },
-                      $h("span", { "class": "kpm-roll", "style": `${$t($v.resNumStyle)} font-family: var(--font-display); font-weight: 800; letter-spacing: -0.06em; color: #0E0F12;` },
-                        ($l($v.resRollMin)).map((r) => [
-                          $h("span", { "class": r?.cls },
-                            (r?.isD) ? [
-                              $h("span", { "class": "kpm-stack", "style": r?.st },
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9",
-                                $h("br", null),
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9"
-                              )
-                            ] : null,
-                            (r?.isS) ? [
-                              $t(r?.ch)
-                            ] : null
+                  $h("ol", { "class": "kpm-in kpm-fr", "style": "--i: 1;" },
+                    ($l($v.planSteps)).map((e) => [
+                      $h("li", { "class": "kpm-st" },
+                        (e?.line) ? [
+                          $h("span", { "aria-hidden": "true", "class": "kpm-stln" })
+                        ] : null,
+                        $h("span", { "aria-hidden": "true", "class": "kpm-stdot" }),
+                        $h("span", { "class": "kpm-stb" },
+                          $h("span", { "class": "kpm-stlab" },
+                            $t(e?.lab)
+                          ),
+                          $h("span", { "class": e?.mainCls },
+                            $t(e?.main)
+                          ),
+                          $h("span", { "class": "kpm-sts" },
+                            $t(e?.sub)
                           )
-                        ]),
-                        ($v.resRange) ? [
-                          $h("span", { "style": `${$t($v.resAStyle)} display: block; line-height: 1; font-weight: 700; letter-spacing: -0.03em;` },
-                            $h("span", { "class": "kpm-gt" },
-                              $T("à", "to")
-                            )
-                          ),
-                          ($l($v.resRollMax)).map((r) => [
-                            $h("span", { "class": r?.cls },
-                              (r?.isD) ? [
-                                $h("span", { "class": "kpm-stack", "style": r?.st },
-                                  "0",
-                                  $h("br", null),
-                                  "1",
-                                  $h("br", null),
-                                  "2",
-                                  $h("br", null),
-                                  "3",
-                                  $h("br", null),
-                                  "4",
-                                  $h("br", null),
-                                  "5",
-                                  $h("br", null),
-                                  "6",
-                                  $h("br", null),
-                                  "7",
-                                  $h("br", null),
-                                  "8",
-                                  $h("br", null),
-                                  "9",
-                                  $h("br", null),
-                                  "0",
-                                  $h("br", null),
-                                  "1",
-                                  $h("br", null),
-                                  "2",
-                                  $h("br", null),
-                                  "3",
-                                  $h("br", null),
-                                  "4",
-                                  $h("br", null),
-                                  "5",
-                                  $h("br", null),
-                                  "6",
-                                  $h("br", null),
-                                  "7",
-                                  $h("br", null),
-                                  "8",
-                                  $h("br", null),
-                                  "9"
-                                )
-                              ] : null,
-                              (r?.isS) ? [
-                                $t(r?.ch)
-                              ] : null
-                            )
-                          ])
-                        ] : null
+                        )
                       )
-                    ),
-                    $h("span", { "class": "kpm-in", "style": "--i: 2; display: block; margin-top: 8px; font-family: var(--font-display); font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--ink-soft);" },
-                      $t($v.resUnit)
-                    )
-                  ),
-                  $h("ul", { "style": "position: relative; list-style: none; margin: 24px 0 0; padding: 0; display: flex; gap: 8px;" },
-                    $h("li", { "class": "kpm-slL", "style": "display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,24,40,0.06), 0 8px 20px rgba(16,24,40,0.06); font-size: 15px; font-weight: 600; color: var(--ink); white-space: nowrap;" },
-                      $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                        $h("circle", { "cx": "12", "cy": "8", "r": "4", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8" }),
-                        $h("path", { "d": "M4.5 20.5c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" })
-                      ),
-                      $t($v.comptesTxt)
-                    ),
-                    $h("li", { "class": "kpm-slR", "style": "display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,24,40,0.06), 0 8px 20px rgba(16,24,40,0.06); font-size: 15px; font-weight: 600; color: var(--ink); white-space: nowrap;" },
-                      ($v.pill2Time) ? [
-                        $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("circle", { "cx": "12", "cy": "12", "r": "9", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8" }),
-                          $h("path", { "d": "M12 7v5l3.2 2", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                        )
-                      ] : null,
-                      ($v.pill2Crea) ? [
-                        $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("circle", { "cx": "9", "cy": "8", "r": "3.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8" }),
-                          $h("path", { "d": "M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" }),
-                          $h("path", { "d": "M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 13.9c1.8 0.9 3 2.8 3 5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" })
-                        )
-                      ] : null,
-                      ($v.pill2Cost) ? [
-                        $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("path", { "d": "M17.5 6.2a7 7 0 1 0 0 11.6", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" }),
-                          $h("path", { "d": "M4.5 10.2h9M4.5 13.8h9", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" })
-                        )
-                      ] : null,
-                      $t($v.pill2Txt)
-                    )
-                  ),
-                  $h("p", { "class": "kpm-in kpm-badge", "style": "--i: 5; position: relative; margin: 16px 0 0; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 10px; border-radius: 999px; background: #EEF5FF; box-shadow: inset 0 0 0 1px rgba(11,111,224,0.22); font-size: 15px; font-weight: 600; color: #0A63C9; white-space: nowrap;" },
-                    $h("span", { "aria-hidden": "true", "style": "width: 22px; height: 22px; border-radius: 50%; background: #0B6FE0; display: grid; place-items: center;" },
-                      ($v.vOk) ? [
-                        $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "3", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                        )
-                      ] : null,
-                      ($v.vWarn) ? [
-                        $h("svg", { "width": "13", "height": "13", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("circle", { "cx": "12", "cy": "12", "r": "8", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.6" }),
-                          $h("path", { "d": "M12 8v4.5l2.6 1.6", "fill": "none", "stroke": "#FFFFFF", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                        )
-                      ] : null
-                    ),
-                    $t($v.verdict)
-                  ),
-                  $h("div", { "class": "kpm-in", "style": "--i: 6; position: relative; margin-top: 8px; width: 100%; display: flex; flex-direction: column; align-items: center;" },
-                    $h("button", { "type": "button", "class": "kpm-calcbtn", "aria-expanded": $v.calcAria, "aria-controls": "kpm-calc", "onClick": $v.toggleCalc, "style": "display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--ink-muted);" },
-                      $T("Voir le calcul", "See the math"),
-                      $h("svg", { "class": "kpm-chev", "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                        $h("path", { "d": "M6 9l6 6 6-6", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                      )
-                    ),
-                    $h("div", { "id": "kpm-calc", "class": $v.calcCls, "style": "width: 100%;" },
-                      $h("div", null,
-                        $h("div", { "class": "kpm-accin", "style": "margin-top: 8px; margin-bottom: 4px; padding: 20px; border-radius: 20px; background: #FFFFFF; box-shadow: var(--shadow-card); text-align: left; font-family: var(--font-mono); font-size: 15px; line-height: 1.6; color: var(--ink-faint);" },
-                          $h("span", { "style": "display: block;" },
-                            $t($v.calc1)
-                          ),
-                          $h("span", { "style": "display: block; font-size: 13px;" },
-                            $T("(hypothèse, pas une promesse de gain)", "(an assumption, not a promise of earnings)")
-                          ),
-                          $h("span", { "style": "display: block; margin-top: 8px;" },
-                            $t($v.calc2)
-                          ),
-                          $h("span", { "style": "display: block;" },
-                            $t($v.calc3)
-                          ),
-                          $h("span", { "style": "display: block; margin-top: 8px; color: var(--ink); font-weight: 500;" },
-                            $t($v.calc4)
-                          ),
-                          ($v.calcCrea) ? [
-                            $h("span", { "style": "display: block; margin-top: 8px;" },
-                              $t($v.calc5)
-                            )
-                          ] : null
+                    ])
+                  )
+                ),
+                $h("div", { "class": "kpm-in kpm-qb", "style": "--i: 7;" },
+                  $h("span", { "class": "kpm-cta" },
+                    $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "onClick": $v.toApps },
+                      $t($v.toAppsTxt),
+                      $h("span", { "class": "sw-btn-tile" },
+                        $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                          $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                         )
                       )
                     )
                   )
+                )
+              )
+            ] : null,
+            ($v.isStep9) ? [
+              $h("main", { "class": "kpm-q kpm-r9" },
+                $h("h1", { "id": "apps-titre", "class": "kpm-rh" },
+                  ($l($v.qw9)).map((w) => [
+                    $t(w?.sp),
+                    $h("span", { "class": "kpm-w" },
+                      $h("span", { "style": w?.st },
+                        $t(w?.w)
+                      )
+                    )
+                  ])
                 ),
-                $h("section", { "aria-labelledby": "apps-titre", "style": "position: relative; margin-top: 48px;" },
-                  $h("h2", { "id": "apps-titre", "class": "kpm-in", "style": "--i: 7; margin: 0; font-family: var(--font-display); font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                    $t($v.appsTitle)
-                  ),
-                  $h("div", { "class": "kpm-in3", "style": "--i: 8; margin-top: 24px;" },
-                    $h("div", { "class": "kpm-float" },
-                      $h("div", { "class": "kpm-ring" },
-                        $h("span", { "aria-hidden": "true", "class": "kpm-conic" }),
-                        $h("article", { "aria-labelledby": "f-nom", "style": "position: relative; padding: 24px; border-radius: 23px; background: #FFFFFF;" },
-                          $h("div", { "style": "display: flex; align-items: center; gap: 16px;" },
-                            $h("span", { "aria-hidden": "true", "class": "kpm-img", "style": `${$t($v.f?.bg)} display: block; width: 72px; height: 72px; border-radius: 18px; flex-shrink: 0; box-shadow: 0 0 0 1px #ECEEF2, 0 8px 20px rgba(16,24,40,0.10);` }),
-                            $h("div", { "style": "min-width: 0; text-align: left;" },
-                              $h("h3", { "id": "f-nom", "style": "margin: 0; font-family: var(--font-display); font-size: 28px; line-height: 1.05; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                                $t($v.f?.nom)
-                              ),
-                              $h("p", { "style": "margin: 6px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink-muted);" },
-                                $t($v.f?.quoi)
-                              )
-                            )
-                          ),
-                          ($v.f?.bestTxt) ? [
-                            $h("p", { "style": "margin: 32px 0 0; text-align: left;" },
-                              $h("span", { "class": "visually-hidden" },
-                                $t($v.f?.bestSr)
-                              ),
-                              $h("span", { "aria-hidden": "true", "style": "display: block; margin-left: -4px;" },
-                                $h("span", { "class": "kpm-roll", "style": "font-family: var(--font-display); font-size: 72px; font-weight: 800; letter-spacing: -0.06em; color: var(--ink);" },
-                                  ($l($v.f?.best)).map((r) => [
-                                    $h("span", { "class": r?.cls },
-                                      (r?.isD) ? [
-                                        $h("span", { "class": "kpm-stack", "style": r?.st },
-                                          "0",
-                                          $h("br", null),
-                                          "1",
-                                          $h("br", null),
-                                          "2",
-                                          $h("br", null),
-                                          "3",
-                                          $h("br", null),
-                                          "4",
-                                          $h("br", null),
-                                          "5",
-                                          $h("br", null),
-                                          "6",
-                                          $h("br", null),
-                                          "7",
-                                          $h("br", null),
-                                          "8",
-                                          $h("br", null),
-                                          "9",
-                                          $h("br", null),
-                                          "0",
-                                          $h("br", null),
-                                          "1",
-                                          $h("br", null),
-                                          "2",
-                                          $h("br", null),
-                                          "3",
-                                          $h("br", null),
-                                          "4",
-                                          $h("br", null),
-                                          "5",
-                                          $h("br", null),
-                                          "6",
-                                          $h("br", null),
-                                          "7",
-                                          $h("br", null),
-                                          "8",
-                                          $h("br", null),
-                                          "9"
-                                        )
-                                      ] : null,
-                                      (r?.isS) ? [
-                                        $t(r?.ch)
-                                      ] : null
-                                    )
-                                  ])
+                $h("div", { "class": "kpm-in3 kpm-cards", "style": "--i: 3;", "ref": $v.railRef, "onscroll": $v.onRail, "role": "list", "aria-labelledby": "apps-titre" },
+                  ($l($v.cards)).map((c) => [
+                    $h("div", { "role": "listitem", "class": `kpm-acard ${$t(c?.cls)}` },
+                      (c?.isApp) ? [
+                        $h("button", { "type": "button", "class": "kpm-cover kpm-img", "aria-label": c?.playAria, "onClick": c?.play, "style": c?.cover },
+                          $h("span", { "aria-hidden": "true", "class": "kpm-coverfade" }),
+                          (c?.hasBest) ? [
+                            $h("span", { "aria-hidden": "true", "class": "kpm-covertxt" },
+                              $h("span", { "class": "kpm-playb kpm-playsm" },
+                                $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "margin-left: 2px;" },
+                                  $h("path", { "d": "M7 4.5v15l12.5-7.5z", "fill": "#FFFFFF" })
                                 )
                               ),
-                              $h("span", { "style": "display: block; margin-top: 10px; font-size: 15px; line-height: 1.4; color: var(--ink-soft);" },
-                                $T("de vues sur sa meilleure vidéo", "views on its top video")
-                              )
-                            )
-                          ] : null,
-                          ($v.f?.bestVid) ? [
-                            $h("button", { "type": "button", "class": "kpm-best", "aria-haspopup": "dialog", "onClick": $v.f?.play },
-                              $h("span", { "class": "visually-hidden" },
-                                $T("{0} de vues sur sa meilleure vidéo : la regarder", "{0} views on its top video: watch it", [$t($v.f?.bestSr)])
-                              ),
-                              $h("span", { "aria-hidden": "true", "style": "display: flex; align-items: center; gap: 16px;" },
-                                $h("span", { "style": "display: block; margin-left: -4px;" },
-                                  $h("span", { "class": "kpm-roll", "style": "font-family: var(--font-display); font-size: 72px; font-weight: 800; letter-spacing: -0.06em; color: var(--ink);" },
-                                    ($l($v.f?.best)).map((r) => [
-                                      $h("span", { "class": r?.cls },
-                                        (r?.isD) ? [
-                                          $h("span", { "class": "kpm-stack", "style": r?.st },
-                                            "0",
-                                            $h("br", null),
-                                            "1",
-                                            $h("br", null),
-                                            "2",
-                                            $h("br", null),
-                                            "3",
-                                            $h("br", null),
-                                            "4",
-                                            $h("br", null),
-                                            "5",
-                                            $h("br", null),
-                                            "6",
-                                            $h("br", null),
-                                            "7",
-                                            $h("br", null),
-                                            "8",
-                                            $h("br", null),
-                                            "9",
-                                            $h("br", null),
-                                            "0",
-                                            $h("br", null),
-                                            "1",
-                                            $h("br", null),
-                                            "2",
-                                            $h("br", null),
-                                            "3",
-                                            $h("br", null),
-                                            "4",
-                                            $h("br", null),
-                                            "5",
-                                            $h("br", null),
-                                            "6",
-                                            $h("br", null),
-                                            "7",
-                                            $h("br", null),
-                                            "8",
-                                            $h("br", null),
-                                            "9"
-                                          )
-                                        ] : null,
-                                        (r?.isS) ? [
-                                          $t(r?.ch)
-                                        ] : null
-                                      )
-                                    ])
-                                  )
+                              $h("span", null,
+                                $h("strong", { "style": "display: block; font-family: var(--font-display); font-size: 24px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; color: #FFFFFF;" },
+                                  $t(c?.best)
                                 ),
-                                $h("span", { "class": "kpm-playb" },
-                                  $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "margin-left: 3px;" },
-                                    $h("path", { "d": "M7 4.5v15l12.5-7.5z", "fill": "#FFFFFF" })
-                                  )
+                                $h("span", { "style": "display: block; margin-top: 3px; font-size: 13px; color: rgba(255,255,255,0.82);" },
+                                  $t(c?.bestUnit)
                                 )
-                              ),
-                              $h("span", { "aria-hidden": "true", "style": "display: block; margin-top: 10px; font-size: 15px; line-height: 1.4; color: var(--ink-soft);" },
-                                $T("de vues sur sa meilleure vidéo", "views on its top video")
                               )
                             )
-                          ] : null,
-                          $h("p", { "style": "margin: 24px 0 0; display: flex; align-items: center; gap: 8px; padding-top: 20px; border-top: 1px solid #EEF0F3; font-size: 15px; color: var(--ink-soft); text-align: left;" },
-                            $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                              $h("circle", { "cx": "9", "cy": "8", "r": "3.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8" }),
-                              $h("path", { "d": "M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" }),
-                              $h("path", { "d": "M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 13.9c1.8 0.9 3 2.8 3 5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" })
+                          ] : null
+                        ),
+                        $h("div", { "style": "display: flex; align-items: center; gap: 12px; margin-top: 14px; text-align: left;" },
+                          $h("span", { "aria-hidden": "true", "class": "kpm-img", "style": `${$t(c?.bg)} display: block; width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; box-shadow: 0 0 0 1px #ECEEF2, 0 6px 16px rgba(16,24,40,0.08);` }),
+                          $h("span", { "style": "min-width: 0;" },
+                            $h("span", { "style": "display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
+                              $t(c?.nom)
+                            ),
+                            $h("span", { "style": "display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
+                              $t(c?.quoi)
+                            )
+                          )
+                        ),
+                        $h("div", { "style": "margin-top: 14px; padding-top: 14px; border-top: 1px solid #EEF0F3;" },
+                          $h("p", { "class": "kpm-vm" },
+                            $h("b", null,
+                              $t(c?.vues)
                             ),
                             $h("span", null,
-                              $h("strong", { "style": "font-weight: 700; color: var(--ink);" },
-                                $t($v.f?.comptesTxt)
+                              $h("span", null,
+                                $t(c?.vuesLbl)
                               ),
-                              " ", $T("la poussent", "pushing it")
+                              $h("span", { "class": "kpm-vmm" },
+                                $t(c?.argent)
+                              )
                             )
+                          )
+                        ),
+                        $h("span", { "class": "kpm-cta", "style": "margin-top: 16px; align-self: center;" },
+                          $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "onClick": c?.go },
+                            $T("Voir ses vidéos", "See its videos"),
+                            $h("span", { "class": "sw-btn-tile" },
+                              $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                                $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
+                              )
+                            )
+                          )
+                        )
+                      ] : null,
+                      (c?.isMore) ? [
+                        $h("span", { "aria-hidden": "true", "style": "display: flex; margin-bottom: 18px;" },
+                          ($l(c?.logos)).map((l) => [
+                            $h("span", { "class": "kpm-img", "style": `${$t(l?.st)} display: block; width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 0 0 2px #FFFFFF, 0 6px 16px rgba(16,24,40,0.10);` })
+                          ])
+                        ),
+                        $h("strong", { "style": "display: block; font-family: var(--font-display); font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; color: var(--ink);" },
+                          $t(c?.moreN)
+                        ),
+                        $h("span", { "style": "display: block; margin-top: 8px; max-width: 240px; font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--ink); text-wrap: balance;" },
+                          $t(c?.moreTxt)
+                        ),
+                        ($v.paywall) ? [
+                          $h("span", { "style": `display: block; margin-top: 16px; font-size: 15px; color: var(--ink-muted); visibility: ${$t($v.pVis)};` },
+                            $t($v.pSans)
                           ),
-                          $h("div", { "style": "margin-top: 24px; display: flex; justify-content: center;" },
-                            $h("span", { "class": "kpm-cta" },
-                              $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "onClick": $v.f?.open },
-                                $T("Voir sa stratégie", "See its strategy"),
-                                $h("span", { "class": "sw-btn-tile" },
-                                  $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                                    $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                                  )
+                          $h("span", { "class": "kpm-cta", "style": "margin-top: 20px;" },
+                            $h("a", { "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "href": $p("/inscription") },
+                              $T("Lancer mon idée", "Launch my idea"),
+                              $h("span", { "class": "sw-btn-tile" },
+                                $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                                  $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                                 )
                               )
                             )
+                          )
+                        ] : null
+                      ] : null
+                    )
+                  ])
+                ),
+                $h("div", { "aria-hidden": "true", "class": "kpm-in kpm-pager", "style": "--i: 5;" },
+                  ($l($v.pager)).map((d) => [
+                    $h("span", { "class": d?.cls })
+                  ])
+                )
+              )
+            ] : null,
+            ($v.isStep10) ? [
+              $h("main", { "class": "kpm-q kpm-r10" },
+                $h("section", { "aria-labelledby": "app-titre", "style": "width: 100%;" },
+                  $h("div", { "class": "kpm-in", "style": "--i: 0; display: flex; align-items: center; gap: 14px;" },
+                    $h("span", { "role": "img", "aria-label": $v.s9?.alt, "class": "kpm-img kpm-r10l", "style": `${$t($v.s9?.bg)} display: block; flex-shrink: 0; box-shadow: 0 0 0 1px #ECEEF2, 0 10px 24px rgba(16,24,40,0.12);` }),
+                    $h("span", { "style": "min-width: 0;" },
+                      $h("h1", { "id": "app-titre", "class": "kpm-r10h", "style": "margin: 0; font-family: var(--font-display); line-height: 1.05; font-weight: 700; letter-spacing: -0.04em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
+                        $t($v.s9?.nom)
+                      ),
+                      $h("span", { "style": "display: block; margin-top: 4px; font-size: 15px; line-height: 1.3; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
+                        $t($v.s9?.quoi)
+                      )
+                    )
+                  ),
+                  $h("p", { "class": "kpm-in kpm-r10s kpm-vm is-lg", "style": "--i: 1; padding: 14px 16px; border-radius: 18px; background: #FFFFFF; box-shadow: var(--shadow-card);" },
+                    $h("b", null,
+                      $t($v.s9?.vues)
+                    ),
+                    $h("span", null,
+                      $h("span", null,
+                        $t($v.s9?.vuesLbl)
+                      ),
+                      $h("span", { "class": "kpm-vmm" },
+                        $t($v.s9?.argent)
+                      )
+                    )
+                  )
+                ),
+                $h("ul", { "class": "kpm-in3 kpm-cards kpm-vids", "style": "--i: 2;", "aria-label": $v.s9?.vidsAria },
+                  ($l($v.s9?.vids)).map((h) => [
+                    $h("li", { "class": "kpm-vcard" },
+                      $h("button", { "type": "button", "class": "kpm-cover kpm-img", "aria-label": h?.aria, "onClick": h?.play, "style": h?.cover },
+                        $h("span", { "aria-hidden": "true", "class": "kpm-coverfade" }),
+                        $h("span", { "aria-hidden": "true", "class": "kpm-vplay" },
+                          $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "margin-left: 2px;" },
+                            $h("path", { "d": "M7 4.5v15l12.5-7.5z", "fill": "#FFFFFF" })
+                          )
+                        ),
+                        $h("span", { "aria-hidden": "true", "class": "kpm-covertxt", "style": "flex-direction: column; align-items: flex-start; gap: 2px;" },
+                          $h("strong", { "style": "font-family: var(--font-display); font-size: 20px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: #FFFFFF;" },
+                            $t(h?.vues)
+                          ),
+                          $h("span", { "style": "max-width: 100%; font-size: 13px; color: rgba(255,255,255,0.86); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
+                            $t(h?.compte)
                           )
                         )
                       )
                     )
-                  ),
-                  ($v.paywall) ? [
-                    $h("div", { "class": $v.rvLocked, "data-rv": "s8-locked", "ref": $v.rvRef, "style": `${$t($v.lockedGrid)} margin-top: 20px; display: grid; gap: 16px;` },
-                      ($l($v.others)).map((o) => [
-                        $h("button", { "type": "button", "class": "kpm-locked", "onClick": $v.openPaywall, "aria-label": $T("App verrouillée : tout débloquer", "Locked app: unlock everything"), "style": "position: relative; display: block; width: 100%; height: 148px; padding: 20px; border-radius: 24px; background: #FFFFFF; box-shadow: var(--shadow-card); overflow: hidden;" },
-                          $h("span", { "aria-hidden": "true", "class": "kpm-blur kpm-img", "style": `${$t(o?.bg)} display: block; width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 0 0 1px #ECEEF2;` }),
-                          $h("span", { "aria-hidden": "true", "class": "kpm-blur", "style": "display: block; margin-top: 14px; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink);" },
-                            $t(o?.nom)
-                          ),
-                          $h("span", { "aria-hidden": "true", "class": "kpm-blur", "style": "display: block; margin-top: 2px; font-size: 15px; color: var(--ink-muted); white-space: nowrap; overflow: hidden;" },
-                            $t(o?.quoi)
-                          ),
-                          $h("span", { "aria-hidden": "true", "class": "kpm-lockb", "style": "position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,24,40,0.08), 0 12px 28px rgba(16,24,40,0.14); display: grid; place-items: center;" },
-                            $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                              $h("rect", { "x": "5", "y": "11", "width": "14", "height": "10", "rx": "2.5", "fill": "none", "stroke": "#0E0F12", "stroke-width": "1.8" }),
-                              $h("path", { "d": "M8 11V8a4 4 0 0 1 8 0v3", "fill": "none", "stroke": "#0E0F12", "stroke-width": "1.8", "stroke-linecap": "round" })
-                            )
-                          )
-                        )
-                      ])
-                    ),
-                    $h("div", { "class": $v.rvBand, "data-rv": "s8-band", "ref": $v.rvRef, "style": "margin-top: 16px; padding: 24px 20px; border-radius: 24px; background: #FFFFFF; box-shadow: var(--shadow-card); display: flex; flex-direction: column; align-items: center; text-align: center;" },
-                      $h("span", { "aria-hidden": "true", "style": "display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #EEF5FF;" },
-                        $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("rect", { "x": "5", "y": "11", "width": "14", "height": "10", "rx": "2.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8" }),
-                          $h("path", { "d": "M8 11V8a4 4 0 0 1 8 0v3", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8", "stroke-linecap": "round" })
-                        )
-                      ),
-                      $h("p", { "style": "margin: 12px 0 0; font-size: 17px; font-weight: 700; color: var(--ink);" },
-                        $t($v.moreTxt)
-                      ),
-                      $h("p", { "style": `margin: 4px 0 0; font-size: 15px; color: var(--ink-muted); visibility: ${$t($v.pVis)};` },
-                        $t($v.pSans)
-                      ),
-                      $h("span", { "class": "kpm-cta", "style": "margin-top: 20px;" },
-                        $h("a", { "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "href": $p("/inscription") },
-                          $T("Tout débloquer", "Unlock everything"),
-                          $h("span", { "class": "sw-btn-tile" },
-                            $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                              $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                            )
+                  ])
+                ),
+                $h("div", { "class": "kpm-in kpm-qb kpm-r10b", "style": "--i: 4; display: flex; flex-direction: column; align-items: center; gap: 4px;" },
+                  ($v.filmNext) ? [
+                    $h("span", { "class": "kpm-cta" },
+                      $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "onClick": $v.nextApp },
+                        $T("App suivante", "Next app"),
+                        $h("span", { "class": "sw-btn-tile" },
+                          $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
+                            $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                           )
                         )
                       )
                     )
                   ] : null,
-                  ($v.film) ? [
-                    $h("div", { "style": "margin-top: 20px; display: flex; flex-direction: column; gap: 12px;" },
-                      ($l($v.others)).map((o) => [
-                        $h("button", { "type": "button", "class": o?.rowCls, "data-rv": o?.rvKey, "ref": $v.rvRef, "onClick": o?.open, "aria-label": o?.aria, "style": `${$t(o?.rowStyle)} position: relative; display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 18px 18px 18px; border-radius: 24px; background: #FFFFFF; box-shadow: var(--shadow-card);` },
-                          $h("span", { "aria-hidden": "true", "class": "kpm-img", "style": `${$t(o?.bg)} display: block; width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; box-shadow: 0 0 0 1px #ECEEF2, 0 6px 16px rgba(16,24,40,0.08);` }),
-                          $h("span", { "style": "flex: 1 1 auto; min-width: 0;" },
-                            $h("span", { "style": "display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: var(--ink);" },
-                              $t(o?.nom)
-                            ),
-                            $h("span", { "style": "display: block; margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--ink-muted);" },
-                              $t(o?.line)
-                            ),
-                            $h("span", { "style": "display: block; margin-top: 8px; font-size: 15px; font-weight: 600; color: #0A63C9;" },
-                              $T("Voir sa stratégie", "See its strategy")
-                            )
-                          ),
-                          $h("span", { "aria-hidden": "true", "style": "flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #EEF5FF; color: #0B6FE0;" },
-                            $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                              $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                            )
-                          )
-                        )
-                      ])
-                    ),
-                    $h("div", { "class": $v.rvBand, "data-rv": "s8-band", "ref": $v.rvRef, "style": "margin-top: 16px; padding: 20px; border-radius: 24px; background: rgba(255,255,255,0.7); box-shadow: inset 0 0 0 1px #E6E7EC; display: flex; align-items: center; gap: 14px;" },
-                      $h("span", { "aria-hidden": "true", "style": "flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #EEF5FF;" },
-                        $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("circle", { "cx": "12", "cy": "12", "r": "8.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8" }),
-                          $h("circle", { "cx": "12", "cy": "12", "r": "4.5", "fill": "none", "stroke": "#0B6FE0", "stroke-width": "1.8" }),
-                          $h("circle", { "cx": "12", "cy": "12", "r": "1.4", "fill": "#0B6FE0" })
-                        )
-                      ),
-                      $h("p", { "style": "margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--ink);" },
-                        $t($v.moreFilm)
-                      )
-                    )
-                  ] : null
+                  $h("button", { "type": "button", "class": "kpm-quiet", "onClick": $v.toApps, "style": "height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; color: var(--ink-muted);" },
+                    $T("Retour aux apps", "Back to the apps")
+                  )
                 )
-              )
-            ] : null,
-            ($v.isStep9) ? [
-              $h("main", { "style": "position: relative; overflow-x: clip; flex: 1 0 auto; padding: 0 20px 64px; box-sizing: border-box;" },
-                $h("section", { "aria-labelledby": "strat-titre", "style": "position: relative; padding-top: 40px; display: flex; flex-direction: column; align-items: center; text-align: center;" },
-                  $h("div", { "aria-hidden": "true", "class": "kpm-halo", "style": "position: absolute; left: 50%; top: -40px; width: 480px; height: 380px; margin-left: -240px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,111,224,0.16), rgba(11,111,224,0.05) 60%, rgba(11,111,224,0) 100%); pointer-events: none;" }),
-                  $h("span", { "class": "kpm-in", "style": "--i: 0; position: relative; display: block;" },
-                    $h("span", { "role": "img", "aria-label": $v.s9?.alt, "class": "kpm-img", "style": `${$t($v.s9?.bg)} display: block; width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 0 0 1px #ECEEF2, 0 16px 36px rgba(16,24,40,0.12);` })
-                  ),
-                  $h("h1", { "id": "strat-titre", "style": "position: relative; margin: 24px 0 0; max-width: 340px; font-family: var(--font-display); font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.04em; color: var(--ink); text-wrap: balance;" },
-                    $h("span", { "class": "kpm-w" },
-                      $h("span", { "style": "--w: 2;" },
-                        $T("Copie", "Copy")
-                      )
-                    ),
-                    " ",
-                    $h("span", { "class": "kpm-w" },
-                      $h("span", { "style": "--w: 3;" },
-                        $t($v.s9?.nom)
-                      )
-                    )
-                  ),
-                  $h("p", { "class": "kpm-in", "style": "--i: 3; position: relative; margin: 8px 0 0; max-width: 320px; font-size: 15px; line-height: 1.4; color: var(--ink-muted); text-wrap: balance;" },
-                    $t($v.s9?.sub)
-                  )
-                ),
-                ($v.s9?.hasHooks) ? [
-                  $h("section", { "class": $v.rvHooks, "data-rv": "s9-hooks", "ref": $v.rvRef, "aria-labelledby": "accroches-titre", "style": "margin-top: 56px;" },
-                    $h("h2", { "id": "accroches-titre", "style": "margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                      $t($v.s9?.hooksTitle)
-                    ),
-                    $h("ul", { "class": "kpm-rail", "aria-label": $T("Accroches", "Hooks"), "style": "list-style: none; margin: 0 -20px; padding: 30px 20px 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 20px;" },
-                      ($l($v.s9?.hooks)).map((h) => [
-                        $h("li", { "class": "kpm-deal", "style": `${$t(h?.st)} flex-shrink: 0; scroll-snap-align: start;` },
-                          (h?.isVid) ? [
-                            (h?.hasCap) ? [
-                              $h("p", { "dir": "auto", "class": "kpm-hcap" },
-                                $t(h?.texte)
-                              )
-                            ] : null,
-                            $h("div", { "class": "kpm-vid" },
-                              $h("span", { "aria-hidden": "true", "class": "kpm-vidph" },
-                                $h("svg", { "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "margin-left: 2px;" },
-                                  $h("path", { "d": "M7 4.5v15l12.5-7.5z", "fill": "currentColor" })
-                                )
-                              ),
-                              $h("iframe", { "src": $u(h?.embed), "title": h?.title, "loading": "lazy", "allow": "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write", "allowfullscreen": "true", "style": "position: absolute; inset: 0; width: 100%; height: 100%; border: 0;" })
-                            )
-                          ] : null,
-                          (h?.isCard) ? [
-                            $h("button", { "type": "button", "class": h?.cls, "onClick": h?.tap, "style": "display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 150px; height: 267px; box-sizing: border-box; padding: 14px; border-radius: 18px; background: #0E0F12; box-shadow: 0 1px 2px rgba(16,24,40,0.10), 0 16px 32px rgba(16,24,40,0.18); text-align: center; color: #FFFFFF;" },
-                              (h?.isHook) ? [
-                                $h("span", { "dir": "auto", "style": `${$t(h?.textSt)} display: block; line-height: 1.25; font-weight: 700; color: #FFFFFF; overflow-wrap: anywhere;` },
-                                  $t(h?.texte)
-                                )
-                              ] : null,
-                              (h?.isBest) ? [
-                                $h("span", { "style": "display: block; font-family: var(--font-display); font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; color: #FFFFFF; white-space: nowrap;" },
-                                  $t(h?.big)
-                                ),
-                                $h("span", { "style": "display: block; font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.72);" },
-                                  $T("vues", "views")
-                                )
-                              ] : null
-                            )
-                          ] : null,
-                          $h("span", { "style": "display: block; margin-top: 12px; font-family: var(--font-display); font-size: 19px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; color: var(--ink);" },
-                            $t(h?.vues)
-                          ),
-                          (h?.hasProfil) ? [
-                            $h("a", { "class": "kpm-acct", "href": $p($u(h?.profil)), "target": "_blank", "rel": "noopener", "aria-label": h?.profilAria },
-                              $h("span", null,
-                                $t(h?.compte)
-                              )
-                            )
-                          ] : null,
-                          (h?.noProfil) ? [
-                            $h("span", { "style": "display: block; margin-top: 2px; font-size: 15px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
-                              $t(h?.compte)
-                            )
-                          ] : null
-                        )
-                      ])
-                    )
-                  )
-                ] : null,
-                ($v.s9?.hasRes) ? [
-                  $h("section", { "class": $v.rvAcc, "data-rv": "s9-acc", "ref": $v.rvRef, "aria-labelledby": "comptes-titre", "style": "margin-top: 48px;" },
-                    $h("h2", { "id": "comptes-titre", "style": "margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                      $T("Les comptes qui la poussent", "The accounts pushing it")
-                    ),
-                    $h("ul", { "style": "list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px;" },
-                      ($l($v.s9?.reseau)).map((r) => [
-                        $h("li", null,
-                          $h("a", { "class": "kpm-arow", "href": $p($u(r?.href)), "target": "_blank", "rel": "noopener", "aria-label": r?.aria },
-                            $h("span", { "aria-hidden": "true", "class": "kpm-av", "style": `${$t(r?.st)} display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: #EAF2FF; box-shadow: inset 0 0 0 1px rgba(11,111,224,0.14); font-family: var(--font-display); font-size: 17px; font-weight: 700; color: #0B6FE0;` },
-                              $t(r?.ini)
-                            ),
-                            $h("span", { "aria-hidden": "true", "style": "flex: 1 1 auto; min-width: 0;" },
-                              $h("span", { "style": "display: flex; align-items: baseline; gap: 8px;" },
-                                $h("span", { "style": "flex: 0 1 auto; min-width: 0; font-size: 16px; line-height: 1.3; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" },
-                                  $t(r?.handle)
-                                ),
-                                $h("span", { "style": "flex-shrink: 0; margin-left: auto; font-size: 13px; color: var(--ink-faint); white-space: nowrap;" },
-                                  $t(r?.pays)
-                                )
-                              ),
-                              $h("span", { "style": "display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--ink-muted);" },
-                                $t(r?.stats)
-                              )
-                            ),
-                            $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0; color: #9AA1AB;" },
-                              $h("path", { "d": "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", "fill": "none", "stroke": "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                            )
-                          )
-                        )
-                      ])
-                    ),
-                    $h("p", { "style": "margin: 16px 0 0; font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--ink);" },
-                      $h("span", { "style": "white-space: nowrap;" },
-                        $t($v.s9?.planA)
-                      ),
-                      " · ",
-                      $h("span", { "style": "white-space: nowrap;" },
-                        $t($v.s9?.planB)
-                      )
-                    ),
-                    $h("p", { "style": "margin: 20px 0 0; padding-top: 16px; border-top: 1px solid #E3E5EA; font-size: 15px; color: var(--ink-faint);" },
-                      $T("{0} en fait tourner", "{0} runs", [$t($v.s9?.nom)]), " ",
-                      $h("strong", { "style": "font-weight: 700; color: var(--ink-soft);" },
-                        $t($v.s9?.appComptes)
-                      )
-                    )
-                  )
-                ] : null,
-                $h("section", { "class": $v.rvWeeks, "data-rv": "s9-weeks", "ref": $v.rvRef, "aria-labelledby": "semaines-titre", "style": "margin-top: 56px;" },
-                  $h("h2", { "id": "semaines-titre", "style": "margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                    $T("Tes 4 semaines", "Your 4 weeks")
-                  ),
-                  $h("div", { "style": "position: relative; margin-top: 24px;" },
-                    $h("span", { "aria-hidden": "true", "class": "kpm-line", "style": "position: absolute; left: 15px; top: 16px; bottom: 40px; width: 2px; border-radius: 1px; background: linear-gradient(180deg, #0B6FE0, #4C9AFF 55%, #CFE2FF);" }),
-                    $h("ol", { "style": "position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 28px;" },
-                      ($l($v.s9?.weeks)).map((w) => [
-                        $h("li", { "style": `${$t(w?.st)} display: flex; align-items: flex-start; gap: 16px;` },
-                          $h("span", { "aria-hidden": "true", "class": "kpm-wdot", "style": "display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 0 0 4px #F6F7F9, 0 6px 14px rgba(11,111,224,0.30); font-size: 15px; font-weight: 700; color: #FFFFFF;" },
-                            $t(w?.n)
-                          ),
-                          $h("span", { "class": "kpm-wtxt", "style": "display: block; padding-top: 3px;" },
-                            $h("span", { "style": "display: block; font-family: var(--font-display); font-size: 20px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; color: var(--ink);" },
-                              $t(w?.k)
-                            ),
-                            $h("span", { "style": "display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--ink-muted);" },
-                              $t(w?.t)
-                            )
-                          )
-                        )
-                      ])
-                    )
-                  )
-                ),
-                ($v.s9?.hasPrice) ? [
-                  $h("section", { "class": $v.rvPrice, "data-rv": "s9-price", "ref": $v.rvRef, "aria-labelledby": "prix-titre", "style": "margin-top: 56px;" },
-                    $h("h2", { "id": "prix-titre", "style": "margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                      $T("Ce qu’elle facture", "What it charges")
-                    ),
-                    $h("div", { "style": "margin-top: 20px; padding: 24px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 20px 48px rgba(16,24,40,0.08);" },
-                      $h("span", { "class": "visually-hidden" },
-                        $t($v.s9?.priceSr)
-                      ),
-                      $h("span", { "aria-hidden": "true", "class": "kpm-roll", "style": `${$t($v.s9?.priceStyle)} font-family: var(--font-display); font-weight: 800; letter-spacing: -0.06em; color: var(--ink);` },
-                        ($v.usd) ? [
-                          $h("span", { "class": "kpm-sl kpm-sep" },
-                            "$"
-                          )
-                        ] : null,
-                        ($l($v.s9?.pMin)).map((r) => [
-                          $h("span", { "class": r?.cls },
-                            (r?.isD) ? [
-                              $h("span", { "class": "kpm-stack", "style": r?.st },
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9",
-                                $h("br", null),
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9"
-                              )
-                            ] : null,
-                            (r?.isS) ? [
-                              $t(r?.ch)
-                            ] : null
-                          )
-                        ]),
-                        $h("span", { "style": `${$t($v.s9?.priceAStyle)} display: block; line-height: 1; font-weight: 700; letter-spacing: -0.02em;` },
-                          $h("span", { "class": "kpm-gt" },
-                            $T("à", "to")
-                          )
-                        ),
-                        ($v.usd) ? [
-                          $h("span", { "class": "kpm-sl kpm-sep" },
-                            "$"
-                          )
-                        ] : null,
-                        ($l($v.s9?.pMax)).map((r) => [
-                          $h("span", { "class": r?.cls },
-                            (r?.isD) ? [
-                              $h("span", { "class": "kpm-stack", "style": r?.st },
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9",
-                                $h("br", null),
-                                "0",
-                                $h("br", null),
-                                "1",
-                                $h("br", null),
-                                "2",
-                                $h("br", null),
-                                "3",
-                                $h("br", null),
-                                "4",
-                                $h("br", null),
-                                "5",
-                                $h("br", null),
-                                "6",
-                                $h("br", null),
-                                "7",
-                                $h("br", null),
-                                "8",
-                                $h("br", null),
-                                "9"
-                              )
-                            ] : null,
-                            (r?.isS) ? [
-                              $t(r?.ch)
-                            ] : null
-                          )
-                        ]),
-                        ($v.eur) ? [
-                          $h("span", { "class": "kpm-sl kpm-gap" }),
-                          $h("span", { "class": "kpm-sl kpm-sep" },
-                            "€"
-                          )
-                        ] : null
-                      ),
-                      $h("span", { "style": "display: block; margin-top: 10px; font-size: 17px; font-weight: 600; color: var(--ink-soft);" },
-                        $T("achats intégrés sur l’App Store", "in-app purchases on the App Store")
-                      )
-                    )
-                  )
-                ] : null,
-                ($v.paywall) ? [
-                  $h("section", { "class": $v.rvEnd, "data-rv": "s9-end", "ref": $v.rvRef, "aria-labelledby": "pro-titre", "style": "position: relative; margin-top: 64px; height: 380px; border-radius: 28px; overflow: hidden; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 20px 48px rgba(16,24,40,0.08);" },
-                    $h("div", { "aria-hidden": "true", "class": "kpm-blur", "style": "position: absolute; inset: 28px 24px; filter: blur(9px);" },
-                      $h("div", { "style": "display: flex; align-items: center; gap: 12px;" },
-                        $h("span", { "style": "display: flex;" },
-                          ($l($v.s9?.lockLogos)).map((l) => [
-                            $h("span", { "class": "kpm-img", "style": `${$t(l?.st)} display: block; width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 0 0 2px #FFFFFF;` })
-                          ])
-                        ),
-                        $h("span", { "style": "font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                          $t($v.s9?.lockTitle)
-                        )
-                      ),
-                      $h("div", { "style": "margin-top: 20px; display: flex; gap: 12px;" },
-                        $h("span", { "style": "width: 96px; height: 170px; flex-shrink: 0; border-radius: 14px; background: #0E0F12; display: grid; place-items: center;" },
-                          $h("span", { "style": "width: 56px; height: 8px; border-radius: 4px; background: #FFFFFF;" })
-                        ),
-                        $h("span", { "style": "width: 96px; height: 170px; flex-shrink: 0; border-radius: 14px; background: #0E0F12; display: grid; place-items: center;" },
-                          $h("span", { "style": "width: 64px; height: 8px; border-radius: 4px; background: #FFFFFF;" })
-                        ),
-                        $h("span", { "style": "width: 96px; height: 170px; flex-shrink: 0; border-radius: 14px; background: #0E0F12; display: grid; place-items: center;" },
-                          $h("span", { "style": "width: 48px; height: 8px; border-radius: 4px; background: #FFFFFF;" })
-                        )
-                      )
-                    ),
-                    $h("div", { "style": "position: absolute; inset: 0; padding: 0 24px; background: radial-gradient(70% 58% at 50% 52%, rgba(255,255,255,0.95), rgba(255,255,255,0.72) 60%, rgba(255,255,255,0.2)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;" },
-                      $h("span", { "aria-hidden": "true", "class": "kpm-lockb", "style": "display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16,24,40,0.08), 0 12px 28px rgba(16,24,40,0.14);" },
-                        $h("svg", { "width": "22", "height": "22", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                          $h("rect", { "x": "5", "y": "11", "width": "14", "height": "10", "rx": "2.5", "fill": "none", "stroke": "#0E0F12", "stroke-width": "1.8" }),
-                          $h("path", { "d": "M8 11V8a4 4 0 0 1 8 0v3", "fill": "none", "stroke": "#0E0F12", "stroke-width": "1.8", "stroke-linecap": "round" })
-                        )
-                      ),
-                      $h("h2", { "id": "pro-titre", "style": "margin: 20px 0 0; font-family: var(--font-display); font-size: 28px; line-height: 1.12; font-weight: 700; letter-spacing: -0.04em; color: var(--ink);" },
-                        $T("La stratégie de", "The strategy behind"),
-                        $h("br", null),
-                        $t($v.s9?.lockN)
-                      ),
-                      $h("span", { "class": "kpm-cta", "style": "margin-top: 24px;" },
-                        $h("a", { "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "href": $p("/inscription") },
-                          $T("Tout débloquer", "Unlock everything"),
-                          $h("span", { "class": "sw-btn-tile" },
-                            $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                              $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                            )
-                          )
-                        )
-                      ),
-                      $h("p", { "style": `margin: 14px 0 0; font-size: 15px; color: var(--ink-muted); visibility: ${$t($v.pVis)};` },
-                        $t($v.pSans)
-                      )
-                    )
-                  )
-                ] : null,
-                ($v.film) ? [
-                  $h("div", { "class": $v.rvEnd, "data-rv": "s9-end", "ref": $v.rvRef, "style": "margin-top: 64px; display: flex; flex-direction: column; align-items: center; gap: 8px;" },
-                    ($v.filmNext) ? [
-                      $h("span", { "class": "kpm-cta" },
-                        $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "onClick": $v.nextApp },
-                          $T("App suivante", "Next app"),
-                          $h("span", { "class": "sw-btn-tile" },
-                            $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                              $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                            )
-                          )
-                        )
-                      )
-                    ] : null,
-                    $h("button", { "type": "button", "class": "kpm-quiet", "onClick": $v.toPlan, "style": "min-height: 48px; padding: 0 18px; font-size: 16px; font-weight: 600; color: var(--ink-muted);" },
-                      $T("Retour au plan", "Back to my plan")
-                    )
-                  )
-                ] : null
               )
             ] : null
           )
@@ -2512,63 +1806,6 @@ export default class SimulateurMobile extends DCLogic {
                     )
                   )
                 ] : null
-              )
-            )
-          )
-        ] : null,
-        ($v.showPaywall) ? [
-          $h("div", { "class": $v.pwCls, "role": "dialog", "aria-modal": "true", "aria-labelledby": "pw-titre", "style": "position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;" },
-            $h("div", { "class": "kpm-pw-bg", "onClick": $v.closePaywall, "style": "position: absolute; inset: 0; background: rgba(14,15,18,0.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);" }),
-            $h("div", { "class": "kpm-pw-card", "style": "position: relative; width: 100%; max-width: 350px; box-sizing: border-box; padding: 40px 24px 36px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 30px 80px rgba(14,15,18,0.30); display: flex; flex-direction: column; align-items: center; text-align: center;" },
-              $h("button", { "type": "button", "class": "kpm-x", "aria-label": $T("Fermer", "Close"), "onClick": $v.closePaywall, "style": "position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #F1F3F6; color: #0E0F12; display: grid; place-items: center;" },
-                $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                  $h("path", { "d": "M6 6l12 12M18 6L6 18", "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round" })
-                )
-              ),
-              $h("span", { "aria-hidden": "true", "class": "kpm-pw-logo", "style": "display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 14px 30px rgba(11,111,224,0.35), inset 0 1px 0 rgba(255,255,255,0.45);" },
-                $h("svg", { "width": "30", "height": "30", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                  $h("circle", { "cx": "5", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
-                  $h("circle", { "cx": "11", "cy": "5", "r": "2.3", "fill": "#FFFFFF" }),
-                  $h("circle", { "cx": "17", "cy": "8", "r": "2.3", "fill": "#FFFFFF" }),
-                  $h("circle", { "cx": "8", "cy": "14", "r": "2.3", "fill": "#FFFFFF", "fill-opacity": "0.6" }),
-                  $h("circle", { "cx": "14", "cy": "13", "r": "2.3", "fill": "#FFFFFF", "fill-opacity": "0.6" }),
-                  $h("circle", { "cx": "19", "cy": "17", "r": "2.3", "fill": "#FFFFFF", "fill-opacity": "0.6" }),
-                  $h("circle", { "cx": "11", "cy": "20", "r": "2.3", "fill": "#FFFFFF", "fill-opacity": "0.6" })
-                )
-              ),
-              $h("h2", { "id": "pw-titre", "style": "margin: 20px 0 0; font-family: var(--font-display); font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.04em; color: #0E0F12;" },
-                $T("Kopycat Pro", "Kopycat Pro")
-              ),
-              $h("p", { "style": "margin: 16px 0 0; display: flex; align-items: baseline; gap: 8px; justify-content: center;" },
-                $h("span", { "style": `font-family: var(--font-display); font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.06em; color: #0E0F12; white-space: nowrap; visibility: ${$t($v.pVis)};` },
-                  ($v.usd) ? [
-                    $h("span", { "class": "kpm-gt" },
-                      "$"
-                    )
-                  ] : null,
-                  $t($v.pNum), " ",
-                  ($v.eur) ? [
-                    $h("span", { "class": "kpm-gt" },
-                      "€"
-                    )
-                  ] : null
-                ),
-                $h("span", { "style": "font-size: 17px; font-weight: 600; color: #3A3F47;" },
-                  $T("par mois", "a month")
-                )
-              ),
-              $h("p", { "style": "margin: 8px 0 0; font-size: 15px; color: #4A4F57;" },
-                $T("sans engagement", "no commitment")
-              ),
-              $h("span", { "class": "kpm-cta", "style": "margin-top: 28px;" },
-                $h("a", { "class": "sw-btn sw-btn-primary sw-btn-lg kpm-btn", "href": $p("/inscription") },
-                  $T("Tout débloquer", "Unlock everything"),
-                  $h("span", { "class": "sw-btn-tile" },
-                    $h("svg", { "width": "17", "height": "17", "viewBox": "0 0 24 24", "aria-hidden": "true" },
-                      $h("path", { "d": "M5 12h14M13 6l6 6-6 6", "fill": "none", "stroke": "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
-                    )
-                  )
-                )
               )
             )
           )
