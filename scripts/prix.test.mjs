@@ -220,8 +220,9 @@ async function pay(prix, formule, devise) {
 // ─── 6. Le paiement part à PostHog avec le bras de prix ; le bilan ───
 {
   const m = memDb();
+  // Le premier paiement planifie aussi ses e-mails (banc : scripts/mails-paiement.test.mjs) : seuls les envois à PostHog comptent ici.
   const scheduled = [];
-  const ctx = { db: m.db, scheduler: { runAfter: async (ms, ref, a) => { scheduled.push(a); } } };
+  const ctx = { db: m.db, scheduler: { runAfter: async (ms, ref, a) => { if (ref.__path === 'ab.capture') scheduled.push(a); } } };
   const u19 = await m.db.insert('users', { email: 'a@gmail.com', abPrix: '19', abOnboarding: 'B' });
   const u29 = await m.db.insert('users', { email: 'b@gmail.com', abPrix: '29' });
   await m.db.insert('users', { email: 'c@gmail.com', abPrix: '19' });

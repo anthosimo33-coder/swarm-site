@@ -412,3 +412,142 @@ ${h1(t[0], ty)}${p(t[1], 16, SOFT, false, ty)}${submit}
 </body>
 </html>`;
 }
+
+// ─── Les e-mails du premier paiement (07/12/2026, promis par le paywall D de /plan ; convex/whop.ts les planifie) ───
+// Maquettes : canevas « Swarm sans abonnement », rangée « E-mails au premier paiement » (v2 validée par le fondateur).
+// Les outils cités sont ceux qu'on utilise nous-mêmes : Claude Code, Vercel, Convex, Whop ou Stripe ; NodeMaven, IPFighter.
+
+/** Le texte avec ses **gras** : en HTML, du texte échappé et des <b> ; en texte brut, sans les astérisques. */
+const rich = (s: string, ty: (s: string) => string) =>
+  esc(ty(s)).replace(/\*\*(.+?)\*\*/g, `<b style="color:${INK};font-weight:600;">$1</b>`);
+const plain = (s: string) => s.replace(/\*\*/g, "");
+/** Les guillemets français, avec leurs espaces fines, en plus de fr(). */
+const frq = (s: string) => fr(s).replace(/« /g, "«\u202f").replace(/ »/g, "\u202f»");
+
+type Part = { p: string } | { prompt: string } | { choice: string; text: string };
+type Step = { title: string; parts: Part[] };
+
+const stepP = (t: string, ty: (s: string) => string, last: boolean) =>
+  `<p style="margin:0 0 ${last ? 0 : 8}px;font-size:15px;line-height:1.6;color:${SOFT};">${rich(t, ty)}</p>`;
+const stepPart = (x: Part, ty: (s: string) => string, last: boolean) => {
+  const gap = last ? 0 : 10;
+  if ("p" in x) return stepP(x.p, ty, last);
+  if ("prompt" in x) {
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${gap}px;"><tr><td style="padding:14px 16px;border-radius:12px;background:${GROUND};border:1px solid ${LINE};font-size:14px;line-height:1.6;color:${INK};">${rich(x.prompt, ty)}</td></tr></table>`;
+  }
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${gap}px;"><tr><td style="padding:16px 18px;border-radius:12px;border:1px solid ${LINE};">`
+    + `<p style="margin:0 0 6px;font-size:16px;line-height:1.4;font-weight:700;color:${INK};">${esc(x.choice)}</p>`
+    + `<p style="margin:0;font-size:15px;line-height:1.6;color:${SOFT};">${rich(x.text, ty)}</p></td></tr></table>`;
+};
+/** Une étape numérotée : la pastille, le titre, puis ses paragraphes, encadrés et prompts. */
+const stepBlock = (n: number, s: Step, ty: (s: string) => string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr>`
+  + `<td width="42" valign="top" style="width:42px;padding:0;vertical-align:top;"><div style="width:26px;height:26px;border-radius:50%;background:${GROUND};border:1px solid ${LINE};text-align:center;line-height:26px;font-family:${MONO};font-size:13px;font-weight:500;color:${INK};">${n}</div></td>`
+  + `<td valign="top" style="padding:0;vertical-align:top;"><p style="margin:0 0 8px;padding-top:2px;font-size:17px;line-height:1.4;font-weight:600;color:${INK};">${esc(ty(s.title))}</p>`
+  + s.parts.map((x, i) => stepPart(x, ty, i === s.parts.length - 1)).join("") + `</td></tr></table>`;
+/** `colon` : « : » en anglais, « : » précédé d'une espace en français (`ty` la rend fine). */
+const stepText = (n: number, s: Step, ty: (s: string) => string, colon: string) => [
+  `${n}. ${ty(s.title)}`,
+  ...s.parts.map((x) => ("p" in x ? plain(ty(x.p)) : "prompt" in x ? `   > ${plain(ty(x.prompt))}` : `   ${ty(x.choice + colon)} ${plain(ty(x.text))}`)),
+  "",
+];
+
+type Guide = { subject: string; preview: string; title: string; intro: string; facts: [string, string][]; steps: Step[]; after?: string; cta: string };
+
+function guideMail(g: Guide, email: string, lang: Lang): Mail {
+  const en = lang === "en";
+  const ty = en ? (s: string) => s : frq;
+  const colon = en ? ":" : " :";
+  const reason = en ? `You’re getting this email because you just upgraded to Kopycat Pro with ${email}.`
+    : `Tu reçois cet e-mail parce que tu viens de passer à Kopycat Pro avec ${email}.`;
+  const href = `${SITE}/app/apps`;
+  const body = h1(g.title, ty) + p(g.intro, 16, SOFT, false, ty) + facts(g.facts, ty)
+    + g.steps.map((s, i) => stepBlock(i + 1, s, ty)).join("")
+    + (g.after ? p(g.after, 14, MUTED, false, ty) : "")
+    + button(g.cta, href, ty).replace("margin:0 0 24px;", "margin:0;");
+  return {
+    subject: g.subject,
+    html: layout({ title: g.title, preview: g.preview, body, reason, lang }),
+    text: [ty(g.title), "", ty(g.intro), "", ...g.facts.map(([k, v]) => ty(`${k}${colon} ${v}`)), "",
+      ...g.steps.flatMap((s, i) => stepText(i + 1, s, ty, colon)), ...(g.after ? [ty(g.after), ""] : []),
+      `${ty(g.cta + colon)} ${href}`, "", ...footText(reason, lang)].join("\n"),
+  };
+}
+
+const SALES_SITE: Record<Lang, Guide> = {
+  fr: {
+    subject: "Ton site de vente, pas à pas",
+    preview: "Claude Code, Vercel, Convex, et Whop ou Stripe pour encaisser.",
+    title: "Ton site de vente, pas à pas",
+    intro: "Ton idée ne rapporte rien tant que personne ne peut payer. Voici comment monter ton site et encaisser, étape par étape, avec les outils qu’on utilise nous-mêmes.",
+    facts: [["Claude Code", "L’IA qui construit ton site"], ["Vercel", "Ton site en ligne. Gratuit"], ["Convex", "Ta base de données. Gratuit"]],
+    steps: [
+      { title: "Tes comptes", parts: [{ p: "Crée ton compte sur **vercel.com**, puis sur **convex.dev**. Installe l’app Claude depuis **claude.ai/download** : Claude Code est dans l’onglet Code." }] },
+      { title: "Ta page, à ton nom", parts: [
+        { p: "Dans Kopycat, ouvre la fiche de ton app, appuie sur « Copier le site » et télécharge les captures. Ouvre Claude Code sur le dossier des captures et colle le prompt : il refait la page, à ton nom et à tes couleurs." },
+        { p: "Pas de bouton « Copier le site » sur sa fiche ? Écris à Claude Code :" },
+        { prompt: "Fais la page d’accueil de mon app [son nom], qui [ce qu’elle fait] pour [qui]." },
+      ] },
+      { title: "Ton app, sur Convex", parts: [{ p: "Écris ensuite : « Fais l’app elle-même : [ce qu’elle fait]. Les comptes et les données sur Convex. » Claude Code te demande de te connecter à Convex, puis la construit." }] },
+      { title: "Choisis qui encaisse", parts: [
+        { choice: "Whop", text: "Le plus simple, et c’est ce qu’on utilise : Whop encaisse, reverse la TVA à ta place et te vire le reste. Crée ton compte sur **whop.com**, puis ton produit avec son prix." },
+        { choice: "Stripe", text: "La TVA et les factures sont pour toi. Crée ton compte sur **stripe.com**, puis ton produit avec son prix." },
+        { p: "Puis écris à Claude Code : « Branche le paiement Whop (ou Stripe) : seuls ceux qui ont payé entrent dans l’app. » Il te dit quelles clés copier." },
+      ] },
+      { title: "Mets-le en ligne", parts: [{ p: "Écris : « Mets le site en ligne sur Vercel. » Claude Code te demande de te connecter à Vercel, puis te donne l’adresse de ton site." }] },
+      { title: "Mets l’adresse en bio", parts: [{ p: "Mets l’adresse de ton site dans la bio de chacun de tes comptes." }] },
+    ],
+    cta: "Lancer mon idée",
+  },
+  en: {
+    subject: "Your sales site, step by step",
+    preview: "Claude Code, Vercel, Convex, and Whop or Stripe to get paid.",
+    title: "Your sales site, step by step",
+    intro: "Your idea makes nothing until someone can pay for it. Here’s how to build your site and start getting paid, one step at a time, with the tools we use ourselves.",
+    facts: [["Claude Code", "The AI that builds your site"], ["Vercel", "Your site, online. Free"], ["Convex", "Your database. Free"]],
+    steps: [
+      { title: "Your accounts", parts: [{ p: "Create your account on **vercel.com**, then on **convex.dev**. Install the Claude app from **claude.ai/download**: Claude Code is in the Code tab." }] },
+      { title: "Your page, under your name", parts: [
+        { p: "In Kopycat, open your app’s page, tap “Copy site” and download the captures. Open Claude Code on the captures folder and paste the prompt: it rebuilds the page with your name and your colors." },
+        { p: "No “Copy site” button on its page? Tell Claude Code:" },
+        { prompt: "Build the homepage for my app [its name], which [what it does] for [who]." },
+      ] },
+      { title: "Your app, on Convex", parts: [{ p: "Then write: “Build the app itself: [what it does]. Accounts and data on Convex.” Claude Code asks you to log in to Convex, then builds it." }] },
+      { title: "Pick who collects the money", parts: [
+        { choice: "Whop", text: "The easiest, and what we use: Whop collects the payment, handles sales tax for you and pays out the rest. Create your account on **whop.com**, then your product and its price." },
+        { choice: "Stripe", text: "Sales tax and invoices are on you. Create your account on **stripe.com**, then your product and its price." },
+        { p: "Then tell Claude Code: “Connect Whop (or Stripe) payments: only people who paid get into the app.” It tells you which keys to copy." },
+      ] },
+      { title: "Put it online", parts: [{ p: "Write: “Put the site online on Vercel.” Claude Code asks you to log in to Vercel, then gives you your site’s address." }] },
+      { title: "Put the address in your bio", parts: [{ p: "Add your site’s address to the bio of each of your accounts." }] },
+    ],
+    cta: "Launch my idea",
+  },
+};
+
+/** Le pas à pas du site de vente (« Le pas à pas t’arrive par mail dès le paiement », paywall D) : en français ou en anglais. */
+export const salesSiteMail = (email: string, lang: Lang = "fr"): Mail => guideMail(SALES_SITE[lang], email, lang);
+
+const US_METHOD: Guide = {
+  subject: "Poster aux États-Unis, depuis la France",
+  preview: "Le proxy, le téléphone, le compte Apple, et la vérification avant chaque session.",
+  title: "Poster aux États-Unis, depuis la France",
+  intro: "TikTok montre tes vidéos aux gens du pays où il te croit. Pour qu’il te croie aux États-Unis, ton téléphone doit l’être de bout en bout : sa langue, son compte Apple et sa connexion.",
+  facts: [["Téléphone", "Un iPhone à effacer, même ancien"], ["Proxy", "Un proxy américain NodeMaven"]],
+  steps: [
+    { title: "Le proxy américain", parts: [{ p: "Prends un proxy américain sur **nodemaven.com**. Garde son serveur, son port, son identifiant et son mot de passe : ils servent à l’étape 3." }] },
+    { title: "Le téléphone, remis en anglais (US)", parts: [{ p: "Retire la carte SIM, puis **Réglages › Général › Transférer ou réinitialiser l’iPhone › Effacer contenu et réglages**. Au redémarrage, choisis English, puis United States. Ensuite, **Settings › General › Date & Time** : la ville de ton proxy." }] },
+    { title: "Le proxy dans le téléphone", parts: [{ p: "**Settings › Wi-Fi › ⓘ** à côté de ton réseau **› Configure Proxy › Manual**. Entre le serveur, le port, l’identifiant et le mot de passe NodeMaven." }] },
+    { title: "Le compte iCloud américain", parts: [{ p: "Crée un nouvel identifiant Apple, pays United States, sans moyen de paiement (None). Connecte-le à l’App Store, puis télécharge TikTok." }] },
+    { title: "Ton IP, avant chaque session", parts: [{ p: "Ouvre **ipfighter.com** dans Safari : il doit te voir aux États-Unis, avec un bon score de confiance. Tu vois la France ? N’ouvre pas TikTok." }] },
+    { title: "Le compte, 3 jours avant la première vidéo", parts: [{ p: "Crée ton compte TikTok sur ce téléphone, proxy branché. Pendant 3 jours, regarde, like et suis des comptes de ta niche, sans poster. Ton fil « Pour toi » doit être en anglais : s’il est en français, quelque chose fuit. Ensuite, poste, avec les textes de tes vidéos en anglais." }] },
+  ],
+  after: "Un téléphone, un pays : ne te connecte jamais à ce compte depuis ton téléphone de tous les jours.",
+  cta: "Lancer mon idée",
+};
+
+/**
+ * La méthode pour poster aux États-Unis depuis la France (« La méthode t’arrive par mail », paywall D). En français
+ * seulement (décision du fondateur, 07/12/2026) : le paywall anglais ne la promet pas.
+ */
+export const usMethodMail = (email: string): Mail => guideMail(US_METHOD, email, "fr");

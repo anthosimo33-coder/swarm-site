@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
-import { accountClosedMail, confirmNewEmailMail, emailChangedMail, passwordChangedMail, resetCodeMail, signupCodeMail, welcomeMail, type Lang, type Mail } from "./mailTemplates";
+import { accountClosedMail, confirmNewEmailMail, emailChangedMail, passwordChangedMail, resetCodeMail, salesSiteMail, signupCodeMail, usMethodMail, welcomeMail, type Lang, type Mail } from "./mailTemplates";
 
 /** La langue de l'e-mail (convex/mailTemplates.ts) : celle du compte ou de la page ; absente, le français. */
 const lang = v.optional(v.union(v.literal("fr"), v.literal("en")));
@@ -103,5 +103,23 @@ export const sendEmailChanged = internalAction({
   handler: async (_ctx, { to, next, at, lang: l }) => {
     const id = await sendMail(to, emailChangedMail(to, next, at, L(l)), "adresse-changee");
     if (id) console.log(`e-mail « adresse-changee » parti chez Resend : ${id}`);
+  },
+});
+
+/** Le pas à pas du site de vente, au premier paiement (convex/whop.ts, paidMailsOnce). */
+export const sendSalesSite = internalAction({
+  args: { to: v.string(), lang },
+  handler: async (_ctx, { to, lang: l }) => {
+    const id = await sendMail(to, salesSiteMail(to, L(l)), "pas-a-pas");
+    if (id) console.log(`e-mail « pas-a-pas » parti chez Resend : ${id}`);
+  },
+});
+
+/** La méthode pour poster aux États-Unis, au premier paiement d'un compte en français (convex/whop.ts, paidMailsOnce). */
+export const sendUsMethod = internalAction({
+  args: { to: v.string() },
+  handler: async (_ctx, { to }) => {
+    const id = await sendMail(to, usMethodMail(to), "methode-us");
+    if (id) console.log(`e-mail « methode-us » parti chez Resend : ${id}`);
   },
 });

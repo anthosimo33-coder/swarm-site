@@ -43,6 +43,9 @@ export default defineSchema({
     lang: v.optional(v.union(v.literal("fr"), v.literal("en"))),
     // Désinscrit des e-mails d'offres (convex/relance.ts) : la date du clic. Les e-mails du compte, eux, partent toujours.
     promoOptOut: v.optional(v.number()),
+    // Les e-mails du premier paiement (convex/whop.ts, paidMailsOnce : le pas à pas du site de vente, et la méthode US
+    // en français) : la date où ils ont été planifiés. Posée une fois, ils ne repartent plus.
+    paidMailsAt: v.optional(v.number()),
   })
     .index("email", ["email"])
     .index("phone", ["phone"]),
