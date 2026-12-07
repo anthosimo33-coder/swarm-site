@@ -389,9 +389,13 @@ export default class PlanMobile extends DCLogic {
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
+    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
+    const m40 = Date.now() >= Date.parse('2026-12-07T00:00:00+01:00');
+    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
     const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
-    const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("{p} par an", "{p} a year", { p: pAn }), month: bf ? $T("14,99 €", "$14.99") : pMois };
+    const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("{p} par an", "{p} a year", { p: pAn }), month: bf ? $T("14,99 €", "$14.99") : pMoisAn, m40: !bf && m40 };
     // Blocage « pas d'idée » (maquette 05) : le nombre d'apps, et celles de la niche.
     const ideeOn = st.blocage === "idee";
     const nicheApps = (K.PW_NICHES[N.id] || K.PW_NICHES.tout).map((k) => K.PW_APPS[k]);
@@ -1247,7 +1251,7 @@ export default class PlanMobile extends DCLogic {
                   ),
                   $h("span", { "class": "pm-pwmain is-acc" },
                     $h("span", null,
-                      $T("Rien vendu ? Remboursé + 100 €", "Nothing sold? Refunded + $100")
+                      $T("Rien vendu ? Remboursé + 100 €", "Nothing sold? Refunded + $100")
                     ),
                     $h("svg", { "width": "14", "height": "14", "viewBox": "0 0 24 24", "aria-hidden": "true", "style": "flex-shrink: 0" },
                       $h("path", { "d": "M9 6l6 6-6 6", "fill": "none", "stroke": "#6B7385", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
@@ -1284,6 +1288,11 @@ export default class PlanMobile extends DCLogic {
                     ($v.v?.annuel?.bf) ? [
                       $h("span", { "class": "pm-pwbadge" },
                         $T("−50 %", "50% OFF")
+                      )
+                    ] : null,
+                    ($v.v?.annuel?.m40) ? [
+                      $h("span", { "class": "pm-pwbadge" },
+                        $T("−40 %", "−40%")
                       )
                     ] : null
                   ),

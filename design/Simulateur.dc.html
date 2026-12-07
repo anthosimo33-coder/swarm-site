@@ -934,7 +934,6 @@ class Component extends DCLogic {
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? tr('19,99 €') : tr('29,99 €');
-    const pAn = p19 ? tr('239,88 €') : tr('359,88 €');
     const pVis = prixP.prix === null ? 'hidden' : 'visible';
     const pSans = tr('{p} par mois, sans engagement', { p: pMois });
     const pNum = p19 ? tr('19,99') : tr('29,99');

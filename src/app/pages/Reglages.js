@@ -131,7 +131,11 @@ export default class Reglages extends DCLogic {
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
+    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
+    const m40 = now >= Date.parse('2026-12-07T00:00:00+01:00');
+    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = $T('{n}j', "{n}d", { n: Math.floor(bfLeft / 864e5) }) + ' ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
     const bill = st.bill || 'y';
@@ -289,7 +293,7 @@ export default class Reglages extends DCLogic {
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois, sans
       // réduction ni prix barré (le serveur choisit le tarif Whop par date, convex/whop.ts).
       strikeOn: bill === 'y' && bfLeft > 0, pMois,
-      price: bill === 'y' && bfLeft > 0 ? $T('14,99 €', "$14.99") : pMois,
+      price: bill === 'y' ? (bfLeft > 0 ? $T('14,99 €', "$14.99") : pMoisAn) : pMois, m40: m40 && bfLeft === 0,
       priceSub: bill === 'y' ? $T('{p} aujourd’hui, puis chaque année. Annulable en un clic.', "{p} today, then every year. Cancel in one click.", { p: bfLeft > 0 ? $T('179,88 €', "$179.88") : pAn }) : $T('{p} aujourd’hui, puis chaque mois. Sans engagement.', "{p} today, then every month. No commitment.", { p: pMois }),
       ctaLabel: $T('Passer Pro · {p}', "Go Pro · {p}", { p: bill === 'y' ? (bfLeft > 0 ? $T('179,88 €', "$179.88") : pAn) : pMois }),
       ctaHref: (bill === 'y' ? checkout.annuel : checkout.mensuel) || '/tarifs',
@@ -835,6 +839,11 @@ export default class Reglages extends DCLogic {
                         ($v.bfOn) ? [
                           $h("span", { "style": "font-size: 11px; font-weight: 700; color: #FF9C57;" },
                             $T("−50 %", "−50%")
+                          )
+                        ] : null,
+                        ($v.m40) ? [
+                          $h("span", { "style": "font-size: 11px; font-weight: 700; color: #4C9AFF;" },
+                            $T("−40 %", "−40%")
                           )
                         ] : null
                       )

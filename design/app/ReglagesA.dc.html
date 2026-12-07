@@ -157,7 +157,7 @@ body{margin:0;background:#05070C}
 <sc-if value="{{sec.abo}}" hint-placeholder-val="{{false}}">
 <header class="reg-head"><h2>Formule et facturation</h2><span>{{aboSub}}</span></header>
 <sc-if value="{{me.free}}" hint-placeholder-val="{{true}}"><div id="reg-formule" class="reg-plan" style="{{glow.formule}}">
-<span style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;"><span style="display: flex; align-items: center; gap: 10px;"><span style="font-size: 17px; font-weight: 700;">Kopycat Pro</span><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span class="reg-pill reg-orange">Black Friday · fin dans {{bfTime}}</span></sc-if></span><span class="reg-seg" role="radiogroup" aria-label="Formule"><button type="button" role="radio" aria-checked="{{billM}}" onClick="{{pickM}}">Mensuel</button><button type="button" role="radio" aria-checked="{{billY}}" onClick="{{pickY}}">Annuel<sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 11px; font-weight: 700; color: #FF9C57;">−50 %</span></sc-if></button></span></span>
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;"><span style="display: flex; align-items: center; gap: 10px;"><span style="font-size: 17px; font-weight: 700;">Kopycat Pro</span><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span class="reg-pill reg-orange">Black Friday · fin dans {{bfTime}}</span></sc-if></span><span class="reg-seg" role="radiogroup" aria-label="Formule"><button type="button" role="radio" aria-checked="{{billM}}" onClick="{{pickM}}">Mensuel</button><button type="button" role="radio" aria-checked="{{billY}}" onClick="{{pickY}}">Annuel<sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 11px; font-weight: 700; color: #FF9C57;">−50 %</span></sc-if><sc-if value="{{m40}}" hint-placeholder-val="{{true}}"><span style="font-size: 11px; font-weight: 700; color: #4C9AFF;">−40 %</span></sc-if></button></span></span>
 <span style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;"><span style="display: flex; flex-direction: column; gap: 6px;"><span style="display: flex; align-items: baseline; gap: 8px;"><sc-if value="{{strikeOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 16px; color: var(--ink-faint); text-decoration: line-through;">{{pMois}}</span></sc-if><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{price}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></span><span style="font-size: 13px; color: var(--ink-muted);">{{priceSub}}</span></span><a class="reg-cta" href="{{ctaHref}}" style="{{ctaStyle}}">{{ctaLabel}}</a></span>
 <span class="reg-inc"><sc-for list="{{inc}}" as="i" hint-placeholder-count="6"><span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; color: var(--accent);"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{i}}</span></sc-for></span>
 </div></sc-if>
@@ -300,7 +300,11 @@ class Component extends DCLogic {
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? this.tr('19,99 €') : this.tr('29,99 €');
-    const pAn = p19 ? this.tr('239,88 €') : this.tr('359,88 €');
+    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
+    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
+    const m40 = now >= Date.parse('2026-12-07T00:00:00+01:00');
+    const pAn = m40 ? (p19 ? this.tr('143,88 €') : this.tr('215,88 €')) : p19 ? this.tr('239,88 €') : this.tr('359,88 €');
+    const pMoisAn = m40 ? (p19 ? this.tr('11,99 €') : this.tr('17,99 €')) : pMois;
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = this.tr('{n}j', { n: Math.floor(bfLeft / 864e5) }) + ' ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
     const bill = st.bill || 'y';
@@ -458,7 +462,7 @@ class Component extends DCLogic {
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois, sans
       // réduction ni prix barré (le serveur choisit le tarif Whop par date, convex/whop.ts).
       strikeOn: bill === 'y' && bfLeft > 0, pMois,
-      price: bill === 'y' && bfLeft > 0 ? this.tr('14,99 €') : pMois,
+      price: bill === 'y' ? (bfLeft > 0 ? this.tr('14,99 €') : pMoisAn) : pMois, m40: m40 && bfLeft === 0,
       priceSub: bill === 'y' ? this.tr('{p} aujourd’hui, puis chaque année. Annulable en un clic.', { p: bfLeft > 0 ? this.tr('179,88 €') : pAn }) : this.tr('{p} aujourd’hui, puis chaque mois. Sans engagement.', { p: pMois }),
       ctaLabel: this.tr('Passer Pro · {p}', { p: bill === 'y' ? (bfLeft > 0 ? this.tr('179,88 €') : pAn) : pMois }),
       ctaHref: (bill === 'y' ? checkout.annuel : checkout.mensuel) || '/tarifs',

@@ -510,7 +510,7 @@
   "Pour viser {m} € par mois, ça tient dans ton heure.": "To aim for ${m} a month, it fits in your hour.",
   "Puis tu encaisses": "Then you get paid",
   "Remboursé + 100 €": "Refunded + $100",
-  "Rien vendu ? Remboursé + 100 €": "Nothing sold? Refunded + $100",
+  "Rien vendu ? Remboursé + 100 €": "Nothing sold? Refunded + $100",
   "Si tu as posté 2 vidéos par jour.": "If you posted 2 videos a day.",
   "Tes 30 jours, déjà écrits.": "Your 30 days, already written.",
   "Tes vidéos, déjà écrites.": "Your videos, already written.",
@@ -587,12 +587,16 @@
   "Voir mon idée": "See my idea",
   "autres apps dans Kopycat": "more apps in Kopycat",
   "autres apps en {x}": "more apps in {x}",
-  "de vues": "views",
   "vues par mois": "views a month",
   "{n} comptes la poussent. Crée ton compte pour voir laquelle.": "{n} accounts are pushing it. Create your account to see which one.",
   "{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créateurs.": "{v}, at 10 minutes each. For ${m}, you need {r}: creators will fill the gap.",
   "{v}, à 10 minutes chacune. Pour {m} €, il en faut {r} : ça passe.": "{v}, at 10 minutes each. For ${m}, you need {r}: that works.",
   "Je veux vivre de mon business": "I want to live off my business",
   "Sans montrer ton visage, 1 h par jour.": "Without showing your face, 1 hour a day.",
-  "Ton idée d’app, prête à lancer.": "Your app idea, ready to launch."
+  "Ton idée d’app, prête à lancer.": "Your app idea, ready to launch.",
+  "11,99 €": "$11.99",
+  "17,99 €": "$17.99",
+  "143,88 €": "$143.88",
+  "215,88 €": "$215.88",
+  "−40 %": "−40%"
 }
