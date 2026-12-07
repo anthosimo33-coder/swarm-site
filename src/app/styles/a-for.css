@@ -2,7 +2,27 @@
 body{margin:0;background:#05070C}
 @keyframes a-for-forIn{from{opacity:0;transform:translateY(12px) scale(0.98)}to{opacity:1;transform:none}}
 @keyframes a-for-forFade{from{opacity:0}to{opacity:1}}
-.for-x{appearance:none;border:0;cursor:pointer;font-family:inherit}
-.for-x:hover{background:rgba(0,0,0,0.45) !important}
-.for-cta{transition:transform .15s ease, filter .15s ease}.for-cta:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.for-bg{position:fixed;inset:0;z-index:80;background:rgba(3,5,10,0.7);display:flex;align-items:center;justify-content:center;padding:32px;box-sizing:border-box;overflow-y:auto;font-family:var(--font-body);color:#FFFFFF;animation:a-for-forFade .2s ease both}
+.for-box{position:relative;width:100%;max-width:560px;box-sizing:border-box;padding:40px 40px 36px;border-radius:32px;background:#0d1528;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10),0 40px 120px rgba(0,0,0,0.6);animation:a-for-forIn .28s cubic-bezier(.2,.8,.2,1) both}
+.for-x{-webkit-appearance:none;appearance:none;position:absolute;top:20px;right:20px;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.85);cursor:pointer}
+.for-x:hover{background:rgba(255,255,255,0.12)}
+.for-t{margin:0;padding-right:48px;font-family:var(--font-display);font-weight:700;font-size:32px;line-height:1.1;letter-spacing:-0.04em}
+.for-plans{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.for-plan{-webkit-appearance:none;appearance:none;margin:0;padding:18px 20px;border:0;border-radius:20px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);color:#FFFFFF;font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:box-shadow .25s ease,background .25s ease}
+.for-plan:hover{background:rgba(255,255,255,0.07)}
+.for-plan.is-sel{background:rgba(76,154,255,0.12);box-shadow:inset 0 0 0 1.5px #4C9AFF}
+.for-pn{font-size:17px;font-weight:700}
+.for-pp{font-family:var(--font-display);font-weight:700;font-size:30px;letter-spacing:-0.035em}
+.for-pu{font-size:15px;color:#9AA3B2}
+.for-ps{font-size:15px;color:#C7CDD8}
+.for-gar{-webkit-appearance:none;appearance:none;margin:14px 0 0;width:100%;padding:16px 18px 16px 16px;border:0;border-radius:18px;background:rgba(76,154,255,0.10);color:#FFFFFF;font:inherit;text-align:left;display:flex;gap:14px;align-items:center;cursor:pointer;transition:background .25s ease}
+.for-gar:hover{background:rgba(76,154,255,0.16)}
+.for-gar > span{flex:1;font-size:16px;line-height:1.45}
+.for-gar b{color:#9AC4FF;white-space:nowrap}
+.for-cta{margin-top:20px;text-decoration:none;box-sizing:border-box;width:100%;max-width:100%}
+.for-lab{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7DB5FF}
+.for-gt{margin:10px 0 0;font-family:var(--font-display);font-weight:700;font-size:48px;line-height:1.05;letter-spacing:-0.045em}
+.for-gp{margin:18px 0 0;font-size:17px;line-height:1.55;color:#C7CDD8}
+.for-cgv{display:inline-block;margin-top:16px;font-size:17px;color:#4C9AFF}
+.for-plan:focus-visible,.for-gar:focus-visible,.for-x:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
 @media (prefers-reduced-motion: reduce){.for-box,.for-bg{animation:none !important}}

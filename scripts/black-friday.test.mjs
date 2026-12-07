@@ -89,13 +89,22 @@ if (have) {
 
 // ─── 2. Écrans ───
 const pages = { Tarifs: 'src/pages/Tarifs.js', TarifsMobile: 'src/pages/TarifsMobile.js', Formules: 'src/app/pages/Formules.js', MFormules: 'src/app/pages/MFormules.js', Reglages: 'src/app/pages/Reglages.js' };
+const SANS_BF = new Set(['Formules', 'MFormules']);
 const props = { Reglages: { user: { email: 'a@exemple.fr', pro: false, initiale: 'A' }, section: 'abo', abo: null, checkout: {} } };
 const text = (Page, at, p) => { Date.now = () => at; try { return renderToString(h(Page, p ?? null)).replace(/<style[\s\S]*?<\/style>/g, ''); } finally { Date.now = realNow; } };
 for (const [n, f] of Object.entries(pages)) {
   const { default: Page } = await import(path.join(root, f));
   const before = text(Page, NOV25, props[n]), after = text(Page, DEC02, props[n]);
+  const words = ['−50', 'line-through', '14,99', '179,88', 'Économise', 'Black Friday', 'J’en profite'];
+  const leftovers = words.filter((w) => after.includes(w));
+  // Le bras A revu (07/12/2026, design/app/MFormules et FormulesA) : la fenêtre des formules n'a plus de Black Friday,
+  // à aucune date. Les autres écrans le gardent jusqu'au 30/11.
+  if (SANS_BF.has(n)) {
+    const avant = words.filter((w) => before.includes(w));
+    ok(!avant.length && !leftovers.length && /359,88/.test(before) && /359,88/.test(after), `${n} : 359,88 € sans réduction le 25/11 comme le 2/12${avant.concat(leftovers).length ? ' — reste : ' + avant.concat(leftovers).join(', ') : ''}`);
+    continue;
+  }
   const bf = /14,99/.test(before) && /179,88/.test(before) && /−50/.test(before) && /line-through/.test(before);
-  const leftovers = ['−50', 'line-through', '14,99', '179,88', 'Économise', 'Black Friday', 'J’en profite'].filter((w) => after.includes(w));
   ok(bf && !leftovers.length && /359,88/.test(after), `${n} : Black Friday le 25/11 ; le 2/12, 359,88 € sans réduction${leftovers.length ? ' — reste : ' + leftovers.join(', ') : ''}${/359,88/.test(after) ? '' : ' — 359,88 absent'}`);
 }
 // /plan (bras B du test A/B) : les formules du paywall, le 25/11 puis le 2/12. Le 2/12, le paiement facture l'annuel

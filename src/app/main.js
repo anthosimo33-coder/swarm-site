@@ -649,9 +649,10 @@ function App() {
   if (quota) return h(Quota, { until: quota });
   // Document absent : jamais l'exemple du canevas à la place des données.
   if (data === null) return h(Missing, { fiche: Object.keys(screen.params).length > 0 });
-  const onPlans = () => {
+  // vue = 'garantie' : la fenêtre ouverte sur la garantie (la frise de l'aperçu, « Jour 30 », design/app/MApercuApps).
+  const onPlans = (vue) => {
     act('verrou', { quoi: verrouClique(screen.route.path === APERCU ? 'apercu' : Object.keys(screen.params).length ? 'fiche' : 'autre') });
-    setPlans(true);
+    setPlans(vue === 'garantie' ? 'garantie' : true);
   };
   const loaded = () => redraw((n) => n + 1); // un écran secondaire vient d'arriver (audit F4)
   let page;
@@ -682,7 +683,7 @@ function App() {
   }
   const total = (!user.pro && (board('apps').value || {}).total) || undefined;
   const Sheet = plans ? (screen.mobile ? MFormules : Formules)(loaded) : null;
-  const sheet = Sheet ? h(Sheet, { onClose: () => setPlans(false), checkout: CHECKOUT, total, prix }) : null;
+  const sheet = Sheet ? h(Sheet, { onClose: () => setPlans(false), vue: plans === 'garantie' ? 'garantie' : 'formules', checkout: CHECKOUT, total, prix }) : null;
   const Menu = menu && !screen.mobile ? MenuCompte(loaded) : null;
   const account = Menu
     ? h(Menu, { user, total: (board('apps').value || {}).total, onClose: () => setMenu(false), onPlans: () => { act('verrou', { quoi: 'menu' }); setMenu(false); setPlans(true); },

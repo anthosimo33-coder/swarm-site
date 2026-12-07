@@ -141,7 +141,11 @@ ok(!bad.length, `chaque api.<module>.<nom> du front existe et est appelé comme 
   const reg = read('design/app/ReglagesA.dc.html');
   ok(/\.reg-mob \.reg-in,\.reg-mob \.reg-search input\{font-size:16px\}/.test(reg) && /\.reg-mob \.reg-legal a\{[^}]*min-height:44px/.test(reg),
     'Réglages sur téléphone : champs en 16 px (pas de zoom iOS), liens légaux de 44 px (audit Q58)');
-  ok(/@media \(max-width:389px\)\{\.mapr-bf\{/.test(read('design/app/MApercuApps.dc.html')), 'Aperçu mobile : le bandeau Black Friday se resserre sous 390 px (audit Q71)');
+  // Audit Q71 : rien de coupé sous 390 px. Le bandeau Black Friday est parti avec le bras A revu (07/12/2026) ; les cartes
+  // de l'aperçu se resserrent avec l'écran, la suivante toujours visible au bord.
+  const mia = read('design/app/MApercuApps.dc.html');
+  ok(/\.mia-card\{[^}]*flex:0 0 min\(300px,calc\(100% - 58px\)\)/.test(mia) && /\.mia-lock\{[^}]*flex:0 0 min\(300px,calc\(100% - 58px\)\)/.test(mia),
+    'Aperçu mobile : les cartes se resserrent sous 390 px (audit Q71)');
   ok(!/Tu changes quand tu veux/.test(read('design/app/FormulesA.dc.html') + read('design/app/MFormules.dc.html')), '« Tu changes quand tu veux » retiré des formules (audit Q74)');
 }
 

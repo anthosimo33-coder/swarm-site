@@ -239,5 +239,12 @@ if (typeof sign.signedPage === 'function') {
 }
 const topOf = (f) => readFileSync(path.join(root, f), 'utf8').match(/PREVIEW_TOP = (\d+)/)?.[1];
 ok(topOf('convex/boards.ts') === topOf('convex/radarModels.ts'), `PREVIEW_TOP identique dans boards.ts et radarModels.ts (${topOf('convex/boards.ts')}, ${topOf('convex/radarModels.ts')})`);
+// Bras A revu (07/12/2026) : les cartes de l'aperçu (téléphone et ordinateur) sont les apps que le serveur ouvre, dans le
+// même ordre — sinon « ouvrir » mène à une fiche fermée.
+const apercuSlugs = JSON.parse(readFileSync(path.join(root, 'convex/radarModels.ts'), 'utf8').match(/APERCU_SLUGS = (\[[^\]]*\])/)?.[1] || '[]');
+for (const f of ['design/app/MApercuApps.dc.html', 'design/app/ApercuA.dc.html']) {
+  const cartes = [...readFileSync(path.join(root, f), 'utf8').matchAll(/\{ slug: '([^']+)'/g)].map((m) => m[1]);
+  ok(cartes.length === apercuSlugs.length && cartes.every((c, i) => c === apercuSlugs[i]), `${f} : les cartes (${cartes.join(', ')}) sont APERCU_SLUGS (${apercuSlugs.join(', ')})`);
+}
 console.log(fail ? `${fail} échec(s)` : 'tout passe');
 process.exit(fail ? 1 : 0);

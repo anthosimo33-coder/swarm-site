@@ -12,11 +12,14 @@ const DAY = 86_400_000;
 
 /** Chaque règle rend la liste de ses manquements (vide : tenue). */
 const RULES = [
-  ['apps:top = les premières apps de « apps », et leur nombre (audit F1)', (docs) => {
+  ['apps:top = les apps du bras A (APERCU_SLUGS) que le classement a, puis les premières de « apps », et leur nombre (audit F1)', (docs) => {
     const apps = docs.get('apps'), top = docs.get('apps:top'), out = [];
     if (!top) return ['apps:top absent'];
     const n = models.PREVIEW_TOP ?? 3;
-    if (JSON.stringify(top.apps.map((a) => a.slug)) !== JSON.stringify(apps.apps.slice(0, n).map((a) => a.slug))) out.push(`top ${top.apps.map((a) => a.slug)} ≠ ${apps.apps.slice(0, n).map((a) => a.slug)}`);
+    const listed = apps.apps.map((a) => a.slug);
+    const bras = (models.APERCU_SLUGS ?? []).filter((s) => listed.includes(s));
+    const want = [...bras, ...listed.filter((s) => !bras.includes(s))].slice(0, n);
+    if (JSON.stringify(top.apps.map((a) => a.slug)) !== JSON.stringify(want)) out.push(`top ${top.apps.map((a) => a.slug)} ≠ ${want}`);
     if (top.total !== apps.apps.length) out.push(`total ${top.total} ≠ ${apps.apps.length}`);
     // Audit S29 : rien d'autre (ni marchés, ni apps par pays, ni niches de la base payante).
     if (Object.keys(top).sort().join() !== 'apps,total,updatedAt') out.push(`champs de apps:top : ${Object.keys(top).join(', ')}`);
@@ -341,7 +344,26 @@ const ideaFails = (() => {
 })();
 console.log(`${ideaFails.length ? 'ÉCHEC' : 'OK   '} Idées d'accroches : l'accroche couverte par une idée montrée disparaît, pas les autres ; formats préparés par la synchro = mêmes pages${ideaFails.length ? ` : ${ideaFails.join(' ; ')}` : ''}`);
 
-let fail = (bioFails.length ? 1 : 0) + (titleFails.length ? 1 : 0) + (ideaFails.length ? 1 : 0);
+// Le bras A revu (07/12/2026) : l'aperçu ouvre les apps d'APERCU_SLUGS quand le classement les a, dans leur ordre à
+// elles et pas celui du classement ; la place d'une absente va à la première du classement (convex/radarModels.ts,
+// buildBoards). L'export inventé n'a aucune de ces apps : deux des siennes en prennent le nom, la 3e reste absente.
+const apercuFails = (() => {
+  const out = [], S = models.APERCU_SLUGS ?? [];
+  if (S.length < 3) return [`APERCU_SLUGS : ${S.length} app(s)`];
+  const raw = fixtureRaw();
+  const rename = { 'app-6': S[1], 'app-2': S[0] };
+  for (const a of raw.apps) if (rename[a.slug]) a.slug = rename[a.slug];
+  const docs = boardsOf(models, raw);
+  const listed = docs.get('apps').apps.map((a) => a.slug), top = docs.get('apps:top');
+  for (const s of [S[0], S[1]]) if (!listed.includes(s)) out.push(`${s} absente du classement inventé`);
+  const want = [S[0], S[1], listed.find((s) => s !== S[0] && s !== S[1])];
+  if (top.apps.map((a) => a.slug).join() !== want.join()) out.push(`apps:top ${top.apps.map((a) => a.slug).join(', ')} ≠ ${want.join(', ')}`);
+  if (top.total !== listed.length) out.push(`total ${top.total} ≠ ${listed.length}`);
+  return out;
+})();
+console.log(`${apercuFails.length ? 'ÉCHEC' : 'OK   '} Aperçu du bras A : apps:top ouvre Wing AI et Knowunity quand le classement les a, puis la première du classement${apercuFails.length ? ` : ${apercuFails.join(' ; ')}` : ''}`);
+
+let fail = (bioFails.length ? 1 : 0) + (titleFails.length ? 1 : 0) + (ideaFails.length ? 1 : 0) + (apercuFails.length ? 1 : 0);
 const run = async (label, docs, strict, raw) => {
   console.log(`── ${label} : ${docs.size} pages`);
   for (const [name, rule] of RULES) {
