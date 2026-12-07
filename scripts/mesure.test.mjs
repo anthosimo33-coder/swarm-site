@@ -322,8 +322,9 @@ function dataset() {
 // ─── La période : depuis le dernier jalon (par défaut) ou depuis le début ───
 {
   const J = M.DEPUIS;
-  ok(J === Date.parse('2026-12-07T16:25:00+01:00') && M.PERIODES[0][0] === J && sp(M.PERIODES[0][1]) === 'Depuis le 07/12 16 h 25' && M.PERIODES.at(-1)[0] === null && M.PERIODES.at(-1)[1] === 'Depuis le début',
-    'la période par défaut part du dernier jalon, le 07/12 à 16 h 25 (Paris) ; puis « Depuis le début »');
+  ok(J === Date.parse('2026-12-07T17:23:30+01:00') && M.PERIODES[0][0] === J && sp(M.PERIODES[0][1]) === 'Depuis le 07/12 17 h 23' && M.PERIODES.at(-1)[0] === null && M.PERIODES.at(-1)[1] === 'Depuis le début',
+    'la période par défaut part du dernier jalon, l\'annuel à −40 % le 07/12 à 17 h 23 (Paris) ; puis « Depuis le début »');
+  ok(M.JALONS.length === 2 && M.JALONS.some((j) => j.t === Date.parse('2026-12-07T16:25:00+01:00') && j.court === 'bras refaits'), 'le jalon des bras refaits (16 h 25) reste marqué');
   const parc = (v, t0, b, u, o = {}) => ({ v, t0, u, b, x: t0, f: false, langue: 'fr', appareil: 'telephone', origine: 'tiktok', page: b === 'A' ? '/' : '/plan', ecrans: b === 'B' ? { accueil: 0 } : null, reponses: null, paywall: null, payer: null, ...o });
   const D = {
     now: J + 2 * DAY,
@@ -344,16 +345,16 @@ function dataset() {
   ok(ab.A.vis === 0 && ab.B.vis === 1 && ab.A.ins === 0 && ab.B.ins === 1, 'test A/B, période par défaut : le visiteur arrivé avant le jalon (et son inscription) n\'y est pas');
   ok(ab0.A.vis === 1 && ab0.B.vis === 2 && ab0.A.ins === 1, '« Depuis le début » : il y est');
   ok(ab.robots.A === 0 && ab.robots.B === 2 && ab0.robots.A === 1, 'les robots suivent la période, d\'après leur arrivée (sans arrivée lue : comptés)');
-  ok(sp(ab.periode) === 'Depuis le 07/12 16 h 25 · 3 jours' && sp(ab0.periode) === 'Depuis le 04/12 · 6 jours', `le texte de la période (${ab.periode} ; ${ab0.periode})`);
-  ok(ab.courbe.jours[0] === '07/12' && ab.courbe.jalons.length === 0 && ab0.courbe.jalons.length === 1 && ab0.courbe.jalons[0].i === 3 && sp(ab0.courbe.jalons[0].label) === '07/12 · bras refaits',
-    'la courbe part du jalon ; depuis le début, elle le marque le 07/12');
+  ok(sp(ab.periode) === 'Depuis le 07/12 17 h 23 · 3 jours' && sp(ab0.periode) === 'Depuis le 04/12 · 6 jours', `le texte de la période (${ab.periode} ; ${ab0.periode})`);
+  ok(ab.courbe.jours[0] === '07/12' && ab.courbe.jalons.length === 0 && ab0.courbe.jalons.length === 1 && ab0.courbe.jalons[0].i === 3 && sp(ab0.courbe.jalons[0].label) === '07/12 · bras refaits · annuel −40 %',
+    'la courbe part du jalon ; depuis le début, elle marque le 07/12 d\'un seul trait, les deux jalons du jour réunis');
   ok(M.computeOnboarding(D, defaut).N === 1 && M.computeOnboarding(D, debut).N === 2, 'onboarding B : la même période');
   const ac = M.computeActivation(D, defaut), ac0 = M.computeActivation(D, debut);
-  ok(ac.N === 1 && ac.jalon && sp(ac.sous) === '1 inscrit depuis le 07/12 16 h 25' && ac0.N === 2 && !ac0.jalon, 'activation : un inscrit compte si son inscription est après le jalon');
+  ok(ac.N === 1 && ac.jalon && sp(ac.sous) === '1 inscrit depuis le 07/12 17 h 23' && ac0.N === 2 && !ac0.jalon, 'activation : un inscrit compte si son inscription est après le jalon');
   ok(M.computeProvenance(D, { ...defaut, period: 'tout' }).total === 1 && M.computeProvenance(D, { ...debut, period: 'tout' }).total === 3
-    && sp(M.computeProvenance(D, { ...defaut, period: '30' }).sousCourt) === 'Depuis le 07/12 16 h 25 · 1 visiteur', 'provenance : la même période, dite dans le sous-titre');
+    && sp(M.computeProvenance(D, { ...defaut, period: '30' }).sousCourt) === 'Depuis le 07/12 17 h 23 · 1 visiteur', 'provenance : la même période, dite dans le sous-titre');
   const pe = M.computePersonnes(D, defaut);
-  ok(pe.lignes.length === 1 && pe.lignes[0].id === 'ub' && M.computePersonnes(D, debut).lignes.length === 2 && sp(pe.sousCourt) === '1 inscrit depuis le 07/12 16 h 25 · 0 payé', 'personnes : les inscrits de la période');
+  ok(pe.lignes.length === 1 && pe.lignes[0].id === 'ub' && M.computePersonnes(D, debut).lignes.length === 2 && sp(pe.sousCourt) === '1 inscrit depuis le 07/12 17 h 23 · 0 payé', 'personnes : les inscrits de la période');
 }
 
 end();

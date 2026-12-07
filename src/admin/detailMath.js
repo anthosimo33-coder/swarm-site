@@ -48,6 +48,8 @@ export const ddh = (t) => { const [H, M] = hm(t).split(':'); return `${dd(t)} ${
 // (court : son libellé sur la courbe).
 export const JALONS = [
   { t: Date.parse('2026-12-07T16:25:00+01:00'), label: 'Bras A et B refaits (#111 à #115)', court: 'bras refaits' },
+  // Le site en ligne à 17 h 23 min 03, le serveur à 17 h 23 min 24 : la période part après les deux.
+  { t: Date.parse('2026-12-07T17:23:30+01:00'), label: 'Annuel à −40 % (#119)', court: 'annuel −40 %' },
 ];
 export const DEPUIS = JALONS.length ? Math.max(...JALONS.map((j) => j.t)) : null;
 /** Le choix de période, en haut de Détail : depuis le dernier jalon (par défaut), ou depuis le début (null). */
