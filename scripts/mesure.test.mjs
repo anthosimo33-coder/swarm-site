@@ -190,8 +190,8 @@ const page = (ctx, e, v, b, p = {}, f = false, robot) => mods.mesure.page.handle
   await page(w.ctx, 'ab_exposition', V2, 'A', { langue: 'fr', appareil: 'ordinateur' }, false, true);
   ok(w.m.rows('parcours').find((p) => p.v === V2).robot === true && w.m.rows('traces').filter((t) => t.v === V2).length === 2, 'un robot : son parcours est gardé, marqué, avec ses traces');
   const d = await mods.mesure.detail.handler(w.ctx, {});
-  ok(d.robots.length === 1 && d.robots[0].b === 'A' && d.robots[0].langue === 'fr' && d.robots[0].appareil === 'ordinateur' && !d.parcours.some((p) => p.v === V2),
-    'le détail retire le robot des parcours et le compte à part (bras, langue, appareil)');
+  ok(d.robots.length === 1 && d.robots[0].b === 'A' && d.robots[0].langue === 'fr' && d.robots[0].appareil === 'ordinateur' && typeof d.robots[0].t0 === 'number' && !d.parcours.some((p) => p.v === V2),
+    'le détail retire le robot des parcours et le compte à part (bras, langue, appareil, arrivée)');
   ok(d.users.length === 2 && d.parcours.length === 1 && d.parcours[0].origine === 'tiktok' && d.parcours[0].x === null && d.users.find((u) => u.id === lea).visiteur === V,
     'le détail rend les comptes et les parcours');
   ok(d.paiements.length === 1 && d.paiements[0].total === 29.99 && d.clics.length === 1 && d.clics[0].t === 4 && d.abonnes[0].actif === true && d.abonnes[0].annuel === false,
@@ -317,6 +317,43 @@ function dataset() {
   for (let i = 40; i < 60; i++) add(i, 'google', i < 42);
   const pr = M.computeProvenance({ now: NOW, users, parcours, usages: [], clics: [], paiements, abonnes: [], semaine: [] }, { hideTests: true, period: '7' });
   ok(sp(pr.titre) === 'La recherche Google : 3,00 € par visiteur, 4 fois l’appli TikTok' && pr.origines.find((o) => o.k === 'google').rc === '#4C9AFF', 'la meilleure origine par visiteur, comparée à celle qui amène le plus');
+}
+
+// ─── La période : depuis le dernier jalon (par défaut) ou depuis le début ───
+{
+  const J = M.DEPUIS;
+  ok(J === Date.parse('2026-12-07T16:25:00+01:00') && M.PERIODES[0][0] === J && sp(M.PERIODES[0][1]) === 'Depuis le 07/12 16 h 25' && M.PERIODES.at(-1)[0] === null && M.PERIODES.at(-1)[1] === 'Depuis le début',
+    'la période par défaut part du dernier jalon, le 07/12 à 16 h 25 (Paris) ; puis « Depuis le début »');
+  const parc = (v, t0, b, u, o = {}) => ({ v, t0, u, b, x: t0, f: false, langue: 'fr', appareil: 'telephone', origine: 'tiktok', page: b === 'A' ? '/' : '/plan', ecrans: b === 'B' ? { accueil: 0 } : null, reponses: null, paywall: null, payer: null, ...o });
+  const D = {
+    now: J + 2 * DAY,
+    users: [
+      { id: 'ua', t: J - 50 * MIN, email: 'avant@gmail.com', test: false, bras: 'A', force: false, visiteur: 'va' },
+      { id: 'ub', t: J + 70 * MIN, email: 'apres@gmail.com', test: false, bras: 'B', force: false, visiteur: 'vb' },
+    ],
+    parcours: [
+      parc('v0', J - 3 * DAY, 'B', null, { origine: 'direct' }),
+      parc('va', J - HOUR, 'A', 'ua'),
+      parc('vb', J + HOUR, 'B', 'ub', { origine: 'google', ecrans: { accueil: 0, inscription: 20_000 } }),
+    ],
+    robots: [{ b: 'A', langue: 'fr', appareil: 'telephone', t0: J - DAY }, { b: 'B', langue: 'fr', appareil: 'telephone', t0: J + MIN }, { b: 'B', langue: 'fr', appareil: 'telephone' }],
+    usages: [], clics: [], paiements: [], abonnes: [], semaine: [],
+  };
+  const defaut = { hideTests: true, depuis: M.DEPUIS }, debut = { hideTests: true, depuis: null };
+  const ab = M.computeAB(D, defaut), ab0 = M.computeAB(D, debut);
+  ok(ab.A.vis === 0 && ab.B.vis === 1 && ab.A.ins === 0 && ab.B.ins === 1, 'test A/B, période par défaut : le visiteur arrivé avant le jalon (et son inscription) n\'y est pas');
+  ok(ab0.A.vis === 1 && ab0.B.vis === 2 && ab0.A.ins === 1, '« Depuis le début » : il y est');
+  ok(ab.robots.A === 0 && ab.robots.B === 2 && ab0.robots.A === 1, 'les robots suivent la période, d\'après leur arrivée (sans arrivée lue : comptés)');
+  ok(sp(ab.periode) === 'Depuis le 07/12 16 h 25 · 3 jours' && sp(ab0.periode) === 'Depuis le 04/12 · 6 jours', `le texte de la période (${ab.periode} ; ${ab0.periode})`);
+  ok(ab.courbe.jours[0] === '07/12' && ab.courbe.jalons.length === 0 && ab0.courbe.jalons.length === 1 && ab0.courbe.jalons[0].i === 3 && sp(ab0.courbe.jalons[0].label) === '07/12 · bras refaits',
+    'la courbe part du jalon ; depuis le début, elle le marque le 07/12');
+  ok(M.computeOnboarding(D, defaut).N === 1 && M.computeOnboarding(D, debut).N === 2, 'onboarding B : la même période');
+  const ac = M.computeActivation(D, defaut), ac0 = M.computeActivation(D, debut);
+  ok(ac.N === 1 && ac.jalon && sp(ac.sous) === '1 inscrit depuis le 07/12 16 h 25' && ac0.N === 2 && !ac0.jalon, 'activation : un inscrit compte si son inscription est après le jalon');
+  ok(M.computeProvenance(D, { ...defaut, period: 'tout' }).total === 1 && M.computeProvenance(D, { ...debut, period: 'tout' }).total === 3
+    && sp(M.computeProvenance(D, { ...defaut, period: '30' }).sousCourt) === 'Depuis le 07/12 16 h 25 · 1 visiteur', 'provenance : la même période, dite dans le sous-titre');
+  const pe = M.computePersonnes(D, defaut);
+  ok(pe.lignes.length === 1 && pe.lignes[0].id === 'ub' && M.computePersonnes(D, debut).lignes.length === 2 && sp(pe.sousCourt) === '1 inscrit depuis le 07/12 16 h 25 · 0 payé', 'personnes : les inscrits de la période');
 }
 
 end();

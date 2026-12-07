@@ -13,7 +13,9 @@
 //   après l'inscription ; « revenu le lendemain » = actif le jour suivant l'inscription, en jours de Paris ;
 // - les chances = la probabilité que B fasse mieux que A, tirée de 20 000 simulations (loi bêta, a priori uniforme ;
 //   pour le revenu, le montant moyen par payé rééchantillonné) ;
-// - visiteurs nécessaires = de quoi voir un taux de paiement doubler, à 5 % de risque et 80 % de puissance.
+// - visiteurs nécessaires = de quoi voir un taux de paiement doubler, à 5 % de risque et 80 % de puissance ;
+// - la période = depuis un jalon (JALONS, le dernier par défaut) ou depuis le début : un visiteur compte si son arrivée
+//   (t0) est après, un inscrit si son inscription l'est.
 import { UTILES, jourParis } from '../../convex/mesureMath.ts';
 
 export const HOUR = 3_600_000;
@@ -38,6 +40,20 @@ export const dd = (t) => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit
 export const hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', ...TZ });
 /** Le jour de Paris n° `d` (jourParis) en « jj/mm ». */
 export const ddJour = (d) => new Date(d * DAY + 12 * HOUR).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+/** Un instant en « jj/mm 16 h 25 », heure de Paris. */
+export const ddh = (t) => { const [H, M] = hm(t).split(':'); return `${dd(t)} ${Number(H)} h ${M}`; };
+
+// ─── Les jalons : un changement des bras mis en ligne (heure de Paris). Avant le dernier, les bras ne se comparent pas
+// avec après : la période par défaut de Détail part de lui, et la courbe du test A/B les marque. Un de plus : une ligne
+// (court : son libellé sur la courbe).
+export const JALONS = [
+  { t: Date.parse('2026-12-07T16:25:00+01:00'), label: 'Bras A et B refaits (#111 à #115)', court: 'bras refaits' },
+];
+export const DEPUIS = JALONS.length ? Math.max(...JALONS.map((j) => j.t)) : null;
+/** Le choix de période, en haut de Détail : depuis le dernier jalon (par défaut), ou depuis le début (null). */
+export const PERIODES = [...(DEPUIS === null ? [] : [[DEPUIS, `Depuis le ${ddh(DEPUIS)}`]]), [null, 'Depuis le début']];
+/** Dans la période qui part de `depuis` (null : depuis le début). */
+const apres = (t, depuis) => !depuis || t >= depuis;
 
 /** Une durée lisible : « 40 s », « 2 min », « 1 min 10 », « 3 h 05 », « 4 j ». */
 export function duree(ms) {
@@ -204,16 +220,18 @@ function armStats(ps, R, X) {
   return s;
 }
 
-export function computeAB(data, { hideTests = true, langue = null, appareil = null } = {}, now = data.now) {
+export function computeAB(data, { hideTests = true, langue = null, appareil = null, depuis = null } = {}, now = data.now) {
   const R = relier(data, hideTests);
-  const all = data.parcours.filter((p) => p.b && p.x && !p.f && (() => { const u = R.userOf(p); return !u || R.ok(u); })());
+  const all = data.parcours.filter((p) => p.b && p.x && !p.f && apres(p.t0, depuis) && (() => { const u = R.userOf(p); return !u || R.ok(u); })());
   const ps = all.filter((p) => (!langue || p.langue === langue) && (!appareil || p.appareil === appareil));
   const [A, B] = ARMS.map((X) => armStats(ps, R, X));
-  // Les robots tirés au sort, écartés du test : comptés par bras, sous les mêmes filtres.
-  const rob = (data.robots || []).filter((r) => (!langue || r.langue === langue) && (!appareil || r.appareil === appareil));
+  // Les robots tirés au sort, écartés du test : comptés par bras, sous les mêmes filtres et sur la même période (un
+  // robot lu sans son arrivée, par un backend d'avant le 07/12/2026, reste compté).
+  const rob = (data.robots || []).filter((r) => (r.t0 === undefined || apres(r.t0, depuis)) && (!langue || r.langue === langue) && (!appareil || r.appareil === appareil));
   const robots = { A: rob.filter((r) => r.b === 'A').length, B: rob.filter((r) => r.b === 'B').length };
   const nRob = robots.A + robots.B;
-  const debut = all.length ? Math.min(...all.map((p) => p.t0)) : null;
+  // Le début : le jalon choisi, ou le premier visiteur.
+  const debut = depuis ?? (all.length ? Math.min(...all.map((p) => p.t0)) : null);
   const jours = debut === null ? 0 : jourParis(now) - jourParis(debut) + 1;
   const ch = {
     ins: chance(A.ins, A.vis, B.ins, B.vis), pw: chance(A.pw, A.vis, B.pw, B.vis), clic: chance(A.clic, A.vis, B.clic, B.vis),
@@ -293,7 +311,7 @@ export function computeAB(data, { hideTests = true, langue = null, appareil = nu
     row('Revenu par visiteur', 'Le juge du test', rpv.A, rpv.B, ch.rpv, { money: true, juge: true }),
   ];
 
-  // La courbe : inscrits et payés cumulés, par jour, depuis le premier visiteur.
+  // La courbe : inscrits et payés cumulés, par jour, depuis le début de la période.
   const d0 = debut === null ? jourParis(now) : jourParis(debut);
   const n = Math.max(2, jourParis(now) - d0 + 1);
   const cumul = (X, kind) => {
@@ -310,7 +328,15 @@ export function computeAB(data, { hideTests = true, langue = null, appareil = nu
     let s = 0;
     return counts.map((c) => (s += c));
   };
-  const courbe = { jours: Array.from({ length: n }, (_, i) => ddJour(d0 + i)), insA: cumul('A', 'ins'), insB: cumul('B', 'ins'), payA: cumul('A', 'pay'), payB: cumul('B', 'pay') };
+  // Les jalons tombés après le premier jour de la courbe : un trait par jour, leurs libellés courts réunis.
+  const jalons = [];
+  for (const jl of JALONS) {
+    const i = jourParis(jl.t) - d0;
+    if (i <= 0 || i >= n) continue;
+    const deja = jalons.find((x) => x.i === i);
+    if (deja) { deja.label += ' · ' + jl.court; deja.titre += ' ; ' + jl.label; } else jalons.push({ i, label: `${ddJour(d0 + i)} · ${jl.court}`, titre: `${ddh(jl.t)} · ${jl.label}` });
+  }
+  const courbe = { jours: Array.from({ length: n }, (_, i) => ddJour(d0 + i)), insA: cumul('A', 'ins'), insB: cumul('B', 'ins'), payA: cumul('A', 'pay'), payB: cumul('B', 'pay'), jalons };
 
   const delais = [
     ['Arrivée → inscription', duree(median(A.delais.ins)), duree(median(B.delais.ins))],
@@ -330,7 +356,7 @@ export function computeAB(data, { hideTests = true, langue = null, appareil = nu
 
   return {
     vide: all.length === 0, debut, jours, etat, W, titre, texte, rythme,
-    periode: debut === null ? 'Aucun visiteur mesuré pour l’instant' : `Depuis le ${dd(debut)} · ${jours} jour${jours > 1 ? 's' : ''}`,
+    periode: debut === null ? 'Aucun visiteur mesuré pour l’instant' : `Depuis le ${depuis ? ddh(depuis) : dd(debut)} · ${jours} jour${jours > 1 ? 's' : ''}`,
     pill: etat === 'verdict' ? `Tranché · jour ${jours}` : `En cours · jour ${jours}`,
     pillDot: etat === 'verdict' ? '#5CD394' : '#4C9AFF',
     edge: etat === 'tot' ? 'rgba(255,255,255,0.09)' : W === 'B' ? (etat === 'verdict' ? 'rgba(76,154,255,0.45)' : 'rgba(76,154,255,0.30)') : (etat === 'verdict' ? 'rgba(201,209,220,0.45)' : 'rgba(201,209,220,0.30)'),
@@ -382,9 +408,9 @@ export const reponseLabel = (q, r) => {
   return o ? o[1] : String(r);
 };
 
-export function computeOnboarding(data, { hideTests = true, langue = null } = {}, now = data.now) {
+export function computeOnboarding(data, { hideTests = true, langue = null, depuis = null } = {}, now = data.now) {
   const R = relier(data, hideTests);
-  const ps = data.parcours.filter((p) => p.b === 'B' && p.x && !p.f && (!langue || p.langue === langue) && (() => { const u = R.userOf(p); return !u || R.ok(u); })());
+  const ps = data.parcours.filter((p) => p.b === 'B' && p.x && !p.f && apres(p.t0, depuis) && (!langue || p.langue === langue) && (() => { const u = R.userOf(p); return !u || R.ok(u); })());
   const N = ps.length;
   const idx = new Map(ECRANS.map(([k], i) => [k, i]));
   const INS = idx.get('inscription'), LAST = ECRANS.length - 1;
@@ -420,10 +446,10 @@ export function computeOnboarding(data, { hideTests = true, langue = null } = {}
     const mx = Math.max(1, ...rep.map((r) => r.n));
     return { titre, total: `${num(tot)} réponse${tot > 1 ? 's' : ''}`, rep: rep.map((r) => ({ ...r, w: ((r.n / mx) * 100).toFixed(0) + '%' })) };
   });
-  const debut = ps.length ? Math.min(...ps.map((p) => p.t0)) : null;
+  const debut = depuis ?? (ps.length ? Math.min(...ps.map((p) => p.t0)) : null);
   return {
     vide: N === 0, N, debut,
-    sous: `${num(N)} visiteur${N > 1 ? 's' : ''} du bras B${debut ? ` depuis le ${dd(debut)}` : ''} · ${ECRANS.length} écrans, l’inscription au ${INS + 1}e`,
+    sous: `${num(N)} visiteur${N > 1 ? 's' : ''} du bras B${debut ? ` depuis le ${depuis ? ddh(depuis) : dd(debut)}` : ''} · ${ECRANS.length} écrans, l’inscription au ${INS + 1}e`,
     sousCourt: `${num(N)} visiteur${N > 1 ? 's' : ''} du bras B · l’inscription au ${INS + 1}e écran`,
     titre: N === 0 ? 'Aucun visiteur du bras B pour l’instant' : top && top.partis > 0 ? `${num(top.partis)} sur ${num(top.vus)} partent ${top.ou}` : 'Personne n’est parti en route',
     texte: N === 0 ? 'Les écrans se remplissent dès qu’un visiteur est tiré dans le bras B.' : top && top.partis > 0 ? textes[top.k] || 'C’est l’écran où le plus de visiteurs s’arrêtent.' : '',
@@ -455,12 +481,14 @@ function activ(users, R, today) {
   return { rows, N: rows.length, act: rows.filter((r) => r.act).length, delai: median(rows.filter((r) => r.pr).map((r) => r.pr.t - r.u.t)), j1: back(1), j7: back(7), paid: rows.filter((r) => r.paid).length };
 }
 
-export function computeActivation(data, { hideTests = true, bras = null } = {}, now = data.now) {
+export function computeActivation(data, { hideTests = true, bras = null, depuis = null } = {}, now = data.now) {
   const R = relier(data, hideTests);
   const today = jourParis(now);
-  const debut = R.debut;
+  // Le début : le jalon choisi, jamais avant le début de la mesure (les inscrits d'avant n'ont pas d'usage noté).
+  const debut = R.debut === null ? null : Math.max(R.debut, depuis || 0);
+  const jalon = debut !== null && debut > R.debut;
   const after = data.users.filter((u) => R.ok(u) && debut !== null && u.t >= debut);
-  const avant = data.users.filter((u) => R.ok(u) && (debut === null || u.t < debut)).length;
+  const avant = data.users.filter((u) => R.ok(u) && (R.debut === null || u.t < R.debut)).length;
   const pop = after.filter((u) => !bras || u.bras === bras);
   const S = activ(pop, R, today);
   const rate = (x, n) => (n ? x / n : null);
@@ -514,8 +542,9 @@ export function computeActivation(data, { hideTests = true, bras = null } = {}, 
     ['Apps ouvertes', med('app')], ['Vidéos regardées', med('video')], ['Sites copiés', med('copie')], ['Alertes créées', med('alerte')],
   ];
   return {
-    vide: after.length === 0, debut: debut ?? now, avant, N: S.N,
-    sous: S.N === 0 ? `Mesure lancée le ${dd(debut ?? now)} · aucun inscrit depuis` : `${num(S.N)} inscrit${S.N > 1 ? 's' : ''} depuis le ${dd(debut)}, début de la mesure`,
+    vide: after.length === 0, debut: debut ?? now, jalon, avant, N: S.N,
+    sous: jalon ? `${num(S.N)} inscrit${S.N > 1 ? 's' : ''} depuis le ${ddh(debut)}`
+      : S.N === 0 ? `Mesure lancée le ${dd(debut ?? now)} · aucun inscrit depuis` : `${num(S.N)} inscrit${S.N > 1 ? 's' : ''} depuis le ${dd(debut)}, début de la mesure`,
     kpis, premiere, parBras, verrous, cohortes, abonnes,
   };
 }
@@ -530,14 +559,17 @@ export const ORIGINES = [
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nomOrigine = (k) => (ORIGINES.find((o) => o[0] === k) || ORIGINES[ORIGINES.length - 1]);
 
-export function computeProvenance(data, { hideTests = true, period = '30' } = {}, now = data.now) {
+export function computeProvenance(data, { hideTests = true, period = '30', depuis = null } = {}, now = data.now) {
   const R = relier(data, hideTests);
   const today = jourParis(now);
   const base = data.parcours.filter((p) => p.origine && !p.f && (() => { const u = R.userOf(p); return !u || R.ok(u); })());
-  const first = base.length ? Math.min(...base.map((p) => jourParis(p.t0))) : today;
-  // Jamais avant le premier jour mesuré : des colonnes vides diraient « personne », alors qu'on ne comptait pas.
+  const mesure = base.length ? Math.min(...base.map((p) => jourParis(p.t0))) : today;
+  // Jamais avant le premier jour mesuré : des colonnes vides diraient « personne », alors qu'on ne comptait pas. Avec
+  // un jalon, rien avant son jour (et, ce jour-là, rien avant son heure).
+  const first = depuis ? Math.max(mesure, jourParis(depuis)) : mesure;
   const from = Math.max(first, period === '7' ? today - 6 : period === '30' ? today - 29 : first);
-  const ps = base.filter((p) => jourParis(p.t0) >= from);
+  const ps = base.filter((p) => apres(p.t0, depuis) && jourParis(p.t0) >= from);
+  const du = depuis && from === jourParis(depuis) ? `Depuis le ${ddh(depuis)}` : `Du ${ddJour(from)} au ${ddJour(today)}`;
   const stat = (sub) => {
     let ins = 0, pay = 0, rev = 0;
     for (const p of sub) { const u = R.userOf(p); if (!u) continue; ins++; if (R.firstPay(u.id)) { pay++; rev += R.revenu(u.id); } }
@@ -577,18 +609,18 @@ export function computeProvenance(data, { hideTests = true, period = '30' } = {}
   const seg = (titre, key, list) => ({ titre, lignes: list.map(([k, nom]) => { const s = stat(ps.filter((p) => p[key] === k)); return { nom, v: num(s.vis), i: num(s.ins), r: money(s.rpv) }; }) });
   return {
     vide: total === 0, total,
-    sous: `Du ${ddJour(from)} au ${ddJour(today)} · ${num(total)} visiteur${total > 1 ? 's' : ''} · l’origine est lue à l’arrivée sur le site`,
-    sousCourt: `Du ${ddJour(from)} au ${ddJour(today)} · ${num(total)} visiteur${total > 1 ? 's' : ''}`,
+    sous: `${du} · ${num(total)} visiteur${total > 1 ? 's' : ''} · l’origine est lue à l’arrivée sur le site`,
+    sousCourt: `${du} · ${num(total)} visiteur${total > 1 ? 's' : ''}`,
     titre, texte, origines, jours, ticks,
     segments: [seg('Par appareil', 'appareil', APPAREILS), seg('Par langue', 'langue', LANGUES)],
   };
 }
 
 // ─── Personnes ───
-export function computePersonnes(data, { hideTests = true, filtre = 'tous', q = '' } = {}, now = data.now) {
+export function computePersonnes(data, { hideTests = true, filtre = 'tous', q = '', depuis = null } = {}, now = data.now) {
   const R = relier(data, hideTests);
   const query = q.trim().toLowerCase();
-  const all = data.users.filter((u) => R.ok(u)).map((u) => {
+  const all = data.users.filter((u) => R.ok(u) && apres(u.t, depuis)).map((u) => {
     const p = R.parcoursOf.get(u.id) || null;
     const us = R.usage.get(u.id) || null;
     const fp = R.firstPay(u.id);
@@ -608,13 +640,16 @@ export function computePersonnes(data, { hideTests = true, filtre = 'tous', q = 
   }).sort((a, b) => b.t - a.t || b.inscrit - a.inscrit);
   const lignes = all.filter((r) => (filtre === 'tous' || (filtre === 'payes' && r.statut === 'paye') || (filtre === 'clic' && r.statut === 'clic') || (filtre === 'inscrits' && r.statut === 'insc'))
     && (!query || r.email.toLowerCase().includes(query)));
-  const depuis = R.debut === null ? null : all.filter((r) => r.inscrit >= R.debut).length;
-  const payes = all.filter((r) => r.statut === 'paye' && (R.debut === null || r.inscrit >= R.debut)).length;
+  // Le début : le jalon choisi, ou celui de la mesure (« Depuis le début » montre aussi les inscrits d'avant).
+  const debut = depuis ?? R.debut;
+  const quand = depuis ? ddh(depuis) : debut === null ? '' : dd(debut);
+  const n = debut === null ? null : all.filter((r) => r.inscrit >= debut).length;
+  const payes = all.filter((r) => r.statut === 'paye' && (debut === null || r.inscrit >= debut)).length;
   return {
     lignes, total: all.length,
-    sousCourt: R.debut === null ? `${num(all.length)} inscrits` : `${num(depuis)} inscrit${depuis > 1 ? 's' : ''} depuis le ${dd(R.debut)} · ${num(payes)} payé${payes > 1 ? 's' : ''}`,
-    sous: R.debut === null ? `${num(all.length)} inscrits · une ligne ouvre le parcours de la personne`
-      : `${num(depuis)} inscrit${depuis > 1 ? 's' : ''} depuis le ${dd(R.debut)} · une ligne ouvre le parcours de la personne`,
+    sousCourt: debut === null ? `${num(all.length)} inscrits` : `${num(n)} inscrit${n > 1 ? 's' : ''} depuis le ${quand} · ${num(payes)} payé${payes > 1 ? 's' : ''}`,
+    sous: debut === null ? `${num(all.length)} inscrits · une ligne ouvre le parcours de la personne`
+      : `${num(n)} inscrit${n > 1 ? 's' : ''} depuis le ${quand} · une ligne ouvre le parcours de la personne`,
   };
 }
 

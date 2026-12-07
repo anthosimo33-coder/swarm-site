@@ -4,10 +4,10 @@
 .dt-nav { border-bottom: 1px solid rgba(255,255,255,0.08); }
 .dt-nav-in { max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 0 32px; display: flex; gap: 32px; overflow-x: auto; scrollbar-width: none; }
 .dt-nav-in::-webkit-scrollbar { display: none; }
-.dt-nav button { height: 52px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; flex-shrink: 0; color: var(--dt-mut); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.dt-nav button:hover { color: #FFFFFF; }
-.dt-nav button.on { color: #FFFFFF; font-weight: 600; box-shadow: inset 0 -2px 0 #4C9AFF; }
-.dt-nav button:focus-visible, .dt-prow:focus-visible, .dt-pcard:focus-visible, .dt-more:focus-visible, .dt-back:focus-visible, .dt-close:focus-visible, .dt-chipbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dt-nav-in > button { height: 52px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; flex-shrink: 0; color: var(--dt-mut); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.dt-nav-in > button:hover { color: #FFFFFF; }
+.dt-nav-in > button.on { color: #FFFFFF; font-weight: 600; box-shadow: inset 0 -2px 0 #4C9AFF; }
+.dt-nav-in > button:focus-visible, .dt-prow:focus-visible, .dt-pcard:focus-visible, .dt-more:focus-visible, .dt-back:focus-visible, .dt-close:focus-visible, .dt-chipbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .dt-wait { padding: 96px 32px; text-align: center; font-size: 14px; color: var(--dt-faint); }
 .dt-main { max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 24px; }
@@ -232,7 +232,7 @@
 
 /* Téléphone (maquettes M-*) */
 .dt-narrow .dt-nav-in { padding: 0 16px; gap: 24px; }
-.dt-narrow .dt-nav button { height: 48px; }
+.dt-narrow .dt-nav-in > button { height: 48px; }
 .dt-narrow .dt-main { padding: 24px 16px 40px; gap: 16px; }
 .dt-narrow .dt-head { flex-direction: column; align-items: stretch; gap: 16px; }
 .dt-narrow .dt-head h1 { font-size: 24px; }
