@@ -100,9 +100,10 @@ for (const [n, f] of Object.entries(pages)) {
 }
 // /plan (bras B du test A/B) : les formules du paywall, le 25/11 puis le 2/12. Le 2/12, le paiement facture l'annuel
 // 359,88 € (convex/whop.ts) : la page l'affiche aussi (jusqu'au 01/12, elle montrait encore 179,88 € et −50 %).
+// Sur téléphone, les formules du paywall D (07/12/2026) sont dans .pm-pwplans.
 for (const n of ['Plan', 'PlanMobile']) {
   const { default: Page } = await import(path.join(root, 'src/pages', n + '.js'));
-  const plans = (at) => (text(Page, at, { ecran: 'paywall', etat: 'question', montant: 7500 }).match(/class="p[dm]-plans[\s\S]*?<\/button>\s*<button[\s\S]*?<\/button>/) || [''])[0];
+  const plans = (at) => (text(Page, at, { ecran: 'paywall', etat: 'question', montant: 7500 }).match(/class="p[dm]-(?:pw)?plans[\s\S]*?<\/button>\s*<button[\s\S]*?<\/button>/) || [''])[0];
   const before = plans(NOV25), after = plans(DEC02);
   const left = ['−50', '14,99', '179,88'].filter((w) => after.includes(w));
   ok(/179,88/.test(before) && /−50/.test(before) && !left.length && /359,88 € par an/.test(after) && /29,99 €/.test(after),

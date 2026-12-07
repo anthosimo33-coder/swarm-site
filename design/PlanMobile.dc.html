@@ -31,7 +31,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .pm-head{position:absolute;left:0;right:0;top:0;height:64px;padding:0 16px;box-sizing:border-box;display:flex;align-items:center;gap:12px;z-index:5}
 .pm-back{-webkit-appearance:none;appearance:none;margin:0;width:44px;height:44px;flex-shrink:0;border:0;border-radius:50%;background:rgba(255,255,255,0.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;display:grid;place-items:center;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .2s ease}
 .pm-back:active{transform:scale(.88)}
-.pm-back:focus-visible,.pm-opt:focus-visible,.pm-tile:focus-visible,.pm-tcard:focus-visible,.pm-pop button:focus-visible,.pm-plan:focus-visible,.pm-quiet:focus-visible,.pm-fp:focus-visible,.pm-calcbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
+.pm-back:focus-visible,.pm-opt:focus-visible,.pm-tile:focus-visible,.pm-tcard:focus-visible,.pm-pop button:focus-visible,.pm-quiet:focus-visible,.pm-fp:focus-visible,.pm-calcbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
 .pm-logo{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .pm-word{font-family:var(--font-display);font-weight:800;font-size:18px;line-height:1;letter-spacing:-0.03em}
 .pm-prog{position:relative;flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,0.10);overflow:hidden}
@@ -96,6 +96,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .pm-live b{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-0.03em}
 
 .pm-ngrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pm-ngrid>:last-child:nth-child(odd){grid-column:1/-1}
 .pm-tile{-webkit-appearance:none;appearance:none;margin:0;height:112px;padding:14px;box-sizing:border-box;border:0;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,0.07),rgba(255,255,255,0.025));box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease,background-color .3s ease}
 .pm-tile:active{transform:scale(.96)}
 .pm-tile.is-sel{background:rgba(76,154,255,0.16);box-shadow:inset 0 0 0 1.5px #4C9AFF,0 14px 34px rgba(11,111,224,0.28)}
@@ -207,27 +208,6 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .pm-fpi{position:absolute;inset:0;display:grid;place-items:center}
 .pm-fp.is-signed .pm-fpi{color:#4C9AFF}
 
-.pm-recap{display:flex;flex-wrap:wrap;gap:8px}
-.pm-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,0.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);font-size:13px;font-weight:500;color:#E6E9EF}
-.pm-inside{display:flex;flex-direction:column;border-radius:22px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.08);padding:4px 16px}
-.pm-irow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,0.07);font-size:14px;color:#E6E9EF}
-.pm-irow:first-child{border-top:0}
-.pm-irow b{font-family:var(--font-display);font-size:16px;font-weight:700;color:#FFFFFF;min-width:26px}
-.pm-irow .pm-stack img{width:24px;height:24px;border-radius:7px}
-.pm-irow .pm-stack img.bl{filter:blur(3px)}
-.pm-strip{display:flex;gap:4px;margin-left:auto}
-.pm-strip img{width:22px;height:34px;border-radius:5px;object-fit:cover;filter:blur(2.5px)}
-.pm-plans{display:flex;flex-direction:column;gap:8px}
-.pm-plan{-webkit-appearance:none;appearance:none;margin:0;position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;box-sizing:border-box;border:0;border-radius:18px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;text-align:left;cursor:pointer;transition:box-shadow .3s ease,background-color .3s ease}
-.pm-plan.is-sel{background:rgba(76,154,255,0.12);box-shadow:inset 0 0 0 1.5px #4C9AFF}
-.pm-radio{width:22px;height:22px;flex-shrink:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.3);display:grid;place-items:center}
-.pm-plan.is-sel .pm-radio{box-shadow:inset 0 0 0 1.5px #4C9AFF}
-.pm-plan.is-sel .pm-radio::after{content:"";width:12px;height:12px;border-radius:50%;background:#4C9AFF}
-.pm-pn{font-weight:700;font-size:16px}
-.pm-ps{font-size:12px;color:#8A93A3;margin-top:2px}
-.pm-pp{margin-left:auto;text-align:right;font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:-0.03em;white-space:nowrap}
-.pm-pp small{display:block;font-family:var(--font-body);font-size:12px;font-weight:500;color:#8A93A3;letter-spacing:0}
-.pm-save{position:absolute;top:-9px;right:16px;height:18px;padding:0 8px;border-radius:999px;background:#0B6FE0;font-family:var(--font-mono);font-size:10px;line-height:18px;letter-spacing:.06em}
 .pm-toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pm-link{-webkit-appearance:none;appearance:none;margin:0;padding:8px 0;border:0;background:none;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,0.35);text-underline-offset:5px}
 .pm-google{-webkit-appearance:none;appearance:none;margin:0;width:100%;height:54px;border:0;border-radius:16px;background:rgba(255,255,255,0.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.16);color:#FFFFFF;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer}
@@ -259,6 +239,66 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .pm-mid{gap:10px !important}
 .pm-scr .pm-h1{font-size:25px !important}
 }
+/* Paywall D (retenu le 07/12/2026) : le chiffre en grand qui glisse sur 3 apps, la frise en 3 étapes (chacune ouvre sa
+   fiche), les formules et « Lancer mon idée ». Tient sans défiler à 390 × 664 (navigateur de TikTok). */
+.pm-scr.pm-pw{padding:0 0 calc(24px + env(safe-area-inset-bottom))}
+.pm-pwt{padding:0 24px;font-size:27px !important;line-height:1.1;letter-spacing:-0.04em;flex-shrink:0}
+.pm-pwrail{margin-top:14px;flex-shrink:0;display:flex;gap:10px;padding:0 24px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pm-pwrail::-webkit-scrollbar{display:none}
+.pm-pwcard{position:relative;flex:0 0 290px;height:132px;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#15213d 0%,#0b1120 70%);scroll-snap-align:start}
+.pm-pwcard::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);pointer-events:none}
+.pm-pwimg{position:absolute;right:0;top:0;width:144px;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 68%);mask-image:linear-gradient(90deg,transparent 0%,#000 68%)}
+.pm-pwimg img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(0.78) saturate(1.05)}
+.pm-pwimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,17,32,0.10) 0%,rgba(11,17,32,0.45) 100%)}
+.pm-pwtxt{position:absolute;inset:0;padding:12px 16px;display:flex;flex-direction:column}
+.pm-pwapp{display:flex;align-items:center;gap:8px;margin-bottom:auto;font-size:14px;font-weight:600}
+.pm-pwapp img{width:22px;height:22px;border-radius:6px}
+.pm-pwnum{font-family:var(--font-display);font-weight:700;font-size:44px;line-height:0.9;letter-spacing:-0.055em}
+.pm-pwsub{margin-top:5px;font-size:13px;color:#C7CDD8;text-shadow:0 1px 8px rgba(5,7,12,0.9)}
+.pm-pwmoney{margin-top:2px;font-size:14px;font-weight:600;color:#9AC4FF;text-shadow:0 1px 8px rgba(5,7,12,0.9)}
+.pm-pwgap{flex:1 1 0;min-height:22px;max-height:56px}
+.pm-pwgap2{flex:1 1 0;min-height:22px}
+.pm-pwsteps{padding:0 24px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+.pm-pwstep{-webkit-appearance:none;appearance:none;position:relative;margin:0;padding:0;border:0;border-radius:12px;background:none;color:#FFFFFF;font:inherit;text-align:left;display:flex;gap:14px;cursor:pointer}
+.pm-pwline{position:absolute;left:4px;top:17px;bottom:-12px;width:2px;border-radius:1px;background:rgba(76,154,255,0.24)}
+.pm-pwdot{width:10px;height:10px;margin-top:2px;border-radius:50%;background:#4C9AFF;box-shadow:0 0 0 4px rgba(76,154,255,0.16);flex-shrink:0}
+.pm-pwbody{flex:1;min-width:0;display:flex;flex-direction:column}
+.pm-pwlab{font-family:var(--font-mono);font-size:10.5px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;color:#7DB5FF}
+.pm-pwmain{margin-top:5px;display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:700;font-size:17px;line-height:1.2;letter-spacing:-0.02em}
+.pm-pwmain > span{flex:1;min-width:0}
+.pm-pwmain.is-acc{color:#9AC4FF}
+.pm-pwdesc{margin-top:3px;font-size:13.5px;line-height:1.35;color:#8E97A8}
+.pm-pwfoot{padding:0 24px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
+.pm-pwplans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pm-pwplan{-webkit-appearance:none;appearance:none;margin:0;padding:10px 14px;border:0;border-radius:16px;background:rgba(255,255,255,0.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);color:#FFFFFF;font:inherit;text-align:left;display:flex;flex-direction:column;gap:1px;cursor:pointer;transition:box-shadow .25s ease,background-color .25s ease}
+.pm-pwplan.is-sel{background:rgba(76,154,255,0.12);box-shadow:inset 0 0 0 1.5px #4C9AFF}
+.pm-pwpn{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}
+.pm-pwpp{font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:-0.03em}
+.pm-pwpu{font-size:13px;color:#9AA3B2}
+.pm-pwps{font-size:13px;color:#C7CDD8}
+.pm-pwbadge{padding:2px 7px;border-radius:999px;background:#4C9AFF;color:#05070C;font-size:12px;font-weight:700}
+.pm .pm-pwbtn{height:60px;padding:0 8px 0 28px;font-size:19px;box-shadow:0 6px 18px rgba(61,133,240,.32)}
+.pm-pwlater{-webkit-appearance:none;appearance:none;margin:0 0 0 auto;padding:12px 4px;border:0;border-radius:8px;background:none;color:#9AA3B2;font:inherit;font-size:15px;cursor:pointer}
+.pm-pwov{position:absolute;inset:0;z-index:20;background:rgba(3,5,10,0.66);animation:pm-fade .25s ease both}
+@keyframes pm-fade{from{opacity:0}to{opacity:1}}
+.pm-pwsh{position:absolute;left:0;right:0;bottom:0;z-index:21;max-width:560px;max-height:calc(100% - 48px);overflow-y:auto;margin:0 auto;box-sizing:border-box;padding:10px 24px calc(28px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#0d1528;box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),0 -20px 60px rgba(0,0,0,0.55);animation:pm-sheetup .5s cubic-bezier(.22,1.15,.36,1) both;outline:none}
+.pm-pwgrab{position:relative;display:block;width:40px;height:5px;margin:0 auto 18px;padding:0;border:0;border-radius:3px;background:rgba(255,255,255,0.18);cursor:pointer}
+.pm-pwgrab::before{content:"";position:absolute;inset:-14px -40px}
+.pm-pwsht{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.15;letter-spacing:-0.03em}
+.pm-pwp{margin:10px 0 0;font-size:15px;line-height:1.5;color:#C7CDD8}
+.pm-pwsep{height:1px;margin:18px 0;background:rgba(255,255,255,0.10)}
+.pm-pwsh2{font-family:var(--font-display);font-weight:700;font-size:18px;line-height:1.25;letter-spacing:-0.02em}
+.pm-pwp2{margin:6px 0 0;font-size:15px;line-height:1.5;color:#C7CDD8}
+.pm-pwk{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7DB5FF}
+.pm-pwbig{margin-top:10px;display:flex;align-items:baseline;gap:10px}
+.pm-pwbign{font-family:var(--font-display);font-weight:700;font-size:64px;line-height:0.9;letter-spacing:-0.06em}
+.pm-pwbigu{font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:-0.03em}
+.pm-pwbigs{margin-top:6px;font-size:15px;color:#C7CDD8}
+.pm-pwobj{margin:14px 0 0;font-size:15px;line-height:1.45;font-weight:600}
+.pm-pwgk{font-size:15px;color:#9AC4FF}
+.pm-pwgt{margin-top:6px;font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.1;letter-spacing:-0.045em}
+.pm-pwcgv{display:inline-block;margin-top:12px;font-size:15px}
+.pm-pwstep:focus-visible,.pm-pwplan:focus-visible,.pm-pwlater:focus-visible,.pm-pwgrab:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
 .pm-err{margin:0;font-size:14px;line-height:1.4;color:#FF7A7A}
 .pm-head{max-width:560px;margin:0 auto}
 @media (max-height: 760px){
@@ -289,9 +329,6 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .pm-tile{height:100px;padding:10px 12px}
 .pm-tile .pm-logo-s{width:26px;height:26px;border-radius:7px}
 .pm-tn{font-size:15px}
-.pm-irow{padding:8px 0}
-.pm-recap{margin-top:8px !important}
-.pm-plan{padding:10px 14px}
 .pm-journey-gap{margin-top:8px !important}
 .pm-acclist{margin-top:10px !important}
 .pm-acclist > div{padding:9px 0 !important}
@@ -323,7 +360,12 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
   <header class="pm-head">
     <button type="button" class="pm-back" aria-label="Retour" onClick="{{back}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
     <div class="pm-logo"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="8" r="2.3" fill="#4C9AFF"></circle><circle cx="11" cy="5" r="2.3" fill="#4C9AFF"></circle><circle cx="17" cy="8" r="2.3" fill="#4C9AFF"></circle><circle cx="8" cy="14" r="2.3" fill="#FFFFFF"></circle><circle cx="14" cy="13" r="2.3" fill="#FFFFFF"></circle><circle cx="19" cy="17" r="2.3" fill="#FFFFFF"></circle><circle cx="11" cy="20" r="2.3" fill="#FFFFFF"></circle></svg><span class="pm-word">kopycat</span></div>
-    <div class="pm-prog" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{v.pct}}"><div class="pm-progf" style="width: {{v.progW}}"></div></div>
+    <sc-if value="{{v.showProg}}" hint-placeholder-val="{{ true }}">
+      <div class="pm-prog" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{v.pct}}"><div class="pm-progf" style="width: {{v.progW}}"></div></div>
+    </sc-if>
+    <sc-if value="{{v.s.paywall}}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="pm-pwlater" onClick="{{later}}">Plus tard</button>
+    </sc-if>
   </header>
 
   <!-- 1 · Bienvenue -->
@@ -388,7 +430,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
       <sc-if value="{{v.asking}}" hint-placeholder-val="{{ true }}">
         <div class="pm-mid pm-top" style="gap: 12px">
           <div class="pm-ngrid">
-            <sc-for list="{{v.niches}}" as="n" hint-placeholder-count="6">
+            <sc-for list="{{v.niches}}" as="n" hint-placeholder-count="7">
               <button type="button" class="{{n.cls}}" style="--i: {{n.i}}" onClick="{{n.pick}}" aria-pressed="{{n.sel}}" aria-label="{{n.aria}}">
                 <div class="pm-stack"><sc-for list="{{n.logos}}" as="lg" hint-placeholder-count="3"><img class="pm-logo-s" src="{{lg}}" alt=""></sc-for></div>
                 <div><div class="pm-tn">{{n.nom}}</div><div class="pm-ts">{{n.apps}} apps suivies</div></div>
@@ -670,29 +712,68 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
     </section>
   </sc-if>
 
-  <!-- 13 · Paywall -->
+  <!-- 13 · Paywall D (07/12/2026) -->
   <sc-if value="{{v.s.paywall}}" hint-placeholder-val="{{ false }}">
-    <section class="pm-scr" style="padding-bottom: 24px">
-      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> TON PLAN EST PRÊT <b>]</b></div>
-      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 8px; font-size: 30px">{{v.payTitle}}</h1>
-      <div class="pm-recap pm-in" style="--i: 2; margin-top: 14px"><span class="pm-pill">{{v.nicheD.nom}}</span><span class="pm-pill"><span>{{v.amountTxt}} € / mois</span></span><span class="pm-pill"><span>{{v.timeD.l}} / jour</span></span><span class="pm-pill">{{v.visageD.short}}</span></div>
-      <div class="pm-mid" style="gap: 12px; justify-content: flex-start; padding-top: 14px">
-        <div class="pm-inside pm-in" style="--i: 3">
-          <div class="pm-irow"><b>{{v.counts.apps}}</b><span>apps à copier</span><span class="pm-stack" style="margin-left: auto"><img src="{{v.app.logo}}" alt=""><sc-for list="{{v.others}}" as="o" hint-placeholder-count="2"><img class="bl" src="{{o.logo}}" alt=""></sc-for></span></div>
-          <div class="pm-irow"><b>{{v.counts.formats}}</b><span>formats qui font des vues</span><span class="pm-strip"><sc-for list="{{v.strip}}" as="c" hint-placeholder-count="3"><img src="{{c}}" alt=""></sc-for></span></div>
-          <div class="pm-irow"><b>{{v.counts.comptes}}</b><span>comptes à suivre</span><span class="pm-lock" style="margin-left: auto; width: 26px; height: 26px"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div>
-          <div class="pm-irow"><b>4</b><span>semaines de plan, jour par jour</span><span class="pm-lock" style="margin-left: auto; width: 26px; height: 26px"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div>
-        </div>
-        <div class="pm-plans pm-in" style="--i: 4">
-          <button type="button" class="{{v.planA.cls}}" onClick="{{pickAnnuel}}" aria-pressed="{{v.planA.sel}}"><sc-if value="{{v.annuel.bf}}" hint-placeholder-val="{{false}}"><span class="pm-save">−50 %</span></sc-if><span class="pm-radio"></span><div><div class="pm-pn">Annuel</div><div class="pm-ps">{{v.annuel.billed}}</div></div><div class="pm-pp">{{v.annuel.month}}<small>par mois</small></div></button>
-          <button type="button" class="{{v.planM.cls}}" onClick="{{pickMensuel}}" aria-pressed="{{v.planM.sel}}"><span class="pm-radio"></span><div><div class="pm-pn">Mensuel</div><div class="pm-ps">Sans engagement</div></div><div class="pm-pp">{{v.pMois}}<small>par mois</small></div></button>
-        </div>
+    <section class="pm-scr pm-pw">
+      <h1 class="pm-h1 pm-pwt pm-in" style="--i: 0">{{v.pw.titre}}</h1>
+      <div class="pm-pwrail pm-in" style="--i: 1" role="list" aria-label="Apps à copier">
+        <sc-for list="{{v.pw.apps}}" as="a" hint-placeholder-count="3">
+          <div class="pm-pwcard" role="listitem">
+            <div class="pm-pwimg"><img src="{{a.cover}}" alt="{{a.alt}}" style="object-position: {{a.pos}}"></div>
+            <div class="pm-pwtxt">
+              <div class="pm-pwapp"><img src="{{a.logo}}" alt=""><span>{{a.nom}}</span></div>
+              <div class="pm-pwnum">{{a.vues}}</div>
+              <div class="pm-pwsub">de vues par mois, soit</div>
+              <div class="pm-pwmoney">{{a.argent}} estimés</div>
+            </div>
+          </div>
+        </sc-for>
       </div>
-      <div class="pm-foot pm-in" style="--i: 5; gap: 8px">
-        <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{pay}}">Tout débloquer<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
-        <button type="button" class="pm-quiet" style="height: 36px; font-size: 14px" onClick="{{later}}">Plus tard</button>
+      <div class="pm-pwgap"></div>
+      <div class="pm-pwsteps pm-in" style="--i: 2">
+        <button type="button" class="pm-pwstep" onClick="{{openSite}}" aria-haspopup="dialog"><span class="pm-pwline"></span><span class="pm-pwdot"></span><span class="pm-pwbody"><span class="pm-pwlab">Aujourd’hui</span><span class="pm-pwmain"><span>{{v.pw.e1}}</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6" fill="none" stroke="#6B7385" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="pm-pwdesc">{{v.pw.e1s}}</span></span></button>
+        <button type="button" class="pm-pwstep" onClick="{{openPlan}}" aria-haspopup="dialog"><span class="pm-pwline"></span><span class="pm-pwdot"></span><span class="pm-pwbody"><span class="pm-pwlab">Chaque jour</span><span class="pm-pwmain"><span>{{v.pw.e2}}</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6" fill="none" stroke="#6B7385" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="pm-pwdesc">{{v.pw.e2s}}</span></span></button>
+        <button type="button" class="pm-pwstep" onClick="{{openGarantie}}" aria-haspopup="dialog"><span class="pm-pwdot"></span><span class="pm-pwbody"><span class="pm-pwlab">Jour 30</span><span class="pm-pwmain is-acc"><span>Rien vendu ? Remboursé + 100 €</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6" fill="none" stroke="#6B7385" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="pm-pwdesc">Si tu as posté 2 vidéos par jour.</span></span></button>
+      </div>
+      <div class="pm-pwgap2"></div>
+      <div class="pm-pwfoot pm-in" style="--i: 3">
+        <div class="pm-pwplans">
+          <button type="button" class="{{v.planM.cls}}" onClick="{{pickMensuel}}" aria-pressed="{{v.planM.sel}}"><span class="pm-pwpn">Mensuel</span><span><span class="pm-pwpp">{{v.pMois}}</span><span class="pm-pwpu"> / mois</span></span><span class="pm-pwps">Sans engagement</span></button>
+          <button type="button" class="{{v.planA.cls}}" onClick="{{pickAnnuel}}" aria-pressed="{{v.planA.sel}}"><span class="pm-pwpn">Annuel<sc-if value="{{v.annuel.bf}}" hint-placeholder-val="{{ false }}"><span class="pm-pwbadge">−50 %</span></sc-if></span><span><span class="pm-pwpp">{{v.annuel.month}}</span><span class="pm-pwpu"> / mois</span></span><span class="pm-pwps">{{v.annuel.billed}}</span></button>
+        </div>
+        <button type="button" class="sw-btn sw-btn-primary sw-btn-lg sw-btn-block pm-btn pm-pwbtn" onClick="{{pay}}">Lancer mon idée<span class="sw-btn-tile"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
       </div>
     </section>
+    <sc-if value="{{v.pw.open}}" hint-placeholder-val="{{ false }}">
+      <div class="pm-pwov" onClick="{{closeSheet}}"></div>
+      <div class="pm-pwsh" role="dialog" aria-modal="true" aria-label="{{v.pw.sheetLbl}}" tabindex="-1" onKeyDown="{{sheetKey}}">
+        <button type="button" class="pm-pwgrab" aria-label="Fermer" onClick="{{closeSheet}}"></button>
+        <sc-if value="{{v.pw.isSite}}" hint-placeholder-val="{{ false }}">
+          <div class="pm-pwsht">{{v.pw.e1}}</div>
+          <p class="pm-pwp">{{v.pw.siteP}}</p>
+          <div class="pm-pwsep"></div>
+          <div class="pm-pwsh2">Puis tu encaisses</div>
+          <p class="pm-pwp2">Tu le branches à Stripe ou à Whop. Le pas à pas t’arrive par mail dès le paiement.</p>
+        </sc-if>
+        <sc-if value="{{v.pw.isPlan}}" hint-placeholder-val="{{ false }}">
+          <div class="pm-pwk">Ton plan, pour 1 h par jour</div>
+          <div class="pm-pwbig"><span class="pm-pwbign">{{v.pw.cap}}</span><span class="pm-pwbigu">vidéos par jour</span></div>
+          <div class="pm-pwbigs">{{v.pw.capS}}</div>
+          <p class="pm-pwobj">{{v.pw.obj}}</p>
+          <sc-if value="{{v.pw.us}}" hint-placeholder-val="{{ true }}">
+            <div class="pm-pwsep"></div>
+            <div class="pm-pwsh2">Tu postes aux États-Unis, depuis la France</div>
+            <p class="pm-pwp2">Il te faut un téléphone réinitialisé en anglais américain et un proxy. La méthode t’arrive par mail.</p>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{v.pw.isGar}}" hint-placeholder-val="{{ false }}">
+          <div class="pm-pwgk">Tu as signé ta part. Voici la nôtre.</div>
+          <div class="pm-pwgt">Remboursé + 100 €</div>
+          <p class="pm-pwp">Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.</p>
+          <a class="pm-pwcgv" href="/cgv#garantie">Conditions complètes dans les CGV</a>
+        </sc-if>
+      </div>
+    </sc-if>
   </sc-if>
 </div>
 </x-dc>
@@ -714,7 +795,7 @@ class Component extends DCLogic {
     const trd = (s) => s;
     const LANG = () => 'fr';
     const NUM = (s) => s;
-    const DATA = {"releve":"01/12/2026","niches":[{"id":"sante","nom":"Santé et physique","apps":114,"vpv":4598,"liste":[{"nom":"MenuFit","logo":"/media/simulateur/menufit.jpg","quoi":"Manger sain au restaurant","comptes":71,"fr":0,"videos":800,"note":"4,8","prix":{"min":"9,99","max":"49,00"},"cover":"/media/plan/v-7711490828803394830.jpg","vues":"1,3 M","compte":"jerriettedubay","formats":3,"reseau":6,"en":{"quoi":"Healthy Eating Out","note":"4.8","prix":{"min":"9.99","max":"48.00"},"us":67}},{"nom":"PSL","logo":"/media/simulateur/psl.jpg","quoi":"Coach looksmaxxing","comptes":66,"fr":0,"videos":479,"note":"4,5","prix":{"min":"5,99","max":"59,99"},"cover":"/media/plan/v-7710495062987214094.jpg","vues":"1,3 M","compte":"vitobsso","formats":3,"reseau":6,"en":{"quoi":"Looksmax & Ascend","note":"4.7","prix":{"min":"4.99","max":"49.99"},"us":19}},{"nom":"Ladder","logo":"/media/simulateur/ladder.jpg","quoi":"Programmes de musculation","comptes":36,"fr":0,"videos":234,"note":"4,9","prix":{"min":"15,99","max":"499,99"},"cover":"/media/plan/v-7704688123195788557.jpg","vues":"574 k","compte":"carlyfromladder","formats":3,"reseau":6,"en":{"quoi":"Strength Training Plans","note":"5.0","prix":{"min":"29.99","max":"479.99"},"us":25}}]},{"id":"social","nom":"Social et loisirs","apps":174,"vpv":10460,"liste":[{"nom":"Projeto Grau","logo":"/media/simulateur/projeto-grau.jpg","quoi":"Jeu de motos","comptes":271,"fr":0,"videos":1160,"note":null,"prix":null,"cover":"/media/plan/v-7706712857898994945.jpg","vues":"1,8 M","compte":"dutra.pj2","formats":3,"reseau":6,"en":{"quoi":"Motorcycle stunt game","note":"4.6","prix":{"min":"1.99","max":"1.99"},"us":0}},{"nom":"Wattpad","logo":"/media/simulateur/wattpad.jpg","quoi":"Lire et écrire des histoires","comptes":242,"fr":68,"videos":1263,"note":"4,7","prix":{"min":"4,99","max":"99,99"},"cover":"/media/plan/v-7707817765389831438.jpg","vues":"1,2 M","compte":"zeily.tn","formats":3,"reseau":6,"en":{"quoi":"Read & Write Stories","note":"4.7","prix":{"min":"3.99","max":"89.99"},"us":21}},{"nom":"PolyBuzz","logo":"/media/simulateur/polybuzz.jpg","quoi":"Chat avec des personnages IA","comptes":115,"fr":9,"videos":328,"note":null,"prix":null,"cover":"/media/plan/v-7709845897533754632.jpg","vues":"1,1 M","compte":"daredevww1","formats":3,"reseau":6,"en":{"quoi":"AI character chat","note":null,"prix":null,"us":28}}]},{"id":"etudes","nom":"Études","apps":82,"vpv":4542,"liste":[{"nom":"Nomad Education","logo":"/media/simulateur/nomad-education.jpg","quoi":"Révisions du brevet au bac","comptes":7,"fr":5,"videos":34,"note":"4,6","prix":{"min":"29,99","max":"119,99"},"cover":"/media/plan/v-7707219175831293217.jpg","vues":"1,6 M","compte":"elana.study","formats":3,"reseau":6,"en":{"quoi":"Exam prep, middle to high school","note":"4.5","prix":{"min":"10.99","max":"99.99"},"us":0}},{"nom":"Knowunity","logo":"/media/simulateur/knowunity.jpg","quoi":"Révisions avec l'IA","comptes":155,"fr":0,"videos":955,"note":"4,7","prix":{"min":"8,99","max":"54,99"},"cover":"/media/plan/v-7704339168003984646.jpg","vues":"16,4 M","compte":"im_ana_.f","formats":3,"reseau":6,"en":{"quoi":"AI Study & Homework","note":"4.7","prix":{"min":"9.99","max":"49.99"},"us":21}},{"nom":"Proxus","logo":"/media/simulateur/proxus.jpg","quoi":"Révisions pour la fac","comptes":80,"fr":0,"videos":508,"note":null,"prix":null,"cover":"/media/plan/v-7702594866563321121.jpg","vues":"775 k","compte":"soyzurabii","formats":3,"reseau":6,"en":{"quoi":"University exam prep","note":null,"prix":null,"us":0}}]},{"id":"langues","nom":"Langues","apps":57,"vpv":6669,"liste":[{"nom":"HelloTalk","logo":"/media/simulateur/hellotalk.jpg","quoi":"Apprendre une langue","comptes":147,"fr":0,"videos":1131,"note":"4,6","prix":{"min":"0,29","max":"78,99"},"cover":"/media/plan/v-7712378538023816478.jpg","vues":"1,5 M","compte":"elizabethanderson713","formats":3,"reseau":6,"en":{"quoi":"Language Learning","note":"4.6","prix":{"min":"0.99","max":"149.99"},"us":17}},{"nom":"Lingopanda","logo":"/media/simulateur/lingopanda.jpg","quoi":"Parler anglais","comptes":71,"fr":0,"videos":390,"note":"4,7","prix":{"min":"5,99","max":"69,99"},"cover":"/media/plan/v-7708913116637515029.jpg","vues":"2,6 M","compte":"english.with.sevda","formats":3,"reseau":6,"en":{"quoi":"Speak English","note":"4.8","prix":{"min":"6.99","max":"99.99"},"us":13}},{"nom":"LingoTok","logo":"/media/simulateur/lingotok.jpg","quoi":"Prof de langue IA","comptes":44,"fr":0,"videos":61,"note":"4,1","prix":{"min":"7,99","max":"229,99"},"cover":"/media/plan/v-7702136917155908895.jpg","vues":"3,2 M","compte":"sky.learning.kore5","formats":3,"reseau":6,"en":{"quoi":"AI Language Tutor","note":"4.5","prix":{"min":"6.99","max":"199.99"},"us":43}}]},{"id":"prod","nom":"Productivité","apps":54,"vpv":4020,"liste":[{"nom":"LockedIn AI","logo":"/media/simulateur/lockedin-ai.jpg","quoi":"Préparer ses entretiens","comptes":63,"fr":0,"videos":315,"note":null,"prix":{"min":"79,99","max":"249,99"},"cover":"/media/plan/v-7707941060328082708.jpg","vues":"180 k","compte":"saurvision0","formats":3,"reseau":6,"en":{"quoi":"Interview Prep","note":"4.4","prix":{"min":"69.99","max":"239.99"},"us":13}}]},{"id":"side","nom":"Side hustle","apps":77,"vpv":1405,"liste":[{"nom":"Wyndy","logo":"/media/simulateur/wyndy.jpg","quoi":"Baby-sitting de confiance","comptes":76,"fr":0,"videos":431,"note":null,"prix":null,"cover":"/media/plan/v-7702242603340680461.jpg","vues":"2,6 M","compte":"wyndywithnat","formats":3,"reseau":6,"en":{"quoi":"Trusted Babysitting","note":"4.6","prix":{"min":"13.99","max":"191.99"},"us":69}},{"nom":"SnapDub","logo":"/media/simulateur/snapdub.jpg","quoi":"Traduction de vidéos","comptes":23,"fr":0,"videos":99,"note":null,"prix":{"min":"5,99","max":"39,99"},"cover":"/media/plan/v-7711405801780432159.jpg","vues":"53,1 k","compte":"ggcliipsss","formats":3,"reseau":6,"en":{"quoi":"Video Translate","note":null,"prix":{"min":"4.99","max":"39.99"},"us":7}}]}],"tout":{"id":"tout","nom":"Toutes les niches","apps":1156,"vpv":7400,"liste":[{"nom":"Knowunity","logo":"/media/simulateur/knowunity.jpg","quoi":"Révisions avec l'IA","comptes":155,"fr":0,"videos":955,"note":"4,7","prix":{"min":"8,99","max":"54,99"},"cover":"/media/plan/v-7704339168003984646.jpg","vues":"16,4 M","compte":"im_ana_.f","formats":3,"reseau":6,"en":{"quoi":"AI Study & Homework","note":"4.7","prix":{"min":"9.99","max":"49.99"},"us":21}},{"nom":"LingoTok","logo":"/media/simulateur/lingotok.jpg","quoi":"Prof de langue IA","comptes":44,"fr":0,"videos":61,"note":"4,1","prix":{"min":"7,99","max":"229,99"},"cover":"/media/plan/v-7702136917155908895.jpg","vues":"3,2 M","compte":"sky.learning.kore5","formats":3,"reseau":6,"en":{"quoi":"AI Language Tutor","note":"4.5","prix":{"min":"6.99","max":"199.99"},"us":43}},{"nom":"Lingopanda","logo":"/media/simulateur/lingopanda.jpg","quoi":"Parler anglais","comptes":71,"fr":0,"videos":390,"note":"4,7","prix":{"min":"5,99","max":"69,99"},"cover":"/media/plan/v-7708913116637515029.jpg","vues":"2,6 M","compte":"english.with.sevda","formats":3,"reseau":6,"en":{"quoi":"Speak English","note":"4.8","prix":{"min":"6.99","max":"99.99"},"us":13}}]},"releveUS":"01/12/2026"};
+    const DATA = {"releve":"01/12/2026","niches":[{"id":"sante","nom":"Santé et physique","apps":114,"vpv":4598,"liste":[{"nom":"MenuFit","logo":"/media/simulateur/menufit.jpg","quoi":"Manger sain au restaurant","comptes":71,"fr":0,"videos":800,"note":"4,8","prix":{"min":"9,99","max":"49,00"},"cover":"/media/plan/v-7711490828803394830.jpg","vues":"1,3 M","compte":"jerriettedubay","formats":3,"reseau":6,"en":{"quoi":"Healthy Eating Out","note":"4.8","prix":{"min":"9.99","max":"48.00"},"us":67}},{"nom":"PSL","logo":"/media/simulateur/psl.jpg","quoi":"Coach looksmaxxing","comptes":66,"fr":0,"videos":479,"note":"4,5","prix":{"min":"5,99","max":"59,99"},"cover":"/media/plan/v-7710495062987214094.jpg","vues":"1,3 M","compte":"vitobsso","formats":3,"reseau":6,"en":{"quoi":"Looksmax & Ascend","note":"4.7","prix":{"min":"4.99","max":"49.99"},"us":19}},{"nom":"Ladder","logo":"/media/simulateur/ladder.jpg","quoi":"Programmes de musculation","comptes":36,"fr":0,"videos":234,"note":"4,9","prix":{"min":"15,99","max":"499,99"},"cover":"/media/plan/v-7704688123195788557.jpg","vues":"574 k","compte":"carlyfromladder","formats":3,"reseau":6,"en":{"quoi":"Strength Training Plans","note":"5.0","prix":{"min":"29.99","max":"479.99"},"us":25}}]},{"id":"social","nom":"Social et loisirs","apps":174,"vpv":10460,"liste":[{"nom":"Projeto Grau","logo":"/media/simulateur/projeto-grau.jpg","quoi":"Jeu de motos","comptes":271,"fr":0,"videos":1160,"note":null,"prix":null,"cover":"/media/plan/v-7706712857898994945.jpg","vues":"1,8 M","compte":"dutra.pj2","formats":3,"reseau":6,"en":{"quoi":"Motorcycle stunt game","note":"4.6","prix":{"min":"1.99","max":"1.99"},"us":0}},{"nom":"Wattpad","logo":"/media/simulateur/wattpad.jpg","quoi":"Lire et écrire des histoires","comptes":242,"fr":68,"videos":1263,"note":"4,7","prix":{"min":"4,99","max":"99,99"},"cover":"/media/plan/v-7707817765389831438.jpg","vues":"1,2 M","compte":"zeily.tn","formats":3,"reseau":6,"en":{"quoi":"Read & Write Stories","note":"4.7","prix":{"min":"3.99","max":"89.99"},"us":21}},{"nom":"PolyBuzz","logo":"/media/simulateur/polybuzz.jpg","quoi":"Chat avec des personnages IA","comptes":115,"fr":9,"videos":328,"note":null,"prix":null,"cover":"/media/plan/v-7709845897533754632.jpg","vues":"1,1 M","compte":"daredevww1","formats":3,"reseau":6,"en":{"quoi":"AI character chat","note":null,"prix":null,"us":28}}]},{"id":"etudes","nom":"Études","apps":82,"vpv":4542,"liste":[{"nom":"Nomad Education","logo":"/media/simulateur/nomad-education.jpg","quoi":"Révisions du brevet au bac","comptes":7,"fr":5,"videos":34,"note":"4,6","prix":{"min":"29,99","max":"119,99"},"cover":"/media/plan/v-7707219175831293217.jpg","vues":"1,6 M","compte":"elana.study","formats":3,"reseau":6,"en":{"quoi":"Exam prep, middle to high school","note":"4.5","prix":{"min":"10.99","max":"99.99"},"us":0}},{"nom":"Knowunity","logo":"/media/simulateur/knowunity.jpg","quoi":"Révisions avec l'IA","comptes":155,"fr":0,"videos":955,"note":"4,7","prix":{"min":"8,99","max":"54,99"},"cover":"/media/plan/v-7704339168003984646.jpg","vues":"16,4 M","compte":"im_ana_.f","formats":3,"reseau":6,"en":{"quoi":"AI Study & Homework","note":"4.7","prix":{"min":"9.99","max":"49.99"},"us":21}},{"nom":"Proxus","logo":"/media/simulateur/proxus.jpg","quoi":"Révisions pour la fac","comptes":80,"fr":0,"videos":508,"note":null,"prix":null,"cover":"/media/plan/v-7702594866563321121.jpg","vues":"775 k","compte":"soyzurabii","formats":3,"reseau":6,"en":{"quoi":"University exam prep","note":null,"prix":null,"us":0}}]},{"id":"langues","nom":"Langues","apps":57,"vpv":6669,"liste":[{"nom":"HelloTalk","logo":"/media/simulateur/hellotalk.jpg","quoi":"Apprendre une langue","comptes":147,"fr":0,"videos":1131,"note":"4,6","prix":{"min":"0,29","max":"78,99"},"cover":"/media/plan/v-7712378538023816478.jpg","vues":"1,5 M","compte":"elizabethanderson713","formats":3,"reseau":6,"en":{"quoi":"Language Learning","note":"4.6","prix":{"min":"0.99","max":"149.99"},"us":17}},{"nom":"Lingopanda","logo":"/media/simulateur/lingopanda.jpg","quoi":"Parler anglais","comptes":71,"fr":0,"videos":390,"note":"4,7","prix":{"min":"5,99","max":"69,99"},"cover":"/media/plan/v-7708913116637515029.jpg","vues":"2,6 M","compte":"english.with.sevda","formats":3,"reseau":6,"en":{"quoi":"Speak English","note":"4.8","prix":{"min":"6.99","max":"99.99"},"us":13}},{"nom":"LingoTok","logo":"/media/simulateur/lingotok.jpg","quoi":"Prof de langue IA","comptes":44,"fr":0,"videos":61,"note":"4,1","prix":{"min":"7,99","max":"229,99"},"cover":"/media/plan/v-7702136917155908895.jpg","vues":"3,2 M","compte":"sky.learning.kore5","formats":3,"reseau":6,"en":{"quoi":"AI Language Tutor","note":"4.5","prix":{"min":"6.99","max":"199.99"},"us":43}}]},{"id":"side","nom":"Side hustle","apps":77,"vpv":1405,"liste":[{"nom":"Wyndy","logo":"/media/simulateur/wyndy.jpg","quoi":"Baby-sitting de confiance","comptes":76,"fr":0,"videos":431,"note":null,"prix":null,"cover":"/media/plan/v-7702242603340680461.jpg","vues":"2,6 M","compte":"wyndywithnat","formats":3,"reseau":6,"en":{"quoi":"Trusted Babysitting","note":"4.6","prix":{"min":"13.99","max":"191.99"},"us":69}},{"nom":"SnapDub","logo":"/media/simulateur/snapdub.jpg","quoi":"Traduction de vidéos","comptes":23,"fr":0,"videos":99,"note":null,"prix":{"min":"5,99","max":"39,99"},"cover":"/media/plan/v-7711405801780432159.jpg","vues":"53,1 k","compte":"ggcliipsss","formats":3,"reseau":6,"en":{"quoi":"Video Translate","note":null,"prix":{"min":"4.99","max":"39.99"},"us":7}}]},{"id":"creation","nom":"Création de contenu","apps":68,"vpv":19873,"liste":[{"nom":"Higgsfield","logo":"/media/simulateur/higgsfield.jpg","quoi":"Vidéos par IA","comptes":238,"fr":2,"videos":969,"note":null,"prix":null,"cover":"/media/plan/v-7707747489402621204.jpg","vues":"13,1 M","compte":"mr.porkpie_","formats":3,"reseau":6,"en":{"quoi":"AI video generation","note":null,"prix":null,"us":62}},{"nom":"PixVerse","logo":"/media/plan/pw-pixverse.jpg","quoi":"Vidéos par IA en un clic","comptes":88,"fr":18,"videos":385,"note":"4,4","prix":null,"cover":"/media/plan/v-7710455689063255316.jpg","vues":"5,3 M","compte":"frutitaenlatada","formats":3,"reseau":6,"en":{"quoi":"One-tap AI videos","note":"4.3","prix":null,"us":10}},{"nom":"Kapi Cam","logo":"/media/simulateur/kapi-cam.jpg","quoi":"Appareil photo rétro","comptes":18,"fr":0,"videos":16,"note":"4,6","prix":null,"cover":"/media/plan/v-7710185389377555725.jpg","vues":"2,6 M","compte":"isadoravioletta2","formats":3,"reseau":6,"en":{"quoi":"Y2K & CCD Camera","note":"4.7","prix":null,"us":3}}]},{"id":"foi","nom":"Foi","apps":31,"vpv":4871,"liste":[{"nom":"Deengo","logo":"/media/plan/pw-deengo.jpg","quoi":"Apprendre l'islam","comptes":15,"fr":9,"videos":46,"note":"4,8","prix":null,"cover":"/media/plan/v-7707471743123852575.jpg","vues":"2,2 M","compte":"my.deen.diary4","formats":3,"reseau":6,"en":{"quoi":"Learn Islam","note":"4.7","prix":null,"us":6}},{"nom":"Scroll The Bible","logo":"/media/simulateur/scroll-the-bible.jpg","quoi":"La Bible à faire défiler","comptes":31,"fr":0,"videos":149,"note":"4,8","prix":null,"cover":"/media/plan/v-7711219585697058062.jpg","vues":"824 k","compte":"juless4jesus","formats":3,"reseau":6,"en":{"quoi":"Scroll the Bible","note":"4.8","prix":null,"us":31}},{"nom":"Creed","logo":"/media/plan/pw-creed.jpg","quoi":"Un ami IA inspiré de la Bible","comptes":26,"fr":0,"videos":33,"note":"4,8","prix":null,"cover":"/media/plan/v-7713672202016591117.jpg","vues":"1,7 M","compte":"victoria.blessed70","formats":3,"reseau":6,"en":{"quoi":"Bible-based AI friend","note":"4.9","prix":null,"us":26}}]}],"tout":{"id":"tout","nom":"Toutes les niches","apps":1156,"vpv":7400,"liste":[{"nom":"Knowunity","logo":"/media/simulateur/knowunity.jpg","quoi":"Révisions avec l'IA","comptes":155,"fr":0,"videos":955,"note":"4,7","prix":{"min":"8,99","max":"54,99"},"cover":"/media/plan/v-7704339168003984646.jpg","vues":"16,4 M","compte":"im_ana_.f","formats":3,"reseau":6,"en":{"quoi":"AI Study & Homework","note":"4.7","prix":{"min":"9.99","max":"49.99"},"us":21}},{"nom":"LingoTok","logo":"/media/simulateur/lingotok.jpg","quoi":"Prof de langue IA","comptes":44,"fr":0,"videos":61,"note":"4,1","prix":{"min":"7,99","max":"229,99"},"cover":"/media/plan/v-7702136917155908895.jpg","vues":"3,2 M","compte":"sky.learning.kore5","formats":3,"reseau":6,"en":{"quoi":"AI Language Tutor","note":"4.5","prix":{"min":"6.99","max":"199.99"},"us":43}},{"nom":"Lingopanda","logo":"/media/simulateur/lingopanda.jpg","quoi":"Parler anglais","comptes":71,"fr":0,"videos":390,"note":"4,7","prix":{"min":"5,99","max":"69,99"},"cover":"/media/plan/v-7708913116637515029.jpg","vues":"2,6 M","compte":"english.with.sevda","formats":3,"reseau":6,"en":{"quoi":"Speak English","note":"4.8","prix":{"min":"6.99","max":"99.99"},"us":13}}]},"releveUS":"01/12/2026"};
     const NN = " ", NB = " ";
     const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, LANG() === "en" ? "," : NN);
     const fr = (x, d) => { let s = x.toFixed(d); if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, ""); return LANG() === "en" ? s : s.replace(".", ","); };
@@ -764,7 +845,43 @@ class Component extends DCLogic {
       else L.sort((a, b) => b.comptes - a.comptes);
       return { app: L[0], others: L.slice(1) };
     };
-    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick, tr, trd, LANG, NUM };
+    // Paywall D (07/12/2026) : les apps qui glissent pour la niche choisie, avec leurs vues des 30 derniers jours (relevé du
+    // Radar du 07/12/2026, en millions) et l'argent estimé : vues × 2,50 à 3,50 € pour 1 000 vues, en milliers, arrondi.
+    // Pour Knowunity, Diane AI, SideShift, Wyndy, Scroll The Bible et Creed, l'argent est fixé à la main (07/12/2026) : le
+    // Radar ne voit qu'une partie de leurs comptes. Le quiz ne garde que les niches qui ont des apps à ce niveau
+    // (Productivité retirée ; Side hustle n'en a que 2, gardée quand même). Miniature sans visage quand l'app en a une ;
+    // PSL, Scroll The Bible et Creed vendent face caméra (gardées quand même). En France,
+    // Deengo d'abord en Social, en Foi et dans « Toutes les niches ».
+    const PW_APPS = {
+      wing: { nom: "Wing AI", logo: "/media/plan/pw-wing-ai.jpg", cover: "/media/plan/pw-wing-ai-v.jpg", pos: "center 30%", vues: 67, argent: [170, 240] },
+      rizz: { nom: "Rizz App", logo: "/media/plan/pw-rizz-app.jpg", cover: "/media/plan/pw-rizz-app-v.jpg", pos: "center 30%", vues: 49, argent: [120, 170] },
+      plug: { nom: "Plug AI", logo: "/media/plan/pw-plug-ai.jpg", cover: "/media/plan/pw-plug-ai-v.jpg", pos: "center 40%", vues: 29, argent: [73, 100] },
+      deengo: { nom: "Deengo", logo: "/media/plan/pw-deengo.jpg", cover: "/media/plan/pw-deengo-v.jpg", pos: "center 40%", vues: 30, argent: [75, 105] },
+      psl: { nom: "PSL", logo: "/media/plan/pw-psl.jpg", cover: "/media/plan/pw-psl-v.jpg", pos: "center 30%", vues: 57, argent: [140, 200] },
+      mise: { nom: "mise", logo: "/media/plan/pw-mise.jpg", cover: "/media/plan/pw-mise-v.jpg", pos: "center 50%", vues: 34, argent: [85, 120] },
+      exposr: { nom: "Exposr", logo: "/media/plan/pw-exposr.jpg", cover: "/media/plan/pw-exposr-v.jpg", pos: "center 45%", vues: 23, argent: [59, 82] },
+      know: { nom: "Knowunity", logo: "/media/plan/pw-knowunity.jpg", cover: "/media/plan/pw-knowunity-v.jpg", pos: "center 40%", vues: 57, argent: [300, 500] },
+      astra: { nom: "Astra AI", logo: "/media/plan/pw-astra-ai.jpg", cover: "/media/plan/pw-astra-ai-v.jpg", pos: "center 35%", vues: 44, argent: [110, 150] },
+      diane: { nom: "Diane AI", logo: "/media/plan/pw-diane-ai.jpg", cover: "/media/plan/pw-diane-ai-v.jpg", pos: "center 35%", vues: 5.5, argent: [60] },
+      hello: { nom: "HelloTalk", logo: "/media/plan/pw-hellotalk.jpg", cover: "/media/plan/pw-hellotalk-v.jpg", pos: "center 30%", vues: 51, argent: [130, 180] },
+      pingo: { nom: "Pingo AI", logo: "/media/plan/pw-pingo-ai.jpg", cover: "/media/plan/pw-pingo-ai-v.jpg", pos: "center 40%", vues: 33, argent: [83, 120] },
+      prak: { nom: "Praktika", logo: "/media/plan/pw-praktika.jpg", cover: "/media/plan/pw-praktika-v.jpg", pos: "center 78%", vues: 29, argent: [73, 100] },
+      side: { nom: "SideShift", logo: "/media/plan/pw-sideshift.jpg", cover: "/media/plan/pw-sideshift-v.jpg", pos: "center 45%", vues: 28, argent: [100, 500] },
+      wyndy: { nom: "Wyndy", logo: "/media/plan/pw-wyndy.jpg", cover: "/media/plan/pw-wyndy-v.jpg", pos: "center 40%", vues: 15, argent: [150, 155] },
+      higgs: { nom: "Higgsfield", logo: "/media/plan/pw-higgsfield.jpg", cover: "/media/plan/pw-higgsfield-v.jpg", pos: "center 40%", vues: 222, argent: [550, 780] },
+      pixverse: { nom: "PixVerse", logo: "/media/plan/pw-pixverse.jpg", cover: "/media/plan/pw-pixverse-v.jpg", pos: "center 30%", vues: 105, argent: [260, 370] },
+      kapi: { nom: "Kapi Cam", logo: "/media/plan/pw-kapi-cam.jpg", cover: "/media/plan/pw-kapi-cam-v.jpg", pos: "center 45%", vues: 22, argent: [54, 76] },
+      scroll: { nom: "Scroll The Bible", logo: "/media/plan/pw-scroll-the-bible.jpg", cover: "/media/plan/pw-scroll-the-bible-v.jpg", pos: "center 40%", vues: 8.1, argent: [500, 700] },
+      creed: { nom: "Creed", logo: "/media/plan/pw-creed.jpg", cover: "/media/plan/pw-creed-v.jpg", pos: "center 40%", vues: 11, argent: [75, 100] }
+    };
+    const PW_NICHES = {
+      sante: ["psl", "mise", "exposr"], social: ["wing", "rizz", "plug"], etudes: ["know", "astra", "diane"], langues: ["hello", "pingo", "prak"],
+      side: ["side", "wyndy"], creation: ["higgs", "pixverse", "kapi"], foi: ["scroll", "deengo", "creed"], tout: ["wing", "know", "hello"]
+    };
+    const PW_FRANCE = { social: ["deengo", "wing", "rizz"], foi: ["deengo", "scroll", "creed"], tout: ["deengo", "wing", "rizz"] };
+    // Le titre suit le blocage donné à la question 5.
+    const PW_TITRES = { idee: tr("Ton idée, prête à lancer."), poster: tr("Tes vidéos, déjà écrites."), vues: tr("Copie ce qui fait des vues."), lache: tr("Tes 30 jours, déjà écrits.") };
+    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick, tr, trd, LANG, NUM, PW_APPS, PW_NICHES, PW_FRANCE, PW_TITRES };
   })();
 
   // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') par la phrase dans la langue de la page.
@@ -789,6 +906,8 @@ class Component extends DCLogic {
       popDone: etat === "popup2" ? { 0: true } : {},
       hold: etat === "appui" ? 62 : etat === "signe" ? 100 : 0, holding: false, signed: etat === "signe" || !!(s && s.signed),
       plan: "mensuel", calcOpen: false, busy: false, error: "", exists: false,
+      // Paywall : la fiche ouverte depuis la frise (site, plan, garantie), ou rien.
+      sheet: ["site", "plan", "garantie"].indexOf(etat) >= 0 ? etat : "",
       // Premier écran déjà dessiné par le pré-rendu (plan.html) : il ne rejoue pas son entrée. Faux dès qu'on avance.
       calme: !!p.calme
     };
@@ -802,7 +921,7 @@ class Component extends DCLogic {
       this.auto = true;
       this.clear();
       const step = to === "inscription" && this.props.authed ? "app" : to;
-      this.setState({ step, calme: false, picked: null, popup: 0, pct: step === "calcul" ? 0 : this.state.pct, hold: step === "engagement" && this.state.signed ? 100 : 0, holding: false, error: "", busy: false }, () => { if (step === "calcul") this.runCalc(); });
+      this.setState({ step, calme: false, picked: null, popup: 0, sheet: "", pct: step === "calcul" ? 0 : this.state.pct, hold: step === "engagement" && this.state.signed ? 100 : 0, holding: false, error: "", busy: false }, () => { if (step === "calcul") this.runCalc(); });
     };
     this.next = () => { const i = K.ORDER.indexOf(this.state.step); if (i < K.ORDER.length - 1) this.go(K.ORDER[i + 1]); };
     this.back = () => {
@@ -854,6 +973,13 @@ class Component extends DCLogic {
       if (this.state.signed || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault(); this.setState({ hold: 100, signed: true }); this.later(() => this.next(), 900);
     };
+    // Paywall : chaque étape de la frise ouvre sa fiche (mesurée : on saura laquelle rassure).
+    this.openSheet = (k) => { this.track("paywall_fiche", { fiche: k }); this.setState({ sheet: k }); };
+    this.openSite = () => this.openSheet("site");
+    this.openPlan = () => this.openSheet("plan");
+    this.openGarantie = () => this.openSheet("garantie");
+    this.closeSheet = () => this.setState({ sheet: "" });
+    this.sheetKey = (e) => { if (e.key === "Escape") { e.preventDefault(); this.closeSheet(); } };
     this.pickAnnuel = () => this.setState({ plan: "annuel" });
     this.pickMensuel = () => this.setState({ plan: "mensuel" });
     this.pay = () => {
@@ -909,6 +1035,8 @@ class Component extends DCLogic {
     const st = this.state;
     if (st.step === "inscription" && this.props.authed && !prevProps.authed) this.go("app");
     if (st.step !== prevState.step) this.seen(st.step);
+    // Une fiche qui s'ouvre prend le focus (Échap la ferme).
+    if (st.sheet && !prevState.sheet && typeof document !== "undefined") { const el = document.querySelector(".pm-pwsh"); if (el) el.focus(); }
     if (this.props.save) {
       const keep = { step: st.step, answered: st.answered, amountIdx: st.amountIdx, niche: st.niche, time: st.time, visage: st.visage, blocage: st.blocage, marche: st.marche, engage: st.engage, signed: st.signed };
       const was = { step: prevState.step, answered: prevState.answered, amountIdx: prevState.amountIdx, niche: prevState.niche, time: prevState.time, visage: prevState.visage, blocage: prevState.blocage, marche: prevState.marche, engage: prevState.engage, signed: prevState.signed };
@@ -985,10 +1113,45 @@ class Component extends DCLogic {
     const others = chosen.others.map((a, i) => ({ logo: a.logo, w1: (42 - i * 6) + "%", w2: (70 - i * 8) + "%" }));
     // Le nombre des autres apps de la niche (01/12/2026 : Productivité et Side hustle n'en ont plus que 2 en tout).
     const autres = others.length === 0 ? "" : others.length === 1 ? tr("ET 1 AUTRE APP POUR TOI") : tr("ET {n} AUTRES APPS POUR TOI", { n: others.length });
-    const counts = { apps: N.liste.length, formats: N.liste.reduce((t, a) => t + a.formats, 0), comptes: N.liste.reduce((t, a) => t + a.reseau, 0) };
-    const strip = byViews.slice(0, 3).map((a) => a.cover);
-    const planA = { sel: st.plan === "annuel", cls: "pm-plan" + (st.plan === "annuel" ? " is-sel" : "") };
-    const planM = { sel: st.plan === "mensuel", cls: "pm-plan" + (st.plan === "mensuel" ? " is-sel" : "") };
+    const planA = { sel: st.plan === "annuel", cls: "pm-pwplan" + (st.plan === "annuel" ? " is-sel" : "") };
+    const planM = { sel: st.plan === "mensuel", cls: "pm-pwplan" + (st.plan === "mensuel" ? " is-sel" : "") };
+    // Paywall D (07/12/2026). Les cartes : les apps de la niche choisie, leurs vues par mois et l'argent estimé (une
+    // fourchette, ou un chiffre seul). En France, Deengo d'abord en Social, en Foi et dans « Toutes les niches ».
+    const enFrance = st.marche === "fr";
+    const pwKeys = (enFrance && K.PW_FRANCE[N.id]) || K.PW_NICHES[N.id] || K.PW_NICHES.tout;
+    const pwApps = pwKeys.map((k) => {
+      const a = K.PW_APPS[k], v = String(a.vues), lo = a.argent[0], hi = a.argent[1];
+      return {
+        nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, alt: tr("Vidéo de {a}", { a: a.nom }),
+        vues: en ? v + "M" : v.replace(".", ",") + K.NB + "M",
+        argent: en ? (hi ? "$" + lo + "K–$" + hi + "K" : "$" + lo + "K") : (hi ? lo + " à " + hi : lo) + K.NB + "k€"
+      };
+    });
+    // La frise. Une vidéo sans visage se fait en 10 min (6 en 1 h) ; face caméra, en 20 min (3 en 1 h).
+    const face = st.visage === "face", parCrea = st.visage === "crea";
+    const pwCap = face ? 3 : 6;
+    const e1 = enFrance
+      ? [tr("Tu montes ton site, à ton nom"), tr("Avec le pas à pas, Stripe encaisse pour toi."), tr("Tu le montes avec Claude, une IA comme ChatGPT, en suivant le pas à pas : à ton nom, avec tes couleurs.")]
+      : [tr("Tu copies son site, à ton nom"), tr("Notre prompt le refait, Stripe encaisse pour toi."), tr("Tu colles notre prompt dans Claude, une IA comme ChatGPT : même mise en page, à ton nom, avec tes couleurs.")];
+    const e2 = face ? [tr("Tu postes 3 vidéos, face caméra"), tr("20 min chacune, soit 1 h par jour."), tr("20 min chacune, sur 1 compte.")]
+      : parCrea ? [tr("Des créateurs filment, tu postes"), tr("Payés à la vidéo, 1 h par jour pour toi."), tr("Tournées par des créateurs, sur 2 comptes.")]
+      : [tr("Tu postes 6 vidéos, sans visage"), tr("10 min chacune, soit 1 h par jour."), tr("10 min chacune, sur 2 comptes.")];
+    // La fiche « Ton plan » : l'objectif donné à la question 1, avec le même calcul que l'écran du plan. Ce qui dépasse
+    // l'heure se comble avec des créateurs payés (2 vidéos chacun par jour).
+    const pwM = K.grp(amount);
+    const cMin = Math.ceil((vidMin - pwCap) / 2), cMax = Math.ceil((vidMax - pwCap) / 2);
+    const vTxt = vidMin === vidMax ? tr("{n} vidéos", { n: vidMin }) : tr("{a} à {b} vidéos", { a: vidMin, b: vidMax });
+    const cTxt = cMax <= 1 ? tr("1 créateur payé") : cMin === cMax ? tr("{n} créateurs payés", { n: cMin }) : tr("{a} à {b} créateurs payés", { a: cMin, b: cMax });
+    const pwObj = vidMin <= pwCap ? tr("Pour viser {m} € par mois, ça tient dans ton heure.", { m: pwM })
+      : tr("Pour viser {m} € par mois : {v} par jour, avec {c}.", { m: pwM, v: vTxt, c: cTxt });
+    const pw = {
+      titre: K.PW_TITRES[st.blocage] || K.PW_TITRES.idee, apps: pwApps,
+      e1: e1[0], e1s: e1[1], siteP: e1[2], e2: e2[0], e2s: e2[1], cap: pwCap, capS: e2[2], obj: pwObj,
+      // Poster aux États-Unis depuis la France : seulement pour qui vise « Partout » sur le site français.
+      us: !en && st.marche === "tout",
+      open: !!st.sheet, isSite: st.sheet === "site", isPlan: st.sheet === "plan", isGar: st.sheet === "garantie",
+      sheetLbl: st.sheet === "site" ? tr("Ton site") : st.sheet === "plan" ? tr("Ton plan") : tr("La garantie")
+    };
     // Le Black Friday (−50 % sur l'annuel) a pris fin le 1er décembre 2026 à minuit, heure de Paris : la même date que le
     // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 12 mois au prix du mensuel.
     // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
@@ -999,7 +1162,6 @@ class Component extends DCLogic {
     const pAn = p19 ? this.tr('239,88 €') : this.tr('359,88 €');
     const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
     const annuel = { bf, billed: bf ? this.tr("179,88 € par an") : this.tr("{p} par an", { p: pAn }), month: bf ? this.tr("14,99 €") : pMois };
-    const prenom = (this.props.user && this.props.user.prenom) || this.props.prenom || "";
     return {
       v: {
         pMois,
@@ -1013,8 +1175,7 @@ class Component extends DCLogic {
         fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
         holdLbl: st.signed ? tr("Signé. On prépare ton plan.") : tr("Maintiens appuyé pour signer"),
-        app, others, autres, counts, strip, planA, planM, annuel,
-        payTitle: prenom ? tr("Débloque ton plan, {p}.", { p: prenom }) : tr("Débloque ton plan."),
+        app, others, autres, planA, planM, annuel, pw, showProg: !s.paywall,
         busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
       },
       rootCls: (this.props.nu ? "pm pm-nu" : "pm") + (st.calme ? " pm-calme" : ""),
@@ -1022,6 +1183,7 @@ class Component extends DCLogic {
       popYes: this.popYes, popNo: this.popNo, toggleCalc: this.toggleCalc,
       holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickAnnuel: this.pickAnnuel, pickMensuel: this.pickMensuel,
       pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google,
+      openSite: this.openSite, openPlan: this.openPlan, openGarantie: this.openGarantie, closeSheet: this.closeSheet, sheetKey: this.sheetKey,
       // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, montré comme validé.
       googleOn: this.props.auth ? !!this.props.auth.googleOn : true
     };
