@@ -648,11 +648,40 @@ export const rattacher = internalMutation({
   },
 });
 
-/** Rattache au compte les paiements d'une adhésion encore sans compte (Q29, Q73). */
+/**
+ * Rattache au compte les paiements d'une adhésion encore sans compte (Q29, Q73). Un paiement payé ainsi rattaché peut être
+ * le premier du compte : les e-mails du premier paiement partent alors (paidMailsOnce).
+ */
 async function attachPayments(ctx: MutationCtx, membershipId: string, userId: Id<"users">) {
+  const paid: string[] = [];
   for (const p of await ctx.db.query("whopPayments").withIndex("by_user", (q) => q.eq("userId", null)).collect()) {
-    if (p.membershipId === membershipId) await ctx.db.patch(p._id, { userId });
+    if (p.membershipId !== membershipId) continue;
+    await ctx.db.patch(p._id, { userId });
+    if (p.status === "paid") paid.push(p.paymentId);
   }
+  if (paid.length) await paidMailsOnce(ctx, userId, paid);
+}
+
+/** Les statuts d'un paiement qui a été encaissé (un remboursé ou un litigieux l'a été). */
+const CASHED = new Set(["paid", "refunded", "disputed"]);
+/** Le second e-mail part une minute après le premier, pour arriver après lui dans la boîte. */
+export const US_METHOD_DELAY_MS = 60_000;
+
+/**
+ * Les e-mails promis par le paywall D de /plan (07/12/2026) au premier paiement d'un compte : le pas à pas du site de
+ * vente (dans sa langue), puis, pour un compte en français, la méthode pour poster aux États-Unis. `fresh` : les paiements
+ * qui viennent d'être encaissés ou rattachés au compte. Rien ne part si le compte avait déjà un autre paiement encaissé
+ * (un abonné d'avant, qui renouvelle), ni deux fois (`paidMailsAt`, posé dans la même transaction que la planification).
+ */
+export async function paidMailsOnce(ctx: MutationCtx, userId: Id<"users">, fresh: string[]) {
+  const user = await ctx.db.get(userId);
+  if (!user?.email || user.paidMailsAt) return;
+  const cashed = (await ctx.db.query("whopPayments").withIndex("by_user", (q) => q.eq("userId", userId)).collect()).filter((p) => CASHED.has(p.status));
+  if (!cashed.some((p) => fresh.includes(p.paymentId)) || cashed.some((p) => !fresh.includes(p.paymentId))) return;
+  await ctx.db.patch(userId, { paidMailsAt: Date.now() });
+  const lang = user.lang ?? "fr";
+  await ctx.scheduler.runAfter(0, internal.mail.sendSalesSite, { to: user.email, lang });
+  if (lang === "fr") await ctx.scheduler.runAfter(US_METHOD_DELAY_MS, internal.mail.sendUsMethod, { to: user.email });
 }
 
 /**
@@ -672,8 +701,12 @@ export const savePayment = internalMutation({
     if (userId && !(await ctx.db.get(userId))) userId = null;
     if (!userId && a.membershipId) userId = (await ctx.db.query("subscriptions").withIndex("by_membership", (q) => q.eq("membershipId", a.membershipId!)).first())?.userId ?? null;
     const row = { paymentId: a.paymentId, userId: userId ?? old?.userId ?? null, membershipId: a.membershipId ?? old?.membershipId ?? null, total: a.total ?? old?.total ?? null, currency: a.currency ?? old?.currency ?? null, status: nextPaymentStatus(old?.status, a.status), createdAt: old?.createdAt ?? a.createdAt };
+    // Les e-mails du premier paiement : à son passage à « payé », ou quand un paiement déjà payé trouve enfin son compte.
+    // Décidé avant l'écriture, sur l'état d'avant.
+    const nowPaid = row.status === "paid" && row.userId !== null && (old?.status !== "paid" || !old?.userId);
     if (old) await ctx.db.patch(old._id, row);
     else await ctx.db.insert("whopPayments", row);
+    if (nowPaid && row.userId) await paidMailsOnce(ctx, row.userId, [a.paymentId]);
     // Tests A/B (convex/ab.ts, onboarding et prix) : le premier passage d'un paiement à « payé » part à PostHog, avec les
     // bras du compte. Un compte hors des deux tests (aucun bras) n'envoie rien.
     if (row.status === "paid" && old?.status !== "paid" && row.userId) {

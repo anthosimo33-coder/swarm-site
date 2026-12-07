@@ -195,8 +195,9 @@ const V = '3f2a8c1e-9b4d-4e7a-8f1c-2d3e4f5a6b7c';
   const m = memDb();
   const inTest = await m.db.insert('users', { email: 'b@gmail.com', abOnboarding: 'B' });
   const outTest = await m.db.insert('users', { email: 'c@gmail.com' });
+  // Le premier paiement planifie aussi ses e-mails (banc : scripts/mails-paiement.test.mjs) : seuls les envois à PostHog comptent ici.
   const scheduled = [];
-  const ctx = { db: m.db, scheduler: { runAfter: async (ms, ref, a) => { scheduled.push([ref.__path, a]); } } };
+  const ctx = { db: m.db, scheduler: { runAfter: async (ms, ref, a) => { if (ref.__path === 'ab.capture') scheduled.push([ref.__path, a]); } } };
   const pay = (paymentId, userKey, status) => mods.whop.savePayment.handler(ctx, { paymentId, userKey, membershipId: null, total: '29.99', currency: 'eur', status, createdAt: Date.now() });
   await pay('pay_1', inTest, 'paid');
   ok(scheduled.length === 1 && scheduled[0][0] === 'ab.capture' && scheduled[0][1].events[0].event === 'paiement' && scheduled[0][1].events[0].distinctId === inTest && scheduled[0][1].events[0].properties.bras === 'B' && scheduled[0][1].events[0].properties.montant === '29.99',
