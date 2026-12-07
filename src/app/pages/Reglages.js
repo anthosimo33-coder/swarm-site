@@ -149,6 +149,7 @@ export default class Reglages extends DCLogic {
       mot_de_passe_trop_long: $T('128 caractères au plus.', "128 characters max."), mot_de_passe_trop_courant: $T('Trop courant : choisis un mot de passe moins facile à deviner.', "Too common. Choose a password that’s harder to guess."),
       email_invalide: $T('Cette adresse n’est pas valide.', "This email isn’t valid."), email_pris: $T('Un compte utilise déjà cette adresse.', "This email is already in use."), email_identique: $T('C’est déjà ton adresse.', "That’s already your email."),
       compte_sans_mot_de_passe: $T('Ton compte se connecte avec Google : rien à changer ici.', "You log in with Google, so there’s nothing to change here."),
+      mot_de_passe_a_choisir: $T('Ton compte n’a pas encore de mot de passe : choisis-en un avec « Mot de passe oublié ? » sur la page de connexion.', "Your account doesn’t have a password yet. Set one with “Forgot password?” on the login page."),
       aucun_changement: $T('Ce lien a expiré : refais la demande.', "This link has expired. Request a new one.")
     };
     const errOf = (e) => ERR[(e && e.data && e.data.code) || ''] || $T('Pas fait : vérifie ta connexion et réessaie.', "That didn’t work. Check your connection and try again.");

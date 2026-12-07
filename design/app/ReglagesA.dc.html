@@ -318,6 +318,7 @@ class Component extends DCLogic {
       mot_de_passe_trop_long: this.tr('128 caractères au plus.'), mot_de_passe_trop_courant: this.tr('Trop courant : choisis un mot de passe moins facile à deviner.'),
       email_invalide: this.tr('Cette adresse n’est pas valide.'), email_pris: this.tr('Un compte utilise déjà cette adresse.'), email_identique: this.tr('C’est déjà ton adresse.'),
       compte_sans_mot_de_passe: this.tr('Ton compte se connecte avec Google : rien à changer ici.'),
+      mot_de_passe_a_choisir: this.tr('Ton compte n’a pas encore de mot de passe : choisis-en un avec « Mot de passe oublié ? » sur la page de connexion.'),
       aucun_changement: this.tr('Ce lien a expiré : refais la demande.')
     };
     const errOf = (e) => ERR[(e && e.data && e.data.code) || ''] || this.tr('Pas fait : vérifie ta connexion et réessaie.');

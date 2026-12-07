@@ -145,13 +145,14 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 @keyframes pm-pulse{0%,100%{box-shadow:inset 0 0 0 1.5px #4C9AFF,0 0 0 0 rgba(76,154,255,0.5)}50%{box-shadow:inset 0 0 0 1.5px #4C9AFF,0 0 0 6px rgba(76,154,255,0)}}
 .pm-veil{position:absolute;inset:0;z-index:8;background:rgba(5,7,12,0.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:pm-fade .3s ease both}
 @keyframes pm-fade{from{opacity:0}to{opacity:1}}
-.pm-pop{position:absolute;left:16px;right:16px;bottom:28px;z-index:9;padding:24px;border-radius:28px;background:linear-gradient(180deg,#141b2b,#0D111A);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12),0 40px 80px rgba(0,0,0,0.6);animation:pm-sheet .55s cubic-bezier(.22,1.15,.36,1) both}
+.pm-pop{position:absolute;left:0;right:0;bottom:0;z-index:9;max-width:560px;margin:0 auto;box-sizing:border-box;padding:12px 24px calc(30px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#0d1528;box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),0 -20px 60px rgba(0,0,0,0.5);display:flex;flex-direction:column;animation:pm-sheetup .55s cubic-bezier(.22,1.15,.36,1) both}
 @keyframes pm-sheet{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
-.pm-pop h2{margin:0;font-family:var(--font-display);font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-0.03em}
-.pm-pop p{margin:10px 0 0;font-size:15px;line-height:1.5;color:#9AA3B2}
-.pm-pop .pm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
-.pm-pop button{-webkit-appearance:none;appearance:none;margin:0;height:54px;border:0;border-radius:16px;background:rgba(255,255,255,0.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer}
-.pm-pop button.yes{background:rgba(76,154,255,0.18);box-shadow:inset 0 0 0 1.5px #4C9AFF}
+.pm-pop .pm-grab{margin-bottom:18px}
+.pm-pop h2{margin:0;font-family:var(--font-display);font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-0.03em}
+.pm-pop p{margin:8px 0 0;font-size:16px;line-height:1.5;color:#9AA3B2}
+.pm-pop .pm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+.pm-pop button{-webkit-appearance:none;appearance:none;margin:0;height:60px;border:0;border-radius:18px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;font-size:17px;font-weight:600;cursor:pointer;transition:transform .2s ease}
+.pm-pop button:active{transform:scale(.97)}
 
 .pm-plancard{position:relative;padding:22px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02));box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10),0 30px 60px rgba(0,0,0,0.35);overflow:hidden}
 .pm-plancard::before{content:"";position:absolute;right:-40%;top:-50%;width:100%;height:120%;background:radial-gradient(closest-side,rgba(76,154,255,0.20),rgba(76,154,255,0));pointer-events:none}
@@ -301,6 +302,89 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .pm-pwstep:focus-visible,.pm-pwplan:focus-visible,.pm-pwlater:focus-visible,.pm-pwgrab:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
 .pm-err{margin:0;font-size:14px;line-height:1.4;color:#FF7A7A}
 .pm-head{max-width:560px;margin:0 auto}
+/* Bras B, maquettes du 07/12 (canevas, rangées y 0 et y 1060). */
+.pm-hero{position:relative;width:342px;max-width:100%;height:250px;margin:0 auto}
+.pm-hc{position:absolute;top:34px;width:112px;height:196px;border-radius:14px;overflow:hidden;background:#111827}
+.pm-hc::after{content:"";position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);pointer-events:none}
+.pm-hc img{display:block;width:100%;height:100%;object-fit:cover}
+.pm-hl{left:0;transform:rotate(-8deg)}
+.pm-hr{right:0;transform:rotate(8deg)}
+.pm-hm{left:50%;top:0;width:128px;height:240px;margin-left:-64px;box-shadow:0 30px 60px rgba(0,0,0,0.5)}
+.pm-herov{position:absolute;left:0;right:0;bottom:0;padding:44px 8px 8px;background:linear-gradient(180deg,rgba(5,7,12,0),rgba(5,7,12,0.88) 42%,rgba(5,7,12,0.97));font-size:12px;line-height:1.3;color:#C7CDD8}
+.pm-herov b{display:block;font-size:15px;font-weight:700;color:#FFFFFF}
+.pm-idee{position:relative;display:flex;align-items:center;gap:14px;margin-top:18px}
+.pm-ideel{display:flex;flex-shrink:0}
+.pm-ideel img{width:44px;height:44px;border-radius:12px;box-shadow:0 0 0 3px #0f1a33}
+.pm-ideel img+img{margin-left:-10px}
+.pm-idee span{font-size:15px;line-height:1.35;color:#9AA3B2}
+.pm-pct{font-family:var(--font-display);font-size:76px;line-height:1;font-weight:700;letter-spacing:-0.05em}
+.pm-ghosts{gap:12px;padding-top:8px;pointer-events:none}
+.pm-ghost{height:120px;flex-shrink:0;box-sizing:border-box;border-radius:20px;background:rgba(255,255,255,0.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.08);display:flex;gap:14px;padding:16px;filter:blur(7px)}
+.pm-ghost img{width:52px;height:52px;border-radius:14px}
+.pm-ghost > div{flex:1}
+.pm-ghost i{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,0.12);margin-top:10px}
+.pm-ghost i:first-child{height:16px;background:rgba(255,255,255,0.25);margin-top:0}
+.pm-sheet.pm-ins{max-width:560px;margin:0 auto;box-sizing:border-box;gap:0;padding:10px 24px calc(18px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#0d1528;box-shadow:inset 0 1px 0 rgba(255,255,255,0.10),0 -20px 60px rgba(0,0,0,0.55)}
+.pm-ins .pm-grab{margin-bottom:12px}
+.pm-insh{margin:0;font-family:var(--font-display);font-size:25px;line-height:1.12;font-weight:700;letter-spacing:-0.03em;text-wrap:balance}
+.pm-insp{margin:8px 0 0;font-size:15px;line-height:1.42;color:#9AA3B2;overflow-wrap:anywhere}
+.pm-insp b{color:#FFFFFF;font-weight:600}
+.pm-perks{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.pm-perk{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.3}
+.pm-perki{width:22px;height:22px;border-radius:50%;background:rgba(76,154,255,0.18);display:grid;place-items:center;flex-shrink:0}
+.pm-ins .pm-google{margin-top:14px}
+.pm-ins .pm-or{margin-top:10px}
+.pm-ins .pm-form{margin-top:16px;gap:10px}
+.pm-ins .pm-legal{margin-top:12px;font-size:13px;line-height:1.45}
+.pm-ins .pm-link{margin-top:2px;font-size:15px}
+.pm-ins .pm-err{margin-top:10px}
+.pm-mail{height:54px;border-radius:14px;box-shadow:inset 0 0 0 1.5px rgba(76,154,255,0.55)}
+.pm-inl{-webkit-appearance:none;appearance:none;margin:0;padding:0;border:0;background:none;color:#4C9AFF;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pm-otp{position:relative;margin-top:16px;display:flex;gap:8px;cursor:text}
+.pm-otpi{position:absolute;inset:0;z-index:1;width:100%;height:100%;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;letter-spacing:40px;outline:none;opacity:0.01}
+.pm-otpc{flex:1;height:58px;border-radius:14px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.12);display:grid;place-items:center;font-family:var(--font-display);font-size:26px;font-weight:700;transition:box-shadow .2s ease}
+.pm-otpc.is-full{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.22)}
+.pm-otp:focus-within .pm-otpc.is-next{box-shadow:inset 0 0 0 1.5px rgba(76,154,255,0.9)}
+.pm-otp:focus-within .pm-otpc.is-next::after{content:"";width:2px;height:26px;background:#4C9AFF;animation:pm-caret 1s steps(1) infinite}
+@keyframes pm-caret{50%{opacity:0}}
+.pm-ins .pm-otp + .pm-err + .pm-link,.pm-ins .pm-otp + .pm-link{margin-top:14px}
+.pm-arail{flex:1 1 0;min-height:0;margin:18px -24px 16px;display:flex;gap:10px;padding:0 24px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pm-arail::-webkit-scrollbar{display:none}
+.pm-acard{flex:0 0 300px;box-sizing:border-box;padding:10px;border-radius:22px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);display:flex;flex-direction:column;scroll-snap-align:start}
+.pm-acov{position:relative;flex:1;min-height:110px;border-radius:14px;overflow:hidden;background:#111827}
+.pm-acov img{display:block;width:100%;height:100%;object-fit:cover}
+.pm-acovv{position:absolute;left:0;right:0;bottom:0;padding:30px 8px 8px;background:linear-gradient(180deg,rgba(5,7,12,0),rgba(5,7,12,0.88) 42%,rgba(5,7,12,0.97));font-size:14px;color:#C7CDD8}
+.pm-acovv b{font-size:17px;font-weight:700;color:#FFFFFF}
+.pm-ainfo{padding:12px 6px 4px}
+.pm-ahead{display:flex;align-items:center;gap:10px}
+.pm-ahead img{width:40px;height:40px;border-radius:11px;flex-shrink:0}
+.pm-an{font-family:var(--font-display);font-size:19px;line-height:1.15;font-weight:700;letter-spacing:-0.02em}
+.pm-aq{margin-top:1px;font-size:13px;line-height:1.3;color:#9AA3B2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-astats{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pm-astats b{display:block;font-family:var(--font-display);font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-0.03em}
+.pm-astats span{display:block;margin-top:1px;font-size:13px;line-height:1.3;color:#9AA3B2}
+.pm-acard.pm-amore{padding:24px;justify-content:center;background:rgba(76,154,255,0.08);box-shadow:inset 0 0 0 1px rgba(76,154,255,0.35)}
+.pm-amore b{font-family:var(--font-display);font-size:56px;line-height:1;font-weight:700;letter-spacing:-0.05em}
+.pm-amore span{margin-top:6px;font-size:18px;line-height:1.3;font-weight:600}
+.pm-amore p{margin:14px 0 0;font-size:15px;line-height:1.45;color:#9AA3B2}
+.pm-pact{margin-top:28px;padding:24px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.025));box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10)}
+.pm-pact p{margin:14px 0 0;font-family:var(--font-display);font-size:25px;line-height:1.22;font-weight:600;letter-spacing:-0.025em}
+.pm-pact span{color:#9AC4FF}
+.pm-holdl{font-size:17px;font-weight:600;color:#C7CDD8;transition:color .3s ease}
+.pm-holdl.is-signed{color:#FFFFFF}
+@media (max-height: 700px){
+.pm-hero{height:236px}
+.pm-hc{top:30px;width:106px;height:186px}
+.pm-hm{width:120px;height:226px;margin-left:-60px}
+.pm-pact{margin-top:20px;padding:20px}
+.pm-pact p{font-size:22px}
+}
+@media (max-height: 600px){
+.pm-hero{height:190px}
+.pm-hc{top:24px;width:88px;height:150px}
+.pm-hm{width:100px;height:184px;margin-left:-50px}
+.pm-ghost{height:96px}
+}
 @media (max-height: 760px){
 .pm-scr{padding-top:4px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .pm-h1{font-size:28px}
@@ -358,7 +442,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
   <div class="pm-blob pm-b2" aria-hidden="true"></div>
 
   <header class="pm-head">
-    <button type="button" class="pm-back" aria-label="Retour" onClick="{{back}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    <sc-if value="{{v.hasBack}}" hint-placeholder-val="{{ true }}"><button type="button" class="pm-back" aria-label="Retour" onClick="{{back}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></sc-if>
     <div class="pm-logo"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="8" r="2.3" fill="#4C9AFF"></circle><circle cx="11" cy="5" r="2.3" fill="#4C9AFF"></circle><circle cx="17" cy="8" r="2.3" fill="#4C9AFF"></circle><circle cx="8" cy="14" r="2.3" fill="#FFFFFF"></circle><circle cx="14" cy="13" r="2.3" fill="#FFFFFF"></circle><circle cx="19" cy="17" r="2.3" fill="#FFFFFF"></circle><circle cx="11" cy="20" r="2.3" fill="#FFFFFF"></circle></svg><span class="pm-word">kopycat</span></div>
     <sc-if value="{{v.showProg}}" hint-placeholder-val="{{ true }}">
       <div class="pm-prog" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{v.pct}}"><div class="pm-progf" style="width: {{v.progW}}"></div></div>
@@ -368,37 +452,21 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
     </sc-if>
   </header>
 
-  <!-- 1 · Bienvenue -->
+  <!-- 1 · Bienvenue (maquette 01 du 07/12) -->
   <sc-if value="{{v.s.accueil}}" hint-placeholder-val="{{ true }}">
     <section class="pm-scr">
-      <div class="pm-mid" style="gap: 20px; justify-content: flex-start; padding-top: 28px">
-        <div class="pm-eb pm-in" style="--i: 0"><b>[</b> BIENVENUE <b>]</b></div>
-        <h1 class="pm-h1 pm-in" style="--i: 1; font-size: 38px">Trouve l'app à copier dans ta niche.</h1>
-        <p class="pm-lead pm-in" style="--i: 2">Cinq questions, et le Radar te sort ton plan : l'app qui marche, ses formats et ton rythme.</p>
-        <div class="pm-in pm-journey-gap" style="--i: 3; display: flex; align-items: flex-start; justify-content: space-between; margin-top: 18px; position: relative">
-          <div style="position: absolute; left: 34px; right: 34px; top: 27px; height: 2px; background: rgba(255,255,255,0.10)"></div>
-          <div style="position: absolute; left: 34px; top: 27px; height: 2px; width: 26%; background: linear-gradient(90deg,#4C9AFF,#0B6FE0); box-shadow: 0 0 12px rgba(76,154,255,0.7)"></div>
-          <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 92px">
-            <div style="width: 56px; height: 56px; border-radius: 50%; background: #FFFFFF; color: #05070C; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(255,255,255,0.08), 0 12px 30px rgba(76,154,255,0.45)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
-            <span style="font-size: 14px; font-weight: 600">Toi</span>
-          </div>
-          <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 92px">
-            <div style="width: 56px; height: 56px; border-radius: 50%; background: #0D111A; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); color: #9AA3B2; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 8 8M12 8a4 4 0 1 0 4 4M12 12l6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
-            <span style="font-size: 14px; color: #8A93A3">Ta niche</span>
-          </div>
-          <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 92px">
-            <div style="width: 56px; height: 56px; border-radius: 50%; background: #0D111A; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); color: #9AA3B2; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
-            <span style="font-size: 14px; color: #8A93A3">Ton plan</span>
-          </div>
-        </div>
-        <div class="pm-in pm-acclist" style="--i: 4; display: flex; flex-direction: column; margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.08)">
-          <div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08)"><img class="pm-logo-s" src="/media/simulateur/solaia.jpg" alt=""><span style="font-size: 15px; color: #E6E9EF">L'app qui marche déjà dans ta niche</span></div>
-          <div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08)"><span class="pm-ico" style="width: 28px; height: 28px; border-radius: 8px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span style="font-size: 15px; color: #E6E9EF">Ses formats, à refaire tels quels</span></div>
-          <div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08)"><span class="pm-ico" style="width: 28px; height: 28px; border-radius: 8px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.5-5.5 3.5 3.5L20 7M14 7h6v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span style="font-size: 15px; color: #E6E9EF">Combien de vidéos par jour pour ton objectif</span></div>
+      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> PLUS DE 1 100 APPS SUIVIES <b>]</b></div>
+      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 10px; font-size: 34px">Ton idée d'app, prête à lancer.</h1>
+      <p class="pm-lead pm-in" style="--i: 2; margin-top: 10px; font-size: 15px; line-height: 1.45">On te trouve une app que des comptes poussent déjà sur TikTok et Instagram. Tu refais sa page d'accueil sous ta marque, puis ses vidéos sans montrer ton visage, en 1 h par jour.</p>
+      <div class="pm-mid">
+        <div class="pm-hero pm-pop-in" style="--i: 3">
+          <sc-for list="{{v.hero}}" as="c" hint-placeholder-count="3">
+            <div class="{{c.cls}}"><img src="{{c.src}}" alt="{{c.alt}}"><div class="pm-herov"><b>{{c.v}}</b>{{c.app}}</div></div>
+          </sc-for>
         </div>
       </div>
-      <div class="pm-foot pm-in" style="--i: 5">
-        <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{next}}">Construire mon plan<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
+      <div class="pm-foot pm-in" style="--i: 4">
+        <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{next}}">Trouver mon idée<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
       </div>
     </section>
   </sc-if>
@@ -533,7 +601,7 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
       <sc-if value="{{v.answered}}" hint-placeholder-val="{{ false }}">
         <div class="pm-mid" style="gap: 16px; justify-content: flex-start; padding-top: 18px">
           <div class="pm-chip pm-pop-in" style="--i: 0"><span class="pm-tick"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>{{v.blocD.l}}</div>
-          <div class="pm-react pm-in" style="--i: 1"><svg class="pm-spark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><p class="pm-rtxt">{{v.blocD.r}}</p></div>
+          <div class="pm-react pm-in" style="--i: 1"><svg class="pm-spark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><p class="pm-rtxt">{{v.blocR}}</p><sc-if value="{{v.idee.on}}" hint-placeholder-val="{{ false }}"><div class="pm-idee"><div class="pm-ideel"><sc-for list="{{v.idee.logos}}" as="lg" hint-placeholder-count="3"><img src="{{lg}}" alt=""></sc-for></div><span>{{v.idee.noms}}</span></div></sc-if></div>
         </div>
         <div class="pm-foot pm-in" style="--i: 2">
           <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{next}}">Continuer<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
@@ -542,172 +610,101 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
     </section>
   </sc-if>
 
-  <!-- 7 · Preuve du Radar -->
-  <sc-if value="{{v.s.preuve}}" hint-placeholder-val="{{ false }}">
-    <section class="pm-scr">
-      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> CETTE SEMAINE DANS TA NICHE <b>]</b></div>
-      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 10px">Ça poste déjà. Et ça fait des vues.</h1>
-      <div class="pm-mid">
-        <div class="pm-fan">
-          <sc-for list="{{v.fan}}" as="c" hint-placeholder-count="3">
-            <div class="{{c.cls}}"><img class="pm-cv" src="{{c.src}}" alt=""><span class="pm-play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#FFFFFF"></path></svg></span><div class="pm-cardm"><span class="pm-applbl"><img src="{{c.logo}}" alt="">{{c.app}}</span><span class="pm-views">{{c.v}}</span><span class="pm-handle">@{{c.h}}</span></div></div>
-          </sc-for>
-        </div>
-        <p class="pm-lead pm-in" style="--i: 5; margin-top: 8px; text-align: center">Des petits comptes, une app derrière chaque vidéo. Le Radar les suit tous.</p>
-      </div>
-      <div class="pm-foot pm-in" style="--i: 6">
-        <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{next}}">Continuer<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
-      </div>
-    </section>
-  </sc-if>
-
-  <!-- 8 · Calcul -->
+  <!-- 7 · Calcul, et le marché demandé en cours de route (maquette 06) -->
   <sc-if value="{{v.s.calcul}}" hint-placeholder-val="{{ false }}">
     <section class="pm-scr">
-      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> RADAR <b>]</b></div>
-      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 10px">On fouille ta niche.</h1>
-      <div class="pm-mid" style="gap: 34px">
-        <div class="pm-gauge pm-pop-in" style="--i: 2">
-          <div class="pm-sweep" aria-hidden="true"></div>
-          <svg width="200" height="200" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="10"></circle><circle cx="100" cy="100" r="86" fill="none" stroke="url(#kg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="540.4" style="stroke-dashoffset: {{v.gaugeOff}}; transition: stroke-dashoffset .2s linear"></circle><defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4C9AFF"></stop><stop offset="1" stop-color="#0B6FE0"></stop></linearGradient></defs></svg>
-          <div class="pm-gnum"><span>{{v.pct}}<small>%</small></span></div>
-        </div>
-        <div class="pm-checks pm-in" style="--i: 3">
+      <div class="pm-mid pm-top" style="padding-top: 40px">
+        <div class="pm-pct pm-pop-in" style="--i: 0">{{v.calcTxt}}</div>
+        <p class="pm-lead pm-in" style="--i: 1; margin-top: 6px">On prépare tes apps à copier.</p>
+        <div class="pm-checks pm-in" style="--i: 2; margin-top: 24px">
           <sc-for list="{{v.checks}}" as="c" hint-placeholder-count="3">
             <div class="{{c.cls}}"><span class="pm-ckd"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>{{c.t}}</div>
           </sc-for>
         </div>
       </div>
-      <sc-if value="{{v.popOpen}}" hint-placeholder-val="{{ false }}">
-        <div class="pm-veil" aria-hidden="true"></div>
-        <div class="pm-pop" role="dialog" aria-modal="true" aria-label="{{v.pop.q}}">
-          <div class="pm-eb"><b>[</b> PENDANT QUE ÇA TOURNE <b>]</b></div>
-          <h2 style="margin-top: 12px">{{v.pop.q}}</h2>
-          <p>{{v.pop.t}}</p>
-          <div class="pm-two"><button type="button" onClick="{{popNo}}">{{v.pop.no}}</button><button type="button" class="yes" onClick="{{popYes}}">{{v.pop.yes}}</button></div>
-        </div>
-      </sc-if>
     </section>
+    <sc-if value="{{v.popOpen}}" hint-placeholder-val="{{ false }}">
+      <div class="pm-veil" aria-hidden="true"></div>
+      <div class="pm-pop" role="dialog" aria-modal="true" aria-label="{{v.pop.q}}">
+        <span class="pm-grab" aria-hidden="true"></span>
+        <h2>{{v.pop.q}}</h2>
+        <p>{{v.pop.t}}</p>
+        <div class="pm-two"><button type="button" onClick="{{popNo}}">{{v.pop.no}}</button><button type="button" onClick="{{popYes}}">{{v.pop.yes}}</button></div>
+      </div>
+    </sc-if>
   </sc-if>
 
-  <!-- 9 · Plan chiffré -->
-  <sc-if value="{{v.s.plan}}" hint-placeholder-val="{{ false }}">
-    <section class="pm-scr">
-      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> TON PLAN · CALCULÉ SUR TES RÉPONSES <b>]</b></div>
-      <div class="pm-mid" style="gap: 14px">
-        <div class="pm-plancard pm-in" style="--i: 1">
-          <div class="pm-lbl" style="position: relative">POUR VISER {{v.amountTxt}} € PAR MOIS</div>
-          <div class="pm-big" style="position: relative">{{v.vidTxt}} {{v.vidUnit}}</div>
-          <div class="pm-sub" style="position: relative">par jour, sur {{v.comptesTxt}}</div>
-          <div class="pm-accts" style="position: relative">
-            <sc-for list="{{v.accts}}" as="a" hint-placeholder-count="3">
-              <div class="pm-acct"><div class="pm-acctl">{{a.lbl}}</div><div class="pm-vids"><sc-for list="{{a.vids}}" as="vd" hint-placeholder-count="3"><i class="{{vd.cls}}" style="--d: {{vd.d}}"></i></sc-for></div></div>
-            </sc-for>
-          </div>
-          <sc-if value="{{v.moreAccts}}" hint-placeholder-val="{{ false }}"><div class="pm-sub" style="position: relative; margin-top: 10px; font-size: 13px; color: #9AA3B2">et {{v.moreN}} autres comptes au même rythme</div></sc-if>
-        </div>
-        <div class="pm-rows pm-in" style="--i: 2">
-          <div class="pm-row"><span>Vues à faire par mois</span><b>{{v.vuesTxt}}</b></div>
-          <div class="pm-row"><span>Vues par vidéo dans ta niche</span><b>{{v.vpvTxt}}</b></div>
-          <div class="pm-row" style="align-items: center"><span>Avec {{v.timeD.l}} par jour</span><span class="pm-ok"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{v.verdict}}</span></div>
-        </div>
-        <div class="pm-in" style="--i: 3">
-          <button type="button" class="pm-calcbtn" onClick="{{toggleCalc}}" aria-expanded="{{v.calcOpen}}">Voir le calcul</button>
-          <sc-if value="{{v.calcOpen}}" hint-placeholder-val="{{ false }}"><div class="pm-calc">{{v.amountTxt}} € ÷ 2,50 à 3,50 € les 1 000 vues = {{v.vuesTxt}} de vues<br>÷ {{v.vpvTxt}} vues par vidéo ÷ 30 jours = {{v.vidTxt}} {{v.vidUnit}} par jour<br>÷ 3 vidéos par compte = {{v.comptesTxt}}</div></sc-if>
-        </div>
-      </div>
-      <div class="pm-foot pm-in" style="--i: 4">
-        <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{next}}">Continuer<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
-      </div>
-    </section>
-  </sc-if>
-
-  <!-- 10 · Ce qui te manque -->
-  <sc-if value="{{v.s.manque}}" hint-placeholder-val="{{ false }}">
-    <section class="pm-scr">
-      <h1 class="pm-h1 pm-in" style="--i: 0">{{v.blocD.manque}}</h1>
-      <div class="pm-mid" style="gap: 16px">
-        <div class="pm-cmp">
-          <div class="pm-col pm-in" style="--i: 1"><div class="pm-colh" style="color: #9AA3B2">Seul</div>
-            <div class="pm-li"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#8A93A3" stroke-width="2.2" stroke-linecap="round"></path></svg>Tu postes au hasard</div>
-            <div class="pm-li"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#8A93A3" stroke-width="2.2" stroke-linecap="round"></path></svg>200 vues, tu lâches</div>
-            <div class="pm-li"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#8A93A3" stroke-width="2.2" stroke-linecap="round"></path></svg>Tu ne sais pas quoi copier</div>
-          </div>
-          <div class="pm-col win pm-in" style="--i: 2"><div class="pm-colh">Avec Kopycat</div>
-            <div class="pm-li" style="color: #FFFFFF"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#4C9AFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>L'app qui marche dans ta niche</div>
-            <div class="pm-li" style="color: #FFFFFF"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#4C9AFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ses formats, à refaire</div>
-            <div class="pm-li" style="color: #FFFFFF"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#4C9AFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>Les comptes derrière, à suivre</div>
-          </div>
-        </div>
-        <div class="pm-note pm-in" style="--i: 3"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; color: #7DB5FF"><path d="M12 4a8 8 0 1 0 8 8M12 8a4 4 0 1 0 4 4M12 12l6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>C'est exactement ce que le Radar te donne.</div>
-      </div>
-      <div class="pm-foot pm-in" style="--i: 4">
-        <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{next}}">Continuer<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
-      </div>
-    </section>
-  </sc-if>
-
-
-  <!-- 11 · Inscription : la feuille sur l'app floutée (version C) -->
+  <!-- 8 · Inscription par code : la feuille sur les apps floutées (maquettes 07 et 07b) -->
   <sc-if value="{{v.s.inscription}}" hint-placeholder-val="{{ false }}">
-    <section class="pm-scr" aria-hidden="true" style="filter: blur(9px); opacity: .7; pointer-events: none">
-      <div class="pm-eb"><b>[</b> L'APP À COPIER <b>]</b></div>
-      <h1 class="pm-h1" style="margin-top: 10px">{{v.app.titre}}</h1>
-      <div class="pm-app" style="margin-top: 18px"><div class="pm-apph"><img src="{{v.app.logo}}" alt=""><div><div class="pm-appn">{{v.app.nom}}</div><div class="pm-appq">{{v.app.quoi}}</div></div></div><div class="pm-appb"><div class="pm-mini"><img src="{{v.app.cover}}" alt=""></div><div class="pm-stats"><div class="pm-stat"><b>{{v.app.comptes}}</b><span class="pm-statl">comptes</span></div><div class="pm-stat"><b>{{v.app.videos}}</b><span class="pm-statl">vidéos</span></div></div></div></div>
+    <section class="pm-scr pm-ghosts" aria-hidden="true">
+      <sc-for list="{{v.pw.apps}}" as="a" hint-placeholder-count="3">
+        <div class="pm-ghost"><img src="{{a.logo}}" alt=""><div><i style="width: 60%"></i><i style="width: 85%"></i><i style="width: 40%"></i></div></div>
+      </sc-for>
     </section>
-    <div class="pm-veil" style="background: rgba(5,7,12,0.35)" aria-hidden="true"></div>
-    <div class="pm-sheet" role="dialog" aria-modal="true" aria-label="Créer ton compte">
-      <span class="pm-grab" aria-hidden="true"></span>
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance">Dernière étape avant ton app.</h2><span class="pm-lock" style="width: 40px; height: 40px; flex-shrink: 0; color: #9AC4FF"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div>
-      <sc-if value="{{googleOn}}" hint-placeholder-val="{{ true }}"><button type="button" class="pm-google" onClick="{{google}}" disabled="{{v.busy}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"></path><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"></path><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" fill="#FBBC05"></path><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z" fill="#EA4335"></path></svg>Continuer avec Google</button>
-      <div class="pm-or"><span>ou</span></div></sc-if>
-      <form class="pm-form" onSubmit="{{submit}}" novalidate="novalidate"><label class="pm-field"><span class="pm-flbl">E-mail</span><input class="pm-input" name="email" type="email" placeholder="toi@exemple.fr" autocomplete="email"></label><label class="pm-field"><span class="pm-flbl">Mot de passe</span><input class="pm-input" name="password" type="password" placeholder="8 caractères minimum" autocomplete="new-password"></label><sc-if value="{{v.hasError}}" hint-placeholder-val="{{ false }}"><p class="pm-err" role="alert">{{v.error}}</p></sc-if><p class="pm-legal">En continuant, tu acceptes nos <a href="/cgv">CGV</a> et notre <a href="/confidentialite">politique de confidentialité</a>.</p><span class="pm-cta" style="align-self: center"><button type="submit" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" disabled="{{v.busy}}">Débloquer mon app<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span></form>
-      <a href="#connexion" class="pm-link" style="align-self: center">J'ai déjà un compte</a>
-    </div>
+    <sc-if value="{{v.askMail}}" hint-placeholder-val="{{ true }}">
+      <div class="pm-sheet pm-ins" role="dialog" aria-modal="true" aria-label="Créer ton compte">
+        <span class="pm-grab" aria-hidden="true"></span>
+        <h2 class="pm-insh">{{v.ins.titre}}</h2>
+        <p class="pm-insp">{{v.ins.sub}}</p>
+        <div class="pm-perks">
+          <div class="pm-perk"><span class="pm-perki"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#7DB5FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>{{v.ins.p1}}</div>
+          <div class="pm-perk"><span class="pm-perki"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#7DB5FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Ton plan pour 1 h par jour</div>
+          <div class="pm-perk"><span class="pm-perki"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#7DB5FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Compte gratuit, sans carte bancaire</div>
+        </div>
+        <sc-if value="{{googleOn}}" hint-placeholder-val="{{ false }}"><button type="button" class="pm-google" onClick="{{google}}" disabled="{{v.busy}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"></path><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"></path><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" fill="#FBBC05"></path><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z" fill="#EA4335"></path></svg>Continuer avec Google</button>
+        <div class="pm-or"><span>ou</span></div></sc-if>
+        <form class="pm-form" onSubmit="{{submit}}" novalidate="novalidate"><input class="pm-input pm-mail" name="email" type="email" inputmode="email" placeholder="Ton e-mail" autocomplete="email" aria-label="Ton e-mail" value="{{v.mail}}" onInput="{{onMail}}"><sc-if value="{{v.hasError}}" hint-placeholder-val="{{ false }}"><p class="pm-err" role="alert">{{v.error}}</p></sc-if><span class="pm-cta" style="align-self: center"><button type="submit" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" disabled="{{v.busy}}">Voir mon idée<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span></form>
+        <p class="pm-legal">En continuant, tu acceptes nos <a href="/cgv">CGV</a> et notre <a href="/confidentialite">politique de confidentialité</a>.</p>
+        <a href="#connexion" class="pm-link" style="align-self: center">J'ai déjà un compte</a>
+      </div>
+    </sc-if>
+    <sc-if value="{{v.askCode}}" hint-placeholder-val="{{ false }}">
+      <div class="pm-sheet pm-ins" role="dialog" aria-modal="true" aria-label="Entre le code reçu par mail.">
+        <span class="pm-grab" aria-hidden="true"></span>
+        <h2 class="pm-insh">Entre le code reçu par mail.</h2>
+        <p class="pm-insp">Envoyé à <b>{{v.codeTo}}</b> · <button type="button" class="pm-inl" onClick="{{editMail}}">Modifier</button></p>
+        <label class="pm-otp"><input class="pm-otpi" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-label="Code à 6 chiffres" value="{{v.code}}" onInput="{{onCode}}" disabled="{{v.busy}}"><sc-for list="{{v.otp}}" as="d" hint-placeholder-count="6"><span class="{{d.cls}}" aria-hidden="true">{{d.c}}</span></sc-for></label>
+        <sc-if value="{{v.hasError}}" hint-placeholder-val="{{ false }}"><p class="pm-err" role="alert">{{v.error}}</p></sc-if>
+        <button type="button" class="pm-link" style="align-self: center" onClick="{{resend}}" disabled="{{v.busy}}">{{v.resendLbl}}</button>
+      </div>
+    </sc-if>
   </sc-if>
 
-  <!-- 12 · L'app à copier -->
+  <!-- 9 · Tes apps à copier : le carrousel des apps de la niche (maquettes 08 et 08b) -->
   <sc-if value="{{v.s.app}}" hint-placeholder-val="{{ false }}">
     <section class="pm-scr">
-      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> L'APP À COPIER <b>]</b></div>
-      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 10px">{{v.app.titre}}</h1>
-      <div class="pm-mid" style="gap: 12px">
-        <div class="pm-app pm-in" style="--i: 2">
-          <div class="pm-apph"><img src="{{v.app.logo}}" alt=""><div><div class="pm-appn">{{v.app.nom}}</div><div class="pm-appq">{{v.app.quoi}}</div></div></div>
-          <div class="pm-appb">
-            <div class="pm-mini"><img src="{{v.app.cover}}" alt="Sa meilleure vidéo"><span class="pm-play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#FFFFFF"></path></svg></span><span class="pm-views">{{v.app.vues}}</span></div>
-            <div class="pm-stats">
-              <div class="pm-stat"><b>{{v.app.comptes}}</b><span class="pm-statl">{{v.app.comptesL}}</span></div>
-              <div class="pm-stat"><b>{{v.app.videos}}</b><span class="pm-statl">vidéos cette semaine</span></div>
-              <sc-if value="{{v.app.hasPrix}}" hint-placeholder-val="{{ true }}"><div class="pm-stat"><b>{{v.app.prix}}</b><span class="pm-statl">dans l'app</span></div></sc-if>
+      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> TES APPS À COPIER <b>]</b></div>
+      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 10px; font-size: 27px">{{v.appsTitre}}</h1>
+      <div class="pm-arail pm-in" style="--i: 2">
+        <sc-for list="{{v.pw.apps}}" as="a" hint-placeholder-count="3">
+          <div class="pm-acard">
+            <div class="pm-acov"><img src="{{a.cover}}" alt="{{a.alt}}" style="object-position: {{a.pos}}"><div class="pm-acovv"><b>{{a.vv}}</b> de vues</div></div>
+            <div class="pm-ainfo">
+              <div class="pm-ahead"><img src="{{a.logo}}" alt=""><div style="min-width: 0"><div class="pm-an">{{a.nom}}</div><div class="pm-aq">{{a.quoi}}</div></div></div>
+              <div class="pm-astats"><div><b>{{a.comptes}}</b><span>comptes la poussent</span></div><div><b>{{a.vues}}</b><span>vues par mois</span></div></div>
             </div>
           </div>
-        </div>
-        <div class="pm-in" style="--i: 3; display: flex; flex-direction: column; gap: 8px">
-          <div class="pm-lbl">{{v.autres}}</div>
-          <sc-for list="{{v.others}}" as="o" hint-placeholder-count="2"><div class="pm-locked"><img src="{{o.logo}}" alt=""><div class="pm-blur"><i style="width: {{o.w1}}"></i><i style="width: {{o.w2}}"></i></div><span class="pm-lock"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div></sc-for>
-        </div>
+        </sc-for>
+        <div class="pm-acard pm-amore"><b>{{v.more.n}}</b><span>{{v.more.l}}</span><sc-if value="{{v.more.tot}}" hint-placeholder-val="{{ true }}"><p>Plus de 1 100 dans Kopycat.</p></sc-if></div>
       </div>
-      <div class="pm-foot pm-in" style="--i: 4">
+      <div class="pm-foot pm-in" style="--i: 3">
         <span class="pm-cta"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg pm-btn" onClick="{{next}}">Voir mon plan<span class="sw-btn-tile"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></span>
       </div>
     </section>
   </sc-if>
 
-  <!-- 12 · Engagement -->
+  <!-- 10 · Engagement : la signature (maquettes 09 et 10) -->
   <sc-if value="{{v.s.engagement}}" hint-placeholder-val="{{ false }}">
     <section class="pm-scr">
-      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> DERNIÈRE ÉTAPE <b>]</b></div>
-      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 10px">Avant ton plan, engage-toi.</h1>
-      <div class="pm-mid" style="gap: 36px">
-        <div class="pm-quote pm-in" style="--i: 2">« Je poste chaque jour pendant 30 jours. Même quand une vidéo fait 200 vues. »</div>
+      <div class="pm-eb pm-in" style="--i: 0"><b>[</b> DERNIÈRE ÉTAPE <b>]</b></div>
+      <h1 class="pm-h1 pm-in" style="--i: 1; margin-top: 12px">Avant ton plan, signe ta part.</h1>
+      <div class="pm-pact pm-in" style="--i: 2"><svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true"><path d="M0 22V12C0 5 4 1 11 0l1 3c-4 1-6 4-6 8h6v11zm16 0V12c0-7 4-11 11-12l1 3c-4 1-6 4-6 8h6v11z" fill="#4C9AFF"></path></svg><p>Je poste au moins 2 vidéos par jour pendant 30 jours. <span>Même quand une vidéo fait 200 vues.</span></p></div>
+      <div class="pm-mid" style="align-items: center; gap: 16px">
         <button type="button" class="{{v.fpCls}}" onPointerDown="{{holdStart}}" onPointerUp="{{holdEnd}}" onPointerLeave="{{holdEnd}}" onPointerCancel="{{holdEnd}}" onKeyDown="{{holdKey}}" aria-label="Maintenir appuyé pour signer">
           <svg class="pm-ring" width="148" height="148" viewBox="0 0 148 148" aria-hidden="true"><circle cx="74" cy="74" r="68" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4"></circle><circle cx="74" cy="74" r="68" fill="none" stroke="#4C9AFF" stroke-width="4" stroke-linecap="round" stroke-dasharray="427.3" style="stroke-dashoffset: {{v.holdOff}}"></circle></svg>
           <span class="pm-fpi"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 19.5c1.2-2 1.8-4.3 1.8-6.8a2.7 2.7 0 0 1 5.4 0c0 1.3-.1 2.6-.4 3.8M12 12.7c0 3.2-.9 6.1-2.4 8.3M16.6 18.6c.4-1.8.6-3.8.6-5.9a5.2 5.2 0 0 0-8.9-3.7M4.9 15.6c.4-.9.6-1.9.6-2.9a6.5 6.5 0 0 1 11.5-4.1M19.4 15.2c.1-.8.1-1.6.1-2.5a7.5 7.5 0 0 0-.6-2.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
         </button>
-      </div>
-      <div class="pm-foot pm-in" style="--i: 3">
-        <span style="font-size: 15px; font-weight: 600; color: #E6E9EF">{{v.holdLbl}}</span>
+        <div class="{{v.holdCls}}">{{v.holdLbl}}</div>
       </div>
     </section>
   </sc-if>
@@ -779,11 +776,12 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"ecran":{"editor":null},"etat":{"editor":null},"montant":{"editor":null},"prenom":{"editor":null},"nu":{"editor":null},"calme":{"editor":null},"auth":{"editor":null},"authed":{"editor":null},"user":{"editor":null},"saved":{"editor":null},"save":{"editor":null},"track":{"editor":null},"onPay":{"editor":null},"onLater":{"editor":null},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  // L'onboarding B du test A/B (26/11/2026), parcours B1 retenu par le fondateur : 5 questions, le calcul, le plan, puis
-  // l'inscription (version C, feuille sur l'app floutée), l'app à copier, la signature et le paywall. Les données sont
-  // dans la page (relevé du Radar du 26/11, les 6 niches de la maquette) : aucun appel au backend avant l'inscription.
+  // L'onboarding B du test A/B (26/11/2026), refait sur les maquettes du 07/12 (canevas, rangées y 0 et y 1060) :
+  // l'accueil, 4 questions (objectif, niche, temps, visage, blocage), le calcul qui demande le marché, l'inscription par
+  // code e-mail (feuille sur les apps floutées), les apps à copier en carrousel, la signature et le paywall D. Les données
+  // sont dans la page : aucun appel au backend avant l'inscription.
   // Sur le site (src/main-plan.js), la page reçoit :
-  //   auth        { password(flow, email, mdp), google() } : rend null si réussi, sinon { code, message }
+  //   auth        { codeRequest(email), codeVerify(email, code), google() } : rend null si réussi, sinon { code, message }
   //   authed      vrai une fois le compte créé (la suite du parcours s'ouvre)
   //   user        { prenom } quand on le connaît (Google)
   //   saved       l'état gardé dans le navigateur (reprise après un rechargement ou le retour de Google)
@@ -817,10 +815,10 @@ class Component extends DCLogic {
         r: tr("Face caméra, c'est ce qui crée le plus de lien. Voici des accroches parlées qui tournent en ce moment."),
         covers: [{ src: M + "7707745824872156448.jpg", v: NUM("1" + NN + "M"), app: "SideShift" }, { src: M + "7708363079444155681.jpg", v: NUM("96,6" + NN + "k"), app: "Solaia" }, { src: M + "7710994709463715105.jpg", v: NUM("109" + NN + "k"), app: "Diane AI" }] },
       { id: "sans", l: tr("Sans montrer mon visage"), short: tr("Sans visage"), icon: "M4 5h16v14H4zM8 10h8M8 14h5",
-        r: tr("Aucun souci. Beaucoup de formats se tournent sans visage : texte à l'écran, voix off, captures. En voici trois qui tournent."),
+        r: tr("Aucun visage dans ces 3 vidéos, et plus de 800 000 vues à elles trois."),
         covers: [{ src: M + "7710020762337365268.jpg", v: NUM("492" + NN + "k"), app: "Liggo" }, { src: M + "7710313265775054112.jpg", v: NUM("258" + NN + "k"), app: "Amorly" }, { src: M + "7708731515743604001.jpg", v: NUM("71,8" + NN + "k"), app: "Diane AI" }] },
-      { id: "crea", l: tr("Je préfère payer des créatrices"), short: tr("Avec des créatrices"), icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M16 11a3 3 0 1 0 0-6M18 15.5c1.5.6 2.5 2 3 4.5",
-        r: tr("Ton plan comptera des créatrices payées à la vidéo, autour de 5 € chacune. Voici ce qu'elles tournent pour ces apps."),
+      { id: "crea", l: tr("Je préfère payer des créateurs"), short: tr("Avec des créateurs"), icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c1-3 3.3-4.5 6-4.5s5 1.5 6 4.5M16 11a3 3 0 1 0 0-6M18 15.5c1.5.6 2.5 2 3 4.5",
+        r: tr("Ton plan comptera des créateurs payés à la vidéo, autour de 5 € chacune. Voici ce qu'ils tournent pour ces apps."),
         covers: [{ src: M + "7709915874399964448.jpg", v: NUM("1,7" + NN + "M"), app: "Solaia" }, { src: M + "7710412757409041694.jpg", v: NUM("289" + NN + "k"), app: "Musa" }, { src: M + "7711038070874819872.jpg", v: NUM("270" + NN + "k"), app: "Finzee" }] }
     ];
     const BLOCAGES = [
@@ -830,21 +828,18 @@ class Component extends DCLogic {
       { id: "lache", l: tr("J'abandonne vite"), r: tr("Un plan court, une vidéo à la fois : tu sais toujours quoi poster demain."), manque: tr("Il te manque un plan simple, jour après jour.") }
     ];
     const POPS = [
-      { at: 30, key: "engage", q: tr("Prêt à poster chaque jour pendant 30 jours ?"), t: tr("On règle ton plan sur ta réponse."), no: tr("Pas encore"), yes: tr("Oui") },
-      { at: 70, key: "marche", q: tr("Tu vises la France ou partout ?"), t: tr("Le Radar suit les comptes de chaque marché."), no: tr("Partout"), yes: tr("La France") }
+      { at: 70, key: "marche", q: tr("Tu vises la France ou partout ?"), t: tr("Kopycat suit les comptes de 169 marchés."), no: tr("Partout"), yes: tr("La France") }
     ];
-    const ORDER = ["accueil", "objectif", "niche", "temps", "visage", "blocage", "preuve", "calcul", "plan", "manque", "inscription", "app", "engagement", "paywall"];
+    const ORDER = ["accueil", "objectif", "niche", "temps", "visage", "blocage", "calcul", "inscription", "app", "engagement", "paywall"];
+    // L'accueil (maquette 01) : trois vidéos qui ont fait des vues, sans visage.
+    const HERO = [
+      { cls: "pm-hc pm-hl", src: M + "7709845897533754632.jpg", v: NUM("1,1" + NN + "M"), app: "PolyBuzz" },
+      { cls: "pm-hc pm-hr", src: "/media/plan/pw-rizz-app-v.jpg", v: NUM("899" + NN + "k"), app: "Rizz App" },
+      { cls: "pm-hc pm-hm", src: "/media/plan/pw-wing-ai-v.jpg", v: NUM("4" + NN + "M"), app: "Wing AI" }
+    ];
     const QUESTIONS = { niche: 1, temps: 1, visage: 1, blocage: 1 };
-    // Le top de la niche, l'app à copier selon le marché (France : la plus poussée par des comptes français), les autres.
+    // La niche choisie (« tout » : toutes les niches).
     const niche = (id) => (id === "tout" ? DATA.tout : DATA.niches.find((n) => n.id === id) || DATA.niches[0]);
-    // Marché « fr » : les comptes français ; « us » (site anglais) : les comptes américains (relevé du 01/12/2026).
-    const local = (a, marche) => (marche === "us" ? (a.en ? a.en.us : 0) : a.fr);
-    const pick = (n, marche) => {
-      const L = n.liste.slice();
-      if (marche !== "tout" && L.some((a) => local(a, marche) > 0)) L.sort((a, b) => local(b, marche) - local(a, marche) || b.comptes - a.comptes);
-      else L.sort((a, b) => b.comptes - a.comptes);
-      return { app: L[0], others: L.slice(1) };
-    };
     // Paywall D (07/12/2026) : les apps qui glissent pour la niche choisie, avec leurs vues des 30 derniers jours (relevé du
     // Radar du 07/12/2026, en millions) et l'argent estimé : vues × 2,50 à 3,50 € pour 1 000 vues, en milliers, arrondi.
     // Pour Knowunity, Diane AI, SideShift, Wyndy, Scroll The Bible et Creed, l'argent est fixé à la main (07/12/2026) : le
@@ -852,27 +847,29 @@ class Component extends DCLogic {
     // (Productivité retirée ; Side hustle n'en a que 2, gardée quand même). Miniature sans visage quand l'app en a une ;
     // PSL, Scroll The Bible et Creed vendent face caméra (gardées quand même). En France,
     // Deengo d'abord en Social, en Foi et dans « Toutes les niches ».
+    // Le carrousel « Tes apps à copier » (maquette 08) reprend ces apps, avec les comptes qui les poussent, les vues de la
+    // vidéo montrée et ce que fait l'app (relevé du Radar du 07/12/2026).
     const PW_APPS = {
-      wing: { nom: "Wing AI", logo: "/media/plan/pw-wing-ai.jpg", cover: "/media/plan/pw-wing-ai-v.jpg", pos: "center 30%", vues: 67, argent: [170, 240] },
-      rizz: { nom: "Rizz App", logo: "/media/plan/pw-rizz-app.jpg", cover: "/media/plan/pw-rizz-app-v.jpg", pos: "center 30%", vues: 49, argent: [120, 170] },
-      plug: { nom: "Plug AI", logo: "/media/plan/pw-plug-ai.jpg", cover: "/media/plan/pw-plug-ai-v.jpg", pos: "center 40%", vues: 29, argent: [73, 100] },
-      deengo: { nom: "Deengo", logo: "/media/plan/pw-deengo.jpg", cover: "/media/plan/pw-deengo-v.jpg", pos: "center 40%", vues: 30, argent: [75, 105] },
-      psl: { nom: "PSL", logo: "/media/plan/pw-psl.jpg", cover: "/media/plan/pw-psl-v.jpg", pos: "center 30%", vues: 57, argent: [140, 200] },
-      mise: { nom: "mise", logo: "/media/plan/pw-mise.jpg", cover: "/media/plan/pw-mise-v.jpg", pos: "center 50%", vues: 34, argent: [85, 120] },
-      exposr: { nom: "Exposr", logo: "/media/plan/pw-exposr.jpg", cover: "/media/plan/pw-exposr-v.jpg", pos: "center 45%", vues: 23, argent: [59, 82] },
-      know: { nom: "Knowunity", logo: "/media/plan/pw-knowunity.jpg", cover: "/media/plan/pw-knowunity-v.jpg", pos: "center 40%", vues: 57, argent: [300, 500] },
-      astra: { nom: "Astra AI", logo: "/media/plan/pw-astra-ai.jpg", cover: "/media/plan/pw-astra-ai-v.jpg", pos: "center 35%", vues: 44, argent: [110, 150] },
-      diane: { nom: "Diane AI", logo: "/media/plan/pw-diane-ai.jpg", cover: "/media/plan/pw-diane-ai-v.jpg", pos: "center 35%", vues: 5.5, argent: [60] },
-      hello: { nom: "HelloTalk", logo: "/media/plan/pw-hellotalk.jpg", cover: "/media/plan/pw-hellotalk-v.jpg", pos: "center 30%", vues: 51, argent: [130, 180] },
-      pingo: { nom: "Pingo AI", logo: "/media/plan/pw-pingo-ai.jpg", cover: "/media/plan/pw-pingo-ai-v.jpg", pos: "center 40%", vues: 33, argent: [83, 120] },
-      prak: { nom: "Praktika", logo: "/media/plan/pw-praktika.jpg", cover: "/media/plan/pw-praktika-v.jpg", pos: "center 78%", vues: 29, argent: [73, 100] },
-      side: { nom: "SideShift", logo: "/media/plan/pw-sideshift.jpg", cover: "/media/plan/pw-sideshift-v.jpg", pos: "center 45%", vues: 28, argent: [100, 500] },
-      wyndy: { nom: "Wyndy", logo: "/media/plan/pw-wyndy.jpg", cover: "/media/plan/pw-wyndy-v.jpg", pos: "center 40%", vues: 15, argent: [150, 155] },
-      higgs: { nom: "Higgsfield", logo: "/media/plan/pw-higgsfield.jpg", cover: "/media/plan/pw-higgsfield-v.jpg", pos: "center 40%", vues: 222, argent: [550, 780] },
-      pixverse: { nom: "PixVerse", logo: "/media/plan/pw-pixverse.jpg", cover: "/media/plan/pw-pixverse-v.jpg", pos: "center 30%", vues: 105, argent: [260, 370] },
-      kapi: { nom: "Kapi Cam", logo: "/media/plan/pw-kapi-cam.jpg", cover: "/media/plan/pw-kapi-cam-v.jpg", pos: "center 45%", vues: 22, argent: [54, 76] },
-      scroll: { nom: "Scroll The Bible", logo: "/media/plan/pw-scroll-the-bible.jpg", cover: "/media/plan/pw-scroll-the-bible-v.jpg", pos: "center 40%", vues: 8.1, argent: [500, 700] },
-      creed: { nom: "Creed", logo: "/media/plan/pw-creed.jpg", cover: "/media/plan/pw-creed-v.jpg", pos: "center 40%", vues: 11, argent: [75, 100] }
+      wing: { nom: "Wing AI", logo: "/media/plan/pw-wing-ai.jpg", cover: "/media/plan/pw-wing-ai-v.jpg", pos: "center 30%", vues: 67, argent: [170, 240], comptes: 287, vv: NUM("4" + NN + "M"), quoi: tr("Coach de drague par IA") },
+      rizz: { nom: "Rizz App", logo: "/media/plan/pw-rizz-app.jpg", cover: "/media/plan/pw-rizz-app-v.jpg", pos: "center 30%", vues: 49, argent: [120, 170], comptes: 131, vv: NUM("899" + NN + "k"), quoi: tr("Réponses de drague par IA") },
+      plug: { nom: "Plug AI", logo: "/media/plan/pw-plug-ai.jpg", cover: "/media/plan/pw-plug-ai-v.jpg", pos: "center 40%", vues: 29, argent: [73, 100], comptes: 204, vv: NUM("725" + NN + "k"), quoi: tr("Assistant de messages par IA") },
+      deengo: { nom: "Deengo", logo: "/media/plan/pw-deengo.jpg", cover: "/media/plan/pw-deengo-v.jpg", pos: "center 40%", vues: 30, argent: [75, 105], comptes: 15, vv: NUM("2,2" + NN + "M"), quoi: tr("Apprendre l'islam") },
+      psl: { nom: "PSL", logo: "/media/plan/pw-psl.jpg", cover: "/media/plan/pw-psl-v.jpg", pos: "center 30%", vues: 57, argent: [140, 200], comptes: 64, vv: NUM("1,1" + NN + "M"), quoi: tr("Coach looksmaxxing") },
+      mise: { nom: "mise", logo: "/media/plan/pw-mise.jpg", cover: "/media/plan/pw-mise-v.jpg", pos: "center 50%", vues: 34, argent: [85, 120], comptes: 132, vv: NUM("372" + NN + "k"), quoi: tr("Planning de repas") },
+      exposr: { nom: "Exposr", logo: "/media/plan/pw-exposr.jpg", cover: "/media/plan/pw-exposr-v.jpg", pos: "center 45%", vues: 23, argent: [59, 82], comptes: 10, vv: NUM("6,4" + NN + "M"), quoi: tr("Scanner d'aliments") },
+      know: { nom: "Knowunity", logo: "/media/plan/pw-knowunity.jpg", cover: "/media/plan/pw-knowunity-v.jpg", pos: "center 40%", vues: 57, argent: [300, 500], comptes: 156, vv: NUM("12" + NN + "M"), quoi: tr("Révisions avec l'IA") },
+      astra: { nom: "Astra AI", logo: "/media/plan/pw-astra-ai.jpg", cover: "/media/plan/pw-astra-ai-v.jpg", pos: "center 35%", vues: 44, argent: [110, 150], comptes: 290, vv: NUM("166" + NN + "k"), quoi: tr("Révisions d'examens par IA") },
+      diane: { nom: "Diane AI", logo: "/media/plan/pw-diane-ai.jpg", cover: "/media/plan/pw-diane-ai-v.jpg", pos: "center 35%", vues: 5.5, argent: [60], comptes: 62, vv: NUM("75,7" + NN + "k"), quoi: tr("Fiches de révision par IA") },
+      hello: { nom: "HelloTalk", logo: "/media/plan/pw-hellotalk.jpg", cover: "/media/plan/pw-hellotalk-v.jpg", pos: "center 30%", vues: 51, argent: [130, 180], comptes: 162, vv: NUM("1,9" + NN + "M"), quoi: tr("Apprendre une langue") },
+      pingo: { nom: "Pingo AI", logo: "/media/plan/pw-pingo-ai.jpg", cover: "/media/plan/pw-pingo-ai-v.jpg", pos: "center 40%", vues: 33, argent: [83, 120], comptes: 147, vv: NUM("500" + NN + "k"), quoi: tr("Parler une langue avec l'IA") },
+      prak: { nom: "Praktika", logo: "/media/plan/pw-praktika.jpg", cover: "/media/plan/pw-praktika-v.jpg", pos: "center 78%", vues: 29, argent: [73, 100], comptes: 134, vv: NUM("3,5" + NN + "M"), quoi: tr("Parler anglais avec l'IA") },
+      side: { nom: "SideShift", logo: "/media/plan/pw-sideshift.jpg", cover: "/media/plan/pw-sideshift-v.jpg", pos: "center 45%", vues: 28, argent: [100, 500], comptes: 181, vv: NUM("6,1" + NN + "M"), quoi: tr("Gagner de l'argent") },
+      wyndy: { nom: "Wyndy", logo: "/media/plan/pw-wyndy.jpg", cover: "/media/plan/pw-wyndy-v.jpg", pos: "center 40%", vues: 15, argent: [150, 155], comptes: 75, vv: NUM("479" + NN + "k"), quoi: tr("Baby-sitting de confiance") },
+      higgs: { nom: "Higgsfield", logo: "/media/plan/pw-higgsfield.jpg", cover: "/media/plan/pw-higgsfield-v.jpg", pos: "center 40%", vues: 222, argent: [550, 780], comptes: 238, vv: NUM("13,1" + NN + "M"), quoi: tr("Vidéos par IA") },
+      pixverse: { nom: "PixVerse", logo: "/media/plan/pw-pixverse.jpg", cover: "/media/plan/pw-pixverse-v.jpg", pos: "center 30%", vues: 105, argent: [260, 370], comptes: 88, vv: NUM("5,3" + NN + "M"), quoi: tr("Vidéos par IA en un clic") },
+      kapi: { nom: "Kapi Cam", logo: "/media/plan/pw-kapi-cam.jpg", cover: "/media/plan/pw-kapi-cam-v.jpg", pos: "center 45%", vues: 22, argent: [54, 76], comptes: 18, vv: NUM("2,6" + NN + "M"), quoi: tr("Appareil photo rétro") },
+      scroll: { nom: "Scroll The Bible", logo: "/media/plan/pw-scroll-the-bible.jpg", cover: "/media/plan/pw-scroll-the-bible-v.jpg", pos: "center 40%", vues: 8.1, argent: [500, 700], comptes: 31, vv: NUM("824" + NN + "k"), quoi: tr("La Bible à faire défiler") },
+      creed: { nom: "Creed", logo: "/media/plan/pw-creed.jpg", cover: "/media/plan/pw-creed-v.jpg", pos: "center 40%", vues: 11, argent: [75, 100], comptes: 26, vv: NUM("1,1" + NN + "M"), quoi: tr("Un ami IA inspiré de la Bible") }
     };
     const PW_NICHES = {
       sante: ["psl", "mise", "exposr"], social: ["wing", "rizz", "plug"], etudes: ["know", "astra", "diane"], langues: ["hello", "pingo", "prak"],
@@ -881,7 +878,7 @@ class Component extends DCLogic {
     const PW_FRANCE = { social: ["deengo", "wing", "rizz"], foi: ["deengo", "scroll", "creed"], tout: ["deengo", "wing", "rizz"] };
     // Le titre suit le blocage donné à la question 5.
     const PW_TITRES = { idee: tr("Ton idée, prête à lancer."), poster: tr("Tes vidéos, déjà écrites."), vues: tr("Copie ce qui fait des vues."), lache: tr("Tes 30 jours, déjà écrits.") };
-    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, niche, pick, tr, trd, LANG, NUM, PW_APPS, PW_NICHES, PW_FRANCE, PW_TITRES };
+    return { DATA, NN, NB, grp, fr, big, parseV, sp, AMOUNTS, TIMES, VISAGES, BLOCAGES, POPS, ORDER, QUESTIONS, HERO, niche, tr, trd, LANG, NUM, PW_APPS, PW_NICHES, PW_FRANCE, PW_TITRES };
   })();
 
   // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') par la phrase dans la langue de la page.
@@ -901,11 +898,13 @@ class Component extends DCLogic {
       step: ecran === "calcul" && s ? "calcul" : ecran, answered, picked: null,
       amountIdx: s && s.amountIdx >= 0 && s.amountIdx <= 10 ? s.amountIdx : amt >= 0 ? amt : 4,
       niche: s && s.niche ? s.niche : "sante", time: s && s.time ? s.time : 120, visage: s && s.visage ? s.visage : "sans",
-      blocage: s && s.blocage ? s.blocage : "poster", marche: s && s.marche ? s.marche : this.lang === "en" ? "us" : "fr", engage: s ? s.engage : null,
-      pct: etat === "popup" ? 30 : etat === "popup2" ? 70 : etat === "encours" ? 52 : 0, popup: etat === "popup" ? 1 : etat === "popup2" ? 2 : 0,
-      popDone: etat === "popup2" ? { 0: true } : {},
+      blocage: s && s.blocage ? s.blocage : "poster", marche: s && s.marche ? s.marche : this.lang === "en" ? "us" : "fr",
+      pct: etat === "popup" || etat === "popup2" ? 70 : etat === "encours" ? 52 : 0, popup: etat === "popup" || etat === "popup2" ? 1 : 0,
+      popDone: {},
       hold: etat === "appui" ? 62 : etat === "signe" ? 100 : 0, holding: false, signed: etat === "signe" || !!(s && s.signed),
-      plan: "mensuel", calcOpen: false, busy: false, error: "", exists: false,
+      plan: "mensuel", busy: false, error: "",
+      // Inscription par code : l'adresse à qui le code est parti (gardée : on revient de sa boîte mail), le code tapé.
+      codeTo: etat === "code" ? "toi@exemple.fr" : s && typeof s.codeTo === "string" ? s.codeTo : "", code: "", mail: "", resent: false,
       // Paywall : la fiche ouverte depuis la frise (site, plan, garantie), ou rien.
       sheet: ["site", "plan", "garantie"].indexOf(etat) >= 0 ? etat : "",
       // Premier écran déjà dessiné par le pré-rendu (plan.html) : il ne rejoue pas son entrée. Faux dès qu'on avance.
@@ -921,11 +920,12 @@ class Component extends DCLogic {
       this.auto = true;
       this.clear();
       const step = to === "inscription" && this.props.authed ? "app" : to;
-      this.setState({ step, calme: false, picked: null, popup: 0, sheet: "", pct: step === "calcul" ? 0 : this.state.pct, hold: step === "engagement" && this.state.signed ? 100 : 0, holding: false, error: "", busy: false }, () => { if (step === "calcul") this.runCalc(); });
+      this.setState({ step, calme: false, picked: null, popup: 0, sheet: "", pct: step === "calcul" ? 0 : this.state.pct, hold: step === "engagement" && this.state.signed ? 100 : 0, holding: false, error: "", busy: false, code: "", resent: false, codeTo: step === "inscription" ? this.state.codeTo : "" }, () => { if (step === "calcul") this.runCalc(); });
     };
     this.next = () => { const i = K.ORDER.indexOf(this.state.step); if (i < K.ORDER.length - 1) this.go(K.ORDER[i + 1]); };
     this.back = () => {
       const st = this.state;
+      if (st.step === "inscription" && st.codeTo) { this.editMail(); return; }
       if (K.QUESTIONS[st.step] && st.answered[st.step]) { const a = Object.assign({}, st.answered); delete a[st.step]; this.setState({ answered: a }); return; }
       let j = K.ORDER.indexOf(st.step) - 1;
       while (j >= 0 && (K.ORDER[j] === "calcul" || (K.ORDER[j] === "inscription" && this.props.authed))) j -= 1;
@@ -941,15 +941,12 @@ class Component extends DCLogic {
     this.pickNicheAll = () => this.answer("niche", "tout");
     this.popAnswer = (yes) => {
       const st = this.state; const pop = K.POPS[st.popup - 1]; const d = Object.assign({}, st.popDone); d[st.popup - 1] = true;
-      const patch = { popup: 0, popDone: d };
-      if (pop.key === "engage") patch.engage = yes;
-      else patch.marche = yes ? (this.lang === "en" ? "us" : "fr") : "tout";
-      this.track("onboarding_reponse", { question: pop.key, reponse: pop.key === "engage" ? (yes ? "oui" : "pas encore") : patch.marche });
+      const patch = { popup: 0, popDone: d, marche: yes ? (this.lang === "en" ? "us" : "fr") : "tout" };
+      this.track("onboarding_reponse", { question: pop.key, reponse: patch.marche });
       this.auto = true; this.setState(patch, () => this.runCalc());
     };
     this.popYes = () => this.popAnswer(true);
     this.popNo = () => this.popAnswer(false);
-    this.toggleCalc = () => this.setState({ calcOpen: !this.state.calcOpen });
     this.holdStart = (e) => {
       if (this.state.signed) return;
       try { if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
@@ -987,17 +984,44 @@ class Component extends DCLogic {
       if (this.props.onPay) this.props.onPay(this.state.plan);
     };
     this.laterFn = () => { if (this.props.onLater) this.props.onLater(); else this.go("accueil"); };
-    // Inscription : sans le site (canevas), on passe à la suite.
+    // Inscription par code (07/12) : l'adresse d'abord, le code part par e-mail ; les 6 chiffres tapés, le compte est créé
+    // (ou retrouvé) et connecté : `authed` passe à vrai et componentDidUpdate mène aux apps. Sans le site (canevas), on
+    // montre l'étape suivante.
     this.submit = (e) => {
       e.preventDefault();
+      const email = String(new FormData(e.currentTarget).get("email") || "").trim();
       const auth = this.props.auth;
-      if (!auth) { this.next(); return; }
-      const f = new FormData(e.currentTarget);
-      this.setState({ busy: true, error: "", exists: false });
-      auth.password("signUp", String(f.get("email") || ""), String(f.get("password") || "")).then((failed) => {
-        if (failed) this.setState({ busy: false, error: failed.message, exists: failed.code === "COMPTE_EXISTANT" });
+      if (!auth) { this.setState({ codeTo: email || "toi@exemple.fr", mail: email, error: "" }); return; }
+      this.setState({ busy: true, error: "", mail: email });
+      auth.codeRequest(email).then((failed) => {
+        if (failed) this.setState({ busy: false, error: failed.message });
+        else this.setState({ busy: false, codeTo: email.toLowerCase(), code: "", resent: false });
       });
     };
+    this.verify = (code) => {
+      const auth = this.props.auth;
+      if (!auth) { this.next(); return; }
+      this.setState({ busy: true, error: "" });
+      auth.codeVerify(this.state.codeTo, code).then((failed) => {
+        if (failed) this.setState({ busy: false, error: failed.message, code: "" }, this.focusCode);
+      });
+    };
+    this.onCode = (e) => {
+      const code = String(e.currentTarget.value || "").replace(/\D/g, "").slice(0, 6);
+      this.setState({ code, error: code ? "" : this.state.error });
+      if (code.length === 6 && !this.state.busy) this.verify(code);
+    };
+    this.onMail = (e) => this.setState({ mail: e.currentTarget.value });
+    this.editMail = () => this.setState({ codeTo: "", code: "", error: "", resent: false });
+    this.resend = () => {
+      const auth = this.props.auth;
+      if (!auth) { this.setState({ resent: true }); return; }
+      this.setState({ busy: true, error: "" });
+      auth.codeRequest(this.state.codeTo).then((failed) => {
+        this.setState(failed ? { busy: false, error: failed.message } : { busy: false, resent: true, code: "" }, this.focusCode);
+      });
+    };
+    this.focusCode = () => { if (typeof document !== "undefined") { const el = document.querySelector(".pm-otpi"); if (el) el.focus(); } };
     this.google = () => {
       const auth = this.props.auth;
       if (!auth) { this.next(); return; }
@@ -1014,7 +1038,7 @@ class Component extends DCLogic {
         const k = K.POPS.findIndex((pp, j) => pp.at === pct && !st.popDone[j]);
         if (k >= 0) { clearInterval(id); this.setState({ pct, popup: k + 1 }); return; }
         this.setState({ pct });
-        if (pct >= 100) { clearInterval(id); this.later(() => this.go("plan"), 500); }
+        if (pct >= 100) { clearInterval(id); this.later(() => this.go("inscription"), 500); }
       }, 75);
       this.timers.push({ i: id });
     };
@@ -1037,9 +1061,10 @@ class Component extends DCLogic {
     if (st.step !== prevState.step) this.seen(st.step);
     // Une fiche qui s'ouvre prend le focus (Échap la ferme).
     if (st.sheet && !prevState.sheet && typeof document !== "undefined") { const el = document.querySelector(".pm-pwsh"); if (el) el.focus(); }
+    if (st.codeTo && !prevState.codeTo) this.focusCode();
     if (this.props.save) {
-      const keep = { step: st.step, answered: st.answered, amountIdx: st.amountIdx, niche: st.niche, time: st.time, visage: st.visage, blocage: st.blocage, marche: st.marche, engage: st.engage, signed: st.signed };
-      const was = { step: prevState.step, answered: prevState.answered, amountIdx: prevState.amountIdx, niche: prevState.niche, time: prevState.time, visage: prevState.visage, blocage: prevState.blocage, marche: prevState.marche, engage: prevState.engage, signed: prevState.signed };
+      const keep = { step: st.step, answered: st.answered, amountIdx: st.amountIdx, niche: st.niche, time: st.time, visage: st.visage, blocage: st.blocage, marche: st.marche, signed: st.signed, codeTo: st.codeTo };
+      const was = { step: prevState.step, answered: prevState.answered, amountIdx: prevState.amountIdx, niche: prevState.niche, time: prevState.time, visage: prevState.visage, blocage: prevState.blocage, marche: prevState.marche, signed: prevState.signed, codeTo: prevState.codeTo };
       if (JSON.stringify(keep) !== JSON.stringify(was)) this.props.save(keep);
     }
   }
@@ -1056,17 +1081,13 @@ class Component extends DCLogic {
     const N = K.niche(st.niche);
     const vMin = amount / 3.5 * 1000, vMax = amount / 2.5 * 1000;
     const vidMin = Math.max(1, Math.round(vMin / N.vpv / 30)), vidMax = Math.max(1, Math.round(vMax / N.vpv / 30));
-    const comptes = Math.max(1, Math.ceil(vidMax / 3));
     const vidTxt = vidMin === vidMax ? String(vidMin) : tr("{a} à {b}", { a: vidMin, b: vidMax });
     const vidUnit = (en ? vidMax !== 1 : vidMax > 1) ? tr("vidéos") : tr("vidéo");
-    const comptesTxt = comptes > 1 ? tr("{n} comptes", { n: comptes }) : tr("1 compte");
     const timeD = K.TIMES.find((t) => t.v === st.time) || K.TIMES[2];
     const cap = timeD.vids;
-    const crea = Math.max(0, Math.ceil((vidMin - cap) / 2));
-    const verdict = cap >= vidMin ? tr("Faisable avec ton temps") : crea > 1 ? tr("Avec {n} créatrices en plus", { n: crea }) : tr("Avec {n} créatrice en plus", { n: crea });
     const tier = amount <= 1500 ? { badge: tr("RÉALISTE"), text: tr("Un compte bien tenu, une app qui marche déjà : c'est un bon premier objectif.") }
       : amount <= 5000 ? { badge: tr("ACCESSIBLE"), text: tr("Deux ou trois comptes qui copient une app qui marche déjà dans ta niche.") }
-      : amount <= 15000 ? { badge: tr("AMBITIEUX"), text: tr("Plusieurs comptes et des créatrices dès le premier mois.") }
+      : amount <= 15000 ? { badge: tr("AMBITIEUX"), text: tr("Plusieurs comptes et des créateurs dès le premier mois.") }
       : { badge: tr("TRÈS AMBITIEUX"), text: tr("Une équipe de comptes. Vise une première marche, puis monte.") };
     const answered = !!st.answered[st.step];
     const isQ = !!K.QUESTIONS[st.step];
@@ -1079,40 +1100,17 @@ class Component extends DCLogic {
     const blocD = K.BLOCAGES.find((o) => o.id === st.blocage) || K.BLOCAGES[1];
     const timeReact = cap >= vidMin
       ? tr("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : ça passe.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt })
-      : tr("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créatrices.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt });
+      : tr("{v}, à 20 minutes chacune. Pour {m} €, il en faut {r} : on comblera avec des créateurs.", { v: vpd(timeD.vids), m: K.grp(amount), r: vidTxt });
     const top = N.liste.slice().sort((a, b) => b.videos - a.videos)[0];
     const nicheD = { nom: N.id === "tout" ? tr("Toutes les niches") : K.trd(N.nom), apps: N.apps, logos: N.liste.map((a) => a.logo), top: { nom: top.nom, logo: top.logo, vid: K.grp(top.videos) } };
-    const byViews = N.liste.filter((a) => a.cover).sort((a, b) => K.parseV(b.vues) - K.parseV(a.vues));
-    const fanOf = (a, cls) => ({ cls, src: a.cover, logo: a.logo, app: a.nom, v: K.sp(a.vues), h: a.compte });
-    const fan = [byViews[1] && fanOf(byViews[1], "pm-card pm-c2"), byViews[2] && fanOf(byViews[2], "pm-card pm-c3"), byViews[0] && fanOf(byViews[0], "pm-card pm-c1")].filter(Boolean);
     const pctC = Math.min(100, st.pct);
+    // Le calcul (maquette 06) : trois lignes cochées à mesure, le marché demandé à 70 %.
     const checks = [
-      { t: tr("Tes réponses lues"), at: 15 },
-      { t: tr("{n} apps de {x} passées au crible", { n: K.grp(N.apps), x: N.id === "tout" ? tr("toutes les niches") : K.trd(N.nom) }), at: 60 },
+      { t: N.id === "tout" ? tr("Les apps de toutes les niches passées au crible") : tr("Les apps de ta niche passées au crible"), at: 25 },
+      { t: tr("Les formats qui font des vues"), at: 55 },
       { t: tr("Les comptes qui marchent sur ton marché"), at: 95 }
     ].map((c, i, arr) => ({ t: c.t, cls: "pm-ck" + (pctC >= c.at ? " done" : (i === 0 || pctC >= arr[i - 1].at) ? " run" : "") }));
-    const shown = Math.min(comptes, 3);
-    const accts = Array.from({ length: shown }, (_, i) => {
-      const per = Math.min(3, Math.ceil(vidMax / comptes));
-      const minPer = Math.min(per, Math.max(1, Math.floor(vidMin / comptes)));
-      return { n: i + 1, lbl: tr("Compte {n}", { n: i + 1 }), vids: Array.from({ length: per }, (_, j) => ({ cls: "pm-vid" + (j < minPer ? "" : " opt"), d: (300 + i * 120 + j * 70) + "ms" })) };
-    });
     const pop = st.popup ? K.POPS[st.popup - 1] : K.POPS[0];
-    const chosen = K.pick(N, st.marche);
-    // Sur le site anglais, la fiche App Store américaine de l'app (sous-titre, note, prix en dollars).
-    const A = en && chosen.app.en ? Object.assign({}, chosen.app, { quoi: chosen.app.en.quoi, note: chosen.app.en.note, prix: chosen.app.en.prix }) : chosen.app;
-    const prix = A.prix && A.prix.min && A.prix.max ? (en ? tr("${a} à ${b}", { a: A.prix.min, b: A.prix.max }) : A.prix.min + " à " + A.prix.max + " €") : "";
-    const app = {
-      nom: A.nom, logo: A.logo, cover: A.cover, vues: K.sp(A.vues), quoi: A.note ? A.quoi + " · App Store " + A.note : A.quoi,
-      titre: N.id === "tout" ? tr("{a} cartonne en ce moment.", { a: A.nom }) : tr("{a} cartonne dans ta niche.", { a: A.nom }),
-      comptes: K.grp(A.comptes), comptesL: en
-        ? ((A.en && A.en.us) > 0 ? tr("comptes la poussent, dont {n} aux États-Unis", { n: K.grp(A.en.us) }) : tr("comptes la poussent"))
-        : (A.fr > 0 ? tr("comptes la poussent, dont {n} en France", { n: K.grp(A.fr) }) : tr("comptes la poussent")),
-      videos: K.grp(A.videos), prix, hasPrix: !!prix
-    };
-    const others = chosen.others.map((a, i) => ({ logo: a.logo, w1: (42 - i * 6) + "%", w2: (70 - i * 8) + "%" }));
-    // Le nombre des autres apps de la niche (01/12/2026 : Productivité et Side hustle n'en ont plus que 2 en tout).
-    const autres = others.length === 0 ? "" : others.length === 1 ? tr("ET 1 AUTRE APP POUR TOI") : tr("ET {n} AUTRES APPS POUR TOI", { n: others.length });
     const planA = { sel: st.plan === "annuel", cls: "pm-pwplan" + (st.plan === "annuel" ? " is-sel" : "") };
     const planM = { sel: st.plan === "mensuel", cls: "pm-pwplan" + (st.plan === "mensuel" ? " is-sel" : "") };
     // Paywall D (07/12/2026). Les cartes : les apps de la niche choisie, leurs vues par mois et l'argent estimé (une
@@ -1122,7 +1120,7 @@ class Component extends DCLogic {
     const pwApps = pwKeys.map((k) => {
       const a = K.PW_APPS[k], v = String(a.vues), lo = a.argent[0], hi = a.argent[1];
       return {
-        nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, alt: tr("Vidéo de {a}", { a: a.nom }),
+        nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, alt: tr("Vidéo de {a}", { a: a.nom }), quoi: a.quoi, vv: a.vv, comptes: K.grp(a.comptes),
         vues: en ? v + "M" : v.replace(".", ",") + K.NB + "M",
         argent: en ? (hi ? "$" + lo + "K–$" + hi + "K" : "$" + lo + "K") : (hi ? lo + " à " + hi : lo) + K.NB + "k€"
       };
@@ -1162,30 +1160,54 @@ class Component extends DCLogic {
     const pAn = p19 ? this.tr('239,88 €') : this.tr('359,88 €');
     const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
     const annuel = { bf, billed: bf ? this.tr("179,88 € par an") : this.tr("{p} par an", { p: pAn }), month: bf ? this.tr("14,99 €") : pMois };
+    // Blocage « pas d'idée » (maquette 05) : le nombre d'apps, et celles de la niche.
+    const ideeOn = st.blocage === "idee";
+    const nicheApps = (K.PW_NICHES[N.id] || K.PW_NICHES.tout).map((k) => K.PW_APPS[k]);
+    const blocR = !ideeOn ? blocD.r : N.id === "tout" ? tr("Des idées, il y en a plus de 1 100 dans Kopycat.")
+      : tr("Des idées, il y en a plus de 1 100 dans Kopycat, dont {n} en {x}.", { n: K.grp(N.apps), x: K.trd(N.nom) });
+    const idee = { on: ideeOn, logos: nicheApps.map((a) => a.logo), noms: nicheApps.map((a) => a.nom).join(", ") + "…" };
+    // L'inscription (maquette 07) : la première app de la niche (en France, celle que des comptes français poussent).
+    const top1 = K.PW_APPS[pwKeys[0]];
+    const ins = {
+      titre: tr("Ton idée d'app fait déjà {v} millions de vues par mois.", { v: en ? String(top1.vues) : String(top1.vues).replace(".", ",") }),
+      sub: tr("{n} comptes la poussent. Crée ton compte pour voir laquelle.", { n: K.grp(top1.comptes) }),
+      p1: face ? tr("Ses vidéos, à refaire face caméra") : parCrea ? tr("Ses vidéos, tournées par des créateurs") : tr("Ses vidéos, sans montrer ton visage")
+    };
+    // Le code (maquette 07b) : six cases, la prochaine à remplir montre le curseur.
+    const otp = Array.from({ length: 6 }, (_, i) => ({ c: st.code[i] || "", cls: "pm-otpc" + (st.code[i] ? " is-full" : i === st.code.length ? " is-next" : "") }));
+    // Le carrousel (maquette 08) : leurs vues par mois additionnées, puis les autres apps de la niche.
+    const vuesTot = Math.round(pwKeys.reduce((t, k) => t + K.PW_APPS[k].vues, 0));
+    const reste = Math.max(0, N.apps - pwKeys.length);
+    const more = { n: (en ? "+" : "+ ") + K.grp(reste), tot: N.id !== "tout",
+      l: N.id === "tout" ? tr("autres apps dans Kopycat") : tr("autres apps en {x}", { x: K.trd(N.nom) }) };
     return {
       v: {
         pMois,
-        s, pct, progW: pct + "%",
+        s, pct, progW: pct + "%", hasBack: idx > 0,
         asking: isQ ? !answered : false, answered: isQ ? answered : false,
         amountIdx: st.amountIdx, amountP: (st.amountIdx / 10).toFixed(3), amountTxt: K.grp(amount), tier,
         amtCls: "pm-amt pm-pop-in" + (amount >= 10000 ? " is-long" : ""),
         vuesTxt: en ? ((/M$/.test(K.big(vMin)) && /M$/.test(K.big(vMax)) ? K.big(vMin).slice(0, -1) : K.big(vMin)) + "–" + K.big(vMax)) : K.big(vMin).replace(/ M$/, "") + " à " + K.big(vMax), vpvTxt: K.grp(N.vpv),
-        vidMin, vidMax, vidTxt, vidUnit, comptes, comptesTxt, verdict, accts, moreAccts: comptes > 3, moreN: comptes - 3,
+        vidMin, vidMax, vidTxt, vidUnit,
         niches, nicheD, times, timeD, timeReact, visages, visageD, blocages, blocD,
-        fan, checks, gaugeOff: (540.4 * (1 - pctC / 100)).toFixed(1), popOpen: !!st.popup, pop, calcOpen: st.calcOpen,
+        hero: K.HERO.map((c) => Object.assign({ alt: tr("Vidéo de {a}", { a: c.app }) }, c)), blocR, idee,
+        checks, calcTxt: en ? pctC + "%" : pctC + K.NN + "%", popOpen: !!st.popup, pop,
         fpCls: "pm-fp pm-in" + (st.holding ? " is-down" : "") + (st.signed ? " is-signed" : ""), holdOff: (427.3 * (1 - st.hold / 100)).toFixed(1),
-        holdLbl: st.signed ? tr("Signé. On prépare ton plan.") : tr("Maintiens appuyé pour signer"),
-        app, others, autres, planA, planM, annuel, pw, showProg: !s.paywall,
-        busy: st.busy, error: st.error, hasError: !!st.error, exists: st.exists
+        holdLbl: st.signed ? tr("Signé. On prépare ton plan.") : tr("Maintiens appuyé pour signer"), holdCls: "pm-holdl" + (st.signed ? " is-signed" : ""),
+        ins, askMail: !st.codeTo, askCode: !!st.codeTo, codeTo: st.codeTo, code: st.code, mail: st.mail, otp,
+        resendLbl: st.resent ? tr("Code renvoyé") : tr("Renvoyer le code"),
+        appsTitre: tr("Ces apps font {n} millions de vues par mois.", { n: K.grp(vuesTot) }), more,
+        planA, planM, annuel, pw, showProg: !s.paywall,
+        busy: st.busy, error: st.error, hasError: !!st.error
       },
       rootCls: (this.props.nu ? "pm pm-nu" : "pm") + (st.calme ? " pm-calme" : ""),
       next: this.next, back: this.back, onAmount: this.onAmount, pickNicheAll: this.pickNicheAll,
-      popYes: this.popYes, popNo: this.popNo, toggleCalc: this.toggleCalc,
+      popYes: this.popYes, popNo: this.popNo, editMail: this.editMail, onMail: this.onMail, onCode: this.onCode, resend: this.resend,
       holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickAnnuel: this.pickAnnuel, pickMensuel: this.pickMensuel,
       pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google,
       openSite: this.openSite, openPlan: this.openPlan, openGarantie: this.openGarantie, closeSheet: this.closeSheet, sheetKey: this.sheetKey,
-      // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, montré comme validé.
-      googleOn: this.props.auth ? !!this.props.auth.googleOn : true
+      // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, caché comme sur la maquette 07.
+      googleOn: this.props.auth ? !!this.props.auth.googleOn : false
     };
   }
 }

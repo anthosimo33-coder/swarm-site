@@ -8,12 +8,13 @@ import { signInKey } from "./authLimits";
 import { internal } from "./_generated/api";
 import { passwordVerdict } from "./passwordPolicy";
 import { blankHash, codeHash, newCode, resetKey } from "./passwordReset";
+import { signupKey } from "./signupCode";
 
 const VERDICT_CODE = { trop_court: AUTH_ERRORS.MOT_DE_PASSE_TROP_COURT, trop_long: AUTH_ERRORS.MOT_DE_PASSE_TROP_LONG, trop_courant: AUTH_ERRORS.MOT_DE_PASSE_TROP_COURANT } as const;
 import type { MutationCtx } from "./_generated/server";
 
 /**
- * Authentification de Swarm : e-mail + mot de passe, et Google.
+ * Authentification de Swarm : e-mail + mot de passe, e-mail + code (inscription du bras B de /plan), et Google.
  *
  * Le fournisseur « password » est écrit ici, sur l'API publique de Convex Auth
  * (ConvexCredentials + createAccount / retrieveAccount), plutôt que pris tel quel
@@ -167,6 +168,35 @@ const password = ConvexCredentials({
         await ctx.scheduler.runAfter(0, internal.mail.sendPasswordChanged, { to: res.login, at: Date.now(), lang: pageLang(params.lang) });
         return { userId: res.userId };
       }
+      // Inscription par code (07/12, bras B de /plan ; convex/signupCode.ts). `code` envoie un code à l'adresse tapée ;
+      // `code-verification` le vérifie et connecte : au compte de cette adresse s'il existe, sinon à un compte créé à
+      // l'instant, sans mot de passe (« mot de passe oublié » lui en donne un plus tard). L'adresse est alors vérifiée.
+      if (params.flow === "code") {
+        const key = await signupKey(email);
+        const code = newCode();
+        const verdict = await ctx.runMutation(internal.signupCode.request, { email, key, hash: await codeHash(key, code), code, lang: pageLang(params.lang) });
+        if (verdict === "limited") throw fail(AUTH_ERRORS.TROP_DE_TENTATIVES);
+        return null;
+      }
+      if (params.flow === "code-verification") {
+        const key = await signupKey(email);
+        const entered = String(params.code ?? "").replace(/\D/g, "");
+        const res = await ctx.runMutation(internal.signupCode.check, { key, hash: await codeHash(key, entered) });
+        if (!res.ok) throw new ConvexError(res.code === AUTH_ERRORS.CODE_INVALIDE ? { code: res.code, left: res.left } : { code: res.code });
+        const known = await ctx.runQuery(internal.signupCode.accountFor, { email });
+        if (known !== null && "conflict" in known) throw fail(AUTH_ERRORS.COMPTE_EXISTANT);
+        if (known !== null) return { userId: known.userId };
+        if (!(await ctx.runMutation(internal.authLimits.hit, { key: "signUp", max: SIGNUP_MAX, windowMs: SIGNUP_WINDOW_MS }))) {
+          throw fail(AUTH_ERRORS.TROP_DE_TENTATIVES);
+        }
+        const { user } = await createAccount(ctx, {
+          provider: PROVIDER,
+          account: { id: email },
+          profile: { email, lang: pageLang(params.lang), emailVerified: true },
+        });
+        await ctx.scheduler.runAfter(0, internal.mail.sendWelcome, { to: email, lang: pageLang(params.lang) });
+        return { userId: user._id };
+      }
       throw new Error(`Flow inconnu : ${String(params.flow)}`);
     } catch (error) {
       throw translate(error);
@@ -174,6 +204,8 @@ const password = ConvexCredentials({
   },
   crypto: {
     hashSecret: (secret) => new Scrypt().hash(secret),
+    // Un compte créé par code n'a pas de mot de passe : Convex Auth passe "", que Scrypt refuse comme un mauvais mot de
+    // passe (scripts/code-inscription.test.mjs, §3).
     verifySecret: (secret, hash) => new Scrypt().verify(hash, secret),
   },
 });

@@ -96,6 +96,7 @@ import type * as rattrapageMath from "../rattrapageMath.js";
 import type * as relance from "../relance.js";
 import type * as saved from "../saved.js";
 import type * as session from "../session.js";
+import type * as signupCode from "../signupCode.js";
 import type * as stats from "../stats.js";
 import type * as syncCadence from "../syncCadence.js";
 import type * as textLang from "../textLang.js";
@@ -198,6 +199,7 @@ declare const fullApi: ApiFromModules<{
   relance: typeof relance;
   saved: typeof saved;
   session: typeof session;
+  signupCode: typeof signupCode;
   stats: typeof stats;
   syncCadence: typeof syncCadence;
   textLang: typeof textLang;

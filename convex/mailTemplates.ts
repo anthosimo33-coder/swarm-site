@@ -141,6 +141,37 @@ export function resetCodeMail(code: string, email: string, lang: Lang = "fr"): M
   };
 }
 
+/**
+ * Le code de l'inscription par code (07/12, bras B de /plan) : le code dans l'objet, pour le lire dès la notification.
+ * Le compte n'existe pas encore (ou existe déjà, et le code y fait entrer) : la raison ne dit ni l'un ni l'autre.
+ */
+export function signupCodeMail(code: string, email: string, lang: Lang = "fr"): Mail {
+  if (!/^\d{6}$/.test(code)) throw new Error("code attendu : 6 chiffres");
+  const shown = `${code.slice(0, 3)} ${code.slice(3)}`;
+  const en = lang === "en";
+  const reason = en ? `You’re getting this email because the address ${email} was entered on Kopycat.`
+    : `Tu reçois cet e-mail parce que l’adresse ${email} a été tapée sur Kopycat.`;
+  const ty = typo(lang);
+  const lines = en ? {
+    title: "Your Kopycat code",
+    use: "Enter it on the Kopycat page you left open. It expires in 15 minutes.",
+    notMe: "Didn’t request this? You can ignore this email. Without this code, nothing happens.",
+  } : {
+    title: "Ton code Kopycat",
+    use: "Entre-le sur la page de Kopycat restée ouverte. Il marche 15 minutes.",
+    notMe: "Pas toi ? Ignore cet e-mail : sans ce code, rien ne se passe.",
+  };
+  const body = h1(lines.title, ty)
+    + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td class="k-code" style="padding:18px 28px;border-radius:14px;background:${GROUND};border:1px solid ${LINE};font-family:${MONO};font-size:40px;line-height:1;font-weight:500;letter-spacing:0.14em;color:${INK};">${shown}</td></tr></table>`
+    + p(lines.use, 16, SOFT, false, ty)
+    + p(lines.notMe, 14, MUTED, true, ty);
+  return {
+    subject: en ? `${shown} is your Kopycat code` : `${shown} est ton code Kopycat`,
+    html: layout({ title: lines.title, preview: en ? "It expires in 15 minutes." : "Il marche 15 minutes.", body, reason, lang }),
+    text: [`${ty(lines.title)}${en ? ":" : " :"} ${shown}`, "", ty(lines.use), "", ty(lines.notMe), "", ...footText(reason, lang)].join("\n"),
+  };
+}
+
 /** Le mot de passe a changé (mot de passe oublié, Réglages, ou remise par le support) : les autres appareils sont déconnectés. */
 export function passwordChangedMail(email: string, at: number, lang: Lang = "fr"): Mail {
   const en = lang === "en";
