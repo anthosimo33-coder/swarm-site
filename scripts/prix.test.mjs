@@ -22,7 +22,7 @@ export const getAuthSessionId = async (ctx) => ctx.__sessionId ?? null;
 export const modifyAccountCredentials = async () => {}, retrieveAccount = async () => null;`]]);
 const { decidePrix } = await load(path.join(root, 'src/ab.js'));
 const V = '3f2a8c1e-9b4d-4e7a-8f1c-2d3e4f5a6b7c';
-const DEC06 = Date.parse('2026-12-06T15:00:00+01:00');
+const DEC06 = Date.parse('2026-12-06T15:00:00+01:00'), DEC08 = Date.parse('2026-12-08T12:00:00+01:00');
 const realNow = Date.now;
 const withNow = async (t, f) => { Date.now = () => t; try { return await f(); } finally { Date.now = realNow; } };
 
@@ -175,7 +175,14 @@ const KEYS40 = ['annuelMoins40', 'annuelMoins40Usd', 'annuel19Moins40', 'annuel1
   ok(KEYS40.every((k) => made[k]?.ok === true && !!made[k]?.cree) && calls.filter((c) => c.method === 'POST').length === 4 && KEYS40.every((k) => again[k]?.deja === made[k].cree),
     'annuels -40 %, apply : quatre tarifs créés et relus ok ; relancé, aucun de plus');
   const d29 = await withNow(DEC06, () => mods.whop.planFor('annuel', DEC06, 'eur', '29')), d19 = await withNow(DEC06, () => mods.whop.planFor('annuel', DEC06, 'eur', '19'));
-  ok(d29.id === PLANS.annuel.id && d19.id === PLANS.annuel19.id, 'aucun écran ne vend encore l’annuel à -40 % : planFor rend 359,88 et 239,88');
+  ok(d29.id === PLANS.annuel.id && d19.id === PLANS.annuel19.id, 'le 6/12, avant l’annuel à -40 % : planFor rend 359,88 et 239,88');
+  const pf = (f, d, p) => mods.whop.planFor(f, DEC08, d, p);
+  ok(pf('annuel', 'eur', '29') === PLANS.annuelMoins40 && pf('annuel', 'usd', '29') === PLANS.annuelMoins40Usd && pf('annuel', 'eur', '19') === PLANS.annuel19Moins40
+    && pf('annuel', 'usd', '19') === PLANS.annuel19Moins40Usd && pf('mensuel', 'eur', '29') === PLANS.mensuel && pf('mensuel', 'eur', '19') === PLANS.mensuel19,
+    'le 8/12 : l’annuel part à -40 % (215,88 ; 143,88 au bras « 19 », euros et dollars), le mensuel ne bouge pas');
+  ok(mods.whop.ANNUEL_MOINS40_DEPUIS === Date.parse('2026-12-07T00:00:00+01:00'), 'l’annuel à -40 % se vend depuis le 07/12/2026 à minuit, heure de Paris');
+  const vides = KEYS40.filter((k) => !/^plan_\w+$/.test(PLANS[k].id));
+  ok(!vides.length, `les quatre annuels à -40 % ont leur tarif Whop${vides.length ? ' — sans id : ' + vides.join(', ') : ''}`);
 }
 
 // ─── 5. Au paiement : le tarif du bras DU COMPTE, jamais un autre ───
@@ -261,12 +268,12 @@ const { setLang } = await import(pathToFileURL(path.join(root, 'src/i18n.js')).h
 const strip = (html) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/&nbsp;| | /g, ' ');
 // Le simulateur montre ses prix sur ses derniers écrans (8 et 9) et dans sa fenêtre de paiement : rendu à chacun de ses
 // neuf écrans, fenêtre ouverte, par une sous-classe qui part de son état initial.
-async function render(file, props, lang = 'fr') {
+async function render(file, props, lang = 'fr', at0 = DEC06) {
   setLang(lang);
   const { default: Page } = await import(pathToFileURL(path.join(root, file)).href + `?${lang}`);
   const at = (st) => class extends Page { constructor(p) { super(p); this.state = { ...this.state, ...st }; } };
   const views = /Simulateur/.test(file) ? [1, 2, 3, 4, 5, 6, 7, 8, 9].map((step) => at({ step, paywallOpen: true })) : [Page];
-  Date.now = () => DEC06;
+  Date.now = () => at0;
   try { return views.map((V) => strip(renderToString(h(V, props)))).join('\n'); } finally { Date.now = realNow; setLang('fr'); }
 }
 // Le prix d'un abonnement (pas ceux des apps que montrent le simulateur et l'onboarding) : un nombre suivi de « € », ou
@@ -291,6 +298,20 @@ for (const [file, props] of SCREENS.filter(([f]) => /Tarifs|Formules|Reglages|Pl
   const n = path.basename(file, '.js');
   const html = await render(file, { ...props, prix: '19' }, 'fr').then(async (x) => x + await render(file, { ...props, prix: '19', bill: 'y' }));
   ok(/239,88/.test(html) && !/359,88/.test(html), `${n} : l’annuel du bras « 19 », 239,88 € par an`);
+}
+// L'annuel à -40 % (07/12/2026) : le 8/12, chaque écran qui vend l'annuel le montre à 215,88 € (17,99 € par mois), et
+// 143,88 € (11,99 €) au bras « 19 », avec « −40 % » ; plus jamais 359,88 ni 239,88.
+for (const [file, props] of SCREENS.filter(([f]) => /Tarifs|Formules|Reglages|Plan/.test(f))) {
+  const n = path.basename(file, '.js');
+  const both = async (p) => (await render(file, { ...props, prix: p }, 'fr', DEC08)) + (await render(file, { ...props, prix: p, bill: 'y' }, 'fr', DEC08));
+  const h19 = await both('19'), h29 = await both('29');
+  const ok19 = /143,88/.test(h19) && /11,99/.test(h19) && !/239,88|359,88|215,88/.test(h19);
+  const ok29 = /215,88/.test(h29) && /17,99/.test(h29) && !/239,88|359,88|143,88/.test(h29);
+  ok(ok19 && ok29 && /−40\s?%/.test(h29) && /−40\s?%/.test(h19), `${n}, le 8/12 : l’annuel à -40 %, 215,88 € (17,99 €/mois) et 143,88 € (11,99 €) au bras « 19 »`);
+}
+{
+  const en = await render('src/app/pages/Formules.js', { checkout: {}, prix: '29' }, 'en', DEC08);
+  ok(/\$17\.99/.test(en) && /\$215\.88/.test(en) && !/359\.88/.test(en), 'Formules en anglais, le 8/12 : $17.99, soit $215.88 par an');
 }
 {
   const en = amounts(await render('src/pages/Tarifs.js', { prix: '19' }, 'en'));
@@ -320,7 +341,10 @@ ok(/\{ stats: null, prix: null, \.\.\.props \}/.test(pre), 'scripts/prerender.mj
   ok(/\.\.\.\(prix \? \{ prix \} : \{\}\)/.test(src('src/auth.js')), 'l’inscription écrit le bras de prix sur le compte');
   ok(/\.\.\.\(prix === '19' \|\| prix === '29' \? \{ prix \} : \{\}\)/.test(src('src/ab.js')) && /export function arrivee\(\) \{\n  prixArm\(\);/.test(src('src/ab.js')), 'chaque événement de page porte le bras de prix ; l’arrivée le tire d’abord');
   const cgv = src('public/cgv.html'), terms = src('public/en/terms.html');
-  ok(/19,99 € TTC par mois ou 239,88 € TTC par an/.test(cgv) && /tirée au hasard/.test(cgv) && /€19\.99 per month or €239\.88 per year/.test(terms), 'CGV et Terms : le test de prix, tiré au hasard, et ses prix');
+  ok(/19,99 € TTC par mois ou 143,88 € TTC par an/.test(cgv) && /tirée au hasard/.test(cgv) && /€19\.99 per month or €143\.88 per year/.test(terms), 'CGV et Terms : le test de prix, tiré au hasard, et ses prix (annuel à -40 %)');
+  ok(/annuel : 215,88 € TTC par an/.test(cgv) && /yearly: €215\.88 per year/.test(terms) && !/359,88|239,88/.test(cgv) && !/359\.88|239\.88/.test(terms)
+    && /avant le 7 décembre 2026 garde le prix/.test(cgv) && /before December 7, 2026 keeps the price/.test(terms),
+    'CGV et Terms : l’annuel à 215,88 € et 143,88 €, plus 359,88 ni 239,88 ; un annuel pris avant garde son prix');
 }
 
 end();

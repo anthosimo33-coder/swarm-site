@@ -113,10 +113,9 @@ export const PLANS = {
   annuel19Usd: { id: "plan_NVuiBUgNyktVW", price: 239.88, days: 365, currency: "usd" },
   moitie19: { id: "plan_Zis8G0nKqoxYi", price: 19.99, days: 30, currency: "eur", initial: 9.99, trialDays: 30 },
   moitie19Usd: { id: "plan_ITaNxkzNXpqEY", price: 19.99, days: 30, currency: "usd", initial: 9.99, trialDays: 30 },
-  // L'annuel à -40 % (décision du fondateur, 07/12/2026, pour le paywall refait de l'onboarding B) : 12 mois à 17,99 €
-  // (215,88 €) dans le bras « 29 », 12 mois à 11,99 € (143,88 €) dans le bras « 19 », en euros et en dollars. Masqués,
-  // recopiés des annuels actuels par creerTarifsAnnuelMoins40. Connus ici pour qu'un paiement à ces tarifs ouvre Pro
-  // (KNOWN_PLANS) ; aucun écran ne les vend encore : planFor rend toujours les annuels à 359,88 et 239,88.
+  // L'annuel à -40 % (décision du fondateur, 07/12/2026) : 12 mois à 17,99 € (215,88 €) dans le bras « 29 », 12 mois à
+  // 11,99 € (143,88 €) dans le bras « 19 », en euros et en dollars. Masqués, recopiés des annuels actuels par
+  // creerTarifsAnnuelMoins40. Vendus par planFor à partir d'ANNUEL_MOINS40_DEPUIS, dans les deux bras du test A/B.
   annuelMoins40: { id: "", price: 215.88, days: 365, currency: "eur" },
   annuelMoins40Usd: { id: "", price: 215.88, days: 365, currency: "usd" },
   annuel19Moins40: { id: "", price: 143.88, days: 365, currency: "eur" },
@@ -142,8 +141,12 @@ export const PRICES = { mensuel: PLANS.mensuel.price, annuelBlackFriday: PLANS.a
  * Le tarif d'une formule à cette date, dans la devise de la page (le dollar n'a pas eu de Black Friday) et le bras de prix
  * du compte (convex/abMath.ts ; absent : « 29 », les tarifs d'avant le test).
  */
+/** Depuis quand l'annuel se vend à -40 % (même date que les écrans : design/…/Formules, Plan, Tarifs, Reglages, `m40`). */
+export const ANNUEL_MOINS40_DEPUIS = Date.parse("2026-12-07T00:00:00+01:00");
 export const planFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur", prix: Prix = "29"): Plan =>
-  prix === "19" ? (devise === "usd" ? (formule === "mensuel" ? PLANS.mensuel19Usd : PLANS.annuel19Usd) : formule === "mensuel" ? PLANS.mensuel19 : PLANS.annuel19)
+  formule === "annuel" && now >= ANNUEL_MOINS40_DEPUIS
+    ? (prix === "19" ? (devise === "usd" ? PLANS.annuel19Moins40Usd : PLANS.annuel19Moins40) : devise === "usd" ? PLANS.annuelMoins40Usd : PLANS.annuelMoins40)
+    : prix === "19" ? (devise === "usd" ? (formule === "mensuel" ? PLANS.mensuel19Usd : PLANS.annuel19Usd) : formule === "mensuel" ? PLANS.mensuel19 : PLANS.annuel19)
     : devise === "usd" ? (formule === "mensuel" ? PLANS.mensuelUsd : PLANS.annuelUsd)
     : formule === "mensuel" ? PLANS.mensuel : now < BF_END ? PLANS.annuelBlackFriday : PLANS.annuel;
 export const priceFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur", prix: Prix = "29") => planFor(formule, now, devise, prix).price;

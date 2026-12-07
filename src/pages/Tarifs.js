@@ -49,7 +49,11 @@ export default class Tarifs extends DCLogic {
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    const pAn = p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
+    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
+    const m40 = Date.now() >= Date.parse('2026-12-07T00:00:00+01:00');
+    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
+    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
     const pVis = prixP.prix === null ? 'hidden' : 'visible';
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = Math.floor(bfLeft / 864e5) + 'j ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
@@ -125,9 +129,9 @@ export default class Tarifs extends DCLogic {
       bfOn: bfLeft > 0, bfOff: bfLeft === 0, bfTime,
       // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois (359,88 € ; 239,88 € au bras « 19 »).
       pMois, pVis,
-      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : pMois, annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé {p} par an', "Billed {p} a year", { p: pAn }),
+      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : pMoisAn, annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé {p} par an', "Billed {p} a year", { p: pAn }),
       bfGo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ bill: 'y' }); const el = typeof document !== 'undefined' && document.getElementById('bf-prix'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
-      bfPill: $T('−{n} %', "{n}% off", { n: 50 }), bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
+      bfPill: $T('−{n} %', "{n}% off", { n: bfLeft > 0 ? 50 : 40 }), pillOn: bfLeft > 0 || m40, bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
       menuOpen,
       prodBg: menuOpen ? 'rgba(255,255,255,0.90)' : 'transparent',
       chev: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -342,7 +346,7 @@ export default class Tarifs extends DCLogic {
             ),
             $h("button", { "type": "button", "aria-pressed": $v.isY, "onClick": $v.toY, "style": `position: relative; width: 180px; height: 46px; border: 0; background: transparent; color: ${$t($v.inkY)}; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: color 0.3s ease;` },
               $T("Annuel", "Yearly"),
-              ($v.bfOn) ? [
+              ($v.pillOn) ? [
                 $h("span", { "style": `font-size: 12px; font-weight: 700; color: #FFFFFF; background: ${$t($v.bfBadge)}; border-radius: 999px; padding: 2px 8px;` },
                   $t($v.bfPill)
                 )
