@@ -13,7 +13,13 @@
 <style>
 body{margin:0;background:#05070C}
 a{color:#4C9AFF}a:hover{color:#FFFFFF}
-.pm{position:relative;width:100%;height:100vh;height:100svh;min-height:520px;overflow:hidden;overflow:clip;font-family:var(--font-body);color:#FFFFFF;background:#05070C;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+/* L'écran tient dans la partie visible, barre de Safari comprise (08/12/2026) : collé aux bords de la fenêtre, sans unité
+   de hauteur d'écran. Avec « height:100svh », un iPhone (iOS 18, barre du bas) a rendu la page ~90 pt plus haute que la
+   partie visible : les boutons passaient sous la barre et la page défilait. La page ne défile plus ; sous 520 px de haut
+   (téléphone couché), elle redevient défilable. */
+@media (max-width: 860px), (pointer: coarse) and (max-height: 500px){html:has(.pm),html:has(.pm) body{height:100%;overflow:hidden;overscroll-behavior:none}}
+html:has(.pm){-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.pm{position:fixed;inset:0;overflow:hidden;overflow:clip;font-family:var(--font-body);color:#FFFFFF;background:#05070C;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 .pm button{font:inherit;-webkit-tap-highlight-color:transparent}
 .pm.pm-nu{background:transparent}
 .pm.pm-nu > .pm-bg,.pm.pm-nu > .pm-dots,.pm.pm-nu > .pm-blob{display:none}
@@ -431,7 +437,29 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .pm-card{width:128px;height:226px}
 .pm-views{font-size:20px}
 }
+/* Le paywall D, pensé pour 390 × 664, sous 660 px de haut (08/12/2026) : iPhone X à 13 mini dans Safari (629 à 634 px
+   visibles), « Lancer mon idée » passait sous la barre de 4 à 9 px ; iPhone SE (548 px), de 90 px. Les mêmes blocs,
+   resserrés ; sous 600 px, sans la ligne grise sous chaque étape (le titre de l'étape et sa fiche restent). */
+@media (max-height: 660px){
+.pm-pwcard{height:120px}
+.pm-pwnum{font-size:38px}
+.pm-pwsteps{gap:8px}
+.pm-pwline{bottom:-8px}
+.pm-pwdesc{margin-top:1px}
+.pm-pwgap{min-height:12px}
+}
+@media (max-height: 600px){
+.pm-pwt{font-size:24px !important}
+.pm-pwrail{margin-top:8px}
+.pm-pwdesc{display:none}
+.pm-pwsteps{gap:6px}
+.pm-pwline{bottom:-6px}
+.pm-pwgap{min-height:8px}
+.pm-pwfoot{gap:8px}
+.pm-pwplan{padding:8px 12px}
+}
 .pm-calme .pm-in,.pm-calme .pm-pop-in{animation:none}
+@media (max-height: 520px){html:has(.pm),html:has(.pm) body{height:auto;overflow:auto}.pm{position:relative;inset:auto;min-height:520px}}
 @media (prefers-reduced-motion: reduce){.pm *{animation-duration:.01ms !important;animation-delay:0ms !important;transition-duration:.01ms !important}}
 </style>
 </helmet>
