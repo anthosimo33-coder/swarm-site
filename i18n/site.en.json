@@ -598,5 +598,12 @@
   "17,99 €": "$17.99",
   "143,88 €": "$143.88",
   "215,88 €": "$215.88",
-  "−40 %": "−40%"
+  "−40 %": "−40%",
+  ". Il marche 15 minutes.": ". It expires in 15 minutes.",
+  "Me connecter": "Log in",
+  "Me connecter avec mon mot de passe": "Log in with my password",
+  "On t’envoie un code à 6 chiffres par e-mail.": "We’ll email you a 6-digit code.",
+  "Recevoir mon code": "Get my code",
+  "Recevoir un code à la place": "Get a code instead",
+  "Recevoir un nouveau code": "Get a new code"
 }

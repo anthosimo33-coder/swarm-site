@@ -179,6 +179,94 @@ ok(!!later.ok?.userId && later.ok.userId !== victimId, "11 min plus tard : une n
   }
 }
 
+// La connexion par code (08/12/2026, maquettes validées, variante A) : depuis le 07/12, un compte se crée par code, sans
+// mot de passe (/plan, /inscription). /connexion n'avait qu'e-mail + mot de passe : un compte créé par code ne pouvait plus
+// revenir. Désormais on arrive sur l'e-mail seul ; le code part (codeRequest), il connecte au 6e chiffre (codeVerify), et le
+// mot de passe reste à un clic. La vraie logique de la page générée, avec un pont simulé.
+{
+  const { h } = await import("preact");
+  const { renderToString } = await import("preact-render-to-string");
+  const { default: Page } = await import(path.join(root, "src/pages/Connexion.js"));
+  const html = renderToString(h(Page, {}));
+  ok(!/type="password"/.test(html) && html.includes("Recevoir mon code") && html.includes('type="email"') && html.includes("Me connecter avec mon mot de passe"),
+    "Connexion : on arrive sur l'e-mail seul et « Recevoir mon code », le mot de passe à un clic");
+  const calls = [];
+  let verdict = null, sendVerdict = null;
+  const auth = {
+    googleOn: false,
+    password: async (...a) => { calls.push(["password", ...a]); return verdict; },
+    codeRequest: async (email) => { calls.push(["codeRequest", email]); return sendVerdict; },
+    codeVerify: async (email, code) => { calls.push(["codeVerify", email, code]); return verdict; },
+  };
+  const page = new Page({ auth });
+  page.state = {};
+  page.setState = (s, cb) => { page.state = { ...page.state, ...(typeof s === "function" ? s(page.state) : s) }; if (cb) cb(); };
+  const RealFormData = globalThis.FormData;
+  globalThis.FormData = class { constructor(f) { this.f = f; } get(k) { return this.f[k] ?? null; } };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  try {
+    page.renderVals().submitEmail({ preventDefault() {}, currentTarget: { email: "  Toi@Exemple.fr " } });
+    await tick();
+    let v = page.renderVals();
+    ok(calls[0]?.[0] === "codeRequest" && calls[0][1] === "Toi@Exemple.fr" && v.isCode && v.email === "toi@exemple.fr" && v.waiting && !v.canResend,
+      `Connexion : l'adresse demande un code, la page passe au code, renvoi dans 45 s (${JSON.stringify(calls[0])}, ${v.email})`);
+    v.onCode({ currentTarget: { value: "12 34 5" } });
+    await tick();
+    ok(!calls.some((c) => c[0] === "codeVerify"), "Connexion : rien n'est vérifié avant le 6e chiffre");
+    verdict = { code: "CODE_INVALIDE", message: "Ce code n’est pas le bon." };
+    page.renderVals().onCode({ currentTarget: { value: "123456" } });
+    await tick();
+    let last = calls.at(-1);
+    v = page.renderVals();
+    ok(last?.[0] === "codeVerify" && last[1] === "toi@exemple.fr" && last[2] === "123456" && v.hasCodeError && v.error === verdict.message && v.code === "" && v.alive,
+      `Connexion : au 6e chiffre, le code est vérifié ; un refus s'affiche et vide les cases (${JSON.stringify(last)}, « ${v.error} »)`);
+    // Trop d'essais (ou expiré) : le code est mort, les cases se bloquent, le bouton en demande un nouveau.
+    verdict = { code: "CODE_EPUISE", message: "Trop d’essais avec ce code. Demande-en un nouveau." };
+    page.renderVals().onCode({ currentTarget: { value: "654321" } });
+    await tick();
+    v = page.renderVals();
+    ok(v.dead && !v.alive && v.codeOff && v.canResend && v.error === verdict.message,
+      `Connexion : code épuisé, « Recevoir un nouveau code » à la place de « Me connecter » (dead ${v.dead}, cases bloquées ${v.codeOff})`);
+    v.resend();
+    await tick();
+    v = page.renderVals();
+    ok(calls.at(-1)?.[0] === "codeRequest" && calls.at(-1)[1] === "toi@exemple.fr" && v.alive && !v.dead && !v.codeOff && v.waiting && v.hasNotice && !v.hasError,
+      `Connexion : un nouveau code part à la même adresse, la saisie revient (${JSON.stringify(calls.at(-1))}, « ${v.notice} »)`);
+    // Le bon code : la page attend, le pont ouvre l'app ; rien d'autre n'est appelé.
+    verdict = null;
+    const n = calls.length;
+    page.renderVals().onCode({ currentTarget: { value: "482913" } });
+    await tick();
+    v = page.renderVals();
+    ok(calls.length === n + 1 && calls.at(-1)[0] === "codeVerify" && calls.at(-1)[2] === "482913" && v.busy && !v.hasError,
+      `Connexion : le bon code connecte, le bouton reste désactivé jusqu'à l'app (${JSON.stringify(calls.at(-1))})`);
+    // 5 codes par heure et par adresse : le renvoi disparaît, le dernier code reçu marche encore, le mot de passe est proposé.
+    page.setState({ busy: false, sentAt: 0 });
+    sendVerdict = { code: "TROP_DE_TENTATIVES", message: "Trop de codes demandés pour cette adresse. Réessaie dans une heure." };
+    page.renderVals().resend();
+    await tick();
+    v = page.renderVals();
+    ok(v.hasLimit && !v.hasCodeError && !v.canResend && v.alive && !v.codeOff && v.error === sendVerdict.message,
+      `Connexion : trop de codes demandés, plus de renvoi, « Me connecter » et le mot de passe restent (limit ${v.hasLimit}, renvoi ${v.canResend})`);
+    // « Me connecter avec mon mot de passe » : l'adresse suit, le mot de passe connecte par le flow signIn.
+    v.toPass();
+    v = page.renderVals();
+    ok(v.isPass && v.email === "toi@exemple.fr" && !v.hasError, `Connexion : le mot de passe, avec l'adresse déjà tapée (${v.email})`);
+    verdict = { code: "IDENTIFIANTS_INCORRECTS", message: "E-mail ou mot de passe incorrect." };
+    v.submitPass({ preventDefault() {}, currentTarget: { email: "toi@exemple.fr", password: "Vrai-mdp-7q2" } });
+    await tick();
+    last = calls.at(-1);
+    v = page.renderVals();
+    ok(last?.[0] === "password" && last[1] === "signIn" && last[2] === "toi@exemple.fr" && last[3] === "Vrai-mdp-7q2" && v.hasError && v.error === verdict.message,
+      `Connexion : le mot de passe passe par signIn, un refus s'affiche (${JSON.stringify(last.slice(0, 3))}, « ${v.error} »)`);
+    v.toEmail();
+    ok(page.renderVals().isEmail, "Connexion : « Recevoir un code à la place » ramène à l'e-mail");
+    ok(calls.filter((c) => c[0] === "password").length === 1, "Connexion : le mot de passe n'est demandé que sur son écran");
+  } finally {
+    globalThis.FormData = RealFormData;
+  }
+}
+
 // /plan, bras B (07/12/2026) : l'inscription du parcours, sur ordinateur (Plan) comme sur téléphone (PlanMobile), passe
 // par le même code à 6 chiffres que le bras A, sans mot de passe. Même pont simulé que plus haut.
 {
