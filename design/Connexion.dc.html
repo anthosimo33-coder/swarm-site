@@ -44,6 +44,25 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 .auth-notice,.auth-error{padding:8px 12px;font-size:13px}
 }
 @media (max-height: 520px){html,body{overflow:auto}.auth-root{height:auto !important;min-height:100vh;overflow:visible !important}}
+.cx-lead{margin:-6px 0 0;font-size:15px;line-height:1.55;color:var(--ink-muted);overflow-wrap:anywhere}
+.cx-lead b{color:var(--ink);font-weight:600}
+.cx-alt{align-self:center;padding:6px 4px;border:0;background:none;font:inherit;font-size:14px;cursor:pointer}
+.cx-alt:hover{color:var(--ink)}
+.cx-back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:32px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:var(--ink-muted);text-decoration:none;cursor:pointer}
+.cx-back:hover{color:var(--ink)}
+.cx-code{position:relative;display:flex;align-items:center;gap:8px;align-self:flex-start}
+.cx-otp{position:absolute;inset:0;z-index:1;width:100%;height:100%;box-sizing:border-box;margin:0;padding:0;border:0;outline:none;background:transparent;color:transparent;caret-color:transparent;font-size:16px;letter-spacing:0;-webkit-appearance:none;appearance:none;cursor:text}
+.cx-otp::selection{background:transparent}
+.cx-code .sw-input.cx-digit{width:52px;height:60px;padding:0;display:grid;place-items:center;box-sizing:border-box;font-family:var(--font-mono);font-size:24px;font-weight:500;color:var(--ink)}
+.cx-code .cx-sep{width:12px;height:2px;border-radius:2px;background:var(--line-strong);flex-shrink:0}
+.cx-row{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:14px;color:var(--ink-muted)}
+.cx-wait{color:var(--ink-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cx-resend{padding:0;border:0;background:none;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+@media (max-width: 860px){
+.cx-code .sw-input.cx-digit{width:44px;height:54px;font-size:22px}
+.cx-code{gap:6px}
+.cx-lead{font-size:14px}
+}
 </style>
 </helmet>
 <div class="sw sw-ground auth-root" style="position: relative; isolation: isolate; height: 100vh; height: 100dvh; overflow: hidden; box-sizing: border-box; padding: clamp(16px, 3vh, 32px) 24px; display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.4vh, 24px); color: var(--ink); font-family: var(--font-body);">
@@ -51,17 +70,49 @@ a{color:#4C9AFF}a:hover{color:#FFFFFF}
 <sc-if value="{{lg.on}}" hint-placeholder-val="{{true}}"><div style="position: relative; z-index: 6; width: 100%; max-width: 1240px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;"><a class="sw-logo" href="LP.dc.html" aria-label="Kopycat, page d'accueil" style="flex-shrink: 0;"><svg class="sw-logo-mark on-dark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px;"><circle class="d-a" cx="5" cy="8" r="2.3"></circle><circle class="d-a" cx="11" cy="5" r="2.3"></circle><circle class="d-a" cx="17" cy="8" r="2.3"></circle><circle class="d-b" cx="8" cy="14" r="2.3"></circle><circle class="d-b" cx="14" cy="13" r="2.3"></circle><circle class="d-b" cx="19" cy="17" r="2.3"></circle><circle class="d-b" cx="11" cy="20" r="2.3"></circle></svg><span class="sw-wordmark" style="font-size: 24px;">kopycat</span></a><span style="position: relative; display: inline-flex;" onKeyDown="{{lg.key}}"><sc-if value="{{lg.open}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" onClick="{{lg.close}}" style="position: fixed; inset: 0; z-index: 4;"></span></sc-if><button type="button" ref="{{lg.setBtn}}" aria-haspopup="menu" aria-expanded="{{lg.expanded}}" aria-label="Langue : {{lg.label}}" onClick="{{lg.toggle}}" style="position: relative; z-index: 5; appearance: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 999px; border: 0; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; {{lg.btnStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg><span>{{lg.label}}</span><span style="display: flex; transition: transform 0.2s ease; transform: rotate({{lg.rot}}deg);"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button><sc-if value="{{lg.open}}" hint-placeholder-val="{{false}}"><div role="menu" aria-label="Langue" style="position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: 208px; box-sizing: border-box; padding: 6px; border-radius: 14px; background: #121722; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 24px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 2px;"><button type="button" role="menuitemradio" aria-checked="{{lg.frOn}}" lang="fr" onClick="{{lg.pickFr}}" style="appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; {{lg.frStyle}}">Français<sc-if value="{{lg.isFr}}" hint-placeholder-val="{{true}}"><span style="display: flex; color: #4C9AFF;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></sc-if></button><button type="button" role="menuitemradio" aria-checked="{{lg.enOn}}" lang="en" onClick="{{lg.pickEn}}" style="appearance: none; border: 0; margin: 0; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: inherit; font-size: 15px; cursor: pointer; text-align: left; {{lg.enStyle}}">English<sc-if value="{{lg.isEn}}" hint-placeholder-val="{{false}}"><span style="display: flex; color: #4C9AFF;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></sc-if></button></div></sc-if></span></div></sc-if><sc-if value="{{lg.off}}" hint-placeholder-val="{{false}}"><a class="sw-logo" href="LP.dc.html" aria-label="Kopycat, page d'accueil" style="flex-shrink: 0;"><svg class="sw-logo-mark on-dark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px;"><circle class="d-a" cx="5" cy="8" r="2.3"></circle><circle class="d-a" cx="11" cy="5" r="2.3"></circle><circle class="d-a" cx="17" cy="8" r="2.3"></circle><circle class="d-b" cx="8" cy="14" r="2.3"></circle><circle class="d-b" cx="14" cy="13" r="2.3"></circle><circle class="d-b" cx="19" cy="17" r="2.3"></circle><circle class="d-b" cx="11" cy="20" r="2.3"></circle></svg><span class="sw-wordmark" style="font-size: 24px;">kopycat</span></a></sc-if>
 <div class="auth-card" style="flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; box-sizing: border-box; padding: 16px; border-radius: 32px; background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-float); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;">
 <section class="auth-form" style="min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 4vh, 48px) 40px;">
-<form onSubmit="{{submit}}" aria-labelledby="t-login" style="width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);">
-<h1 id="t-login" style="margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;">Content de te revoir</h1>
+<sc-if value="{{isEmail}}" hint-placeholder-val="{{true}}">
+<form onSubmit="{{submitEmail}}" aria-labelledby="t-login" novalidate="novalidate" style="width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);">
+<h1 id="t-login" style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;">Content de te revoir</h1>
+<p class="cx-lead">On t’envoie un code à 6 chiffres par e-mail.</p>
 <sc-if value="{{googleOn}}" hint-placeholder-val="{{true}}"><button class="sw-btn sw-btn-provider" type="button" onClick="{{google}}" disabled="{{busy}}"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"></path><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"></path><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"></path><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"></path></svg>Se connecter avec Google</button>
 <div class="sw-divider">Ou avec ton e-mail</div></sc-if>
-<div class="sw-field"><label class="sw-label" for="a-mail">E-mail</label><input class="sw-input" id="a-mail" name="email" type="email" required autocomplete="email" placeholder="toi@exemple.fr"></div>
-<div class="sw-field"><label class="sw-label" for="a-pass">Mot de passe</label><input class="sw-input" id="a-pass" name="password" type="password" required autocomplete="current-password"><a class="sw-link-quiet" href="MotDePasse.dc.html" onClick="{{forgot}}" style="align-self: flex-end; font-size: 13px; margin-top: 2px;">Mot de passe oublié ?</a></div>
+<div class="sw-field"><label class="sw-label" for="a-mail">E-mail</label><input class="sw-input" id="a-mail" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="toi@exemple.fr" value="{{email}}" onInput="{{onEmail}}"></div>
 <sc-if value="{{hasError}}" hint-placeholder-val="{{false}}"><p class="auth-error" role="alert">{{error}}</p></sc-if>
-<button type="submit" class="cta" disabled="{{busy}}" aria-busy="{{busy}}" style="align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);">Se connecter<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="display: block;"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
+<button type="submit" class="cta" disabled="{{busy}}" aria-busy="{{busy}}" style="align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);">Recevoir mon code<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="display: block;"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
+<button class="sw-link-quiet cx-alt" type="button" onClick="{{toPass}}">Me connecter avec mon mot de passe</button>
 <sc-if value="{{hasNotice}}" hint-placeholder-val="{{false}}"><p class="auth-notice" role="status">{{notice}}</p></sc-if>
 <p style="margin: 0; text-align: center; font-size: 14px; color: var(--ink-muted);">Pas encore de compte ? <a class="sw-link" href="Inscription.dc.html">En créer un</a></p>
 </form>
+</sc-if>
+<sc-if value="{{isCode}}" hint-placeholder-val="{{false}}">
+<form onSubmit="{{submitCode}}" aria-labelledby="t-code" style="width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);">
+<button class="cx-back" type="button" onClick="{{changeEmail}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Changer d’adresse</button>
+<h1 id="t-code" style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;">Entre le code</h1>
+<p class="cx-lead">Envoyé à <b>{{email}}</b>. Il marche 15 minutes.</p>
+<div class="{{codeField}}"><label class="sw-label" for="cx-code">Code reçu par e-mail</label>
+<div class="cx-code"><input class="cx-otp" id="cx-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" required value="{{code}}" onInput="{{onCode}}" onFocus="{{codeFocus}}" onBlur="{{codeBlur}}" disabled="{{codeOff}}"><sc-for list="{{boxesA}}" as="b" hint-placeholder-count="3"><span class="{{b.cls}}" aria-hidden="true">{{b.d}}</span></sc-for><span class="cx-sep" aria-hidden="true"></span><sc-for list="{{boxesB}}" as="b" hint-placeholder-count="3"><span class="{{b.cls}}" aria-hidden="true">{{b.d}}</span></sc-for></div>
+<sc-if value="{{hasCodeError}}" hint-placeholder-val="{{false}}"><span class="sw-hint" role="alert">{{error}}</span></sc-if>
+</div>
+<sc-if value="{{alive}}" hint-placeholder-val="{{true}}"><p class="cx-row"><span>Rien reçu ? Regarde dans les indésirables.</span><sc-if value="{{waiting}}" hint-placeholder-val="{{true}}"><span class="cx-wait">Renvoyer dans {{wait}}</span></sc-if><sc-if value="{{canResend}}" hint-placeholder-val="{{false}}"><button class="sw-link cx-resend" type="button" onClick="{{resend}}" disabled="{{busy}}">Renvoyer le code</button></sc-if></p></sc-if>
+<sc-if value="{{hasLimit}}" hint-placeholder-val="{{false}}"><p class="auth-error" role="alert">{{error}}</p></sc-if>
+<sc-if value="{{alive}}" hint-placeholder-val="{{true}}"><button type="submit" class="cta" disabled="{{busy}}" aria-busy="{{busy}}" style="align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);">Me connecter<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="display: block;"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></sc-if>
+<sc-if value="{{dead}}" hint-placeholder-val="{{false}}"><button type="button" class="cta" onClick="{{resend}}" disabled="{{busy}}" aria-busy="{{busy}}" style="align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);">Recevoir un nouveau code<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="display: block;"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></sc-if>
+<sc-if value="{{hasLimit}}" hint-placeholder-val="{{false}}"><button class="sw-link-quiet cx-alt" type="button" onClick="{{toPass}}">Me connecter avec mon mot de passe</button></sc-if>
+<sc-if value="{{hasNotice}}" hint-placeholder-val="{{false}}"><p class="auth-notice" role="status">{{notice}}</p></sc-if>
+</form>
+</sc-if>
+<sc-if value="{{isPass}}" hint-placeholder-val="{{false}}">
+<form onSubmit="{{submitPass}}" aria-labelledby="t-pass" style="width: 100%; max-width: 400px; margin: auto 0; display: flex; flex-direction: column; gap: clamp(12px, 2.1vh, 20px);">
+<h1 id="t-pass" style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;">Content de te revoir</h1>
+<div class="sw-field"><label class="sw-label" for="p-mail">E-mail</label><input class="sw-input" id="p-mail" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="toi@exemple.fr" value="{{email}}" onInput="{{onEmail}}"></div>
+<div class="sw-field"><label class="sw-label" for="a-pass">Mot de passe</label><input class="sw-input" id="a-pass" name="password" type="password" required autocomplete="current-password"><a class="sw-link-quiet" href="MotDePasse.dc.html" onClick="{{forgot}}" style="align-self: flex-end; font-size: 13px; margin-top: 2px;">Mot de passe oublié ?</a></div>
+<sc-if value="{{hasError}}" hint-placeholder-val="{{false}}"><p class="auth-error" role="alert">{{error}}</p></sc-if>
+<button type="submit" class="cta" disabled="{{busy}}" aria-busy="{{busy}}" style="align-self: center; display: inline-flex; align-items: center; justify-content: flex-start; gap: 12px; height: 56px; box-sizing: border-box; padding: 0 5px 0 26px; margin: 2px 0 0; border-radius: 999px; background: linear-gradient(180deg, #4C9AFF 0%, #0B6FE0 100%); border: 1px solid #0A63C9; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(11,111,224,0.28), inset 0 1px 0 rgba(255,255,255,0.45);">Se connecter<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45); display: grid; place-items: center;"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style="display: block;"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button>
+<button class="sw-link-quiet cx-alt" type="button" onClick="{{toEmail}}">Recevoir un code à la place</button>
+<sc-if value="{{hasNotice}}" hint-placeholder-val="{{false}}"><p class="auth-notice" role="status">{{notice}}</p></sc-if>
+<p style="margin: 0; text-align: center; font-size: 14px; color: var(--ink-muted);">Pas encore de compte ? <a class="sw-link" href="Inscription.dc.html">En créer un</a></p>
+</form>
+</sc-if>
 </section>
 <section class="auth-side" aria-label="Ce que suit Kopycat" style="position: relative; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--ground); border: 1px solid var(--line); padding: clamp(24px, 5vh, 56px) clamp(28px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 3.4vh, 36px);">
 <div aria-hidden="true" class="sw-dots-bg" style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(80% 70% at 70% 20%, #000, transparent); mask-image: radial-gradient(80% 70% at 70% 20%, #000, transparent);"></div>
@@ -129,41 +180,120 @@ class Component extends DCLogic {
       ['alertes', this.tr('+69 comptes'), this.tr('dans le réseau de Love8')]
     ].map((t, i) => ({ d: ic[t[0]], v: t[1], l: t[2], cls: i >= 4 ? 'auth-x1' : '', delay: (0.15 + i * 0.08).toFixed(2) + 's' }));
     const st = this.state || {};
-    // Sur le site, src/auth.js passe `auth` (Convex Auth) et la connexion ouvre l'app.
-    // Sur le canevas, il n'y a ni backend ni app : une note le dit.
+    // Connexion par code (08/12/2026) : depuis le 07/12, on s'inscrit avec un code reçu par mail, sans mot de passe
+    // (/plan, /inscription). La connexion commence donc par l'e-mail et le code (src/auth.js, codeRequest puis
+    // codeVerify, comme l'inscription) ; le mot de passe reste à un clic pour les comptes qui en ont un. Un code vérifié
+    // connecte au compte de l'adresse (convex/auth.ts, flow « code-verification ») ; le pont (AuthPage) ouvre l'app.
+    // Sur le canevas, sans backend, chaque étape réussit pour qu'on puisse enchaîner les écrans.
+    const step = st.step || 'email';
     const auth = this.props && this.props.auth;
-    const run = async (action) => {
-      if (!auth) { this.setState({ error: '', notice: 'Maquette : sur le site, ce bouton connecte et ouvre l’app.' }); return; }
-      this.setState({ busy: true, error: '', notice: '' });
-      const failed = await action();
-      // Réussi : le pont emmène la personne sur sa page, le bouton reste désactivé d'ici là.
-      if (failed) this.setState({ busy: false, error: failed.message });
+    const WAIT = 45000;
+    const left = st.sentAt ? Math.max(0, Math.ceil((st.sentAt + WAIT - (st.now || Date.now())) / 1000)) : 0;
+    const code = st.code || '';
+    const focus = !!st.codeFocus;
+    const box = (i) => ({ d: code[i] || '', cls: 'sw-input cx-digit' + (focus && i === Math.min(code.length, 5) ? ' is-focus' : '') });
+    const email = (st.email || '').trim();
+    const focusCode = () => { if (typeof document !== 'undefined') { const el = document.getElementById('cx-code'); if (el) el.focus(); } };
+    // Une action : rend null si elle a réussi, sinon { code, message } (src/auth.js).
+    const run = async (action, done) => {
+      this.setState({ busy: true, error: '', notice: '', limit: false });
+      const failed = auth ? await action() : null;
+      if (!failed) { done(); return; }
+      if (failed.code === 'CODE_EXPIRE' || failed.code === 'CODE_EPUISE') {
+        // Le code ne marche plus : « Renvoyer le code » tout de suite.
+        this.setState({ busy: false, code: '', sentAt: 0, dead: true, error: failed.message });
+      } else if (failed.code === 'CODE_INVALIDE') {
+        this.setState({ busy: false, code: '', error: failed.message }, focusCode);
+      } else if (failed.code === 'TROP_DE_TENTATIVES' && (this.state || {}).step === 'code') {
+        // Plus de code pour cette adresse avant une heure : le mot de passe est proposé.
+        this.setState({ busy: false, limit: true, error: failed.message });
+      } else {
+        this.setState({ busy: false, error: failed.message });
+      }
     };
+    const sent = (notice) => this.setState({ busy: false, step: 'code', code: '', dead: false, sentAt: Date.now(), now: Date.now(), notice: notice || '' }, focusCode);
+    const verify = (value) => run(() => auth.codeVerify(email, value), () => {
+      // Réussi : la page attend, le pont l'emmène dans l'app ; le bouton reste désactivé d'ici là.
+      if (!auth) this.setState({ busy: false, notice: 'Maquette : sur le site, le code connecte et ouvre l’app.' });
+    });
+    const limited = !!st.limit;
+    // Le code ne marche plus (trop d'essais, expiré) : le bouton en demande un nouveau, sauf si l'adresse n'a plus droit
+    // à un code avant une heure (il ne reste alors que le mot de passe).
+    const dead = !!st.dead;
     return {
       tiles,
       busy: !!st.busy,
-      error: st.error || '',
-      hasError: !!st.error,
-      notice: st.notice || '',
-      hasNotice: !!st.notice,
+      isEmail: step === 'email', isCode: step === 'code', isPass: step === 'pass',
+      email: st.email || '',
+      error: st.error || '', hasError: !!st.error,
+      hasCodeError: !!st.error && !limited, hasLimit: !!st.error && limited,
+      notice: st.notice || '', hasNotice: !!st.notice,
       // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, montré comme validé.
       googleOn: auth ? !!auth.googleOn : true,
-      google: () => run(() => auth.google()),
+      google: () => run(() => auth.google(), () => {}),
+      onEmail: (e) => this.setState({ email: e.currentTarget.value, error: '' }),
+      toPass: () => this.setState({ step: 'pass', error: '', notice: '', limit: false, dead: false, code: '' }),
+      toEmail: () => this.setState({ step: 'email', error: '', notice: '' }),
+      // L'adresse d'abord : le code part par e-mail, la page passe à sa saisie.
+      submitEmail: (e) => {
+        e.preventDefault();
+        // Le champ tel qu'il est (un e-mail rempli par le navigateur ne passe pas toujours par onInput).
+        const typed = String(new FormData(e.currentTarget).get('email') || '').trim() || email;
+        const to = typed || 'toi@exemple.fr';
+        this.setState({ email: typed });
+        run(() => auth.codeRequest(to), () => { this.setState({ email: auth ? to.toLowerCase() : to }); sent(''); });
+      },
+      changeEmail: () => this.setState({ step: 'email', code: '', error: '', notice: '', limit: false, dead: false }),
+      code, alive: !dead, dead: dead && !limited, codeOff: !!st.busy || dead,
+      codeField: st.error && !limited && step === 'code' ? 'sw-field is-error' : 'sw-field',
+      boxesA: [box(0), box(1), box(2)],
+      boxesB: [box(3), box(4), box(5)],
+      codeFocus: () => this.setState({ codeFocus: true }),
+      codeBlur: () => this.setState({ codeFocus: false }),
+      // Les 6 chiffres tapés (ou collés, ou proposés par le téléphone) : vérifiés tout de suite, sans bouton.
+      onCode: (e) => {
+        const value = e.currentTarget.value.replace(/\D/g, '').slice(0, 6);
+        this.setState({ code: value, error: limited ? st.error : '' });
+        if (value.length === 6 && !(this.state || {}).busy) verify(value);
+      },
+      submitCode: (e) => {
+        e.preventDefault();
+        if (code.length !== 6) { this.setState({ error: this.tr('Le code a 6 chiffres.'), limit: false }, focusCode); return; }
+        verify(code);
+      },
+      waiting: left > 0,
+      wait: Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'),
+      // Plus de code avant une heure : rien à renvoyer.
+      canResend: left === 0 && !limited,
+      resend: () => run(() => auth.codeRequest(email), () => sent(this.tr('Nouveau code envoyé.'))),
       // « Mot de passe oublié ? » mène à sa page ; l'e-mail déjà tapé l'y suit, par le stockage de l'onglet (jamais par
       // l'adresse de la page, qui finirait dans l'historique et les journaux).
       forgot: (e) => {
         try {
           const field = e.currentTarget.closest('form').elements.email;
-          const email = field ? field.value.trim() : '';
-          if (email) window.sessionStorage.setItem('kopycat:reset-email', email);
+          const value = field ? field.value.trim() : '';
+          if (value) window.sessionStorage.setItem('kopycat:reset-email', value);
         } catch (err) { /* stockage refusé : la page s'ouvre avec le champ vide */ }
       },
-      submit: (e) => {
+      submitPass: (e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
-        run(() => auth.password('signIn', form.get('email'), form.get('password')));
+        run(() => auth.password('signIn', form.get('email'), form.get('password')), () => {
+          if (!auth) this.setState({ busy: false, notice: 'Maquette : sur le site, ce bouton connecte et ouvre l’app.' });
+        });
       }
     };
+  }
+
+  componentDidMount() {
+    this.tick = setInterval(() => {
+      const st = this.state || {};
+      if (st.step === 'code' && st.sentAt && Date.now() - st.sentAt < 46000) this.setState({ now: Date.now() });
+    }, 1000);
+  }
+
+  componentWillUnmount() {
+    clearInterval(this.tick);
   }
 }
 </script>
