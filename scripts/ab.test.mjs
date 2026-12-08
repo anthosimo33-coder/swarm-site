@@ -49,6 +49,9 @@ const { decideArm } = await load(path.join(root, 'src/ab.js'));
   ok(okEv && okEv.event === 'onboarding_vu' && okEv.bras === 'B' && okEv.props.ecran === 'niche' && okEv.user === null && !okEv.forced, 'un événement de page valide est lu');
   ok(parsePageEvent(JSON.stringify({ e: 'paiement', v: V, b: 'A' })) === null, '« paiement » ne vient jamais d\'une page (serveur seulement)');
   ok(parsePageEvent(JSON.stringify({ e: 'inscription', v: V, b: 'A' })) === null, '« inscription » non plus');
+  // La feuille de paiement intégré (src/paiement.js) : « caisse », sans bras exigé, jusqu'à 8 propriétés avec celles de track().
+  const caisse = parsePageEvent(JSON.stringify({ e: 'caisse', v: V, p: { etape: 'repli', formule: 'mensuel', ms: 20000, raison: 'delai', langue: 'fr', appareil: 'mobile', prix: '29', prix_force: true } }));
+  ok(caisse && caisse.event === 'caisse' && caisse.props.etape === 'repli' && caisse.props.raison === 'delai', '« caisse » (étape du paiement intégré) est lu, même sans bras');
   ok(parsePageEvent(JSON.stringify({ e: 'onboarding_vu', v: 'pas-un-uuid', b: 'A' })) === null, 'identifiant qui n\'est pas un UUID : refusé');
   ok(parsePageEvent(JSON.stringify({ e: 'onboarding_vu', v: V, b: 'C' })) === null, 'bras inconnu : refusé');
   ok(parsePageEvent(JSON.stringify({ e: 'onboarding_vu', v: V, b: 'A', p: { ecran: 'x'.repeat(81) } })) === null, 'propriété trop longue : refusée');

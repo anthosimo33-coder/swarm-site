@@ -1,23 +1,25 @@
 // L'onboarding B du test A/B (26/11/2026) : /plan, maquette B1 retenue par le fondateur (design/Plan.dc.html pour
 // l'ordinateur, design/PlanMobile.dc.html pour le téléphone). 5 questions et le plan, sans compte ; l'inscription au milieu
-// (version C : la feuille sur l'app floutée) ; puis l'app à copier, la signature, et le paywall qui mène au paiement Whop
-// (/app/payer/<formule>, comme les formules de l'app).
+// (version C : la feuille sur l'app floutée) ; puis l'app à copier, la signature, et le paywall, dont le bouton ouvre le
+// paiement intégré par-dessus (src/paiement.js, comme les formules de l'app).
 //
 // Arrivée sur /plan :
 // - une personne déjà connectée est un compte d'avant : elle va dans l'app, sauf si sa progression ici a dépassé
 //   l'inscription (elle vient de créer son compte, ou revient de Google) ;
 // - sinon le bras est tiré (src/ab.js) ; en A, la personne repart vers l'inscription d'avant.
-import { h } from 'preact';
+import { h, Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useConvexAuth, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api.js';
-import { enrollAb, mount, useAuthBridge } from './auth.js';
+import { client, enrollAb, mount, useAuthBridge } from './auth.js';
 import { armFor, arrivee, prixArm, readPlan, savePlan, signedIn, track } from './ab.js';
-import { MOBILE_QUERY, $p } from './runtime.js';
+import { MOBILE_QUERY, $lang, $p } from './runtime.js';
+import { Paiement, prechargerPaiement } from './paiement.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
 import './styles/pl.css';
 import './styles/plm.css';
+import './styles/pay.css';
 import { demarrerReplay, identifier, masquer } from './replay.js';
 
 const AFTER_SIGNUP = ['inscription', 'app', 'engagement', 'paywall'];
@@ -35,6 +37,11 @@ function PlanHost({ first, calme }) {
   if (viewer) { masquer(viewer.name, viewer.email); identifier(viewer.id); } // replays (src/replay.js), avant le rendu
   const [Page, setPage] = useState(() => first);
   const enrolled = useRef(false);
+  // La feuille de paiement ouverte sur le paywall : sa formule, ou null.
+  const [caisse, setCaisse] = useState(null);
+  const saved = readPlan();
+  const surPaywall = !!(saved && saved.step === 'paywall');
+  useEffect(() => { if (surPaywall) prechargerPaiement(); }, [surPaywall]);
 
   // L'écran bascule (rotation, fenêtre) : l'autre version, qui reprend la progression gardée.
   useEffect(() => {
@@ -56,19 +63,39 @@ function PlanHost({ first, calme }) {
     }
   }, [isLoading, isAuthenticated]);
 
-  return h(Page, {
+  const formuleDe = (formule) => (formule === 'annuel' ? 'annuel' : 'mensuel');
+  const page = h(Page, {
     calme,
     // Le test de prix (src/ab.js) : le prix du paywall de fin est celui du bras de ce navigateur, écrit sur le compte.
     prix: prixArm(),
     auth,
     authed: isAuthenticated,
     user: viewer ? { prenom: firstName(viewer.name) } : null,
-    saved: readPlan(),
+    saved,
     save: savePlan,
     track: (event, props) => track(event, props),
-    onPay: (formule) => window.location.assign('/app/payer/' + (formule === 'annuel' ? 'annuel' : 'mensuel')),
+    // Le départ vers le paiement (avant, l'app l'envoyait à l'arrivée sur /app/payer/…), puis la feuille.
+    onPay: (formule) => {
+      track('paiement_commence', { formule: formuleDe(formule) }, { user: viewer ? viewer.id : null });
+      setCaisse(formuleDe(formule));
+    },
     onLater: () => window.location.assign('/app'),
   });
+  // Payé : l'app attend l'accès (webhook), comme au retour de la page Whop. Déjà Pro : l'app mène à Réglages › Formule.
+  const caisseEl = caisse
+    ? h(Paiement, {
+        key: `caisse-${caisse}`,
+        formule: caisse,
+        mobile: MQ.matches,
+        email: viewer ? viewer.email || '' : '',
+        prepare: () => client.action(api.whop.checkout, { formule: caisse, origin: window.location.origin, devise: $lang() === 'en' ? 'usd' : 'eur' }),
+        onClose: () => setCaisse(null),
+        onDejaPro: () => window.location.assign('/app/payer/' + caisse),
+        onPaye: () => setTimeout(() => window.location.assign('/app?paiement=ok'), 1600),
+        mesurer: (etape, props) => track('caisse', { etape, ...props }, { user: viewer ? viewer.id : null }),
+      })
+    : null;
+  return h(Fragment, null, page, caisseEl);
 }
 
 arrivee(); // admin › Détail › Provenance : avant le tirage, l'origine de la première page vue

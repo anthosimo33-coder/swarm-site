@@ -113,7 +113,7 @@ export default defineSchema({
     .index("by_etat_next", ["etat", "nextAt"]),
   // Jusqu'où la relance a passé les comptes en revue (date de création du dernier compte vu) : une seule ligne.
   relanceCurseur: defineTable({ at: v.number() }),
-  checkoutLinks: defineTable({ userId: v.id("users"), key: v.string(), url: v.string(), at: v.number() }).index("by_user_key", ["userId", "key"]),
+  checkoutLinks: defineTable({ userId: v.id("users"), key: v.string(), url: v.string(), at: v.number(), conf: v.optional(v.string()) }).index("by_user_key", ["userId", "key"]),
   // Limites de l'authentification (convex/authLimits.ts) : passages comptés par fenêtre fixe, une ligne par clé.
   authLimits: defineTable({ key: v.string(), n: v.number(), since: v.number() }).index("by_key", ["key"]),
   // Changer d'adresse (24/11, convex/users.ts) : la nouvelle adresse attend son clic, une ligne par compte ; `hash` =

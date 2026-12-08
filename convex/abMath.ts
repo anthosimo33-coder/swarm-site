@@ -15,9 +15,11 @@ export const PAGE_EVENTS = new Set(["ab_exposition", "onboarding_vu", "onboardin
 /**
  * Les événements hors du test (mesure détaillée, convex/mesureMath.ts), gardés dans Convex seulement, sans bras exigé :
  * `arrivee`, la première page vue par un navigateur (origine, appareil, page) ; `prix_exposition`, le tirage du bras du test
- * de prix (TEST_PRIX), porté par sa propriété `prix`.
+ * de prix (TEST_PRIX), porté par sa propriété `prix` ; `caisse`, une étape du paiement intégré (src/paiement.js, 08/12/2026 :
+ * `etape` ouvert, pret, garantie, termine, ferme, repli ou erreur), pour voir enfin où l'on s'arrête après le clic sur payer.
+ * Jamais `paiement` : celui-là est le paiement reçu, écrit par le serveur seul (convex/whop.ts).
  */
-export const MESURE_EVENTS = new Set(["arrivee", "prix_exposition"]);
+export const MESURE_EVENTS = new Set(["arrivee", "prix_exposition", "caisse"]);
 
 /** L'identifiant anonyme d'un navigateur : un UUID tiré par la page (crypto.randomUUID). */
 export const VISITOR_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
