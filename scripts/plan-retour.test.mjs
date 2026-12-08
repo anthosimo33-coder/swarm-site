@@ -3,7 +3,8 @@
 // popstate d'un navigateur), une horloge factice et des rendus groupés comme ceux de Preact :
 //   1. le geste ramène écran par écran jusqu'à l'accueil du quiz, puis seulement sort de /plan ;
 //   2. il suit exactement le chemin de la flèche du haut (`back`), et la flèche recule par l'historique (alignés) ;
-//   3. le calcul est sauté en arrière et se rejoue en avançant ; l'inscription est sautée une fois le compte créé ;
+//   3. le calcul est sauté en arrière et se rejoue en avançant ; l'inscription est sautée une fois le compte créé, et
+//      la signature une fois signée (avant le 08/12/2026, le retour depuis le paywall restait bloqué sur « Signé. ») ;
 //   4. une fiche ouverte du paywall et la feuille de paiement se ferment au retour, sans changer d'écran ;
 //   5. une progression reprise ou rechargée, ou l'écran qui tourne, n'empile aucune entrée en double.
 // Usage : node scripts/plan-retour.test.mjs
@@ -168,9 +169,9 @@ for (const f of ['PlanMobile', 'Plan']) {
       `${f} : une entrée par écran, le calcul et le code remplacés par l'écran qui suit (${pile.join(' › ')})`);
     const vus = [];
     for (let k = 0; k < 20 && !nav.sorti; k++) { await geste(p, nav); if (!nav.sorti) vus.push(p.cle()); }
-    const attendu = ['paywall', 'engagement', 'app', 'blocage:r', ...retours('blocage:r')];
+    const attendu = ['paywall', 'app', 'blocage:r', ...retours('blocage:r')];
     ok(JSON.stringify(vus) === JSON.stringify(attendu) && nav.sorti,
-      `${f} : le geste ferme la fiche, puis recule écran par écran (inscription et calcul sautés une fois connecté) jusqu'à l'accueil, puis sort (${vus.join(' › ')}${nav.sorti ? ' › sortie' : ''})`);
+      `${f} : le geste ferme la fiche, puis recule écran par écran (inscription et calcul sautés une fois connecté, signature une fois signée) jusqu'à l'accueil, puis sort (${vus.join(' › ')}${nav.sorti ? ' › sortie' : ''})`);
   }
 
   // 2. Le geste suit la flèche d'avant (back, sans historique), cran par cran, depuis le code d'inscription.
@@ -233,7 +234,7 @@ for (const f of ['PlanMobile', 'Plan']) {
     await laisser(p, nav);
     const ferme = p.cle();
     await geste(p, nav);
-    ok(ferme === 'paywall' && p.cle() === 'engagement', `${f} : la croix ferme la fiche (${ferme}), le geste suivant mène à la signature (${p.cle()})`);
+    ok(ferme === 'paywall' && p.cle() === 'app', `${f} : la croix ferme la fiche (${ferme}), le geste suivant mène aux apps, la signature faite étant sautée (${p.cle()})`);
   }
 
   // 5. Progression reprise (nouvelle visite, retour de Google) : l'entrée d'arrivée, rien en double.
@@ -295,12 +296,35 @@ for (const f of ['PlanMobile', 'Plan']) {
   await laisser(p, nav);
   ok(fermee === 1 && p.cle() === 'paywall', `Paiement : la croix retire l'entrée sans rappeler la fermeture (${fermee})`);
   await geste(p, nav);
-  ok(p.cle() === 'engagement', `Paiement : après la croix, le geste mène à la signature (${p.cle()})`);
+  ok(p.cle() === 'app', `Paiement : après la croix, le geste mène aux apps, la signature faite étant sautée (${p.cle()})`);
   nav.avancer();
   await laisser(p, nav);
   nav.avancer();
   await laisser(p, nav);
   ok(p.cle() === 'paywall' && fermee === 1, `Paiement : en avant, on retrouve le paywall sans rouvrir le paiement (${p.cle()})`);
+}
+
+// 6. La signature déjà faite (défaut du 08/12/2026 : l'écran restait sur « Signé. On prépare ton plan. » sans suite). Elle
+// est sautée comme l'inscription une fois connecté : la flèche du paywall mène aux apps, l'appui des apps au paywall, une
+// progression reprise sur la signature passe au paywall ; pas encore signée, elle reste à faire ; le canevas garde son
+// état « signé ».
+for (const f of ['PlanMobile', 'Plan']) {
+  const { default: Page } = await import(path.join(root, `src/pages/${f}.js`));
+  const saved = { niche: 'social', visage: 'sans', blocage: 'idee', marche: 'fr', answered: {}, signed: true };
+  const sansPilote = navigateur();
+  const p = monter(Page, { auth, authed: true, saved: { ...saved, step: 'paywall' } });
+  await fleche(p, sansPilote);
+  ok(p.cle() === 'app', `${f} : signé, la flèche du paywall mène aux apps (${p.cle()})`);
+  const apps = monter(Page, { auth, authed: true, saved: { ...saved, step: 'app' } });
+  apps.renderVals().next();
+  await laisser(apps, sansPilote);
+  ok(apps.cle() === 'paywall', `${f} : signé, l'appui des apps mène au paywall (${apps.cle()})`);
+  const repris = monter(Page, { auth, authed: true, saved: { ...saved, step: 'engagement' } });
+  ok(repris.cle() === 'paywall', `${f} : une progression reprise sur la signature déjà faite passe au paywall (${repris.cle()})`);
+  const aFaire = monter(Page, { auth, authed: true, saved: { ...saved, step: 'engagement', signed: false } });
+  ok(aFaire.cle() === 'engagement' && !aFaire.state.signed, `${f} : pas encore signée, la signature reste à faire (${aFaire.cle()})`);
+  const canevas = monter(Page, { ecran: 'engagement', etat: 'signe' });
+  ok(canevas.cle() === 'engagement' && canevas.state.signed, `${f} : le canevas garde l'état « signé » de la maquette (${canevas.cle()})`);
 }
 
 // L'état d'historique d'une autre page (ou abîmé) n'est pas une entrée du quiz.
