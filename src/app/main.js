@@ -41,7 +41,7 @@ import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../../convex/_generated/api.js';
 import { client, mount } from '../auth.js';
 import { track } from '../ab.js';
-import { Paiement, prechargerPaiement } from '../paiement.js';
+import { Paiement, prechargerPaiement, preparer } from '../paiement.js';
 import '../styles/pay.css';
 // La mesure de l'usage (admin › Détail › Activation, voir le fichier).
 import { act, actionOfRoute, actionOfSave, connectMesure, verrouOf } from './mesure.js';
@@ -322,8 +322,16 @@ function App() {
   const onApercu = free && clean(path.split('?')[0]) === APERCU;
   useEffect(() => { if (onApercu && bras) track('paywall_vu', { ecran: 'apercu' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [onApercu, bras]);
   useEffect(() => { if (free) (MOBILE.matches ? MApercuApps : Apercu).preload(); }, [free]);
-  // Un paywall à l'écran (les formules, la carte de l'aperçu) : le script de Whop arrive avant le clic.
-  useEffect(() => { if (plans || onApercu) prechargerPaiement(); }, [plans, onApercu]);
+  // Un paywall à l'écran (les formules, la carte de l'aperçu) : le paiement se prépare avant le clic (src/paiement.js),
+  // le script de Whop et, sans abonnement, la configuration que le serveur crée chez Whop pour les deux formules.
+  const devise = $lang() === 'en' ? 'usd' : 'eur';
+  const preparerCaisse = (formule) => preparer(`${viewer ? viewer.id : ''}|${formule}|${devise}`,
+    () => client.action(api.whop.checkout, { formule, origin: window.location.origin, devise }));
+  useEffect(() => {
+    if (!(plans || onApercu)) return;
+    prechargerPaiement();
+    if (free && viewer) { preparerCaisse('mensuel'); preparerCaisse('annuel'); }
+  }, [plans, onApercu, free]);
 
   // Liens internes, ⌘K, largeur de l'écran.
   useEffect(() => {
@@ -745,7 +753,7 @@ function App() {
         formule: caisse,
         mobile: MOBILE.matches,
         email: user ? user.email : '',
-        prepare: () => client.action(api.whop.checkout, { formule: caisse, origin: window.location.origin, devise: $lang() === 'en' ? 'usd' : 'eur' }),
+        prepare: () => preparerCaisse(caisse),
         onClose: () => setCaisse(null),
         onDejaPro: () => { setCaisse(null); setToPlan((n) => n + 1); },
         onPaye: () => { setPendingPay(true); setPaid('wait'); setTimeout(() => setCaisse(null), 1600); },

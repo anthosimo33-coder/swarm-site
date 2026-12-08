@@ -14,7 +14,7 @@ import { api } from '../convex/_generated/api.js';
 import { client, enrollAb, mount, useAuthBridge } from './auth.js';
 import { armFor, arrivee, prixArm, readPlan, savePlan, signedIn, track } from './ab.js';
 import { MOBILE_QUERY, $lang, $p } from './runtime.js';
-import { Paiement, prechargerPaiement } from './paiement.js';
+import { Paiement, prechargerPaiement, preparer } from './paiement.js';
 import './styles/ds/tokens.css';
 import './styles/ds/bundle.css';
 import './styles/pl.css';
@@ -43,8 +43,19 @@ function PlanHost({ first, calme, nav }) {
   const [caisse, setCaisse] = useState(null);
   const fermeture = useRef(null);
   const saved = readPlan();
-  const surPaywall = !!(saved && saved.step === 'paywall');
-  useEffect(() => { if (surPaywall) prechargerPaiement(); }, [surPaywall]);
+  // Le paywall à l'écran : à l'arrivée (progression gardée), ou quand la page y passe (son « paywall_vu »). Avant le
+  // 08/12/2026, seul le premier cas préchargeait : la page ne prévient pas l'hôte d'un changement d'écran, et rien ne
+  // partait sur le parcours normal. Le paiement s'y prépare alors en entier, sauf le formulaire (src/paiement.js) : le
+  // script de Whop et, pour les deux formules, la configuration que le serveur crée chez Whop.
+  const [surPaywall, setSurPaywall] = useState(() => !!(saved && saved.step === 'paywall'));
+  const devise = $lang() === 'en' ? 'usd' : 'eur';
+  const preparerCaisse = (formule) => preparer(`${viewer ? viewer.id : ''}|${formule}|${devise}`,
+    () => client.action(api.whop.checkout, { formule, origin: window.location.origin, devise }));
+  useEffect(() => {
+    if (!surPaywall) return;
+    prechargerPaiement();
+    if (viewer) { preparerCaisse('mensuel'); preparerCaisse('annuel'); }
+  }, [surPaywall, viewer ? viewer.id : null]);
 
   // L'écran bascule (rotation, fenêtre) : l'autre version, qui reprend la progression gardée.
   useEffect(() => {
@@ -78,7 +89,7 @@ function PlanHost({ first, calme, nav }) {
     user: viewer ? { prenom: firstName(viewer.name) } : null,
     saved,
     save: savePlan,
-    track: (event, props) => track(event, props),
+    track: (event, props) => { if (event === 'paywall_vu') setSurPaywall(true); track(event, props); },
     // Le départ vers le paiement (avant, l'app l'envoyait à l'arrivée sur /app/payer/…), puis la feuille.
     onPay: (formule) => {
       track('paiement_commence', { formule: formuleDe(formule) }, { user: viewer ? viewer.id : null });
@@ -94,7 +105,7 @@ function PlanHost({ first, calme, nav }) {
         formule: caisse,
         mobile: MQ.matches,
         email: viewer ? viewer.email || '' : '',
-        prepare: () => client.action(api.whop.checkout, { formule: caisse, origin: window.location.origin, devise: $lang() === 'en' ? 'usd' : 'eur' }),
+        prepare: () => preparerCaisse(caisse),
         fermeture,
         onClose: () => { nav.fermer(); setCaisse(null); },
         onDejaPro: () => window.location.assign('/app/payer/' + caisse),

@@ -36,6 +36,14 @@
 
 .pay-whop{position:relative;margin-top:16px;min-height:420px;flex-shrink:0}
 .pay-zone{min-height:420px}
+/* Téléphone (08/12/2026) : l'en-tête et la garantie resserrés, pour voir la carte dès l'ouverture et défiler moins
+   jusqu'à « Payer ». */
+.pay-sh .pay-prix{margin-top:2px}
+.pay-sh .pay-prix strong{font-size:26px}
+.pay-sh .pay-gar{margin-top:12px}
+.pay-sh .pay-gar-b{min-height:40px;padding:8px 12px;font-size:14px;line-height:1.3}
+.pay-sh .pay-gar-txt{padding:0 12px 12px 40px}
+.pay-sh .pay-whop{margin-top:12px}
 .pay-whop.is-charge .pay-zone{visibility:hidden}
 .pay-sq{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px}
 .pay-sk{display:block;height:48px;border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.10),rgba(255,255,255,.05));background-size:200% 100%;animation:pay-luit 1.2s linear infinite}

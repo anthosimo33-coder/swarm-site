@@ -41,13 +41,36 @@ export function chargerWhop(delaiMs = 15000) {
   return chargement;
 }
 
-/** À l'affichage d'un paywall : le script de Whop arrive avant le clic. Sans erreur si rien ne charge. */
-export function prechargerPaiement() {
-  chargerWhop().catch(() => { /* le clic réessaiera, puis la page Whop */ });
-}
-
 let instance = null;
 const elements = (WhopElements) => instance || (instance = WhopElements());
+
+/**
+ * À l'affichage d'un paywall : le script de Whop arrive avant le clic, et son instance est créée (ses deux cadres de
+ * service se chargent). Sans erreur si rien ne charge. Le formulaire, lui, ne se monte qu'au clic : Whop ne prend
+ * l'e-mail de l'acheteur qu'au montage (essai du 08/12/2026 : `update` ne le change pas) et, quand cet e-mail a un
+ * compte Whop, lui envoie aussitôt un code de connexion. Monté d'avance, il en enverrait un à chaque paywall affiché.
+ */
+export function prechargerPaiement() {
+  chargerWhop().then((W) => { elements(W); }, () => { /* le clic réessaiera, puis la page Whop */ });
+}
+
+/** Une préparation gardée sert au clic pendant 10 min (le serveur resert le même lien 1 h, convex/whop.ts). */
+const PREPARATION_MS = 10 * 60 * 1000;
+const preparations = new Map();
+/**
+ * La préparation du serveur (convex/whop.ts, checkout) pour une clé (compte, formule, devise) : lancée à l'affichage du
+ * paywall, reprise au clic. Mesuré le 08/12/2026 : 6,6 s entre le clic et le formulaire sur téléphone, quand le serveur,
+ * le script et le formulaire partaient l'un après l'autre au clic. Une préparation ratée n'est pas gardée : le clic la
+ * relance, et c'est lui qui montre l'erreur.
+ */
+export function preparer(cle, lancer) {
+  const deja = preparations.get(cle);
+  if (deja && Date.now() - deja.a < PREPARATION_MS) return deja.promesse;
+  const entree = { a: Date.now(), promesse: lancer() };
+  preparations.set(cle, entree);
+  entree.promesse.catch(() => { if (preparations.get(cle) === entree) preparations.delete(cle); });
+  return entree.promesse;
+}
 
 /** Le thème du formulaire Whop : sombre, accent bleu, comme le paywall D. */
 const APPARENCE = {
@@ -55,11 +78,17 @@ const APPARENCE = {
   variables: { '--radius': '12px' },
   classes: {
     'whop-Checkout': { background: 'transparent', padding: '0' },
-    'whop-CheckoutLayout': { padding: '0', gap: '16px' },
+    'whop-CheckoutLayout': { padding: '0', gap: '12px' },
     'whop-CheckoutCollection': { background: 'transparent', padding: '0' },
     // Le prix est déjà en tête de la feuille : le récapitulatif de Whop le répéterait.
     'whop-CheckoutSummary': { display: 'none' },
     'whop-CheckoutDetails': { display: 'none' },
+    // Moins à faire défiler avant « Payer » (08/12/2026) : l'achat au nom d'une entreprise (case et numéro de TVA), les
+    // intitulés « E-mail » et « Informations de la carte » (l'adresse du compte et les cases de la carte se lisent
+    // seules). Le champ e-mail reste : c'est sous lui que Whop propose la connexion à un compte Whop.
+    'whop-CheckoutCompanyPurchase': { display: 'none' },
+    'whop-EmailLabel': { display: 'none' },
+    'whop-CardLabel': { display: 'none' },
     // Le bloc carte et les champs prennent le bleu nuit de la feuille, pas le gris de Whop.
     'whop-PaymentMethods': { background: 'transparent' },
     'whop-PaymentMethod': { background: '#111B31', borderColor: 'rgba(255,255,255,0.10)' },
@@ -100,7 +129,8 @@ const COCHE = svg(26, h('path', { d: 'M5 12.5l4.5 4.5L19 7.5', fill: 'none', str
  * La feuille de paiement. Props :
  * - formule : 'mensuel' ou 'annuel' ; mobile : feuille (téléphone) ou fenêtre (ordinateur) ;
  * - email : celui du compte, prérempli et verrouillé dans le formulaire Whop ;
- * - prepare() : la promesse du serveur (convex/whop.ts, checkout) → { url, conf, price, currency, days } ;
+ * - prepare() : la promesse du serveur (convex/whop.ts, checkout) → { url, conf, price, currency, days }, souvent déjà
+ *   lancée à l'affichage du paywall (preparer) ;
  * - onClose(), onDejaPro() (le serveur refuse : compte déjà Pro), onPaye(completion) ;
  * - mesurer(etape, props) : l'événement « caisse » ;
  * - fermeture (facultatif) : une réf que la feuille remplit avec sa fermeture, le temps qu'elle est ouverte. Sur /plan,
