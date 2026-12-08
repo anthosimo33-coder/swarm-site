@@ -348,14 +348,31 @@ const formatMedX = (xs: number[]) => roundOrNull(median(xs), 1);
  * groupes ne lit ensuite que les formats de ses apps (Part.formatPages, 02/12/2026).
  */
 export function formatPageIds(formats: readonly RFormat[], now: number, accountMedian: (accountId: string) => number | null | undefined, hasCover: (m: RFormatMember) => boolean): string[] {
+  return formatChoice(formats, now, accountMedian, hasCover).pages;
+}
+/** Les nouveaux formats des alertes (« alerts ») : NEW_FORMATS au plus, vus pour la première fois dans les NEW_FORMAT_DAYS derniers jours. */
+export const NEW_FORMATS = 20;
+export const NEW_FORMAT_DAYS = 7;
+export const isNewFormat = (f: { accounts: number; firstSeenAt: number }, now: number) => f.accounts >= 3 && now - f.firstSeenAt <= NEW_FORMAT_DAYS * 86_400_000;
+/**
+ * Le choix des formats, fait une fois par la préparation de la synchro sur tous les formats, comme buildBoards le fait
+ * (formatRows) : les formats montrables, hors accroches couvertes par une idée, qui ont au moins une reprise avec image,
+ * dans l'ordre de la liste « formats ». `pages` : les FORMAT_PAGES premiers, ceux qui ont leur page (formatPageIds).
+ * `global` : ce que l'étape globale montre de tous les formats, soit ces pages (aussi « formats », la recherche et
+ * l'accueil) et les NEW_FORMATS premiers des nouveaux (les alertes). 08/12/2026 : l'étape globale lisait tous les formats
+ * et les signaux de toutes leurs reprises pour n'en montrer que ceux-là, et ne tenait plus dans 512 Mo.
+ */
+export function formatChoice(formats: readonly RFormat[], now: number, accountMedian: (accountId: string) => number | null | undefined, hasCover: (m: RFormatMember) => boolean): { pages: string[]; global: string[] } {
   const isFormat = (f: RFormat) => isShownFormat(f, now);
   const absorbed = absorbedFormats(formats, isFormat);
-  return formats
+  const ranked = formats
     .filter((f) => !absorbed.has(f.id) && isFormat(f) && f.members.some(hasCover))
-    .map((f) => ({ id: f.id, accounts: f.accountCount, medX: formatMedX(f.members.map((m) => memberX(m, accountMedian(m.accountId))).filter((x): x is number => x !== null)) }))
-    .sort(byFormatRank)
-    .slice(0, FORMAT_PAGES)
-    .map((f) => f.id);
+    .map((f) => ({ id: f.id, accounts: f.accountCount, firstSeenAt: f.firstSeenAt, medX: formatMedX(f.members.map((m) => memberX(m, accountMedian(m.accountId))).filter((x): x is number => x !== null)) }))
+    .sort(byFormatRank);
+  const pages = ranked.slice(0, FORMAT_PAGES).map((f) => f.id);
+  const global = new Set(pages);
+  for (const f of ranked.filter((f) => isNewFormat(f, now)).slice(0, NEW_FORMATS)) global.add(f.id);
+  return { pages, global: [...global] };
 }
 /**
  * La fiche d'une app montre les formats que SES créateurs reprennent : au moins FICHE_FORMAT_ACCOUNTS de ses comptes,
@@ -1135,7 +1152,8 @@ export function buildBoards(
       ...(isPaid(s.trackedAccountId) ? { paid: true } : {}),
     };
   });
-  const newFormats = formatRows.filter((f) => f.accounts >= 3 && now - f.firstSeenAt <= 7 * DAY).slice(0, 20);
+  // Le même choix que la préparation de la synchro (formatChoice) : l'étape globale ne reçoit que ces formats-là.
+  const newFormats = formatRows.filter((f) => isNewFormat(f, now)).slice(0, NEW_FORMATS);
   if (!G) boards.set("alerts", { updatedAt: now, videos: hotCards, formats: newFormats.map((f) => formatDoc(f, 3)) });
   const nicheViews = [...groupBy(appsBoard, (a) => a.niche).entries()].map(([n, as]) => [n, as.reduce((s, a) => s + a.views7, 0)] as [string, number]).sort((p, q) => q[1] - p[1]);
   // Le fil de l'accueil (maquette A3, 20/11). Les comptes qui publient le plus : parmi les créateurs listés (fiche,

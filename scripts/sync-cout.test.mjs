@@ -595,6 +595,9 @@ export const jsonSchemaOutputFormat = (x) => x;`;
     `étape enregistrée avant l'export, signaux rangés dans ses fichiers (setStage n° ${firstStage}, 1re lecture n° ${firstPage}, ${last.globals?.signals?.length} fichier de signaux)`);
   // 02/12/2026 : les formats qui ont leur page, choisis une fois pour tous les groupes (ici, sans format : liste vide).
   ok(Array.isArray(last.formatPages) && prep.calls.includes("missPage"), `la préparation range les formats qui ont leur page, après lecture des images introuvables (${JSON.stringify(last.formatPages)})`);
+  // 08/12/2026 : et ceux de l'étape globale, avec les miniatures de tous les formats montrables (citées à la fin du passage).
+  ok(Array.isArray(last.globalFormats) && Array.isArray(last.globals?.formatCovers) && last.globals.formatCovers.length === 1,
+    `la préparation range les formats de l'étape globale et les miniatures des formats montrables (${JSON.stringify(last.globalFormats)}, ${last.globals?.formatCovers?.length} fichier)`);
   ok(prep.calls.includes("page") && !prep.calls.includes("saveAppStore"), `la préparation lit les fiches rangées et n'en cherche plus aucune (${prep.calls.filter((c) => c === "saveAppStore").length} enregistrement)`);
   const fill = actionCtx(answers);
   const r = await quiet(() => sync.fillAppStores.handler(fill.ctx, {}));
@@ -721,8 +724,24 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   };
   const srcG = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
   ok((await seuil(283, sync.GLOBAL_USED_RSS_MB)) && !(await seuil(283)) && !(await seuil(150, sync.GLOBAL_USED_RSS_MB))
-    && /leaveUsedProcess\(ctx, id, "global",[^\n]*GLOBAL_USED_RSS_MB\)\) return;/.test(srcG),
+    && /leaveUsedProcess\(ctx, id, "global",[^\n]*GLOBAL_USED_RSS_MB, GLOBAL_USED_WAITS\)\) return;/.test(srcG),
     `étape globale : relancée ailleurs dès ${sync.GLOBAL_USED_RSS_MB} Mo au départ (283 Mo : relancée ; un groupe à 283 Mo travaille)`);
+  // 08/12 : l'étape globale ne travaille jamais dans un processus usé (07/12, 17 h 17 : 8 relances sans processus neuf, elle
+  // a travaillé quand même, Convex l'a tuée à 19 h 07 et le passage est resté mort). Au-delà des 8 relances immédiates,
+  // elle repart dans 10 min, GLOBAL_USED_WAITS fois au plus, puis le passage est abandonné proprement.
+  const patiente = async (n) => {
+    const t = actionCtx({ stepRetry: n });
+    const waits = [], held = [];
+    let error = "";
+    const left = await quiet(async () => { try { return await sync.leaveUsedProcess(t.ctx, "run1", "global", 475, async (ms) => { waits.push(ms); }, 480 * Mo, async (ms) => { held.push(ms); }, sync.GLOBAL_USED_RSS_MB, sync.GLOBAL_USED_WAITS); } catch (e) { error = String(e); return null; } });
+    return { left, waits, held, error };
+  };
+  const p8 = await patiente(8), p9 = await patiente(9), pDerniere = await patiente(8 + sync.GLOBAL_USED_WAITS), pTrop = await patiente(9 + sync.GLOBAL_USED_WAITS);
+  ok(p8.left && p8.waits.join() === "0" && p8.held.join() === "20000", "étape globale : 8 relances immédiates, ce processus tenu 20 s, comme les autres étapes");
+  ok(p9.left && p9.waits.join() === String(sync.USED_WAIT_MS) && !p9.held.length && pDerniere.left && pDerniere.waits.join() === String(sync.USED_WAIT_MS),
+    `étape globale : au-delà, elle ne travaille pas dans le processus usé, elle repart dans ${sync.USED_WAIT_MS / 60_000} min (${sync.GLOBAL_USED_WAITS} fois au plus)`);
+  ok(pTrop.left === null && /abandon/.test(pTrop.error) && !pTrop.waits.length, `étape globale : sans processus neuf après l'attente, le passage est abandonné (${pTrop.error.slice(7, 130)})`);
+  ok(sync.USED_WAIT_MS < 12 * 60_000, "l'attente reste sous les 12 min de radarStore.runAlive : chaque départ rafraîchit le passage, il n'est pas cru mort");
   // Les noms d'étape deviennent des champs de stage.retries : Convex n'y accepte que l'ASCII (passage de contrôle du
   // 02/12 tombé sur « groupe 1 (processus usé) »). Toutes les clés passées à stepRetry, ici et dans le code.
   const src0 = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
@@ -816,8 +835,22 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   await quiet(async () => { try { await sync.runFinish.handler(sans.ctx, { id: "run1" }); } catch { /* remonte */ } });
   const ko = fins.find(([fn]) => fn === "endRun")?.[1];
   ok(ko?.ok === false && /n'a pas rangé son fichier/.test(ko.error ?? ""), "sans le fichier de l'étape globale : passage noté en échec, pas clos comme réussi");
+  // 08/12/2026 : l'étape globale ne lit plus que les formats qu'elle montre ; les miniatures des reprises de tous les
+  // formats montrables, rangées par la préparation (globals.formatCovers), restent citées : rien n'est effacé pour ça.
+  const garde = [];
+  const avec = actionCtx({
+    getStage: { now: 1, sizes: {}, globals: { apps: ["fa"], formatCovers: ["fc"] }, outs: ["o1"], tails: ["t1"], extra: ["gt", "pt"], globalTail: "gt", pagesTail: "pt" },
+    mediaPage: { items: [["icon:a", "u"], ["v:1", "u"], ["v:9", "u"], ["v:k1", "u"], ["v:k2", "u"], ["v:old", "u"], ["icon:z", "u"]], cursor: "", done: true },
+    boardKeys: { keys: ["apps"], hashes: [], cursor: "", done: true },
+    dropMedia: (a) => { garde.push(...a.keys); return null; }, dropBoards: () => [], langPage: { items: [], cursor: "", done: true },
+  });
+  avec.ctx.storage.get = async (id) => (id === "fc" ? new Blob([JSON.stringify(["v:old", "v:jamais-rangee"])]) : files[id] ? new Blob([JSON.stringify(files[id])]) : null);
+  await quiet(() => sync.runFinish.handler(avec.ctx, { id: "run1" }));
+  ok(garde.join() === "icon:z", `miniatures des formats montrables (formatCovers) : citées, gardées ; le reste effacé comme avant (effacées : ${garde.join() || "aucune"})`);
   const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
   const glob = src.slice(src.indexOf("export const runGlobal"), src.indexOf("type CreatorFields")), pages = src.slice(src.indexOf("export const runPages"), src.indexOf("type GlobalTail"));
+  ok(/stageRead<RFormat>\(ctx, st\.globals\.formats, shownFormats \? \(f\) => shownFormats\.has\(f\.id\) : undefined\)/.test(glob) && /st\.globalFormats \? new Set\(st\.globalFormats\)/.test(glob),
+    "étape globale : ne lit que les formats choisis par la préparation (st.globalFormats), tous pour un passage préparé avant");
   ok(/globalDone/.test(glob) && /runAfter\(0, internal\.radarSync\.runPages/.test(glob) && !/endRun|boardKeys|dropBoards|internal\.radarSync\.runFinish/.test(glob)
     && /pagesDone/.test(pages) && /runAfter\(0, internal\.radarSync\.runFinish/.test(pages) && !/endRun|boardKeys|dropBoards/.test(pages),
     "l'étape globale range son fichier et son plan puis lance l'étape des pages, qui lance la fin ; aucune ne fait le ménage");

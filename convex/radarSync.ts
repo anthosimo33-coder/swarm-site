@@ -11,7 +11,7 @@ import { appStoreHit, appStoreLookup, copyImage } from "./imageCopy";
 import { COVER_ID, signedPage } from "./coverSign";
 import { backgroundOff, TIKTOK_LEASE } from "./background";
 import { nuitDeSynchro } from "./syncCadence";
-import { APP_STORE_ID, appsListPage, buildBoards, coverKey, creatorListPages, formatPageIds, isShownFormat, HOME_CREATORS, homeCreatorCandidate, homeCreatorOrder, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type PagesPlan, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
+import { APP_STORE_ID, appsListPage, buildBoards, coverKey, creatorListPages, formatChoice, isShownFormat, HOME_CREATORS, homeCreatorCandidate, homeCreatorOrder, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type PagesPlan, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
 
 /** Version de la règle qui associe une app à sa fiche App Store (convex/imageCopy.ts, sameApp). */
 const STORE_RULE = 6; // 6 : à plusieurs candidates, titre exact ou nette avance en avis ; 5 : fiche exacte par l'identifiant du Radar ; sinon recherche France puis États-Unis, refusée si le nom est ambigu ; icône gardée
@@ -412,7 +412,12 @@ const ELSEWHERE = "·";
  * `mediaKeys` (21/11) : les clés des images rangées, relevées une fois par la préparation (sans leur adresse). Absent :
  * étape d'un passage commencé avant ce relevé, les groupes lisent alors la table entière comme avant.
  */
-type StageIds = { apps: Id<"_storage">[]; tracked: Id<"_storage">[]; formats: Id<"_storage">[]; signals: Id<"_storage">[]; stores: Id<"_storage">[]; mediaKeys?: Id<"_storage">[] };
+/**
+ * `formatCovers` (08/12/2026) : les miniatures de toutes les reprises des formats montrables, que l'étape globale citait en
+ * calculant tous les formats. Elle n'en lit plus que ceux qu'elle montre (Stage.globalFormats) : la fin du passage les
+ * compte toujours comme citées (une image rangée n'est pas effacée parce que l'étape globale a cessé de la voir).
+ */
+type StageIds = { apps: Id<"_storage">[]; tracked: Id<"_storage">[]; formats: Id<"_storage">[]; signals: Id<"_storage">[]; stores: Id<"_storage">[]; mediaKeys?: Id<"_storage">[]; formatCovers?: Id<"_storage">[] };
 type Stage = {
   now: number;
   globals: StageIds;
@@ -429,6 +434,9 @@ type Stage = {
   /** Les formats qui ont leur page (radarModels.formatPageIds), choisis par la préparation (02/12/2026) : un groupe ne lit
    *  alors que les formats de ses apps. Absent (passage préparé avant) : chaque groupe lit tous les formats. */
   formatPages?: string[];
+  /** Les formats que l'étape globale montre (radarModels.formatChoice : les pages et les nouveaux des alertes), choisis par
+   *  la préparation (08/12/2026) : elle ne lit que ceux-là. Absent (passage préparé avant) : elle lit tous les formats. */
+  globalFormats?: string[];
   /** Durée de chaque phase de la préparation, en millisecondes (01/12/2026 : deux préparations sorties du temps). */
   timings?: Record<string, number>;
   /** Fichiers rangés et notés aussitôt (audit Q55) : préparation en cours, fichiers d'un groupe pas encore rendus. */
@@ -771,7 +779,8 @@ export async function retryTransient(ctx: ActionCtx, id: Id<"syncRuns">, step: s
  * elle se relance tout de suite et GARDE ce processus occupé USED_HOLD_MS ; un processus occupé ne prend pas d'autre
  * action, la relance part donc dans un autre, neuf. (Se replanifier 30 s plus tard ne suffisait pas : le 02/12 à midi,
  * le groupe 2 est retombé trois fois de suite sur le même processus, le seul chaud à cette heure.) USED_TRIES fois au
- * plus, ensuite elle travaille quand même. Sans MEM_STOP (le dev), rien à surveiller. Rend vrai si l'étape est relancée.
+ * plus, ensuite elle travaille quand même (sauf l'étape globale, qui attend : `waits`, GLOBAL_USED_WAITS). Sans MEM_STOP (le
+ * dev), rien à surveiller. Rend vrai si l'étape est relancée.
  */
 const USED_RSS_MB = Number(process.env.SWARM_USED_RSS_MB) || 300;
 /**
@@ -781,12 +790,27 @@ const USED_RSS_MB = Number(process.env.SWARM_USED_RSS_MB) || 300;
 export const GLOBAL_USED_RSS_MB = 200;
 const USED_HOLD_MS = 20_000;
 const USED_TRIES = 8;
-export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP, hold: (ms: number) => Promise<unknown> = sleep, usedMb = USED_RSS_MB): Promise<boolean> {
+/**
+ * L'étape globale ne travaille jamais dans un processus usé (08/12/2026). Le 07/12, lancée à 17 h 17, elle n'a trouvé
+ * aucun processus à GLOBAL_USED_RSS_MB au plus en USED_TRIES relances (de jour, les autres tâches les occupent), a
+ * travaillé quand même et Convex l'a tuée à 19 h 07 : un tel arrêt saute toutes les reprises, le passage est resté mort.
+ * Au-delà des USED_TRIES relances immédiates, elle repart toutes les USED_WAIT_MS (sous les 12 min de radarStore.runAlive :
+ * chaque départ rafraîchit le passage), GLOBAL_USED_WAITS fois au plus (2 h), puis le passage est abandonné proprement.
+ */
+export const USED_WAIT_MS = 10 * 60_000;
+export const GLOBAL_USED_WAITS = 12;
+export async function leaveUsedProcess(ctx: ActionCtx, id: Id<"syncRuns">, step: string, rssStart: number, again: (ms: number) => Promise<unknown>, memStop = MEM_STOP, hold: (ms: number) => Promise<unknown> = sleep, usedMb = USED_RSS_MB, waits = 0): Promise<boolean> {
   if (!Number.isFinite(memStop) || rssStart <= usedMb) return false;
   // Clé ASCII : Convex refuse tout autre caractère dans un nom de champ (stage.retries ; « usé » a fait tomber le
   // passage de contrôle du 02/12 à 11 h 43, comme « clés des images » le 01/12).
   const n: number = await ctx.runMutation(internal.radarStore.stepRetry, { id, step: `${step} (processus use)` });
-  if (n > USED_TRIES) { console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), ${USED_TRIES} replanifications déjà faites : elle travaille quand même`); return false; }
+  if (n > USED_TRIES && !waits) { console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), ${USED_TRIES} replanifications déjà faites : elle travaille quand même`); return false; }
+  if (n > USED_TRIES + waits) throw new Error(`${step} : processus usé (${rssStart} Mo au départ), aucun processus à ${usedMb} Mo au plus en ${USED_TRIES} relances puis ${Math.round((waits * USED_WAIT_MS) / 60_000)} min d'attente, abandon`);
+  if (n > USED_TRIES) {
+    console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), relancée dans ${USED_WAIT_MS / 60_000} min (attente ${n - USED_TRIES}/${waits})`);
+    await again(USED_WAIT_MS);
+    return true;
+  }
   console.log(`[étape] ${step} : processus usé (${rssStart} Mo au départ), relancée ailleurs, ce processus tenu ${USED_HOLD_MS / 1000} s (${n}/${USED_TRIES})`);
   await again(0);
   await hold(USED_HOLD_MS);
@@ -953,7 +977,8 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     // garder toute la liste en mémoire. Après l'effacement des icônes changées, juste au-dessus.
     const mediaKeys: Id<"_storage">[] = [];
     // Les miniatures des reprises des formats montrables : rangées ou introuvables, elles décident des formats qui ont leur
-    // page (formatPageIds, plus bas).
+    // page (formatChoice, plus bas). Ce sont aussi celles que l'étape globale citait en calculant tous les formats : rangées
+    // dans un fichier d'étape pour la fin du passage (StageIds.formatCovers).
     const coverWanted = new Set<string>();
     for (const f of raw.formats) if (isShownFormat(f, now)) for (const m of f.members) coverWanted.add(coverKey(m.videoId));
     const coverStored = new Set<string>();
@@ -972,19 +997,22 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     await readPages<[string, number]>(ctx, internal.radarStore.missPage, ([k, at]) => { if (coverWanted.has(k)) coverMisses.set(k, at); });
     const coverMissing = missingOf(coverMisses, now);
     const medianOf = new Map(raw.tracked.map((t) => [t.id, t.medianViews]));
-    const formatPages = formatPageIds(raw.formats, now, (id) => medianOf.get(id), (m) => {
+    const { pages: formatPages, global: globalFormats } = formatChoice(raw.formats, now, (id) => medianOf.get(id), (m) => {
       const k = coverKey(m.videoId);
       return coverStored.has(k) || (!coverMissing(k) && coverUrlOf(m.videoId) !== null);
     });
-    medianOf.clear(); coverWanted.clear(); coverStored.clear();
+    medianOf.clear(); coverStored.clear();
     gc(); // ce calcul ne laisse rien aux fichiers d'étape qui suivent (banc ×4 : +39 Mo de tas sans ce ramasse-miettes)
+    // Rangées après le ramasse-miettes : avant, les restes du choix des formats s'y ajoutaient (banc ×4 : +28 Mo de tas).
+    const formatCovers = await stageWrite(ctx, [...coverWanted], 20_000, note);
+    coverWanted.clear();
     t0 = lap("pagesFormats", t0);
     const globals = {
       apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
-      signals: signalFiles, stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys,
+      signals: signalFiles, stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys, formatCovers,
     };
     lap("fichiersEtape", t0);
-    st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings, formatPages };
+    st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings, formatPages, globalFormats };
     MEMLOG(`préparation : ${groups.length} groupes`);
     st.heapPrep = heapPeak;
     st.rssPrep = rssPeak;
@@ -1113,9 +1141,14 @@ export const runGlobal = internalAction({
     try {
       const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de l'étape d'avant, rendue
       MEMLOG('global départ');
-      if (await leaveUsedProcess(ctx, id, "global", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runGlobal, { id }), MEM_STOP, sleep, GLOBAL_USED_RSS_MB)) return;
+      if (await leaveUsedProcess(ctx, id, "global", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runGlobal, { id }), MEM_STOP, sleep, GLOBAL_USED_RSS_MB, GLOBAL_USED_WAITS)) return;
+      // Les formats qu'elle montre seulement (st.globalFormats, choisis par la préparation : FORMAT_PAGES + NEW_FORMATS au
+      // plus). 08/12/2026 : elle lisait tous les formats, toutes leurs reprises, leurs signaux et leurs images, pour n'en
+      // montrer que ceux-là ; partie d'un processus neuf, elle s'arrêtait deux fois pour mémoire pleine avant de passer, et
+      // le 07/12 elle a été tuée (banc ×4 : tas au pic 276 → 220 Mo, mêmes pages).
       // Signaux : ceux des alertes possibles et des reprises seulement (les autres n'ont de page que dans leur groupe).
-      const formats = await stageRead<RFormat>(ctx, st.globals.formats);
+      const shownFormats = st.globalFormats ? new Set(st.globalFormats) : null;
+      const formats = await stageRead<RFormat>(ctx, st.globals.formats, shownFormats ? (f) => shownFormats.has(f.id) : undefined);
       const memberIds = new Set(formats.flatMap((f) => f.members.map((m) => m.videoId)));
       const g = await loadGlobals(ctx, st, (s) => memberIds.has(s.videoId) || (!!s.multiplier && st.now - s.publishedAt <= 7 * 86_400_000), { apps: await stageRead<RApp>(ctx, st.globals.apps), formats });
       // Étape globale découpée (01/12/2026, prod du 01/12 : 410 Mo de tas, l'action meurt à 512) : ni les listes d'apps
@@ -1331,6 +1364,9 @@ export const runFinish = internalAction({
         for (const k of gt.used) if (stored.has(k)) usedStored.add(k);
         for (const [k, src] of gt.need) if (!globalNeed.has(k)) { needCount++; wantCopy(k, src); }
       }
+      // Les miniatures des reprises de tous les formats montrables (StageIds.formatCovers) : citées comme quand l'étape
+      // globale les calculait tous (08/12/2026). Leur copie n'est plus demandée que pour les formats qu'elle montre.
+      if (st.globals.formatCovers) await stageRead<string>(ctx, st.globals.formatCovers, (k) => { if (stored.has(k)) usedStored.add(k); return false; });
       gc();
       MEMLOG(`fin listes des groupes : ${produced.size} pages, ${usedStored.size} images citées, ${needCount} à copier`);
       const stale = [...stored].filter((k) => !usedStored.has(k));
