@@ -118,6 +118,9 @@ APP_COMPONENTS = [
     ('FormulesA.dc.html', 'Formules', 'a-for'),
     ('MApercuApps.dc.html', 'MApercuApps', 'm-apr'),
     ('MFormules.dc.html', 'MFormules', 'm-for'),
+    # La fiche d'une app sans abonnement (08/12/2026) : ses chiffres, la recette sous cadenas (convex/boards.ts, ficheApercu).
+    ('FicheApercuA.dc.html', 'FicheApercu', 'a-fap'),
+    ('MFicheApercu.dc.html', 'MFicheApercu', 'm-fap'),
     # Copier le site (maquettes A + 2A, 02/12) : la fenêtre en trois étapes, montée par la fiche (FicheA, MFiche).
     ('CopierA.dc.html', 'CopierA', 'a-cop'),
     ('MCopier.dc.html', 'MCopier', 'm-cop'),

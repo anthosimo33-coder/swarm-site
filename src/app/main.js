@@ -79,6 +79,9 @@ function lazyScreen(load) {
 }
 const Apercu = lazyScreen(() => Promise.all([import('./pages/Apercu.js'), import('./styles/a-apr.css')]).then(([m]) => m));
 const MApercuApps = lazyScreen(() => Promise.all([import('./pages/MApercuApps.js'), import('./styles/m-apr.css')]).then(([m]) => m));
+// La fiche d'une app sans abonnement (08/12/2026) : ses chiffres, la recette sous cadenas (convex/boards.ts, ficheApercu).
+const FicheApercu = lazyScreen(() => Promise.all([import('./pages/FicheApercu.js'), import('./styles/a-fap.css')]).then(([m]) => m));
+const MFicheApercu = lazyScreen(() => Promise.all([import('./pages/MFicheApercu.js'), import('./styles/m-fap.css')]).then(([m]) => m));
 const Formules = lazyScreen(() => Promise.all([import('./pages/Formules.js'), import('./styles/a-for.css')]).then(([m]) => m));
 const MFormules = lazyScreen(() => Promise.all([import('./pages/MFormules.js'), import('./styles/m-for.css')]).then(([m]) => m));
 const MenuCompte = lazyScreen(() => Promise.all([import('./pages/MenuCompte.js'), import('./styles/a-mnu.css')]).then(([m]) => m));
@@ -553,7 +556,7 @@ function App() {
       SAVED.forEach((key) => savedEntry(key));
       routesToWarm(LOCAL_ROUTES, proNow).forEach((route) => loaderOf(route, MOBILE.matches)().catch(() => {}));
       // Les écrans secondaires, d'avance mais hors du démarrage (audit F4).
-      [Reglages, MenuCompte, ...(proNow ? [] : [MOBILE.matches ? MFormules : Formules])].forEach((l) => l.preload());
+      [Reglages, MenuCompte, ...(proNow ? [] : MOBILE.matches ? [MFormules, MFicheApercu] : [Formules, FicheApercu])].forEach((l) => l.preload());
     }, 800);
     return () => clearTimeout(timer);
   }, [screen, proNow]);
@@ -665,7 +668,11 @@ function App() {
   };
   const loaded = () => redraw((n) => n + 1); // un écran secondaire vient d'arriver (audit F4)
   let page;
-  if (!user.pro && (screen.route.path === APERCU || (data && data.locked))) {
+  if (!user.pro && data && data.preview === true && screen.route.data === 'app:{slug}') {
+    // La fiche d'une app ouverte sans abonnement : ses chiffres seulement, que le serveur envoie seuls (FicheApercu).
+    const FichePage = (screen.mobile ? MFicheApercu : FicheApercu)(loaded);
+    page = FichePage ? h(FichePage, { key: `${screen.mobile ? 'm' : 'd'}${screen.n}${screen.path}`, user, data, onPlans, copier }) : null;
+  } else if (!user.pro && (screen.route.path === APERCU || (data && data.locked))) {
     // Apps sans abonnement : le top 3 et la carte « Tout débloquer » (design/app/ApercuA, MApercuApps).
     const apps = screen.route.path === APERCU ? data : get('apps');
     const ApercuPage = (screen.mobile ? MApercuApps : Apercu)(loaded);

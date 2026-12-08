@@ -67,11 +67,11 @@ const has = (f) => fs.existsSync(app(f));
     const { ROUTES } = await import(app('routes.js')).catch(() => ({ ROUTES: null }));
     ok(plan.routeCodeNeeded('/app/apps', { known: true, pro: false }) === false && plan.routeCodeNeeded('/app/apps', { known: true, pro: true }) && plan.routeCodeNeeded('/app/apps', { known: false, pro: false }),
       'F8 : sans abonnement, Apps (aperçu) n\'attend pas le code d\'Apps ; avec, ou tant qu\'on ne sait pas, si');
-    ok(!plan.mayLoadBeforeUser('/app') && !plan.mayLoadBeforeUser('/app/formats') && plan.mayLoadBeforeUser('/app/apps/astraai') && plan.mayLoadBeforeUser('/app/videos/1'),
-      'F8 : une adresse fermée sans abonnement attend de savoir qui est là ; une fiche ouverte se charge tout de suite');
+    ok(!plan.mayLoadBeforeUser('/app') && !plan.mayLoadBeforeUser('/app/formats') && plan.mayLoadBeforeUser('/app/apps/astraai') && !plan.mayLoadBeforeUser('/app/videos/1'),
+      'F8 : une adresse fermée sans abonnement (vidéos comprises, 08/12/2026) attend de savoir qui est là ; une fiche ouverte se charge tout de suite');
     const fake = [{ path: '/app' }, { path: '/app/apps' }, { path: '/app/formats' }, { path: '/app/apps/:slug' }, { path: '/app/videos/:id' }, { path: '/app/compte' }, { path: '/app/alertes' }];
-    ok(plan.routesToWarm(fake, false).map((r) => r.path).join() === '/app/apps/:slug,/app/videos/:id,/app/compte' && plan.routesToWarm(fake, true).length === fake.length,
-      'F8 : préchargement sans abonnement = fiches, vidéos, compte ; avec = tout');
+    ok(plan.routesToWarm(fake, false).map((r) => r.path).join() === '/app/apps/:slug,/app/compte' && plan.routesToWarm(fake, true).length === fake.length,
+      'F8 : préchargement sans abonnement = fiches, compte ; avec = tout');
   }
   ok(/routeCodeNeeded\(/.test(main) && /routesToWarm\(/.test(main) && /mayLoadBeforeUser\(/.test(main), 'F8 : src/app/main.js applique ces règles');
 }

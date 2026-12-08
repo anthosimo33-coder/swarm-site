@@ -134,7 +134,11 @@ for (const who of ['pro', 'free']) {
         const asked = new Set();
         const getFn = (k) => { asked.add(k); return b.cache.has(k) ? b.cache.get(k) : null; };
         let Page, props;
-        if (who === 'free' && (r.path === APERCU || (data && data.locked))) {
+        if (who === 'free' && data && data.preview === true && r.data === 'app:{slug}') {
+          // La fiche d'une app ouverte sans abonnement (08/12/2026) : ses chiffres seulement (convex/boards.ts, ficheApercu).
+          Page = await page(mobile ? 'MFicheApercu' : 'FicheApercu');
+          props = { user, data, onPlans() {}, copier: { kit: () => ({ available: true, locked: true }) } };
+        } else if (who === 'free' && (r.path === APERCU || (data && data.locked))) {
           const apps = r.path === APERCU ? data : b.cache.get('apps');
           if (!apps || apps.locked) break;
           Page = await page(mobile ? 'MApercuApps' : 'Apercu');
@@ -187,6 +191,7 @@ for (const who of ['pro', 'free']) {
   await show('émoji MenuCompte', await page('MenuCompte'), { user, total: 3, onClose() {}, onPlans() {}, onSettings() {} });
   const free = { ...user, pro: false };
   for (const n of ['Apercu', 'MApercuApps']) await show(`émoji ${n}`, await page(n), { user: free, data: { ...(b.cache.get('apps') ?? {}), preview: true }, onPlans() {}, checkout: {} });
+  for (const n of ['FicheApercu', 'MFicheApercu']) await show(`émoji ${n}`, await page(n), { user: free, data: undefined, onPlans() {} });
   for (const mobile of [false, true]) await show(`émoji Réglages ${mobile ? 'mobile' : 'ordi'}`, await page('Reglages'), { user, mobile, section: 'profil', abo: { sub: null, payments: [] }, sessions: { since: NOW, others: 0 }, onClose() {} });
 }
 

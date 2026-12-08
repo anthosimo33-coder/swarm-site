@@ -80,9 +80,9 @@
 "if (key === \"home\") return read(ctx, key);\n  if (!previewable(key)) return LOCKED;"
 ],
 [
-"M17 vidéo hors top 3 ouverte",
-"return d.app?.slug && open.has(d.app.slug) ? d : LOCKED;",
-"return d;"
+"M17 vidéo ouverte sans abonnement (08/12/2026 : la vidéo est la recette)",
+"if (!previewable(key)) return LOCKED;",
+"if (key.startsWith(\"video:\")) return read(ctx, key);\n  if (!previewable(key)) return LOCKED;"
 ],
 [
 "M18 aperçu : document recopié tel quel (champ par champ retiré)",
@@ -91,8 +91,8 @@
 ],
 [
 "M19 aperçu : top non coupé",
-"apps: appsOf(d).slice(0, PREVIEW_TOP)",
-"apps: appsOf(d)"
+"apps = appsOf(d).slice(0, PREVIEW_TOP).map(",
+"apps = appsOf(d).map("
 ],
 [
 "M20 clé non listée lue avant le verrou",
@@ -101,17 +101,42 @@
 ],
 [
 "M21 ancien slug d'une app fusionnée : verrou du top contourné",
-"return to && open.has(to) ? read(ctx, `app:${to}`) : LOCKED;",
-"return to ? read(ctx, `app:${to}`) : LOCKED;"
+"const app = to ? top?.apps.find((a) => a.slug === to) : undefined;",
+"if (to && !top?.apps.some((a) => a.slug === to)) return read(ctx, `app:${to}`);\n    const app = to ? top?.apps.find((a) => a.slug === to) : undefined;"
 ],
 [
 "M22 aperçu : marchés de la base payante rendus (audit S29)",
-"return { updatedAt: d.updatedAt, apps:",
-"return { updatedAt: d.updatedAt, markets: (d as { markets?: unknown }).markets, apps:"
+"return { updatedAt: d.updatedAt, apps,",
+"return { updatedAt: d.updatedAt, markets: (d as { markets?: unknown }).markets, apps,"
 ],
 [
 "M23 page signée avec une autre clé servie telle quelle (audit F28)",
 "    if (mark === signMark()) return rest;",
 "    return rest;"
+],
+[
+"M24 fiche d'une app du top servie en entier (08/12/2026 : formats, comptes, pays)",
+"return d === null ? null : ficheApercu(d, app);",
+"return d;"
+],
+[
+"M25 fiche : les vidéos gardent accroche, auteur et identifiant",
+".map((v) => ({ cover: v.cover as string, views: num(v.views) }));",
+".map((v) => ({ ...v, cover: v.cover as string, views: num(v.views) }));"
+],
+[
+"M26 fiche : les formats rendus en entier au lieu de leur nombre",
+"formats: count(d.formats),",
+"formats: d.formats,"
+],
+[
+"M27 top : chaque app garde ses meilleures vidéos (accroches, auteurs)",
+"({ slug, name, icon, niche, views30, standing }) => ({ slug, name, icon, niche, views30, standing })",
+"(a) => a"
+],
+[
+"M28 fiche : toutes les vidéos au lieu de PREVIEW_VIDEOS",
+".slice(0, PREVIEW_VIDEOS)",
+""
 ]
 ]

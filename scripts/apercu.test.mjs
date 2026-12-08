@@ -57,7 +57,7 @@ const slug = (i) => `zz-app-${i}`, name = (i) => `Nom secret ${i}`;
 // Vidéo notée introuvable (mediaMiss, et dans la liste globale hidden). Audit F14 : boards.get ne lit plus hidden ;
 // seule la fiche de la vidéo est absente, les listes sont filtrées par la synchro.
 const HIDDEN_VIDEO = '2229999999';
-const card = (id, i) => ({ id, platform: 'tiktok', handle: `auteur${i}`, app: slug(i), views: 10, cover: 'https://tiktok.example/signee.jpg' });
+const card = (id, i) => ({ id, platform: 'tiktok', handle: `auteur${i}`, hook: `Accroche secrète ${i}`, app: slug(i), views: 10, cover: 'https://tiktok.example/signee.jpg' });
 const appRow = (i) => ({ slug: slug(i), name: name(i), niche: i % 2 ? 'Foi' : 'Études', icon: null, views30: 1000 - i, accounts: 3,
   top: [card(`22200000${i}0`, i), ...(i === 0 ? [card(HIDDEN_VIDEO, 0)] : [])] });
 const apps = Array.from({ length: 10 }, (_, i) => appRow(i));
@@ -65,7 +65,12 @@ const creator = (h, i) => ({ handle: h, fans: 1000, median: 500, app: { slug: sl
 const DOCS = {
   // `extra` : un champ du document complet qui n'a rien à faire dans l'aperçu.
   apps: { updatedAt: 1, markets: [['FR', 'France', 12]], niches: ['Foi', 'Études'], apps, marketApps: [['FR', 10]], extra: [name(5)] },
-  'app:zz-app-1': { slug: slug(1), name: name(1), videos: [card('2220000010', 1), card(HIDDEN_VIDEO, 1)] },
+  // La fiche complète d'une app du top 3 : la recette (formats et leurs accroches, comptes, pays) n'en sort pas sans
+  // abonnement (08/12/2026, scripts : RECETTE ci-dessous).
+  'app:zz-app-1': { slug: slug(1), name: name(1), niche: 'Foi', icon: null, views30: 999, videoCount: 42, accounts: 7, store: 'https://apps.apple.com/secret',
+    formats: [{ id: 'f1', kind: 'hook', label: 'Format secret' }, { id: 'f2', kind: 'hook', label: 'Format secret' }],
+    markets: [{ c: 'FR', v: 10 }, { c: 'US', v: 5 }, { c: 'BR', v: 1 }], creators: [{ handle: 'createur.secret', fans: 10 }],
+    top: [card('2220000010', 1)], videos: [card('2220000010', 1), card(HIDDEN_VIDEO, 1), ...Array.from({ length: 9 }, (_, j) => card(`22200001${j}0`, 1))] },
   'app:zz-app-7': { slug: slug(7), name: name(7), videos: [card('2220000070', 7)] },
   'video:2220000020': { id: '2220000020', handle: 'auteur2', fans: 10, cover: 'https://tiktok.example/x.jpg', app: { slug: slug(2), name: name(2) } },
   [`video:${HIDDEN_VIDEO}`]: { id: HIDDEN_VIDEO, cover: 'x', app: { slug: slug(1), name: name(1) } },
@@ -85,7 +90,12 @@ const DOCS = {
 // Le petit document de l'aperçu, tel que convex/radarModels.ts l'écrit (audit F1).
 // Deux apps fusionnées (audit Q25) : l'ancien slug d'une app du top, et celui d'une app fermée.
 DOCS['apps:merged'] = { updatedAt: 1, merged: [['ancien-slug-1', slug(1)], ['ancien-slug-7', slug(7)]] };
-DOCS['apps:top'] = { updatedAt: 1, markets: DOCS.apps.markets, niches: DOCS.apps.niches, marketApps: DOCS.apps.marketApps, apps: apps.slice(0, 3), total: 10 };
+DOCS['apps:top'] = { updatedAt: 1, markets: DOCS.apps.markets, niches: DOCS.apps.niches, marketApps: DOCS.apps.marketApps,
+  apps: apps.slice(0, 3).map((a, i) => ({ ...a, standing: { rank: i + 1, of: 5, share: 0.2, niche: a.niche } })), total: 10 };
+// La recette (08/12/2026) : rien de tout ça n'arrive à un compte sans abonnement, dans aucune réponse.
+const RECETTE = /Accroche secrète|auteur\d|Format secret|createur\.secret|apps\.apple\.com\/secret|"handle"|"hook"|"id":"2220/;
+// La fiche ouverte sans abonnement : ces champs, et aucun autre (convex/boards.ts, ficheApercu).
+const FICHE_FIELDS = ['preview', 'slug', 'name', 'icon', 'niche', 'views30', 'standing', 'videoCount', 'formats', 'accounts', 'markets', 'videos'];
 const USERS = { pro: { pro: true }, free: {}, nul: { pro: false } };
 
 /**
@@ -182,10 +192,18 @@ for (const layout of ['simple', 'en morceaux', 'sans apps:top']) {
     ok(a?.apps?.length === 3 && a.apps.map((x) => x.slug).join() === [0, 1, 2].map(slug).join(), `${u} : apps = top 3 (${a?.apps?.length})`);
     ok(a?.total === 10 && a?.preview === true, `${u} : total = 10 apps suivies, marqué aperçu`);
     ok(a && Object.keys(a).sort().join() === [...FREE_FIELDS].sort().join(), `${u} : document apps limité à ${FREE_FIELDS.join(', ')} (${a && Object.keys(a).join(', ')})`);
-    ok(a?.apps?.[0]?.top?.[0]?.cover?.startsWith(`${SITE}/cover/`), `${u} : miniatures de l'aperçu réécrites`);
-    ok((await gf('app:zz-app-1'))?.slug === slug(1), `${u} : fiche du top 3 ouverte`);
+    ok(a?.apps?.every((x) => Object.keys(x).every((k) => ['slug', 'name', 'icon', 'niche', 'views30', 'standing'].includes(k))), `${u} : une app du top = ses chiffres, sans ses vidéos (${a?.apps?.[0] && Object.keys(a.apps[0]).join(', ')})`);
+    const f1 = await gf('app:zz-app-1');
+    ok(f1?.slug === slug(1) && f1?.preview === true, `${u} : fiche du top 3 ouverte, marquée aperçu`);
+    ok(f1 && Object.keys(f1).sort().join() === [...FICHE_FIELDS].sort().join(), `${u} : fiche limitée à ses chiffres (${f1 && Object.keys(f1).join(', ')})`);
+    ok(f1?.views30 === 999 && f1?.videoCount === 42 && f1?.accounts === 7 && f1?.formats === 2 && f1?.markets === 3, `${u} : fiche = vues, vidéos, comptes, formats, pays comptés (${JSON.stringify(f1 && [f1.views30, f1.videoCount, f1.accounts, f1.formats, f1.markets])})`);
+    // Sans apps:top (juste après un déploiement), le rang n'est pas encore calculé : l'écran se passe de cette ligne.
+    if (layout === 'sans apps:top') ok(f1 && f1.standing === null, `${u} : fiche sans rang tant que la synchro n'a pas écrit apps:top (${JSON.stringify(f1?.standing)})`);
+    else ok(f1?.standing?.rank === 2 && f1?.standing?.of === 5, `${u} : fiche = son rang dans sa niche (${JSON.stringify(f1?.standing)})`);
+    ok(f1?.videos?.length === 8 && f1.videos.every((v) => Object.keys(v).sort().join() === 'cover,views'), `${u} : 8 vidéos, miniature et vues seulement (${f1?.videos?.length}, ${f1?.videos?.[0] && Object.keys(f1.videos[0]).join(', ')})`);
+    ok(f1?.videos?.every((v) => v.cover.startsWith(`${SITE}/cover/`)), `${u} : miniatures de la fiche réécrites (${f1?.videos?.[0]?.cover})`);
     ok((await gf('app:ancien-slug-1'))?.slug === slug(1), `${u} : ancien slug d'une app du top 3 → sa fiche`);
-    ok((await gf('video:2220000020'))?.id === '2220000020', `${u} : vidéo d'une app du top 3 ouverte`);
+    { const r = await gf('video:2220000020'); ok(r?.locked === true && Object.keys(r).length === 1, `${u} : vidéo d'une app du top 3 fermée (${JSON.stringify(r)?.slice(0, 60)})`); }
     // Audit S15 : une vidéo inconnue ou introuvable répond comme une vidéo fermée (null disait qu'elle n'existe pas).
     for (const k of [`video:${HIDDEN_VIDEO}`, 'video:1234567890123', 'app:zz-inconnue']) { const r = await gf(k); ok(r?.locked === true && Object.keys(r).length === 1, `${u} : ${k} répond comme une fiche fermée (${JSON.stringify(r)})`); }
     for (const k of LOCKED_KEYS) { const r = await gf(k); ok(r?.locked === true && Object.keys(r).length === 1, `${u} : ${k} verrouillé (${JSON.stringify(r)?.slice(0, 60)})`); }
@@ -197,6 +215,8 @@ for (const layout of ['simple', 'en morceaux', 'sans apps:top']) {
     // Fouille de tout ce qui a été répondu : aucune app hors du top 3, dans aucun champ, à aucune profondeur.
     const leaks = seen.map(([k, r]) => [k, leak(r)]).filter(([, l]) => l);
     ok(!leaks.length, `${u} : aucune app hors du top 3 dans les ${seen.length} réponses${leaks.length ? ` (${leaks.map(([k, l]) => `${k} → ${l}`).join(' ; ')})` : ''}`);
+    const recipe = seen.map(([k, r]) => [k, (JSON.stringify(r) ?? '').match(RECETTE)?.[0]]).filter(([, m]) => m);
+    ok(!recipe.length, `${u} : aucune accroche, aucun compte, aucun format, aucune vidéo dans les ${seen.length} réponses${recipe.length ? ` (${recipe.slice(0, 3).map(([k, m]) => `${k} → ${m}`).join(' ; ')})` : ''}`);
     ok(seen.every(([, r]) => !r?.__error), `${u} : aucune erreur${seen.filter(([, r]) => r?.__error).map(([k, r]) => ` (${k} : ${r.__error})`).join('')}`);
     // Audit F1 : une clé verrouillée ne lit aucune page ; l'aperçu ne relit ni « apps » (848 Ko) ni « search » (389 Ko).
     const lockedReads = [];

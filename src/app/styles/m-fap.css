@@ -1,0 +1,38 @@
+/* Généré par scripts/dc2preact.py depuis design/app/MFicheApercu.dc.html */
+body{margin:0;background:#05070C}
+a{color:#4C9AFF}
+.mfa{position:relative;width:100%;min-height:100vh;min-height:100dvh;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);overflow-x:clip;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 70% 0%,#10224a 0%,#081127 45%,#05070C 100%);color:#FFFFFF;font-family:var(--font-body)}
+.mfa-hdr{height:56px;flex-shrink:0;padding:0 24px 0 16px;display:flex;align-items:center;gap:12px}
+.mfa-back{width:44px;height:44px;flex-shrink:0;border-radius:50%;background:rgba(255,255,255,0.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;display:grid;place-items:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.mfa-ttl{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:-0.01em}
+.mfa-ttl img{width:30px;height:30px;border-radius:8px;flex-shrink:0}
+.mfa-ttl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfa-hero{padding:6px 24px 0;flex-shrink:0}
+.mfa-num{font-family:var(--font-display);font-weight:700;font-size:56px;line-height:0.9;letter-spacing:-0.06em}
+.mfa-sub{margin-top:8px;font-size:15px;line-height:20px;color:#C7CDD8}
+.mfa-money{margin-top:2px;font-size:17px;line-height:22px;font-weight:600;color:#9AC4FF}
+.mfa-facts{margin-top:12px;font-size:14px;line-height:20px;color:#8E97A8}
+.mfa-facts b{color:#FFFFFF;font-weight:600}
+.mfa-h2{margin:22px 0 0;padding:0 24px;font-size:16px;line-height:22px;font-weight:600;letter-spacing:-0.01em;flex-shrink:0}
+.mfa-rail{margin-top:10px;flex-shrink:0;display:flex;gap:8px;padding:0 24px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mfa-rail::-webkit-scrollbar{display:none}
+.mfa-th{-webkit-appearance:none;appearance:none;position:relative;flex:0 0 112px;height:150px;margin:0;padding:0;border:0;border-radius:14px;overflow:hidden;background:#111827;color:#FFFFFF;font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.mfa-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mfa-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,12,0) 45%,rgba(5,7,12,0.86) 100%)}
+.mfa-v{position:absolute;left:10px;bottom:8px;font-family:var(--font-display);font-weight:700;font-size:18px;letter-spacing:-0.03em}
+.mfa-lk{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:rgba(5,7,12,0.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.16);display:grid;place-items:center}
+.mfa-ring{position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);pointer-events:none}
+.mfa-end{background:rgba(255,255,255,0.04);display:flex;flex-direction:column;padding:12px}
+.mfa-end-lk{display:flex;justify-content:flex-end}
+.mfa-end-n{margin-top:auto;font-family:var(--font-display);font-weight:700;font-size:24px;line-height:1;letter-spacing:-0.045em}
+.mfa-end-t{font-family:var(--font-display);font-weight:700;font-size:24px;line-height:1.05;letter-spacing:-0.045em}
+.mfa-end-u{margin-top:6px;font-size:13px;font-weight:600;color:#9AC4FF}
+.mfa-grid{margin-top:20px;padding:0 24px;flex-shrink:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mfa-tile{-webkit-appearance:none;appearance:none;position:relative;height:64px;box-sizing:border-box;margin:0;padding:0 10px 0 14px;border:0;border-radius:16px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;-webkit-tap-highlight-color:transparent}
+.mfa-tile b{margin-right:22px;font-family:var(--font-display);font-weight:700;font-size:19px;line-height:22px;letter-spacing:-0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfa-tile span{font-size:13px;line-height:17px;color:#8E97A8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfa-tile svg{position:absolute;right:12px;top:12px}
+.mfa-gap{flex:1 1 0;min-height:16px}
+.mfa-foot{padding:0 24px 14px;flex-shrink:0}
+.mfa-back:focus-visible,.mfa-th:focus-visible,.mfa-tile:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
+@media (max-height:620px){.mfa-num{font-size:46px}.mfa-th{height:128px;flex-basis:96px}.mfa-h2{margin-top:16px}.mfa-grid{margin-top:14px}}

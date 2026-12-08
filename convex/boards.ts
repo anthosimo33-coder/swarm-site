@@ -59,16 +59,16 @@ async function mergedInto(ctx: QueryCtx, slug: string): Promise<string | null> {
 
 /**
  * L'aperçu (19/11) : un compte sans abonnement (`users.pro` absent) ne reçoit que le top 3 du classement des apps
- * (trié par vues sur 30 jours), les fiches et les vidéos de ces 3 apps, et les chiffres publics (`stats`). Tout autre
- * document vaut LOCKED : verrouillé, distinct de null (absent). Le verrou est ici, pas à l'écran : rien de ce qui est
- * fermé n'arrive au navigateur.
+ * (trié par vues sur 30 jours), la fiche de ces 3 apps réduite à ses chiffres (ficheApercu, 08/12/2026), et les
+ * chiffres publics (`stats`). Tout autre document vaut LOCKED : verrouillé, distinct de null (absent), vidéos comprises.
+ * Le verrou est ici, pas à l'écran : rien de ce qui est fermé n'arrive au navigateur.
  */
 export const PREVIEW_TOP = 3; // même valeur que PREVIEW_TOP de convex/radarModels.ts (vérifié par scripts/apercu.test.mjs)
 const LOCKED = { locked: true } as const;
-type App = { slug: string; name: string; icon?: unknown; niche?: unknown; views30?: number };
+type App = { slug: string; name: string; icon?: unknown; niche?: unknown; views30?: number; standing?: unknown };
 const appsOf = (d: unknown): App[] => (d && typeof d === "object" && Array.isArray((d as { apps?: unknown }).apps) ? (d as { apps: App[] }).apps : []);
 /** Les seules clés qu'un compte sans abonnement peut lire (avec stats) : toute autre répond LOCKED sans rien lire. */
-const previewable = (key: string) => key === "apps" || key === "search" || key.startsWith("app:") || key.startsWith("video:");
+const previewable = (key: string) => key === "apps" || key === "search" || key.startsWith("app:");
 
 type Top = { updatedAt?: unknown; apps: App[]; total: number };
 /**
@@ -82,8 +82,10 @@ type Top = { updatedAt?: unknown; apps: App[]; total: number };
 async function topOf(ctx: QueryCtx): Promise<Top | null> {
   const d = ((await read(ctx, "apps:top")) ?? (await read(ctx, "apps"))) as Partial<Top> | null;
   if (d === null) return null;
-  // Champ par champ : rien d'autre du document n'arrive au navigateur gratuit.
-  return { updatedAt: d.updatedAt, apps: appsOf(d).slice(0, PREVIEW_TOP), total: typeof d.total === "number" ? d.total : appsOf(d).length };
+  // Champ par champ : rien d'autre du document n'arrive au navigateur gratuit. Une app du classement porte aussi ses
+  // meilleures vidéos (accroche, auteur) : la recette, fermée depuis le 08/12/2026 ; seuls ses chiffres sortent.
+  const apps = appsOf(d).slice(0, PREVIEW_TOP).map(({ slug, name, icon, niche, views30, standing }) => ({ slug, name, icon, niche, views30, standing }));
+  return { updatedAt: d.updatedAt, apps, total: typeof d.total === "number" ? d.total : appsOf(d).length };
 }
 
 async function preview(ctx: QueryCtx, key: string): Promise<unknown> {
@@ -97,15 +99,46 @@ async function preview(ctx: QueryCtx, key: string): Promise<unknown> {
   if (key.startsWith("app:")) {
     const slug = key.slice("app:".length);
     const to = open.has(slug) ? slug : await mergedInto(ctx, slug); // l'ancien slug d'une app du top
-    return to && open.has(to) ? read(ctx, `app:${to}`) : LOCKED;
+    const app = to ? top?.apps.find((a) => a.slug === to) : undefined;
+    if (!app) return LOCKED;
+    const d = await read(ctx, `app:${app.slug}`);
+    return d === null ? null : ficheApercu(d, app);
   }
-  if (key.startsWith("video:")) {
-    const d = (await read(ctx, key)) as { app?: { slug?: string } | null } | null;
-    // Inconnue ou introuvable : la même réponse qu'une vidéo fermée (audit S15 : null disait qu'elle n'existe pas).
-    if (d === null) return LOCKED;
-    return d.app?.slug && open.has(d.app.slug) ? d : LOCKED;
-  }
+  // Une vidéo ne se regarde qu'avec l'abonnement (08/12/2026) : son accroche, son auteur et son lien sont la recette.
+  // previewable l'a déjà fermée sans rien lire : inconnue, introuvable ou d'une app ouverte, la même réponse (audit S15).
   return LOCKED;
+}
+
+/**
+ * La fiche d'une app ouverte sans abonnement (maquettes « FicheApercu », 08/12/2026) : les chiffres ouverts, la recette
+ * fermée. Sortent ses vues, son rang (calculé par la synchro, apps:top), le nombre de ses vidéos, de ses formats, de ses
+ * comptes et de ses pays, et les miniatures de ses meilleures vidéos avec leurs vues. Ne sortent jamais : les accroches
+ * et les noms des formats, les comptes qui la poussent, les pays, ni les vidéos elles-mêmes (identifiant, auteur,
+ * accroche, lien). Champ par champ, comme topOf : un champ ajouté à la fiche payante n'arrive pas ici par mégarde.
+ */
+export const PREVIEW_VIDEOS = 8;
+function ficheApercu(doc: unknown, app: App): unknown {
+  const d = (doc && typeof doc === "object" ? doc : {}) as Record<string, unknown>;
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+  const count = (x: unknown) => (Array.isArray(x) ? x.length : 0);
+  const videos = (Array.isArray(d.videos) ? (d.videos as { cover?: unknown; views?: unknown }[]) : [])
+    .filter((v) => v && typeof v.cover === "string")
+    .slice(0, PREVIEW_VIDEOS)
+    .map((v) => ({ cover: v.cover as string, views: num(v.views) }));
+  return {
+    preview: true,
+    slug: app.slug,
+    name: typeof d.name === "string" ? d.name : app.name,
+    icon: d.icon ?? app.icon ?? null,
+    niche: typeof d.niche === "string" ? d.niche : null,
+    views30: num(d.views30),
+    standing: app.standing ?? null,
+    videoCount: num(d.videoCount),
+    formats: count(d.formats),
+    accounts: num(d.accounts),
+    markets: count(d.markets),
+    videos,
+  };
 }
 
 /**

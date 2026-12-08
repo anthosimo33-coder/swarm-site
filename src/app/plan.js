@@ -1,11 +1,12 @@
 // Ce qu'un compte peut ouvrir, et donc ce que l'app charge pour lui (sans DOM : testé par scripts/app.test.mjs).
-// Sans abonnement (pro faux), l'aperçu (19/11) : Apps montre le top 3 (écran Apercu), les fiches et vidéos de ces 3 apps
-// et le compte restent ouverts ; tout autre écran ouvre la fenêtre des formules.
+// Sans abonnement (pro faux), l'aperçu (19/11) : Apps montre le top 3 (écran Apercu), les fiches de ces 3 apps (leurs
+// chiffres seulement depuis le 08/12/2026 : FicheApercu) et le compte restent ouverts ; tout autre écran, vidéos
+// comprises, ouvre la fenêtre des formules.
 
 export const HOME = '/app';
 export const SIGN_OUT = '/app/deconnexion';
 export const APERCU = '/app/apps';
-const OPEN = [/^\/app\/apps$/, /^\/app\/apps\/[^/]+$/, /^\/app\/videos\/[^/]+$/, /^\/app\/compte$/];
+const OPEN = [/^\/app\/apps$/, /^\/app\/apps\/[^/]+$/, /^\/app\/compte$/];
 export const isOpen = (pathname) => pathname === SIGN_OUT || pathname.startsWith('/app/payer/') || OPEN.some((re) => re.test(pathname));
 
 /**
