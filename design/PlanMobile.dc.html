@@ -981,7 +981,7 @@ class Component extends DCLogic {
     this.openPlan = () => this.openSheet("plan");
     this.openGarantie = () => this.openSheet("garantie");
     this.closeSheet = () => this.setState({ sheet: "" });
-    this.sheetKey = (e) => { if (e.key === "Escape") { e.preventDefault(); this.closeSheet(); } };
+    this.sheetKey = (e) => { if (e.key === "Escape") { e.preventDefault(); this.fermerFiche(); } };
     this.pickAnnuel = () => this.setState({ plan: "annuel" });
     this.pickMensuel = () => this.setState({ plan: "mensuel" });
     this.pay = () => {
@@ -1054,11 +1054,44 @@ class Component extends DCLogic {
       if (step === "niche") this.track("onboarding_reponse", { question: "objectif", reponse: String(K.AMOUNTS[this.state.amountIdx]) });
       if (step === "paywall") this.track("paywall_vu", { ecran: "plan" });
     };
+    // Le geste retour (08/12/2026) : chaque écran a son entrée dans l'historique du navigateur, que tient le pilote
+    // `nav` (src/plan-retour.js, passé par src/main-plan.js). La clé d'un écran : l'étape, « :r » pour une question
+    // répondue, « :code » pour l'inscription au code, « #fiche » pour une fiche ouverte du paywall. La flèche, la croix
+    // d'une fiche et « Modifier » reculent par l'historique, comme le geste ; sans `nav` (canevas) ou sur l'écran
+    // d'arrivée, directement.
+    this.cle = () => {
+      const st = this.state;
+      return st.step + (K.QUESTIONS[st.step] && st.answered[st.step] ? ":r" : "") + (st.step === "inscription" && st.codeTo ? ":code" : "") + (st.step === "paywall" && st.sheet ? "#" + st.sheet : "");
+    };
+    this.sansPile = false; // vrai : le prochain écran remplace l'entrée courante au lieu d'en ajouter une
+    this.recule = (seul) => { if (this.props.nav && this.props.nav.retour()) return; this.sansPile = true; seul(); };
+    this.retour = () => this.recule(this.back);
+    this.fermerFiche = () => this.recule(this.closeSheet);
+    this.modifierMail = () => this.recule(this.editMail);
+    // Les écrans que la flèche saute : le calcul en arrière (il se rejoue en avançant), l'inscription une fois connecté.
+    this.passe = (cle, sens) => { const step = String(cle).split(/[:#]/)[0]; return (step === "calcul" && sens < 0) || (step === "inscription" && !!this.props.authed); };
+    // Remet l'écran d'une entrée d'historique : les réponses d'après sont rendues (comme la flèche les rend une à une).
+    this.montrer = (cle) => {
+      const m = /^([a-z]+)(:r)?(:code)?(?:#([a-z]+))?$/.exec(String(cle || ""));
+      const i = m ? K.ORDER.indexOf(m[1]) : -1;
+      if (i < 0 || cle === this.cle()) return;
+      const st = this.state, step = m[1], answered = {};
+      Object.keys(st.answered).forEach((k) => { if (K.ORDER.indexOf(k) >= 0 && K.ORDER.indexOf(k) < i) answered[k] = true; });
+      if (m[2] && K.QUESTIONS[step]) answered[step] = true;
+      const codeTo = step === "inscription" && m[3] && !this.props.authed ? st.codeTo || st.mail.trim().toLowerCase() : "";
+      const sheet = step === "paywall" && ["site", "plan", "garantie"].indexOf(m[4]) >= 0 ? m[4] : "";
+      this.sansPile = true;
+      if (step !== st.step) this.go(step); else this.clear();
+      const patch = { answered, sheet, codeTo, picked: null };
+      if (codeTo !== st.codeTo) Object.assign(patch, { code: "", error: "", resent: false });
+      this.setState(patch);
+    };
   }
   componentDidMount() {
     if (this.state.step === "calcul" && this.auto) this.runCalc();
     if (this.state.step === "inscription" && this.props.authed) this.go("app");
     else if (this.props.track) this.seen(this.state.step);
+    if (this.props.nav) this.props.nav.monter(this);
   }
   componentDidUpdate(prevProps, prevState) {
     const st = this.state;
@@ -1072,8 +1105,15 @@ class Component extends DCLogic {
       const was = { step: prevState.step, answered: prevState.answered, amountIdx: prevState.amountIdx, niche: prevState.niche, time: prevState.time, visage: prevState.visage, blocage: prevState.blocage, marche: prevState.marche, signed: prevState.signed, codeTo: prevState.codeTo };
       if (JSON.stringify(keep) !== JSON.stringify(was)) this.props.save(keep);
     }
+    // L'historique suit l'écran : un appui ajoute une entrée ; quitter le calcul, ou l'inscription une fois connecté,
+    // remplace la sienne (la flèche les saute) ; un écran remis par l'historique ou reculé seul aussi.
+    if (this.props.nav) {
+      const remplace = this.sansPile || (prevState.step === "calcul" && st.step !== "calcul") || (prevState.step === "inscription" && st.step !== "inscription" && !!this.props.authed);
+      this.sansPile = false;
+      this.props.nav.ecran(this.cle(), remplace);
+    }
   }
-  componentWillUnmount() { this.clear(); }
+  componentWillUnmount() { this.clear(); if (this.props.nav) this.props.nav.demonter(this); }
 
   renderVals() {
     const K = this.constructor.K, st = this.state;
@@ -1210,11 +1250,11 @@ class Component extends DCLogic {
         busy: st.busy, error: st.error, hasError: !!st.error
       },
       rootCls: (this.props.nu ? "pm pm-nu" : "pm") + (st.calme ? " pm-calme" : ""),
-      next: this.next, back: this.back, onAmount: this.onAmount, pickNicheAll: this.pickNicheAll,
-      popYes: this.popYes, popNo: this.popNo, editMail: this.editMail, onMail: this.onMail, onCode: this.onCode, resend: this.resend,
+      next: this.next, back: this.retour, onAmount: this.onAmount, pickNicheAll: this.pickNicheAll,
+      popYes: this.popYes, popNo: this.popNo, editMail: this.modifierMail, onMail: this.onMail, onCode: this.onCode, resend: this.resend,
       holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickAnnuel: this.pickAnnuel, pickMensuel: this.pickMensuel,
       pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google,
-      openSite: this.openSite, openPlan: this.openPlan, openGarantie: this.openGarantie, closeSheet: this.closeSheet, sheetKey: this.sheetKey,
+      openSite: this.openSite, openPlan: this.openPlan, openGarantie: this.openGarantie, closeSheet: this.fermerFiche, sheetKey: this.sheetKey,
       // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, caché comme sur la maquette 07.
       googleOn: this.props.auth ? !!this.props.auth.googleOn : false
     };
