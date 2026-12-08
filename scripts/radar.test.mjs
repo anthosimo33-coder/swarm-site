@@ -393,18 +393,21 @@ await run('export inventé', boardsOf(models, fixture), true, fixture);
     return { got, res, need: [...res.need.keys()], used: [...res.used],
       todos: [res.regionTodo.length, res.genderTodo.length, res.langTodo.length, l.slideTodo.length, l.videoAiTodo.length] };
   };
-  const mono = pagesOf(fixture, undefined);
-  const byId = new Map(fixture.apps.map((a) => [a.id, a]));
+  const hasCover = (m) => !st.opts.missing(models.coverKey(m.videoId)) && models.COVER_ID.test(m.videoId);
+  // Trois façons de nourrir les étapes : tous les formats partout (passage préparé avant le 02/12/2026) ; chaque groupe
+  // ne lit que ceux qu'une reprise relie à lui, avec les formats qui ont leur page choisis d'avance (runGroup, 02/12) ;
+  // et, en plus, l'étape globale ne lit que les formats qu'elle montre (formatChoice, 08/12/2026), leurs signaux et ceux
+  // des alertes, la fin du passage comptant les miniatures de tous les formats montrables comme citées (formatCovers).
+  const equivalence = (fx, mode, label) => {
+  const mono = pagesOf(fx, undefined);
+  const byId = new Map(fx.apps.map((a) => [a.id, a]));
   const canon = (id) => { let a = byId.get(id); for (let i = 0; a && a.mergedInto && i < 5; i++) a = byId.get(a.mergedInto) ?? a; return a?.id ?? ''; };
-  const ids = [...new Set(fixture.apps.map((a) => canon(a.id)))];
+  const ids = [...new Set(fx.apps.map((a) => canon(a.id)))];
   const groups = [ids.filter((_, i) => i % 3 === 0), ids.filter((_, i) => i % 3 === 1), ids.filter((_, i) => i % 3 === 2)];
-  // Deux façons de nourrir un groupe : tous les formats (passage préparé avant le 02/12/2026), ou seulement ceux qu'une
-  // reprise relie au groupe, avec les formats qui ont leur page choisis d'avance (convex/radarSync.ts, runGroup et
-  // formatPageIds à la préparation).
-  const median = new Map(fixture.tracked.map((t) => [t.id, t.medianViews]));
-  const pageIds = models.formatPageIds(models.prepareFormats(fixture.formats, T), T, (id) => median.get(id),
-    (m) => !st.opts.missing(models.coverKey(m.videoId)) && models.COVER_ID.test(m.videoId));
-  for (const mode of ['tous les formats', 'ses formats seulement']) {
+  const median = new Map(fx.tracked.map((t) => [t.id, t.medianViews]));
+  const prepared = models.prepareFormats(fx.formats, T);
+  const choice = models.formatChoice(prepared, T, (id) => median.get(id), hasCover);
+  const pageIds = choice.pages;
   const all = new Map(), outs = [], need = new Set(), used = new Set(), todos = [0, 0, 0, 0, 0], dup = [];
   const take = (p) => {
     for (const [k, h] of p.got) { if (all.has(k)) dup.push(k); all.set(k, h); }
@@ -413,34 +416,73 @@ await run('export inventé', boardsOf(models, fixture), true, fixture);
   let kept = 0;
   for (const g of groups) {
     const set = new Set(g);
-    const trackedVideos = fixture.trackedVideos.filter((v) => set.has(canon(v.appId)));
+    const trackedVideos = fx.trackedVideos.filter((v) => set.has(canon(v.appId)));
     const own = new Set(trackedVideos.map((v) => v.videoId));
-    const ownAcc = new Set(fixture.tracked.filter((t) => set.has(canon(t.appId))).map((t) => t.id));
-    const mine = mode === 'tous les formats' ? fixture.formats
-      : fixture.formats.filter((f) => f.members.some((m) => own.has(m.videoId) || ownAcc.has(m.accountId) || set.has(canon(m.appId))));
+    const ownAcc = new Set(fx.tracked.filter((t) => set.has(canon(t.appId))).map((t) => t.id));
+    const mine = mode === 'tous les formats' ? fx.formats
+      : fx.formats.filter((f) => f.members.some((m) => own.has(m.videoId) || ownAcc.has(m.accountId) || set.has(canon(m.appId))));
     kept += mine.length;
     const part = mode === 'tous les formats' ? { kind: 'group', apps: set } : { kind: 'group', apps: set, formatPages: new Set(pageIds) };
-    const p = pagesOf({ ...fixture, trackedVideos, formats: mine }, part);
+    const p = pagesOf({ ...fx, trackedVideos, formats: mine }, part);
     outs.push(JSON.parse(JSON.stringify(p.res.out))); // comme en vrai : transmis en texte
-    take(p);
+    // Comme runGroup (GroupTail) : un groupe ne transmet que les images de ses vidéos, de ses comptes et de ses apps.
+    const ownHandles = new Set(fx.tracked.filter((t) => ownAcc.has(t.id)).map((t) => t.handle));
+    const ownSlugs = new Set(fx.apps.filter((a) => set.has(canon(a.id))).map((a) => a.slug));
+    const ownKey = (k) => (k.startsWith('v:') && own.has(k.slice(2))) || (k.startsWith('a:') && ownHandles.has(k.slice(2))) || (k.startsWith('icon:') && ownSlugs.has(k.slice(5)));
+    take({ ...p, used: p.used.filter(ownKey), need: p.need.filter((k) => ownKey(k) && !k.startsWith('icon:')) });
   }
-  take(pagesOf({ ...fixture, trackedVideos: [] }, { kind: 'global', outs }));
+  const light = mode === 'globale allégée';
+  const shown = new Set(choice.global);
+  const globalFormats = light ? fx.formats.filter((f) => shown.has(f.id)) : fx.formats;
+  const memberIds = new Set(globalFormats.flatMap((f) => f.members.map((m) => m.videoId)));
+  const globalSignals = light ? fx.signals.filter((s) => memberIds.has(s.videoId) || (!!s.multiplier && T - s.publishedAt <= 7 * 86_400_000)) : fx.signals;
+  const glob = pagesOf({ ...fx, trackedVideos: [], formats: globalFormats, signals: globalSignals }, { kind: 'global', outs });
+  take(glob);
+  // Images à copier : l'étape globale allégée ne demande plus que celles des formats qu'elle montre (08/12/2026), celles
+  // des autres formats ne le sont plus (aucune page ne les montre) ; les miniatures citées restent les mêmes.
+  const covers = new Set(prepared.filter((f) => models.isShownFormat(f, T)).flatMap((f) => f.members.map((m) => models.coverKey(m.videoId))));
+  if (light) covers.forEach((k) => used.add(k));
+  const shownCovers = new Set(globalFormats.flatMap((f) => f.members.map((m) => models.coverKey(m.videoId))));
+  const monoNeed = new Set(mono.need);
   const diff = [...mono.got].filter(([k, h]) => all.has(k) && all.get(k) !== h).map(([k]) => k);
   const missing = [...mono.got.keys()].filter((k) => !all.has(k)), extra = [...all.keys()].filter((k) => !mono.got.has(k));
   const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+  const needOk = light
+    ? [...need].every((k) => monoNeed.has(k)) && [...monoNeed].filter((k) => !need.has(k)).every((k) => covers.has(k) && !shownCovers.has(k))
+    : sameSet(need, monoNeed);
   const bad = [
     ...(diff.length ? [`${diff.length} pages différentes (${diff.slice(0, 3).join(' ')})`] : []),
     ...(missing.length ? [`${missing.length} manquantes (${missing.slice(0, 3).join(' ')})`] : []),
     ...(extra.length ? [`${extra.length} en trop (${extra.slice(0, 3).join(' ')})`] : []),
     ...(dup.length ? [`${dup.length} produites deux fois (${dup.slice(0, 3).join(' ')})`] : []),
     ...(todos.join() !== mono.todos.join() ? [`files ${todos} au lieu de ${mono.todos}`] : []),
-    ...(!sameSet(need, new Set(mono.need)) ? ['images demandées différentes'] : []),
+    ...(!needOk ? ['images demandées différentes'] : []),
     ...(!sameSet(used, new Set(mono.used)) ? ['images citées différentes'] : []),
   ];
-  // Le contrôle doit porter : chaque groupe a bien laissé des formats de côté.
-  if (mode !== 'tous les formats' && kept >= groups.length * fixture.formats.length) bad.push(`aucun format laissé de côté (${kept})`);
-  console.log(`${bad.length ? 'ÉCHEC' : 'OK   '} Groupes (${mode}) + étape globale = tout d'un coup (audit Q63 : ${mono.got.size} pages, ${groups.length} groupes${mode === 'tous les formats' ? '' : `, ${kept} formats lus sur ${groups.length * fixture.formats.length}`})${bad.length ? ' : ' + bad.join(' ; ') : ''}`);
+  // Le contrôle doit porter : chaque groupe a bien laissé des formats de côté ; l'étape globale aussi.
+  if (mode !== 'tous les formats' && kept >= groups.length * fx.formats.length) bad.push(`aucun format laissé de côté (${kept})`);
+  if (light && !label && globalFormats.length >= prepared.filter((f) => models.isShownFormat(f, T)).length) bad.push(`l'étape globale lit tous les formats montrables (${globalFormats.length})`);
+  console.log(`${bad.length ? 'ÉCHEC' : 'OK   '} Groupes (${mode}) + étape globale = tout d'un coup${label} (audit Q63 : ${mono.got.size} pages, ${groups.length} groupes${mode === 'tous les formats' ? '' : `, ${kept} formats lus sur ${groups.length * fx.formats.length}`}${light ? `, étape globale : ${globalFormats.length} formats sur ${fx.formats.length}` : ''})${bad.length ? ' : ' + bad.join(' ; ') : ''}`);
   if (bad.length) fail++;
+  return mono;
+  };
+  for (const mode of ['tous les formats', 'ses formats seulement', 'globale allégée']) equivalence(fixture, mode, '');
+  // Les nouveaux formats des alertes hors des FORMAT_PAGES premiers : la préparation doit les choisir pour l'étape globale
+  // (formatChoice.global), sinon « alerts » change. Dans l'export inventé, tous les formats montrables sont nouveaux.
+  {
+    const median = new Map(fixture.tracked.map((t) => [t.id, t.medianViews]));
+    const pages = new Set(models.formatChoice(models.prepareFormats(fixture.formats, T), T, (id) => median.get(id), hasCover).pages);
+    // Et des reprises que personne ne suit (une sur deux hors des pages) : leurs miniatures ne sont citées que par l'étape
+    // globale quand elle lit tous les formats, par formatCovers sinon.
+    // Cinq formats seulement sont nouveaux : les autres formats montrables hors des pages, l'étape globale ne les lit pas.
+    const fresh = new Set(fixture.formats.filter((f) => !pages.has(f.id)).slice(0, 5).map((f) => f.id));
+    const late = { ...fixture, formats: fixture.formats.map((f) => ({ ...f, firstSeenAt: fresh.has(f.id) ? T - 86_400_000 : T - 30 * 86_400_000,
+      members: pages.has(f.id) ? f.members : f.members.map((m, i) => (i % 2 ? m : { ...m, videoId: `8${m.videoId}` })) })) };
+    const mono = equivalence(late, 'globale allégée', ', nouveaux formats hors des pages');
+    const alerts = JSON.parse(mono.got.get('alerts') ?? '{}');
+    const outside = (alerts.formats ?? []).filter((f) => !pages.has(f.id)).length;
+    console.log(`${outside ? 'OK   ' : 'ÉCHEC'} Le contrôle porte : ${outside} nouveaux formats des alertes hors des ${pages.size} formats qui ont leur page`);
+    if (!outside) fail++;
   }
 }
 
