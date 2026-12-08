@@ -655,6 +655,8 @@ export function computePersonnes(data, { hideTests = true, filtre = 'tous', q = 
   };
 }
 
+// Les étapes du paiement intégré (src/paiement.js) ; `ms` : le temps depuis l'ouverture de la feuille.
+const CAISSE = { ouvert: 'ouvre la feuille', pret: 'formulaire prêt', garantie: 'lit la garantie', termine: 'payé', ferme: 'ferme sans payer', repli: 'envoyé sur la page Whop', erreur: 'ne s’ouvre pas' };
 const DITES = { objectif: 'Objectif', niche: 'Niche', temps: 'Temps', visage: 'Visage', blocage: 'Bloque sur', engage: 'Poster chaque jour 30 jours', marche: 'Marché' };
 const JOURS = ['DIMANCHE', 'LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI', 'SAMEDI'];
 
@@ -673,6 +675,7 @@ export function computeParcours(row, perso, data) {
       case 'onboarding_reponse': t = `${DITES[p.question] || p.question} : ${reponseLabel(p.question, p.reponse)}${p.question === 'temps' ? ' par jour' : ''}`; break;
       case 'paywall_vu': t = p.ecran === 'formules' ? 'Voit les formules' : p.ecran === 'apercu' ? 'Voit l’aperçu et sa carte « Tout débloquer »' : 'Voit le paywall'; break;
       case 'paiement_commence': t = `Clique sur payer${p.formule ? `, ${p.formule}` : ''}`; break;
+      case 'caisse': t = CAISSE[p.etape] ? `Paiement intégré : ${CAISSE[p.etape]}${p.ms ? ` (${Math.round(p.ms / 100) / 10} s)` : ''}` : null; break;
       case 'inscription': t = `Crée son compte, par ${perso.google ? 'Google' : 'e-mail'}`; k = 'key'; inscription = true; break;
       case 'session': t = 'Ouvre Kopycat'; break;
       case 'app': t = `Ouvre la fiche de ${p.slug}`; break;

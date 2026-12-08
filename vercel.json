@@ -11,6 +11,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/.well-known/apple-developer-merchantid-domain-association",
+      "destination": "https://whop.com/.well-known/apple-platform-integrator/apple-developer-merchantid-domain-association"
+    },
+    {
       "source": "/app/:path*",
       "destination": "/app"
     },
@@ -29,12 +33,12 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.convex.cloud https://*.convex.site; media-src 'self' https://*.convex.cloud; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://*.convex.site https://eu.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.tiktok.com https://www.instagram.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' https://cdn.whop.com https://t.whop.tw https://pay.google.com https://applepay.cdn-apple.com https://js.braintreegateway.com https://assets.braintreegateway.com https://www.paypal.com https://c.paypal.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.convex.cloud https://*.convex.site https://www.paypalobjects.com; media-src 'self' https://*.convex.cloud; connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://*.convex.site https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.whop.com https://t.whop.tw https://pay.google.com https://google.com https://account.google.com https://www.google.com https://api.basistheory.com https://payments.braintree-api.com https://api.braintreegateway.com https://api-m.paypal.com https://www.paypal.com; frame-src https://www.tiktok.com https://www.instagram.com https://cdn.whop.com https://checkout.paypal.com https://assets.braintreegateway.com https://www.paypal.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
         },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" }
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(self \"https://cdn.whop.com\"), usb=(), browsing-topics=()" }
       ]
     },
     {

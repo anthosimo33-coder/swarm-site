@@ -408,20 +408,23 @@ export const tarifs = internalAction({
 const LINK_REUSE_MS = 3_600_000;
 const LINKS_PER_HOUR = 10;
 
-/** Le lien de paiement créé il y a moins d'1 h pour ce compte et cette clé (tarif et site de retour), ou null. */
+/**
+ * Le lien de paiement créé il y a moins d'1 h pour ce compte et cette clé (tarif et site de retour), ou null. `conf` : sa
+ * configuration Whop (ch_…), que le paiement intégré monte (src/paiement.js) ; absente sur un lien d'avant le 08/12/2026.
+ */
 export const linkFor = internalQuery({
   args: { userId: v.id("users"), key: v.string(), now: v.number() },
-  handler: async (ctx, { userId, key, now }) => {
+  handler: async (ctx, { userId, key, now }): Promise<{ url: string; conf: string | null } | null> => {
     const row = await ctx.db.query("checkoutLinks").withIndex("by_user_key", (q) => q.eq("userId", userId).eq("key", key)).first();
-    return row && now - row.at < LINK_REUSE_MS ? row.url : null;
+    return row && now - row.at < LINK_REUSE_MS ? { url: row.url, conf: row.conf ?? null } : null;
   },
 });
 export const saveLink = internalMutation({
-  args: { userId: v.id("users"), key: v.string(), url: v.string(), now: v.number() },
-  handler: async (ctx, { userId, key, url, now }) => {
+  args: { userId: v.id("users"), key: v.string(), url: v.string(), now: v.number(), conf: v.optional(v.string()) },
+  handler: async (ctx, { userId, key, url, now, conf }) => {
     const row = await ctx.db.query("checkoutLinks").withIndex("by_user_key", (q) => q.eq("userId", userId).eq("key", key)).first();
-    if (row) await ctx.db.patch(row._id, { url, at: now });
-    else await ctx.db.insert("checkoutLinks", { userId, key, url, at: now });
+    if (row) await ctx.db.replace(row._id, { userId, key, url, at: now, ...(conf ? { conf } : {}) });
+    else await ctx.db.insert("checkoutLinks", { userId, key, url, at: now, ...(conf ? { conf } : {}) });
   },
 });
 
@@ -468,15 +471,17 @@ export const prixOf = internalQuery({
 });
 
 /**
- * Crée le lien de paiement Whop de la formule choisie et rend l'adresse vers laquelle envoyer la personne. Pas d'écran
- * d'accord avant Whop (choix de l'user, 19/11) : la renonciation au délai de rétractation au paiement est dans les CGV.
+ * Prépare le paiement de la formule choisie : le lien de la page Whop (`url`) et sa configuration (`conf`, ch_…), que le
+ * paiement intégré monte sur kopycat.io (src/paiement.js, 08/12/2026) ; la page Whop reste le repli. Rend aussi le tarif
+ * vendu (prix, devise, période), relu chez Whop : la feuille de paiement l'affiche tel quel. Pas d'écran d'accord avant
+ * le paiement (choix de l'user, 19/11) : la renonciation au délai de rétractation au paiement est dans les CGV.
  * Refusé à un compte déjà Pro (ConvexError DEJA_ABONNE) : le site l'envoie vers Réglages › Formule (src/app/main.js).
  * Ne voit que les adhésions déjà reçues par webhook : deux paiements ouverts avant le premier webhook restent possibles.
  */
 export const checkout = action({
   // devise : celle de la page (src/app/main.js : le dollar sur le site anglais) ; absente, l'euro.
   args: { formule: v.union(v.literal("mensuel"), v.literal("annuel")), origin: v.string(), devise: v.optional(v.union(v.literal("eur"), v.literal("usd"))) },
-  handler: async (ctx, { formule, origin, devise = "eur" }): Promise<{ url: string }> => {
+  handler: async (ctx, { formule, origin, devise = "eur" }): Promise<{ url: string; conf: string | null; price: number; currency: Devise; days: number }> => {
     const userId = await liveUserIdInAction(ctx);
     if (userId === null) throw new Error("Non connecté");
     const pro: boolean | null = await ctx.runQuery(internal.whop.alreadyPro, { userId });
@@ -486,7 +491,9 @@ export const checkout = action({
     const now = Date.now();
     // Le test de prix : le tarif du bras écrit sur le compte, jamais celui que la page dirait.
     const prix: Prix = await ctx.runQuery(internal.whop.prixOf, { userId });
-    return { url: await paymentLink(ctx, userId, planFor(formule, now, devise, prix), returnSite(origin), now) };
+    const plan = planFor(formule, now, devise, prix);
+    const { url, conf } = await paymentSession(ctx, userId, plan, returnSite(origin), now);
+    return { url, conf, price: plan.price, currency: plan.currency, days: plan.days };
   },
 });
 
@@ -497,9 +504,18 @@ export const checkout = action({
  * TROP_DE_DEMANDES. Le tarif est relu chez Whop : changé ou introuvable, TARIF_INDISPONIBLE (audit Q14 / Q26).
  */
 export async function paymentLink(ctx: ActionCtx, userId: Id<"users">, plan: Plan, site: string, now: number): Promise<string> {
+  return (await paymentSession(ctx, userId, plan, site, now, false)).url;
+}
+
+/**
+ * Comme paymentLink, avec la configuration Whop (ch_…) du lien. `withConf` : un lien resservi sans configuration (créé
+ * avant le 08/12/2026) est refait, pour que le paiement intégré puisse le monter. `conf` reste null si Whop n'en rend pas :
+ * la page passe alors par la page Whop.
+ */
+export async function paymentSession(ctx: ActionCtx, userId: Id<"users">, plan: Plan, site: string, now: number, withConf = true): Promise<{ url: string; conf: string | null }> {
   const key = `${plan.id}|${site}`;
-  const reuse: string | null = await ctx.runQuery(internal.whop.linkFor, { userId, key, now });
-  if (reuse) return reuse;
+  const reuse: { url: string; conf: string | null } | null = await ctx.runQuery(internal.whop.linkFor, { userId, key, now });
+  if (reuse && (reuse.conf || !withConf)) return reuse;
   if (!(await ctx.runMutation(internal.authLimits.hit, { key: `checkout:${userId}`, max: LINKS_PER_HOUR, windowMs: 3_600_000 }))) {
     throw new ConvexError({ code: "TROP_DE_DEMANDES" });
   }
@@ -510,8 +526,9 @@ export async function paymentLink(ctx: ActionCtx, userId: Id<"users">, plan: Pla
     body: { account_id: ACCOUNT, variant_id: variant.id, metadata: { kopycat_user: userId }, redirect_url: `${site}/app?paiement=ok` },
   });
   if (typeof conf?.purchase_url !== "string") throw new Error("Whop n'a pas rendu de lien de paiement");
-  await ctx.runMutation(internal.whop.saveLink, { userId, key, url: conf.purchase_url, now });
-  return conf.purchase_url;
+  const id = typeof conf.id === "string" && /^ch_[A-Za-z0-9]+$/.test(conf.id) ? conf.id : null;
+  await ctx.runMutation(internal.whop.saveLink, { userId, key, url: conf.purchase_url, now, ...(id ? { conf: id } : {}) });
+  return { url: conf.purchase_url, conf: id };
 }
 
 // ─── L'état de l'abonnement, tenu à jour par les webhooks ───

@@ -38,10 +38,11 @@ import { connectRecent } from './recent.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useConvexAuth, useQuery } from 'convex/react';
 import { useAuthActions } from '@convex-dev/auth/react';
-import { ConvexError } from 'convex/values';
 import { api } from '../../convex/_generated/api.js';
 import { client, mount } from '../auth.js';
 import { track } from '../ab.js';
+import { Paiement, prechargerPaiement } from '../paiement.js';
+import '../styles/pay.css';
 // La mesure de l'usage (admin › Détail › Activation, voir le fichier).
 import { act, actionOfRoute, actionOfSave, connectMesure, verrouOf } from './mesure.js';
 import { demarrerReplay, identifier, masquer } from '../replay.js';
@@ -84,13 +85,17 @@ const MenuCompte = lazyScreen(() => Promise.all([import('./pages/MenuCompte.js')
 const Reglages = lazyScreen(() => Promise.all([import('./pages/Reglages.js'), import('./styles/a-reg.css')]).then(([m]) => m));
 
 // L'aperçu (ce qu'un compte sans abonnement peut ouvrir, HOME, APERCU, isOpen) : src/app/plan.js.
-// Paiement (Whop, convex/whop.ts) : ces adresses créent le lien de paiement Whop relié au compte et y envoient, sans
-// écran entre les deux. Depuis le site (tarifs) ou un favori, elles mènent ici aussi (après connexion).
+// Paiement (Whop, convex/whop.ts) : ces adresses ouvrent le paiement intégré (src/paiement.js) par-dessus l'écran en
+// cours. Depuis le site (tarifs) ou un favori, elles mènent ici aussi (après connexion).
 const PAY = '/app/payer/';
 const CHECKOUT = { mensuel: PAY + 'mensuel', annuel: PAY + 'annuel' };
 const formuleOf = (pathname) => (pathname.slice(PAY.length) === 'mensuel' ? 'mensuel' : 'annuel');
-// Retour de Whop : /app?paiement=ok. L'accès vient du webhook ; l'écran attend qu'il arrive.
-const PAID = new URLSearchParams(window.location.search).get('paiement') === 'ok';
+// Retour de Whop : /app?paiement=ok. L'accès vient du webhook ; l'écran attend qu'il arrive. Après une étape hors du
+// site (3-D Secure de la banque), Whop ajoute `payment` et `status` (succeeded, failed, canceled) : un paiement refusé
+// ou abandonné n'attend rien, il le dit.
+const RETOUR = new URLSearchParams(window.location.search);
+const RATE = RETOUR.get('paiement') === 'ok' && ['failed', 'canceled'].includes(RETOUR.get('status'));
+const PAID = RETOUR.get('paiement') === 'ok' && !RATE;
 // Paiement en attente d'accès (audit Q6) : gardé dans l'onglet, pour qu'un rechargement garde le message et son recours.
 const PENDING = 'kopycat.paiement';
 const pendingPay = () => { try { const t = Number(sessionStorage.getItem(PENDING)); return t > 0 && Date.now() - t < 7 * 864e5; } catch { return false; } };
@@ -275,10 +280,11 @@ function App() {
   const [menu, setMenu] = useState(false);
   // Réglages : la rubrique ouverte (« profil », « securite », « abo ») ou null. Sur téléphone, c'est l'écran /app/compte.
   const [settings, setSettings] = useState(null);
-  // Paiement : la formule demandée (le lien Whop se crée dès qu'on sait qui est là), l'ouverture en cours ou ratée ;
+  // Paiement : la formule demandée (la feuille s'ouvre dès qu'on sait qui est là), la feuille ouverte (sa formule) ;
   // et, au retour de Whop, l'attente de l'accès.
   const [pay, setPay] = useState(null);
-  const [paying, setPaying] = useState(null);
+  const [caisse, setCaisse] = useState(null);
+  const [rate, setRate] = useState(RATE);
   // Test A/B de l'onboarding (26/11, src/ab.js) : la fenêtre des formules ouverte, et le départ vers le paiement, avec le
   // bras écrit sur le compte. Un compte hors du test (bras absent) n'envoie rien.
   const bras = viewer ? viewer.bras : null;
@@ -308,6 +314,8 @@ function App() {
   const onApercu = free && clean(path.split('?')[0]) === APERCU;
   useEffect(() => { if (onApercu && bras) track('paywall_vu', { ecran: 'apercu' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [onApercu, bras]);
   useEffect(() => { if (free) (MOBILE.matches ? MApercuApps : Apercu).preload(); }, [free]);
+  // Un paywall à l'écran (les formules, la carte de l'aperçu) : le script de Whop arrive avant le clic.
+  useEffect(() => { if (plans || onApercu) prechargerPaiement(); }, [plans, onApercu]);
 
   // Liens internes, ⌘K, largeur de l'écran.
   useEffect(() => {
@@ -392,18 +400,26 @@ function App() {
     if (suite && suite.startsWith(PAY)) setPay(formuleOf(suite)); // déjà Pro : l'effet de paiement mène à Réglages
   }, [known]);
 
-  // Retour de Whop : on retire ?paiement=ok de l'adresse, puis on attend que le webhook ouvre l'accès.
+  // Retour de Whop : on retire ?paiement=ok (et ce que Whop ajoute) de l'adresse, puis on attend que le webhook ouvre
+  // l'accès. Un paiement refusé ou abandonné le dit quelques secondes, sans rien attendre.
   useEffect(() => {
-    if (!PAID) return undefined;
-    setPendingPay(true);
+    if (!PAID && !RATE) return undefined;
+    if (PAID) setPendingPay(true);
     const params = new URLSearchParams(window.location.search);
-    params.delete('paiement');
+    for (const k of ['paiement', 'payment', 'status']) params.delete(k);
     const clean = window.location.pathname + (params.toString() ? '?' + params : '');
     window.history.replaceState(null, '', clean);
     setPath(here());
+    if (!RATE) return undefined;
+    const t = setTimeout(() => setRate(false), 10000);
+    return () => clearTimeout(t);
+  }, []);
+  // Au-delà de 90 s sans accès : le recours (« Vérifier mon paiement »).
+  useEffect(() => {
+    if (paid !== 'wait') return undefined;
     const slow = setTimeout(() => setPaid((s) => (s === 'wait' ? 'slow' : s)), 90000);
     return () => clearTimeout(slow);
-  }, []);
+  }, [paid]);
   useEffect(() => {
     if (!paid || paid === 'ok' || !user || !user.pro) return undefined;
     setPendingPay(false);
@@ -412,24 +428,17 @@ function App() {
     return () => clearTimeout(t);
   }, [paid, user]);
 
-  // Payer : le lien Whop se crée côté serveur (relié au compte), puis on y va. Tous les chemins vers le paiement passent
-  // ici (clic, adresse /app/payer/…, achat repris après connexion), une fois le compte connu : un compte déjà Pro ne
-  // repaie jamais (audit du 19/11, S3 : deux adhésions prélevées) et arrive dans Réglages › Formule. Le serveur refuse
-  // aussi (DEJA_ABONNE), par exemple quand une adhésion est arrivée avant la mise à jour de `pro`.
+  // Payer : la feuille de paiement s'ouvre par-dessus l'écran (src/paiement.js) ; la configuration Whop se crée côté
+  // serveur, reliée au compte. Tous les chemins vers le paiement passent ici (clic, adresse /app/payer/…, achat repris
+  // après connexion), une fois le compte connu : un compte déjà Pro ne repaie jamais (audit du 19/11, S3 : deux
+  // adhésions prélevées) et arrive dans Réglages › Formule. Le serveur refuse aussi (DEJA_ABONNE), par exemple quand une
+  // adhésion est arrivée avant la mise à jour de `pro`.
   useEffect(() => {
     if (!pay || !known) return;
     const formule = pay;
     setPay(null);
     if (proRef.current) { setToPlan((n) => n + 1); return; }
-    setPaying('open');
-    // La devise suit la langue de la page (décision du 01/12/2026) : le dollar sur le site anglais, l'euro sinon.
-    client.action(api.whop.checkout, { formule, origin: window.location.origin, devise: $lang() === 'en' ? 'usd' : 'eur' }).then(
-      (r) => { window.location.assign(r.url); },
-      (e) => {
-        if (e instanceof ConvexError && e.data && e.data.code === 'DEJA_ABONNE') { setPaying(null); setToPlan((n) => n + 1); return; }
-        setPaying('error'); setTimeout(() => setPaying(null), 6000);
-      },
-    );
+    setCaisse(formule);
   }, [pay, known]);
 
   // Changer d'écran referme le panneau du compte et les réglages.
@@ -716,9 +725,25 @@ function App() {
   }
   const Panel = settings && !screen.mobile ? Reglages(loaded) : null;
   const panel = Panel ? h(Panel, { key: `reglages-${settings}`, ...settingsProps, section: settings, onClose: () => setSettings(null) }) : null;
-  const payNote = paying
-    ? h('div', { class: `app-paid is-${paying}`, role: paying === 'error' ? 'alert' : 'status' },
-        paying === 'error' ? $T('Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.', 'Checkout couldn’t open. Try again in a moment.') : $T('Ouverture du paiement sécurisé…', 'Opening secure checkout…'))
+  // La feuille de paiement. La devise suit la langue de la page (décision du 01/12/2026) : le dollar sur le site
+  // anglais, l'euro sinon. Payé : l'accès arrive par le webhook, l'écran l'attend comme au retour de Whop.
+  const caisseEl = caisse
+    ? h(Paiement, {
+        key: `caisse-${caisse}`,
+        formule: caisse,
+        mobile: MOBILE.matches,
+        email: user ? user.email : '',
+        prepare: () => client.action(api.whop.checkout, { formule: caisse, origin: window.location.origin, devise: $lang() === 'en' ? 'usd' : 'eur' }),
+        onClose: () => setCaisse(null),
+        onDejaPro: () => { setCaisse(null); setToPlan((n) => n + 1); },
+        onPaye: () => { setPendingPay(true); setPaid('wait'); setTimeout(() => setCaisse(null), 1600); },
+        mesurer: (etape, props) => track('caisse', { etape, ...props }, { arm: bras, user: viewer ? viewer.id : null, forced: viewer ? viewer.force : false, ...prixMesure }),
+      })
+    : null;
+  const payNote = rate
+    ? h('div', { class: 'app-paid is-error', role: 'alert' },
+        $T('Le paiement n’a pas abouti. ', 'The payment didn’t go through. '),
+        h('button', { type: 'button', style: { color: 'inherit', textDecoration: 'underline', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }, onClick: () => { setRate(false); setPlans(true); } }, $T('Réessayer', 'Try again')))
     : null;
   // Retour de Whop : l'accès arrive par le webhook (quelques secondes en général). Au-delà de 90 s, ou après un
   // rechargement, un recours (audit Q6) : relire le paiement chez Whop, ou écrire à l'aide.
@@ -740,7 +765,7 @@ function App() {
   // Un écran dont le code arrive encore (l'aperçu, les Réglages sur téléphone) garde aussi son squelette.
   const skeleton = skeletonOf(page ? slow : screen.path);
   if (page) shownOnce.current = true;
-  return h(Fragment, null, progress, page, account, panel, sheet, payNote, paidNote, skeleton);
+  return h(Fragment, null, progress, page, account, panel, sheet, payNote, paidNote, skeleton, caisseEl);
 }
 
 /**

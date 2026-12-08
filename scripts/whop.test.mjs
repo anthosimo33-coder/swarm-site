@@ -74,7 +74,7 @@ globalThis.fetch = async (url, init = {}) => {
     return json(v);
   }
   if (p === '/variants' && method === 'POST') { const v = { id: 'plan_cree' + Object.keys(whop.variants).length, product: { id: body.product_id }, ...body }; whop.variants[v.id] = v; return json(v); }
-  if (p === '/checkout_configurations' && method === 'POST') return json({ id: 'ch_1', purchase_url: 'https://whop.com/checkout/' + body.variant_id });
+  if (p === '/checkout_configurations' && method === 'POST') return json({ id: whop.confId ?? 'ch_1', purchase_url: 'https://whop.com/checkout/' + body.variant_id });
   if ((m = p.match(/^\/memberships\/([^/]+)(\/cancel)?$/))) {
     if (whop.failMemberships) return new Response('panne', { status: 503 });
     const mem = whop.memberships[m[1]];
@@ -217,6 +217,30 @@ const planOf = (r) => r.url?.split('/').pop() ?? r.code;
     if (r.code === 'TROP_DE_DEMANDES') refused = i + 1;
   }
   ok(refused > 0 && refused <= 11, `F6 : au-delà de 10 liens neufs par heure, TROP_DE_DEMANDES (refus au ${refused || '?'}e)`);
+}
+
+// ─── Paiement intégré (08/12/2026, src/paiement.js) : la feuille reçoit la configuration Whop (ch_…) du serveur ───
+{
+  resetWhop();
+  const w = await world();
+  const links = () => whop.calls.filter((c) => c.path === '/checkout_configurations').length;
+  const a = await checkout(w, 'mensuel', DEC02);
+  ok(a.conf === 'ch_1' && /^https:\/\/whop\.com\/checkout\//.test(a.url) && a.price === 29.99 && a.currency === 'eur' && a.days >= 28 && a.days <= 31,
+    `la feuille reçoit la configuration, le lien de repli, le prix, la devise et la durée (${JSON.stringify(a)})`);
+  const body = whop.calls.find((c) => c.path === '/checkout_configurations')?.body ?? {};
+  ok(body.metadata?.kopycat_user === w.userId && body.variant_id === 'plan_ilOWoZwgoZGwK', 'la configuration porte le compte (kopycat_user) et le tarif fixé, comme le lien de la page Whop');
+  const b = await checkout(w, 'mensuel', DEC02 + 60_000);
+  ok(links() === 1 && b.conf === 'ch_1', `la configuration est resservie pendant 1 h comme le lien (${links()} créée)`);
+  // Un lien gardé d'avant le paiement intégré (sans configuration) : la feuille en demande une neuve.
+  w.m.tables.checkoutLinks = w.m.tables.checkoutLinks.map(({ conf, ...r }) => r);
+  const c = await checkout(w, 'mensuel', DEC02 + 120_000);
+  ok(links() === 2 && c.conf === 'ch_1', `un lien gardé sans configuration n'est pas resservi à la feuille (${links()} créées)`);
+  // Un identifiant que Whop rendrait sous une autre forme n'est jamais passé à la page : la feuille repart sur la page Whop.
+  w.m.tables.checkoutLinks = [];
+  whop.confId = 'ch_1"><script>';
+  const d = await checkout(w, 'mensuel', DEC02 + 180_000);
+  delete whop.confId;
+  ok(d.conf === null && /^https:\/\/whop\.com\/checkout\//.test(d.url), `identifiant de configuration inattendu : null, le lien de repli reste (${JSON.stringify(d.conf)})`);
 }
 
 // ─── Q27 : un événement Whop n'est marqué traité qu'une fois traité ───

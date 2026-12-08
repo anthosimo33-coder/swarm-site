@@ -35,7 +35,13 @@ for (const p of PATHS) {
 {
   const c = csp('/app');
   const script = c['script-src'] ?? c['default-src'] ?? [];
-  ok(script.length && script.every((x) => x === "'self'"), `scripts : seulement ceux du site (script-src ${script.join(' ')})`);
+  // Le paiement intégré (src/paiement.js, 08/12/2026) : Whop Elements et les portefeuilles qu'il charge (Apple Pay,
+  // Google Pay, PayPal), liste de la doc Whop (« Content Security Policy »), plus t.whop.tw que le script de Whop charge.
+  // Rien d'autre : ni 'unsafe-inline', ni joker.
+  const PAIEMENT = ['https://cdn.whop.com', 'https://t.whop.tw', 'https://pay.google.com', 'https://applepay.cdn-apple.com', 'https://js.braintreegateway.com', 'https://assets.braintreegateway.com', 'https://www.paypal.com', 'https://c.paypal.com'];
+  ok(script.includes("'self'") && script.every((x) => x === "'self'" || PAIEMENT.includes(x)), `scripts : ceux du site et ceux du paiement Whop, rien d'autre (script-src ${script.join(' ')})`);
+  const pp = headersOf('/app')['permissions-policy'] ?? '';
+  ok(/payment=\(self "https:\/\/cdn\.whop\.com"\)/.test(pp) && /camera=\(\)/.test(pp), `Permissions-Policy : le paiement pour le site et le cadre Whop seulement (Apple Pay, Google Pay) (${pp})`);
   ok((c['object-src'] ?? []).includes("'none'") && (c['base-uri'] ?? []).includes("'self'"), 'object-src none, base-uri self');
   // Ce que les pages chargent vraiment doit rester permis (sinon la prod casse) : relevé dans les sources.
   const allows = (dir, origin) => (c[dir] ?? c['default-src'] ?? []).some((s) => s === origin || (s.startsWith('https://*.') && origin.startsWith('https://') && origin.endsWith(s.slice('https://*'.length))) || (s.startsWith('wss://*.') && origin.startsWith('wss://') && origin.endsWith(s.slice('wss://*'.length))));
@@ -44,6 +50,7 @@ for (const p of PATHS) {
   const html = ['index.html', 'app.html', 'tarifs.html', 'simulateur.html', 'connexion.html', 'inscription.html', 'mot-de-passe-oublie.html', 'confirmer-adresse.html', 'admin.html'].map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n');
   const replay = readFileSync(path.join(root, 'src/replay.js'), 'utf8');
   const pages = ['design/app/VideoA.dc.html', 'design/app/MVideo.dc.html', 'src/app/main.js'].map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n');
+  const paiement = readFileSync(path.join(root, 'src/paiement.js'), 'utf8');
   const need = [
     ['style-src', 'https://fonts.googleapis.com', /fonts\.googleapis\.com/.test(html)],
     ['font-src', 'https://fonts.gstatic.com', /fonts\.gstatic\.com/.test(html)],
@@ -54,9 +61,15 @@ for (const p of PATHS) {
     // Les replays (src/replay.js) : l'envoi à PostHog EU et sa configuration distante (servie par eu-assets).
     ['connect-src', 'https://eu.i.posthog.com', /eu\.i\.posthog\.com/.test(replay)],
     ['connect-src', 'https://eu-assets.i.posthog.com', /eu\.i\.posthog\.com/.test(replay)],
+    // Le paiement intégré : le script de Whop Elements, ses cadres, son API ; PayPal (cadre et images).
+    ['script-src', 'https://cdn.whop.com', /cdn\.whop\.com\/elements/.test(paiement)],
+    ['frame-src', 'https://cdn.whop.com', /cdn\.whop\.com\/elements/.test(paiement)],
+    ['connect-src', 'https://api.whop.com', /cdn\.whop\.com\/elements/.test(paiement)],
+    ['frame-src', 'https://www.paypal.com', /cdn\.whop\.com\/elements/.test(paiement)],
+    ['img-src', 'https://www.paypalobjects.com', /cdn\.whop\.com\/elements/.test(paiement)],
   ];
   const refused = need.filter(([, , used]) => used).filter(([dir, o]) => !allows(dir, o)).map(([dir, o]) => `${dir} ${o}`);
-  ok(!refused.length, `la CSP permet ce que les pages chargent (polices, backend Convex en https et wss, images, lecteurs TikTok et Instagram, PostHog EU)${refused.length ? ` ; refusé : ${refused.join(', ')}` : ''}`);
+  ok(!refused.length, `la CSP permet ce que les pages chargent (polices, backend Convex en https et wss, images, lecteurs TikTok et Instagram, PostHog EU, paiement Whop)${refused.length ? ` ; refusé : ${refused.join(', ')}` : ''}`);
   // Aucun script en ligne dans les pages HTML (script-src 'self' les refuserait).
   const files = [...['index.html', 'app.html', 'tarifs.html', 'simulateur.html', 'connexion.html', 'inscription.html', 'mot-de-passe-oublie.html', 'confirmer-adresse.html', 'admin.html'].map((f) => path.join(root, f)),
     ...readdirSync(path.join(root, 'public')).filter((f) => f.endsWith('.html')).map((f) => path.join(root, 'public', f))];
@@ -77,6 +90,8 @@ const route = (url) => {
   next();
   return res.ended ? { redirect: res.headers.location, status: res.statusCode } : { url: req.url };
 };
+const APPLE_PAY = '/.well-known/apple-developer-merchantid-domain-association';
+const APPLE_PAY_WHOP = 'https://whop.com/.well-known/apple-platform-integrator/apple-developer-merchantid-domain-association';
 const CASES = [
   ['/app', { url: '/app.html' }], ['/app/apps', { url: '/app.html' }], ['/app/createurs/zinedine.gsbb', { url: '/app.html' }],
   ['/app/videos/7705929730054170541?x=1', { url: '/app.html?x=1' }], ['/app.html', { url: '/app.html' }],
@@ -91,6 +106,8 @@ const CASES = [
   // Les liens des e-mails de relance (convex/relance.ts) : relayés au backend Convex de la prod.
   ['/offre/ab12', { url: 'https://useful-owl-794.eu-west-1.convex.site/offre/ab12' }],
   ['/desinscription/ab12', { url: 'https://useful-owl-794.eu-west-1.convex.site/desinscription/ab12' }],
+  // Apple Pay sur kopycat.io (paiement intégré) : le fichier de vérification du domaine est celui que Whop publie.
+  [APPLE_PAY, { url: APPLE_PAY_WHOP }],
 ];
 const wrong = CASES.filter(([u, want]) => JSON.stringify(route(u)) !== JSON.stringify(want)).map(([u, want]) => `${u} → ${JSON.stringify(route(u))} au lieu de ${JSON.stringify(want)}`);
 ok(!wrong.length, `routage local = vercel.json (adresse à point, /compte, pages sans .html)${wrong.length ? ' :\n      ' + wrong.join('\n      ') : ''}`);
@@ -119,7 +136,8 @@ ok(!wrong.length, `routage local = vercel.json (adresse à point, /compte, pages
   const convex = (readFileSync(path.join(root, '.env.production'), 'utf8').match(/VITE_CONVEX_URL=(\S+)/) ?? [])[1];
   // Même hôte que l'URL du client, région comprise : sans elle (useful-owl-794.convex.site), Convex répond 404 à tout.
   const site = convex?.replace('.convex.cloud', '.convex.site');
-  const ext = (conf.rewrites ?? []).filter((r) => /^https?:\/\//.test(r.destination));
+  // Seule autre réécriture externe permise : le fichier Apple Pay, vers l'adresse exacte que Whop publie.
+  const ext = (conf.rewrites ?? []).filter((r) => /^https?:\/\//.test(r.destination) && !(r.source === APPLE_PAY && r.destination === APPLE_PAY_WHOP));
   ok(ext.length > 0 && ext.every((r) => r.destination.startsWith(site + '/')), `les réécritures vers le backend visent ${site} (${ext.map((r) => r.destination).join(', ')})`);
 }
 // Les redirections et réécritures de vercel.json sont toutes connues du test (une nouvelle doit y être ajoutée).

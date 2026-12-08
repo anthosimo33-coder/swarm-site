@@ -124,7 +124,7 @@ export function origineDe({ referrer = '', ua = '', search = '', host = '' }) {
 }
 
 /** Les événements qui partent sans bras (la mesure détaillée seulement, pas PostHog) : convex/abMath.ts, MESURE_EVENTS. */
-const SANS_BRAS = new Set(['arrivee', 'prix_exposition']);
+const SANS_BRAS = new Set(['arrivee', 'prix_exposition', 'caisse']);
 
 /**
  * Envoie un événement. Ceux du test (ab_exposition, onboarding_vu…) : `arm` et `user` (id du compte) sont ceux du compte

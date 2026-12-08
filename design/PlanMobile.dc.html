@@ -985,7 +985,7 @@ class Component extends DCLogic {
     this.pickAnnuel = () => this.setState({ plan: "annuel" });
     this.pickMensuel = () => this.setState({ plan: "mensuel" });
     this.pay = () => {
-      // « paiement_commence » part de l'app, à l'arrivée sur /app/payer/<formule> (une seule source pour les deux bras).
+      // « paiement_commence » part de la page hôte (src/main-plan.js), qui ouvre la feuille de paiement par-dessus.
       if (this.props.onPay) this.props.onPay(this.state.plan);
     };
     this.laterFn = () => { if (this.props.onLater) this.props.onLater(); else this.go("accueil"); };
