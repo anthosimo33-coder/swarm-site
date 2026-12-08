@@ -189,3 +189,12 @@ export function prixArm(search = typeof location !== 'undefined' ? location.sear
 const PLAN = 'kc.plan';
 export const readPlan = () => { try { const v = JSON.parse(read(PLAN) || 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 export const savePlan = (state) => write(PLAN, JSON.stringify(state));
+
+// Une progression gardée au-delà de l'inscription (les apps, la signature, le paywall) suppose un compte connecté. Sans
+// lui (déconnecté dans l'app, session expirée), le paywall s'affichait et son bouton ouvrait un paiement impossible (vu
+// en prod le 08/12/2026). Elle reprend donc à l'inscription, où l'adresse retrouve le compte (code par e-mail), réponses
+// gardées ; la signature est à refaire, sinon son écran resterait sur « Signé. On prépare ton plan. » sans passer au
+// paywall. null : rien à changer (testé par scripts/plan-sans-compte.test.mjs).
+const APRES_COMPTE = ['app', 'engagement', 'paywall'];
+export const repriseSansCompte = (saved) =>
+  saved && APRES_COMPTE.includes(saved.step) ? { ...saved, step: 'inscription', signed: false } : null;

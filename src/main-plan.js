@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useConvexAuth, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api.js';
 import { client, enrollAb, mount, useAuthBridge } from './auth.js';
-import { armFor, arrivee, prixArm, readPlan, savePlan, signedIn, track } from './ab.js';
+import { armFor, arrivee, prixArm, readPlan, repriseSansCompte, savePlan, signedIn, track } from './ab.js';
 import { MOBILE_QUERY, $lang, $p } from './runtime.js';
 import { Paiement, prechargerPaiement, preparer } from './paiement.js';
 import './styles/ds/tokens.css';
@@ -77,8 +77,31 @@ function PlanHost({ first, calme, nav }) {
     }
   }, [isLoading, isAuthenticated]);
 
+  // Sans compte, le paiement ne peut pas s'ouvrir : une progression qui a passé l'inscription y revient (src/ab.js),
+  // l'entrée d'historique aussi (src/plan-retour.js), et la page repart (nouvelle clé). Sans session dès l'arrivée, c'est
+  // fait avant d'afficher la page (plus bas) ; ici, la session gardée qui ne tient plus (expirée), et le bouton Payer
+  // atteint malgré tout (le geste retour rouvre les écrans d'avant).
+  // « Sans compte » = plus de jeton gardé (signedIn) : Convex Auth l'efface quand la session ne se rafraîchit plus. Pas
+  // `!isAuthenticated` seul : Convex le repasse à faux le temps de remettre un jeton rafraîchi (convex/react,
+  // ConvexAuthState), et une personne connectée serait renvoyée à l'inscription en plein paywall.
+  const [reprise, setReprise] = useState(0);
+  const reprendre = () => {
+    const r = repriseSansCompte(readPlan());
+    if (!r) return false;
+    savePlan(r);
+    nav.reprendre('inscription');
+    setCaisse(null);
+    setReprise((k) => k + 1);
+    return true;
+  };
+  useEffect(() => {
+    if (isLoading || isAuthenticated || signedIn()) return;
+    reprendre();
+  }, [isLoading, isAuthenticated]);
+
   const formuleDe = (formule) => (formule === 'annuel' ? 'annuel' : 'mensuel');
   const page = h(Page, {
+    key: reprise,
     calme,
     // Le test de prix (src/ab.js) : le prix du paywall de fin est celui du bras de ce navigateur, écrit sur le compte.
     prix: prixArm(),
@@ -92,6 +115,7 @@ function PlanHost({ first, calme, nav }) {
     track: (event, props) => { if (event === 'paywall_vu') setSurPaywall(true); track(event, props); },
     // Le départ vers le paiement (avant, l'app l'envoyait à l'arrivée sur /app/payer/…), puis la feuille.
     onPay: (formule) => {
+      if (!isAuthenticated && !signedIn() && reprendre()) return;
       track('paiement_commence', { formule: formuleDe(formule) }, { user: viewer ? viewer.id : null });
       setCaisse(formuleDe(formule));
       nav.ouvrir('caisse', () => (fermeture.current ? fermeture.current() : setCaisse(null)));
@@ -122,13 +146,18 @@ if (signedIn() && !(readPlan() && AFTER_SIGNUP.includes(readPlan().step))) {
 } else if (!signedIn() && armFor() === 'A') {
   window.location.replace($p('/inscription') + window.location.search);
 } else {
+  // Sans session, une progression qui a passé l'inscription reprend à l'inscription (src/ab.js) : le paywall ne
+  // s'affiche plus à quelqu'un qui ne peut pas payer.
+  // s'affiche plus à quelqu'un qui ne peut pas payer. L'entrée d'historique suit (un rechargement la garde).
+  const nav = creerRetour(window);
+  if (!signedIn()) { const r = repriseSansCompte(readPlan()); if (r) { savePlan(r); nav.reprendre('inscription'); } }
   loadPage().then((first) => {
     const el = document.getElementById('app');
     // Le pré-rendu montre l'accueil : si la page reprend à l'accueil, elle le garde sans rejouer son entrée.
     const saved = readPlan();
     const calme = !!el.querySelector('.prerender-d, .prerender-m') && (!saved || !saved.step || saved.step === 'accueil');
     el.replaceChildren();
-    mount(h(PlanHost, { first, calme, nav: creerRetour(window) }));
+    mount(h(PlanHost, { first, calme, nav }));
   });
 }
 // Les replays de PostHog (src/replay.js), après le chargement de la page.
