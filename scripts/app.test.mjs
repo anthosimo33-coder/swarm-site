@@ -230,4 +230,29 @@ const has = (f) => fs.existsSync(app(f));
     '9B : ordinateur et téléphone lisent les ouverts récemment et annoncent chaque fiche ouverte');
 }
 
+// ─── Reprise d'achat (08/12/2026) : un lien de paiement suivi sans être connecté reprend après la connexion ───
+// Bug trouvé le 08/12 : en ouvrant l'app, l'effet de route remplace /app/payer/… par l'accueil (et garde la formule dans
+// `pay`) avant que la garde, qui attend la fin du chargement de la session, ne lise l'adresse. L'achat n'était jamais
+// noté : après la connexion, l'app s'ouvrait sans relancer le paiement.
+{
+  ok(has('achat.js'), 'Reprise : module src/app/achat.js présent');
+  if (has('achat.js')) {
+    const { PAY, achatAReprendre } = await import(app('achat.js'));
+    ok(PAY === '/app/payer/', `Reprise : les liens de paiement commencent par /app/payer/ (${PAY})`);
+    ok(achatAReprendre('/app/payer/mensuel', null) === '/app/payer/mensuel' && achatAReprendre('/app/payer/annuel', null) === '/app/payer/annuel',
+      'Reprise : l\'adresse de paiement encore affichée est notée telle quelle');
+    ok(achatAReprendre('/app', 'mensuel') === '/app/payer/mensuel' && achatAReprendre('/app', 'annuel') === '/app/payer/annuel',
+      `Reprise : l'adresse déjà remplacée par l'accueil, la formule gardée suffit (${achatAReprendre('/app', 'mensuel')})`);
+    ok(achatAReprendre('/app', null) === null && achatAReprendre('/app/apps', '') === null, 'Reprise : sans lien de paiement, rien n\'est noté');
+  }
+  const garde = main.slice(main.indexOf('// Garde : pas connecté'), main.indexOf('// Le profil reste connu'));
+  ok(/import \{[^}]*\bPAY\b[^}]*\bachatAReprendre\b[^}]*\} from '\.\/achat\.js'/.test(main) && !/const PAY = /.test(main),
+    'Reprise : main.js prend PAY et la règle dans achat.js');
+  ok(/achatAReprendre\(window\.location\.pathname, pay\)/.test(garde) && /sessionStorage\.setItem\(SUITE, /.test(garde) && /\[isLoading, isAuthenticated, viewer, pay\]/.test(garde),
+    'Reprise : la garde note l\'achat d\'après l\'adresse OU la formule gardée, et se relit quand la formule change');
+  const declare = main.indexOf('const [pay, setPay] = useState(null);');
+  ok(declare > 0 && declare < main.indexOf('// Garde : pas connecté') && main.indexOf('const [pay, setPay]', declare + 1) < 0,
+    'Reprise : `pay` est déclarée une fois, avant la garde (sinon sa lecture dans la garde plante au premier rendu)');
+}
+
 end();
