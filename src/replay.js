@@ -24,11 +24,15 @@ export const POSTHOG_HOST = 'https://eu.i.posthog.com';
 const EMAIL = /[^\s@<>()[\]",;:]+@[^\s@<>()[\]",;:]+\.[a-z]{2,}/gi;
 const caches = new Set();
 
-/** Ajoute des textes à masquer dans les replays (nom, prénom, e-mail du compte). Ignore les vides et les trop courts. */
+/** Ajoute des textes à masquer dans les replays (nom, prénom, e-mail du compte). Ignore les vides et les trop courts.
+ *  D'une adresse, le début aussi : un compte créé par code n'a pas de nom, et Réglages comme le menu du compte
+ *  affichent alors `email.split('@')[0]` (vu en clair dans deux replays le 08/12/2026). */
 export function masquer(...textes) {
   for (const t of textes) {
     if (typeof t !== 'string') continue;
-    for (const part of [t.trim(), ...t.trim().split(/\s+/)]) if (part.length >= 2) caches.add(part);
+    const s = t.trim();
+    const local = s.includes('@') ? s.slice(0, s.indexOf('@')) : '';
+    for (const part of [s, local, ...s.split(/\s+/)]) if (part.length >= 2) caches.add(part);
   }
 }
 

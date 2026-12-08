@@ -22,6 +22,11 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   ok(t('Journal J+3') === 'Journal J+3', 'un texte d\'un caractère n\'est jamais masqué (« J » de J+3)');
   R.masquer('Jo');
   ok(t('Journal de Jo') === 'Journal de ••', `« Jo » masqué, « Journal » intact (${t('Journal de Jo')})`);
+  // Un compte créé par code n'a pas de nom : Réglages et le menu du compte affichent le début de l'adresse
+  // (`email.split('@')[0]`), vu en clair dans deux replays le 08/12.
+  R.masquer(undefined, 'lea.martin42@exemple.fr');
+  ok(!/lea\.martin42/i.test(t('lea.martin42')) && !/lea\.martin42/i.test(t('Compte de lea.martin42, Pro')), `le début de l'adresse, affiché seul, est masqué (${t('Compte de lea.martin42, Pro')})`);
+  ok(t('Compte de lea, Pro') === 'Compte de lea, Pro', `en mots entiers : seul l'identifiant entier est masqué (${t('Compte de lea, Pro')})`);
 }
 
 // ─── La configuration : rien de stocké, rien d'externe, tous les champs masqués ───
