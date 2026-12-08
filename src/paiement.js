@@ -102,7 +102,9 @@ const COCHE = svg(26, h('path', { d: 'M5 12.5l4.5 4.5L19 7.5', fill: 'none', str
  * - email : celui du compte, prérempli et verrouillé dans le formulaire Whop ;
  * - prepare() : la promesse du serveur (convex/whop.ts, checkout) → { url, conf, price, currency, days } ;
  * - onClose(), onDejaPro() (le serveur refuse : compte déjà Pro), onPaye(completion) ;
- * - mesurer(etape, props) : l'événement « caisse ».
+ * - mesurer(etape, props) : l'événement « caisse » ;
+ * - fermeture (facultatif) : une réf que la feuille remplit avec sa fermeture, le temps qu'elle est ouverte. Sur /plan,
+ *   le geste retour du téléphone ferme la feuille par là, comme sa croix (même mesure « ferme »).
  */
 export function Paiement(p) {
   const [etat, setEtat] = useState('charge'); // charge, pret, repli, erreur, paye
@@ -134,7 +136,12 @@ export function Paiement(p) {
     const avant = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     if (boite.current) boite.current.focus({ preventScroll: true });
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = avant; };
+    if (props.current.fermeture) props.current.fermeture.current = fermer;
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = avant;
+      if (props.current.fermeture) props.current.fermeture.current = null;
+    };
   }, []);
 
   useEffect(() => {

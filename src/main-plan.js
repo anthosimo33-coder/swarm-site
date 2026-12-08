@@ -21,6 +21,7 @@ import './styles/pl.css';
 import './styles/plm.css';
 import './styles/pay.css';
 import { demarrerReplay, identifier, masquer } from './replay.js';
+import { creerRetour } from './plan-retour.js';
 
 const AFTER_SIGNUP = ['inscription', 'app', 'engagement', 'paywall'];
 const firstName = (name) => (typeof name === 'string' && name.trim() ? name.trim().split(/\s+/)[0].slice(0, 24) : '');
@@ -30,15 +31,17 @@ const firstName = (name) => (typeof name === 'string' && name.trim() ? name.trim
 const MQ = window.matchMedia(MOBILE_QUERY);
 const loadPage = () => (MQ.matches ? import('./pages/PlanMobile.js') : import('./pages/Plan.js')).then((m) => m.default);
 
-function PlanHost({ first, calme }) {
+function PlanHost({ first, calme, nav }) {
   const auth = useAuthBridge();
   const { isLoading, isAuthenticated } = useConvexAuth();
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : 'skip');
   if (viewer) { masquer(viewer.name, viewer.email); identifier(viewer.id); } // replays (src/replay.js), avant le rendu
   const [Page, setPage] = useState(() => first);
   const enrolled = useRef(false);
-  // La feuille de paiement ouverte sur le paywall : sa formule, ou null.
+  // La feuille de paiement ouverte sur le paywall : sa formule, ou null. Elle a son entrée d'historique : le geste retour
+  // la ferme par sa propre fermeture (`fermeture`, même mesure « ferme » que sa croix) au lieu de quitter le paywall.
   const [caisse, setCaisse] = useState(null);
+  const fermeture = useRef(null);
   const saved = readPlan();
   const surPaywall = !!(saved && saved.step === 'paywall');
   useEffect(() => { if (surPaywall) prechargerPaiement(); }, [surPaywall]);
@@ -68,6 +71,8 @@ function PlanHost({ first, calme }) {
     calme,
     // Le test de prix (src/ab.js) : le prix du paywall de fin est celui du bras de ce navigateur, écrit sur le compte.
     prix: prixArm(),
+    // L'historique du navigateur (src/plan-retour.js) : le geste retour ramène à l'écran d'avant du quiz.
+    nav,
     auth,
     authed: isAuthenticated,
     user: viewer ? { prenom: firstName(viewer.name) } : null,
@@ -78,6 +83,7 @@ function PlanHost({ first, calme }) {
     onPay: (formule) => {
       track('paiement_commence', { formule: formuleDe(formule) }, { user: viewer ? viewer.id : null });
       setCaisse(formuleDe(formule));
+      nav.ouvrir('caisse', () => (fermeture.current ? fermeture.current() : setCaisse(null)));
     },
     onLater: () => window.location.assign('/app'),
   });
@@ -89,7 +95,8 @@ function PlanHost({ first, calme }) {
         mobile: MQ.matches,
         email: viewer ? viewer.email || '' : '',
         prepare: () => client.action(api.whop.checkout, { formule: caisse, origin: window.location.origin, devise: $lang() === 'en' ? 'usd' : 'eur' }),
-        onClose: () => setCaisse(null),
+        fermeture,
+        onClose: () => { nav.fermer(); setCaisse(null); },
         onDejaPro: () => window.location.assign('/app/payer/' + caisse),
         onPaye: () => setTimeout(() => window.location.assign('/app?paiement=ok'), 1600),
         mesurer: (etape, props) => track('caisse', { etape, ...props }, { user: viewer ? viewer.id : null }),
@@ -110,7 +117,7 @@ if (signedIn() && !(readPlan() && AFTER_SIGNUP.includes(readPlan().step))) {
     const saved = readPlan();
     const calme = !!el.querySelector('.prerender-d, .prerender-m') && (!saved || !saved.step || saved.step === 'accueil');
     el.replaceChildren();
-    mount(h(PlanHost, { first, calme }));
+    mount(h(PlanHost, { first, calme, nav: creerRetour(window) }));
   });
 }
 // Les replays de PostHog (src/replay.js), après le chargement de la page.
