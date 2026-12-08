@@ -119,7 +119,10 @@ export default class Plan extends DCLogic {
     super(p);
     const K = this.constructor.K;
     const s = p.saved && typeof p.saved === "object" ? p.saved : null;
-    const ecran = K.ORDER.indexOf(p.ecran) >= 0 ? p.ecran : s && K.ORDER.indexOf(s.step) >= 0 ? s.step : "accueil";
+    // Une progression reprise sur la signature déjà signée passe au paywall (go() fait de même) : sinon l'écran restait
+    // sur « Signé. On prépare ton plan. » sans suite (08/12/2026). Le canevas (p.ecran) garde son état « signé ».
+    const repris = s && K.ORDER.indexOf(s.step) >= 0 ? (s.step === "engagement" && s.signed ? "paywall" : s.step) : "accueil";
+    const ecran = K.ORDER.indexOf(p.ecran) >= 0 ? p.ecran : repris;
     const etat = p.etat || "question";
     const answered = s && s.answered ? Object.assign({}, s.answered) : {};
     if (etat === "reponse") answered[ecran] = true;
@@ -149,7 +152,8 @@ export default class Plan extends DCLogic {
     this.go = (to) => {
       this.auto = true;
       this.clear();
-      const step = to === "inscription" && this.props.authed ? "app" : to;
+      // L'inscription une fois connecté, la signature une fois signée : on passe à l'écran d'après.
+      const step = to === "inscription" && this.props.authed ? "app" : to === "engagement" && this.state.signed ? "paywall" : to;
       this.setState({ step, calme: false, picked: null, popup: 0, pct: step === "calcul" ? 0 : this.state.pct, hold: step === "engagement" && this.state.signed ? 100 : 0, holding: false, error: "", busy: false, code: "", resent: false, codeTo: step === "inscription" ? this.state.codeTo : "" }, () => { if (step === "calcul") this.runCalc(); });
     };
     this.next = () => { const i = K.ORDER.indexOf(this.state.step); if (i < K.ORDER.length - 1) this.go(K.ORDER[i + 1]); };
@@ -158,7 +162,7 @@ export default class Plan extends DCLogic {
       if (st.step === "inscription" && st.codeTo) { this.editMail(); return; }
       if (K.QUESTIONS[st.step] && st.answered[st.step]) { const a = Object.assign({}, st.answered); delete a[st.step]; this.setState({ answered: a }); return; }
       let j = K.ORDER.indexOf(st.step) - 1;
-      while (j >= 0 && (K.ORDER[j] === "calcul" || (K.ORDER[j] === "inscription" && this.props.authed))) j -= 1;
+      while (j >= 0 && (K.ORDER[j] === "calcul" || (K.ORDER[j] === "inscription" && this.props.authed) || (K.ORDER[j] === "engagement" && st.signed))) j -= 1;
       if (j >= 0) this.go(K.ORDER[j]);
     };
     this.answer = (key, val) => {
@@ -293,8 +297,9 @@ export default class Plan extends DCLogic {
     this.retour = () => this.recule(this.back);
     this.fermerFiche = () => this.recule(this.closeSheet);
     this.modifierMail = () => this.recule(this.editMail);
-    // Les écrans que la flèche saute : le calcul en arrière (il se rejoue en avançant), l'inscription une fois connecté.
-    this.passe = (cle, sens) => { const step = String(cle).split(/[:#]/)[0]; return (step === "calcul" && sens < 0) || (step === "inscription" && !!this.props.authed); };
+    // Les écrans que la flèche saute : le calcul en arrière (il se rejoue en avançant), l'inscription une fois connecté,
+    // la signature une fois signée.
+    this.passe = (cle, sens) => { const step = String(cle).split(/[:#]/)[0]; return (step === "calcul" && sens < 0) || (step === "inscription" && !!this.props.authed) || (step === "engagement" && !!this.state.signed); };
     // Remet l'écran d'une entrée d'historique : les réponses d'après sont rendues (comme la flèche les rend une à une).
     this.montrer = (cle) => {
       const m = /^([a-z]+)(:r)?(:code)?(?:#([a-z]+))?$/.exec(String(cle || ""));
