@@ -54,6 +54,7 @@ import { createCopier } from './copier/actions.js';
 import { createBoards, untilText } from './passes.js';
 import { APERCU, HOME, LOAD_TIMEOUT_MS, SIGN_OUT, isOpen, layoutOnly, loadingView, mayLoadBeforeUser, previewView, routeCodeNeeded, routeMatcher, routesToWarm, safeDecode as dec, screenQuery } from './plan.js';
 import { scrollMemory } from './scroll.js';
+import { PAY, achatAReprendre } from './achat.js';
 // Le cadre et les squelettes : l'écran de l'adresse dessiné tout de suite, son contenu en attente (voir le fichier).
 import { Skeleton } from './skeleton.js';
 import '../styles/ds/tokens.css';
@@ -89,8 +90,7 @@ const Reglages = lazyScreen(() => Promise.all([import('./pages/Reglages.js'), im
 
 // L'aperçu (ce qu'un compte sans abonnement peut ouvrir, HOME, APERCU, isOpen) : src/app/plan.js.
 // Paiement (Whop, convex/whop.ts) : ces adresses ouvrent le paiement intégré (src/paiement.js) par-dessus l'écran en
-// cours. Depuis le site (tarifs) ou un favori, elles mènent ici aussi (après connexion).
-const PAY = '/app/payer/';
+// cours. Depuis le site (tarifs) ou un favori, elles mènent ici aussi (après connexion). PAY : src/app/achat.js.
 const CHECKOUT = { mensuel: PAY + 'mensuel', annuel: PAY + 'annuel' };
 const formuleOf = (pathname) => (pathname.slice(PAY.length) === 'mensuel' ? 'mensuel' : 'annuel');
 // Retour de Whop : /app?paiement=ok. L'accès vient du webhook ; l'écran attend qu'il arrive. Après une étape hors du
@@ -256,16 +256,22 @@ function App() {
     window.location.replace('/');
   };
 
-  // Garde : pas connecté, ou compte disparu -> connexion.
+  // Paiement : la formule demandée par un lien /app/payer/… ; la feuille s'ouvre dès qu'on sait qui est là.
+  const [pay, setPay] = useState(null);
+
+  // Garde : pas connecté, ou compte disparu -> connexion. Un lien de paiement suivi sans être connecté est noté pour
+  // reprendre après la connexion : d'après l'adresse, ou d'après la formule gardée (`pay`) quand l'effet de route a déjà
+  // remplacé l'adresse par l'accueil, ce qui arrive dès que la session met un instant à charger (src/app/achat.js).
   useEffect(() => {
     if (leaving.current) return;
     if (!isLoading && !isAuthenticated) {
-      if (window.location.pathname.startsWith(PAY)) { try { sessionStorage.setItem(SUITE, window.location.pathname); } catch { /* stockage refusé */ } }
+      const suite = achatAReprendre(window.location.pathname, pay);
+      if (suite) { try { sessionStorage.setItem(SUITE, suite); } catch { /* stockage refusé */ } }
       setCadre(null);
       window.location.replace('/connexion');
     }
     else if (viewer === null) void signOut();
-  }, [isLoading, isAuthenticated, viewer]);
+  }, [isLoading, isAuthenticated, viewer, pay]);
 
   // Le profil reste connu pendant un renouvellement de session (viewer repasse un instant à undefined).
   const lastUser = useRef(null);
@@ -283,9 +289,8 @@ function App() {
   const [menu, setMenu] = useState(false);
   // Réglages : la rubrique ouverte (« profil », « securite », « abo ») ou null. Sur téléphone, c'est l'écran /app/compte.
   const [settings, setSettings] = useState(null);
-  // Paiement : la formule demandée (la feuille s'ouvre dès qu'on sait qui est là), la feuille ouverte (sa formule) ;
+  // Paiement : la formule demandée (`pay`, déclarée avant la garde, qui la lit), la feuille ouverte (sa formule) ;
   // et, au retour de Whop, l'attente de l'accès.
-  const [pay, setPay] = useState(null);
   const [caisse, setCaisse] = useState(null);
   const [rate, setRate] = useState(RATE);
   // Test A/B de l'onboarding (26/11, src/ab.js) : la fenêtre des formules ouverte, et le départ vers le paiement, avec le
