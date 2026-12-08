@@ -95,6 +95,15 @@ export function creerRetour(win) {
     demonter(p) {
       if (page === p) page = null;
     },
+    // La page hôte ramène la progression à un autre écran (sans compte : l'inscription, src/main-plan.js) : l'entrée
+    // courante le porte désormais, sinon la page qui (re)monte serait remise sur l'écran d'avant (« son écran fait foi »).
+    // Sans entrée de /plan (arrivée), rien à réécrire : monter() la créera depuis l'écran de la page.
+    reprendre(cle) {
+      const t = lireEntree(H.state);
+      if (!t) return;
+      n = t.n; e = cle; c = ''; couche = null;
+      ecrire('replaceState');
+    },
     ecran(cle, remplace) {
       if (cle === e) return;
       e = cle;
