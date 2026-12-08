@@ -131,6 +131,30 @@ ok(!wrong.length, `routage local = vercel.json (adresse à point, /compte, pages
   const bad = LANG_CASES.filter(([, url, h, want]) => go(url, h) !== want).map(([what, url, h, want]) => `${what} : ${go(url, h)} au lieu de ${want}`);
   ok(!bad.length, `langue : la première visite suit le navigateur, le choix gardé passe avant, un robot n'est jamais redirigé${bad.length ? ' :\n      ' + bad.join('\n      ') : ''}`);
 }
+// Apple Pay (paiement intégré) : Whop fait vérifier le domaine kopycat.io, sans www, et Apple lit le fichier sans suivre
+// de redirection. kopycat.io sert donc ce fichier lui-même et renvoie tout le reste vers www.kopycat.io (308), avant les
+// redirections de langue. Prérequis côté Vercel : le domaine kopycat.io sert la production au lieu de rediriger.
+{
+  const at = (url, headers) => { const req = { url, headers }, res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end() { this.ended = true; } }; let i = 0; const next = () => { const f = mws[i++]; if (f) f(req, res, next); }; next(); return res.ended ? { redirect: res.headers.location, status: res.statusCode } : { url: req.url }; };
+  const APEX = { host: 'kopycat.io' }, WWW = 'https://www.kopycat.io';
+  const APEX_CASES = [
+    ['kopycat.io/ : vers www', '/', APEX, { redirect: WWW + '/', status: 308 }],
+    ['kopycat.io/tarifs?ref=lp : vers www, requête gardée', '/tarifs?ref=lp', APEX, { redirect: WWW + '/tarifs?ref=lp', status: 308 }],
+    ['kopycat.io/app/apps : vers www', '/app/apps', APEX, { redirect: WWW + '/app/apps', status: 308 }],
+    ['kopycat.io avec un port : vers www', '/plan', { host: 'kopycat.io:443' }, { redirect: WWW + '/plan', status: 308 }],
+    ['kopycat.io, navigateur anglais : www d’abord, la langue ensuite', '/', { ...APEX, 'accept-language': 'en-US,en;q=0.9' }, { redirect: WWW + '/', status: 308 }],
+    ['kopycat.io : le fichier Apple Pay servi sans redirection', APPLE_PAY, APEX, { url: APPLE_PAY_WHOP }],
+    ['www.kopycat.io : aucune redirection d’hôte', '/tarifs', { host: 'www.kopycat.io', 'accept-language': 'fr-FR' }, { url: '/tarifs.html' }],
+    ['www.kopycat.io : le fichier Apple Pay aussi', APPLE_PAY, { host: 'www.kopycat.io' }, { url: APPLE_PAY_WHOP }],
+  ];
+  const bad = APEX_CASES.filter(([, u, hd, want]) => JSON.stringify(at(u, hd)) !== JSON.stringify(want)).map(([what, u, hd, want]) => `${what} : ${JSON.stringify(at(u, hd))} au lieu de ${JSON.stringify(want)}`);
+  ok(!bad.length, `kopycat.io sans www : tout vers www.kopycat.io, sauf le fichier Apple Pay${bad.length ? ' :\n      ' + bad.join('\n      ') : ''}`);
+  // Le motif tel que Vercel le lit (path-to-regexp) : la première redirection, qui exclut le seul fichier Apple Pay.
+  const apex = (conf.redirects ?? []).find((r) => (r.has ?? []).some((c) => c.type === 'host'));
+  const re = apex && pathToRegexp(apex.source);
+  ok(!!apex && apex === conf.redirects[0] && re.test('/') && re.test('/tarifs') && re.test('/.well-known/autre') && !re.test(APPLE_PAY) && apex.destination === WWW + '/$1' && apex.permanent === true,
+    'Vercel : la redirection de kopycat.io passe la première, en 308, et seul le fichier Apple Pay y échappe');
+}
 // Une réécriture vers un backend ne vise que celui de la prod (.env.production) : jamais un autre déploiement.
 {
   const convex = (readFileSync(path.join(root, '.env.production'), 'utf8').match(/VITE_CONVEX_URL=(\S+)/) ?? [])[1];

@@ -51,6 +51,7 @@
     }
   ],
   "redirects": [
+    { "source": "/((?!\\.well-known/apple-developer-merchantid-domain-association).*)", "destination": "https://www.kopycat.io/$1", "permanent": true, "has": [{ "type": "host", "value": "kopycat.io" }] },
     { "source": "/compte", "destination": "/app/compte", "permanent": false },
     { "source": "/", "destination": "/en", "permanent": false, "has": [{ "type": "cookie", "key": "kp_lang", "value": "en" }] },
     { "source": "/", "destination": "/en", "permanent": false, "has": [{ "type": "header", "key": "accept-language" }], "missing": [{ "type": "cookie", "key": "kp_lang" }, { "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }] },
