@@ -38,12 +38,12 @@ export const pattern = (source) => {
   return new RegExp(`^${re}$`);
 };
 
-/** Une condition `has` / `missing` de vercel.json (en-tête ou cookie) : présente, et si `value` est donnée, toute la valeur
- * lui correspond (expression régulière, comme Vercel et Next.js). */
+/** Une condition `has` / `missing` de vercel.json (en-tête, cookie ou hôte) : présente, et si `value` est donnée, toute la
+ * valeur lui correspond (expression régulière, comme Vercel et Next.js). L'hôte : kopycat.io sans www (fichier Apple Pay). */
 const headerOf = (headers, key) => { for (const k of Object.keys(headers ?? {})) if (k.toLowerCase() === key.toLowerCase()) return headers[k]; return undefined; };
 const cookieOf = (headers, key) => { const m = new RegExp(`(?:^|;\\s*)${key}=([^;]*)`).exec(headerOf(headers, 'cookie') ?? ''); return m ? m[1] : undefined; };
 const holds = (headers, c) => {
-  const v = c.type === 'header' ? headerOf(headers, c.key) : c.type === 'cookie' ? cookieOf(headers, c.key) : undefined;
+  const v = c.type === 'header' ? headerOf(headers, c.key) : c.type === 'cookie' ? cookieOf(headers, c.key) : c.type === 'host' ? headerOf(headers, 'host')?.split(':')[0] : undefined;
   return v !== undefined && (c.value === undefined || new RegExp(`^(?:${c.value})$`).test(String(v)));
 };
 const applies = (r, headers) => (r.has ?? []).every((c) => holds(headers, c)) && (r.missing ?? []).every((c) => !holds(headers, c));
@@ -56,7 +56,11 @@ const applies = (r, headers) => (r.has ?? []).every((c) => holds(headers, c)) &&
 export function route(url, exists, headers = {}) {
   const [path, query = ''] = url.split(/\?(.*)/s);
   const q = query ? `?${query}` : '';
-  for (const r of VERCEL.redirects ?? []) if (pattern(r.source).test(path) && applies(r, headers)) return { redirect: r.destination + q, status: r.statusCode ?? (r.permanent ? 308 : 307) };
+  for (const r of VERCEL.redirects ?? []) {
+    const m = pattern(r.source).exec(path);
+    // « $1 » : le groupe capturé par le motif (kopycat.io → www.kopycat.io/$1).
+    if (m && applies(r, headers)) return { redirect: r.destination.replace(/\$(\d)/g, (x, n) => m[n] ?? '') + q, status: r.statusCode ?? (r.permanent ? 308 : 307) };
+  }
   const clean = (p) => (VERCEL.cleanUrls && !/\.[a-z0-9]+$/i.test(p) && exists(`${p === '/' ? '/index' : p}.html`) ? `${p === '/' ? '/index' : p}.html` : null);
   if (exists(path) && !path.endsWith('/')) return { url };
   const direct = clean(path);
