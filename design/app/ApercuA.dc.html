@@ -114,12 +114,17 @@ class Component extends DCLogic {
     ];
     const ouvertes = new Set(p.data ? (d.apps || []).map((x) => x && x.slug) : APERCU.map((a) => a.slug));
     const apps = APERCU.map((a) => {
+      // Les vues : celles de la base (apps:top, réécrit chaque nuit), arrondies vers le bas comme sur le paywall D, pour
+      // que la carte dise le même chiffre que la fiche qu'elle ouvre (08/12/2026 : 57 M écrits, 44,7 M en base) ; sur le
+      // canevas, ou tant que le serveur ne les donne pas, celles du paywall D. L'argent reste celui des cartes.
+      const live = p.data ? (d.apps || []).find((x) => x && x.slug === a.slug) : null;
+      const vues = live && live.views30 >= 1e6 ? Math.floor(live.views30 / 1e6) : a.vues;
       const lo = a.argent[0], hi = a.argent[1];
       const argent = en ? '$' + lo + 'K–$' + hi + 'K' : lo + ' à ' + hi + NB + 'k€';
       return {
         nom: a.nom, logo: a.logo, cover: a.cover, pos: a.pos, href: ouvertes.has(a.slug) ? 'FicheA.dc.html?app=' + a.slug : '#formules', go: ouvertes.has(a.slug) ? undefined : openPlans,
-        aria: this.tr('{a} : {v} de vues par mois, soit {m} estimés', { a: a.nom, v: a.vues + (en ? 'M' : NB + 'M'), m: argent }),
-        vues: en ? a.vues + 'M' : a.vues + NB + 'M', argent: this.tr('{m} estimés', { m: argent })
+        aria: this.tr('{a} : {v} de vues par mois, soit {m} estimés', { a: a.nom, v: vues + (en ? 'M' : NB + 'M'), m: argent }),
+        vues: en ? vues + 'M' : vues + NB + 'M', argent: this.tr('{m} estimés', { m: argent })
       };
     });
     const u = p.user;

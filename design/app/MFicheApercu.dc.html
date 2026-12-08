@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kopycat · Fiche d’une app sans abonnement (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/swarm/tokens.css">
+<link rel="stylesheet" href="ds/swarm/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05070C}
+a{color:#4C9AFF}
+.mfa{position:relative;width:100%;min-height:100vh;min-height:100dvh;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);overflow-x:clip;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 70% 0%,#10224a 0%,#081127 45%,#05070C 100%);color:#FFFFFF;font-family:var(--font-body)}
+.mfa-hdr{height:56px;flex-shrink:0;padding:0 24px 0 16px;display:flex;align-items:center;gap:12px}
+.mfa-back{width:44px;height:44px;flex-shrink:0;border-radius:50%;background:rgba(255,255,255,0.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;display:grid;place-items:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.mfa-ttl{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:-0.01em}
+.mfa-ttl img{width:30px;height:30px;border-radius:8px;flex-shrink:0}
+.mfa-ttl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfa-hero{padding:6px 24px 0;flex-shrink:0}
+.mfa-num{font-family:var(--font-display);font-weight:700;font-size:56px;line-height:0.9;letter-spacing:-0.06em}
+.mfa-sub{margin-top:8px;font-size:15px;line-height:20px;color:#C7CDD8}
+.mfa-money{margin-top:2px;font-size:17px;line-height:22px;font-weight:600;color:#9AC4FF}
+.mfa-facts{margin-top:12px;font-size:14px;line-height:20px;color:#8E97A8}
+.mfa-facts b{color:#FFFFFF;font-weight:600}
+.mfa-h2{margin:22px 0 0;padding:0 24px;font-size:16px;line-height:22px;font-weight:600;letter-spacing:-0.01em;flex-shrink:0}
+.mfa-rail{margin-top:10px;flex-shrink:0;display:flex;gap:8px;padding:0 24px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mfa-rail::-webkit-scrollbar{display:none}
+.mfa-th{-webkit-appearance:none;appearance:none;position:relative;flex:0 0 112px;height:150px;margin:0;padding:0;border:0;border-radius:14px;overflow:hidden;background:#111827;color:#FFFFFF;font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.mfa-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mfa-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,12,0) 45%,rgba(5,7,12,0.86) 100%)}
+.mfa-v{position:absolute;left:10px;bottom:8px;font-family:var(--font-display);font-weight:700;font-size:18px;letter-spacing:-0.03em}
+.mfa-lk{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:rgba(5,7,12,0.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.16);display:grid;place-items:center}
+.mfa-ring{position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);pointer-events:none}
+.mfa-end{background:rgba(255,255,255,0.04);display:flex;flex-direction:column;padding:12px}
+.mfa-end-lk{display:flex;justify-content:flex-end}
+.mfa-end-n{margin-top:auto;font-family:var(--font-display);font-weight:700;font-size:24px;line-height:1;letter-spacing:-0.045em}
+.mfa-end-t{font-family:var(--font-display);font-weight:700;font-size:24px;line-height:1.05;letter-spacing:-0.045em}
+.mfa-end-u{margin-top:6px;font-size:13px;font-weight:600;color:#9AC4FF}
+.mfa-grid{margin-top:20px;padding:0 24px;flex-shrink:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mfa-tile{-webkit-appearance:none;appearance:none;position:relative;height:64px;box-sizing:border-box;margin:0;padding:0 10px 0 14px;border:0;border-radius:16px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;-webkit-tap-highlight-color:transparent}
+.mfa-tile b{margin-right:22px;font-family:var(--font-display);font-weight:700;font-size:19px;line-height:22px;letter-spacing:-0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfa-tile span{font-size:13px;line-height:17px;color:#8E97A8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfa-tile svg{position:absolute;right:12px;top:12px}
+.mfa-gap{flex:1 1 0;min-height:16px}
+.mfa-foot{padding:0 24px 14px;flex-shrink:0}
+.mfa-back:focus-visible,.mfa-th:focus-visible,.mfa-tile:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
+@media (max-height:620px){.mfa-num{font-size:46px}.mfa-th{height:128px;flex-basis:96px}.mfa-h2{margin-top:16px}.mfa-grid{margin-top:14px}}
+</style>
+</helmet>
+<div class="sw mfa">
+<header class="mfa-hdr"><a class="mfa-back" href="MApps.dc.html" aria-label="Revenir aux apps"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><span class="mfa-ttl"><img src="{{icon}}" alt=""><span>{{name}}</span></span></header>
+<div class="mfa-hero">
+<div class="mfa-num">{{vues}}</div>
+<div class="mfa-sub">de vues sur 30 jours, soit</div>
+<sc-if value="{{hasArgent}}" hint-placeholder-val="{{true}}"><div class="mfa-money">{{argent}}</div></sc-if>
+<div class="mfa-facts"><sc-if value="{{hasRang}}" hint-placeholder-val="{{true}}"><b>{{rangN}}</b> {{rangT}} · </sc-if><b>{{nbVideos}}</b> {{videosT}}</div>
+</div>
+<sc-if value="{{hasVideos}}" hint-placeholder-val="{{true}}"><h2 class="mfa-h2">Ses vidéos qui cartonnent</h2>
+<div class="mfa-rail" role="list" aria-label="Ses vidéos qui cartonnent">
+<sc-for list="{{videos}}" as="v" hint-placeholder-count="8">
+<button type="button" class="mfa-th" role="listitem" onClick="{{openPlans}}" aria-label="{{v.aria}}"><img src="{{v.cover}}" alt="" loading="lazy"><span class="mfa-sh"></span><span class="mfa-v">{{v.vues}}</span><span class="mfa-lk"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#C7CDD8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="mfa-ring"></span></button>
+</sc-for>
+<sc-if value="{{hasMore}}" hint-placeholder-val="{{true}}"><button type="button" class="mfa-th mfa-end" role="listitem" onClick="{{openPlans}}" aria-label="{{moreAria}}"><span class="mfa-end-lk"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#9AA3B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span class="mfa-end-n">{{nbVideos}}</span><span class="mfa-end-t">{{videosT}}</span><span class="mfa-end-u">Tout débloquer</span><span class="mfa-ring"></span></button></sc-if>
+</div></sc-if>
+<div class="mfa-grid">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+<button type="button" class="mfa-tile" onClick="{{openPlans}}" aria-label="{{t.aria}}"><b>{{t.a}}</b><span>{{t.b}}</span><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#9AA3B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</sc-for>
+</div>
+<div class="mfa-gap"></div>
+<div class="mfa-foot"><button type="button" class="sw-btn sw-btn-primary sw-btn-lg sw-btn-block" onClick="{{openPlans}}">Lancer mon idée<span class="sw-btn-tile"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"user":{"editor":null},"data":{"editor":null},"onPlans":{"editor":null},"copier":{"editor":null},"$preview":{"width":390,"height":664}}'>
+class Component extends DCLogic {
+  // Langue : sur le site, scripts/dc2preact.py remplace chaque this.tr('…') / this.trp('…', '…', n) par la phrase
+  // dans la langue de la page (catalogue i18n/app.en.json). Sur le canevas, le français.
+  tr = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  trp = (a, b, n, v) => this.tr(Math.abs(n) < 2 ? a : b, { n, ...v });
+  trd = (s) => s; // une valeur des données (nom de niche) : son nom anglais sur le site anglais
+  lang = 'fr'; // la langue de la page
+  renderVals() {
+    // La fiche d'une app sans abonnement (maquettes « FicheApercu », 08/12/2026) : les chiffres ouverts, la recette
+    // fermée. Le serveur n'envoie que ces chiffres (convex/boards.ts, ficheApercu) : vues, rang, nombre de vidéos, de
+    // formats, de comptes et de pays, miniatures et vues des meilleures vidéos. Tout ce qui porte un cadenas, et
+    // « Lancer mon idée », ouvre la fenêtre des formules. Sur le canevas : Knowunity, base de prod du 08/12/2026.
+    const p = this.props || {};
+    const en = this.lang === 'en';
+    const NB = ' ';
+    const d = p.data || {
+      slug: 'knowunity', name: 'Knowunity', icon: '/media/plan/pw-knowunity.jpg', niche: 'Études', views30: 44699955,
+      standing: { rank: 1, of: 88, niche: 'Études' }, videoCount: 1486, formats: 8, accounts: 156, markets: 19,
+      videos: [8000000, 2100000, 1500000, 1500000, 1500000, 1200000, 744000, 733000].map((v) => ({ cover: '/media/plan/pw-knowunity-v.jpg', views: v }))
+    };
+    const openPlans = (e) => { if (e && e.preventDefault) e.preventDefault(); if (p.onPlans) p.onPlans(); };
+    const n0 = (x) => (typeof x === 'number' && isFinite(x) && x > 0 ? x : 0);
+    const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : ' ');
+    // « 44,7 M », « 8 M », « 744 k » (44.7M, 8M, 744K sur le site anglais).
+    const fmt = (n) => {
+      if (n >= 1e6) { const x = n / 1e6; const s = String(x >= 100 ? Math.round(x) : Math.round(x * 10) / 10); return (en ? s : s.replace('.', ',')) + (en ? 'M' : NB + 'M'); }
+      if (n >= 1e3) return Math.round(n / 1e3) + (en ? 'K' : NB + 'k');
+      return String(Math.round(n));
+    };
+    // L'argent estimé : les chiffres des cartes de l'aperçu et du paywall D (ceux du fondateur pour Knowunity), sinon la
+    // règle des cartes : vues sur 30 jours × 2,50 à 3,50 € pour 1 000 vues, arrondi à 10 k€.
+    const ARGENT = { wingaiapp: [170, 240], knowunity: [300, 500], hellotalk: [130, 180] };
+    const v30 = n0(d.views30);
+    const r10 = (x) => Math.max(10, Math.round(x / 10000) * 10);
+    const ar = ARGENT[d.slug] || [r10(v30 / 1000 * 2.5), r10(v30 / 1000 * 3.5)];
+    const argent = en ? '$' + ar[0] + 'K–$' + ar[1] + 'K' : ar[0] + ' à ' + ar[1] + NB + 'k€';
+    // Son rang, dans sa niche s'il y en a une (convex/radarModels.ts, standingOf) ; absent juste après un déploiement.
+    const s = d.standing && n0(d.standing.rank) && n0(d.standing.of) ? d.standing : null;
+    const de = (w) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(w) ? 'd’' : 'de ') + w;
+    const rangT = !s ? '' : s.niche ? this.tr('des {n} apps {niche}', { n: grp(s.of), niche: en ? this.trd(s.niche) : de(s.niche) }) : this.tr('des {n} apps suivies', { n: grp(s.of) });
+    const nv = n0(d.videoCount);
+    const videos = (d.videos || []).filter((v) => v && v.cover).map((v) => ({ cover: v.cover, vues: fmt(n0(v.views)), aria: this.tr('Vidéo à {v} vues, avec Kopycat Pro', { v: fmt(n0(v.views)) }) }));
+    // Son site : seulement si le kit existe (convex/kits.ts répond `available` sans abonnement) ; tant qu'on ne sait pas, montré.
+    const kit = p.copier && d.slug ? p.copier.kit(d.slug) : undefined;
+    const site = !kit || kit.available !== false;
+    const nf = n0(d.formats), nc = n0(d.accounts), np = n0(d.markets);
+    const tiles = [
+      nf ? { a: this.trp('{n} format', '{n} formats', nf, { n: grp(nf) }), b: this.tr('Ses accroches') } : null,
+      nc ? { a: this.trp('{n} compte', '{n} comptes', nc, { n: grp(nc) }), b: this.tr('Qui la poussent') } : null,
+      np ? { a: this.trp('{n} pays', '{n} pays', np, { n: grp(np) }), b: this.tr('D’où ils publient') } : null,
+      site ? { a: this.tr('Son site'), b: this.tr('À copier, à ton nom') } : null
+    ].filter(Boolean).map((t) => Object.assign(t, { aria: this.tr('{a}, {b}, avec Kopycat Pro', { a: t.a, b: t.b }) }));
+    return {
+      name: d.name || '', icon: d.icon || '/media/plan/pw-knowunity.jpg',
+      vues: fmt(v30), argent: this.tr('{m} estimés', { m: argent }), hasArgent: !!ARGENT[d.slug] || v30 >= 1e6, hasVideos: videos.length > 0,
+      hasRang: !!s, rangN: s ? (en ? '#' : 'N°') + s.rank : '', rangT,
+      nbVideos: grp(nv), videosT: this.trp('vidéo', 'vidéos', nv),
+      videos, hasMore: nv > videos.length, moreAria: this.tr('Les {n} vidéos, avec Kopycat Pro', { n: grp(nv) }),
+      tiles, openPlans
+    };
+  }
+}
+</script>
+</body>
+</html>

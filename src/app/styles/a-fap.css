@@ -1,0 +1,36 @@
+/* Généré par scripts/dc2preact.py depuis design/app/FicheApercuA.dc.html */
+body{margin:0;background:#05070C}
+a{color:#4C9AFF}
+.fap-lock{opacity:.5}
+.dfa{display:flex;min-height:100vh;background:radial-gradient(90% 70% at 70% 0%,#10224a 0%,#081127 45%,#05070C 100%);color:#FFFFFF;font-family:var(--font-body)}
+.dfa-main{flex:1 1 auto;min-width:0;box-sizing:border-box;min-height:100vh;padding:clamp(40px,7vh,64px) clamp(32px,4.4vw,64px);display:flex;flex-direction:column;justify-content:center}
+.dfa-top{display:flex;align-items:center;gap:16px}
+.dfa-back{width:48px;height:48px;flex-shrink:0;border-radius:50%;background:rgba(255,255,255,0.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;display:grid;place-items:center;text-decoration:none;transition:background .2s ease}
+.dfa-back:hover{background:rgba(255,255,255,0.10)}
+.dfa-top img{width:44px;height:44px;border-radius:11px;flex-shrink:0}
+.dfa-name{min-width:0;font-family:var(--font-display);font-weight:700;font-size:32px;letter-spacing:-0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfa-cols{margin-top:clamp(32px,6vh,56px);display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:clamp(40px,5vw,72px);align-items:center}
+.dfa-num{font-family:var(--font-display);font-weight:700;font-size:clamp(88px,8.4vw,120px);line-height:0.84;letter-spacing:-0.06em}
+.dfa-sub{margin-top:18px;font-size:19px;line-height:26px;color:#C7CDD8}
+.dfa-money{margin-top:4px;font-size:24px;line-height:30px;font-weight:600;color:#9AC4FF}
+.dfa-facts{margin-top:32px;display:flex;flex-direction:column;gap:10px;font-size:17px;line-height:24px;color:#8E97A8}
+.dfa-facts b{color:#FFFFFF;font-weight:600}
+.dfa-cta{margin-top:40px;width:100%;max-width:380px;justify-content:space-between}
+.dfa-h2{margin:0;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em}
+.dfa-thumbs{margin-top:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.dfa-th{-webkit-appearance:none;appearance:none;position:relative;height:clamp(160px,22vh,200px);margin:0;padding:0;border:0;border-radius:18px;overflow:hidden;background:#111827;color:#FFFFFF;font:inherit;text-align:left;cursor:pointer;transition:transform .25s ease}
+.dfa-th:hover{transform:translateY(-3px)}
+.dfa-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dfa-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,12,0) 45%,rgba(5,7,12,0.86) 100%)}
+.dfa-v{position:absolute;left:14px;bottom:12px;font-family:var(--font-display);font-weight:700;font-size:24px;letter-spacing:-0.03em}
+.dfa-lk{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;background:rgba(5,7,12,0.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.16);display:grid;place-items:center}
+.dfa-ring{position:absolute;inset:0;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);pointer-events:none}
+.dfa-grid{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dfa-tile{-webkit-appearance:none;appearance:none;height:88px;box-sizing:border-box;margin:0;padding:0 22px;border:0;border-radius:20px;background:rgba(255,255,255,0.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10);color:#FFFFFF;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:16px;transition:background .2s ease}
+.dfa-tile:hover{background:rgba(255,255,255,0.08)}
+.dfa-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dfa-tt b{font-family:var(--font-display);font-weight:700;font-size:24px;line-height:28px;letter-spacing:-0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfa-tt span{font-size:15px;line-height:20px;color:#8E97A8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfa-tile svg{flex-shrink:0}
+.dfa-back:focus-visible,.dfa-th:focus-visible,.dfa-tile:focus-visible{outline:none;box-shadow:0 0 0 2px #05070C,0 0 0 4px #4C9AFF !important}
+@media (max-width: 1100px){.dfa-cols{grid-template-columns:minmax(0,1fr);align-items:start}.dfa-cta{max-width:420px}}
