@@ -157,8 +157,8 @@ body{margin:0;background:#05070C}
 <sc-if value="{{sec.abo}}" hint-placeholder-val="{{false}}">
 <header class="reg-head"><h2>Formule et facturation</h2><span>{{aboSub}}</span></header>
 <sc-if value="{{me.free}}" hint-placeholder-val="{{true}}"><div id="reg-formule" class="reg-plan" style="{{glow.formule}}">
-<span style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;"><span style="display: flex; align-items: center; gap: 10px;"><span style="font-size: 17px; font-weight: 700;">Kopycat Pro</span><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span class="reg-pill reg-orange">Black Friday · fin dans {{bfTime}}</span></sc-if></span><span class="reg-seg" role="radiogroup" aria-label="Formule"><button type="button" role="radio" aria-checked="{{billM}}" onClick="{{pickM}}">Mensuel</button><button type="button" role="radio" aria-checked="{{billY}}" onClick="{{pickY}}">Annuel<sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 11px; font-weight: 700; color: #FF9C57;">−50 %</span></sc-if><sc-if value="{{m40}}" hint-placeholder-val="{{true}}"><span style="font-size: 11px; font-weight: 700; color: #4C9AFF;">−40 %</span></sc-if></button></span></span>
-<span style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;"><span style="display: flex; flex-direction: column; gap: 6px;"><span style="display: flex; align-items: baseline; gap: 8px;"><sc-if value="{{strikeOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 16px; color: var(--ink-faint); text-decoration: line-through;">{{pMois}}</span></sc-if><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{price}}</span><span style="font-size: 14px; color: var(--ink-muted);">/ mois</span></span><span style="font-size: 13px; color: var(--ink-muted);">{{priceSub}}</span></span><a class="reg-cta" href="{{ctaHref}}" style="{{ctaStyle}}">{{ctaLabel}}</a></span>
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;"><span style="display: flex; align-items: center; gap: 10px;"><span style="font-size: 17px; font-weight: 700;">Kopycat Pro</span><sc-if value="{{bfOn}}" hint-placeholder-val="{{true}}"><span class="reg-pill reg-orange">Black Friday · fin dans {{bfTime}}</span></sc-if></span><span class="reg-seg" role="radiogroup" aria-label="Formule"><button type="button" role="radio" aria-checked="{{billM}}" onClick="{{pickM}}">Mensuel</button><button type="button" role="radio" aria-checked="{{billV}}" onClick="{{pickV}}">À vie</button></span></span>
+<span style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;"><span style="display: flex; flex-direction: column; gap: 6px;"><span style="display: flex; align-items: baseline; gap: 8px;"><sc-if value="{{strikeOn}}" hint-placeholder-val="{{true}}"><span style="font-size: 16px; color: var(--ink-faint); text-decoration: line-through;">{{pMois}}</span></sc-if><span style="font-family: var(--font-display); font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums;">{{price}}</span><span style="font-size: 14px; color: var(--ink-muted);">{{priceUnit}}</span></span><span style="font-size: 13px; color: var(--ink-muted);">{{priceSub}}</span></span><a class="reg-cta" href="{{ctaHref}}" style="{{ctaStyle}}">{{ctaLabel}}</a></span>
 <span class="reg-inc"><sc-for list="{{inc}}" as="i" hint-placeholder-count="6"><span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0; color: var(--accent);"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{i}}</span></sc-for></span>
 </div></sc-if>
 <sc-if value="{{aboLoading}}" hint-placeholder-val="{{false}}"><div class="reg-card reg-wait" aria-busy="true" style="padding: 20px 22px; display: flex; align-items: center; gap: 14px;"><span class="reg-skel" style="width: 44px; height: 44px; border-radius: 12px;"></span><span style="flex: 1; display: flex; flex-direction: column; gap: 8px;"><span class="reg-skel" style="width: 46%; height: 14px;"></span><span class="reg-skel" style="width: 30%; height: 12px;"></span></span></div></sc-if><sc-if value="{{proSub}}" hint-placeholder-val="{{false}}"><div id="reg-formule" class="reg-card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; {{glow.formule}}"><span style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;"><span style="display: flex; align-items: center; gap: 14px;"><span style="width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent);"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span style="display: flex; flex-direction: column; gap: 4px;"><span style="display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; flex-wrap: wrap;">Kopycat Pro · {{subName}}<span class="reg-pill {{subPillCls}}">{{subPill}}</span></span><span style="font-size: 13px; color: var(--ink-muted);">{{subPrice}}</span></span></span><sc-if value="{{manageOn}}" hint-placeholder-val="{{true}}"><a class="reg-btn" href="{{manageUrl}}" target="_blank" rel="noopener" style="text-decoration: none;">Gérer mon paiement<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></a></sc-if></span><sc-if value="{{periodOn}}" hint-placeholder-val="{{true}}"><span style="display: flex; flex-direction: column; gap: 8px;"><span style="position: relative; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden;"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{periodPct}}; border-radius: 3px; background: {{periodInk}};"></span></span><span style="display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ink-faint);"><span>{{periodLeft}}</span><span style="text-align: right;">{{periodRight}}</span></span></span></sc-if></div></sc-if><sc-if value="{{proNoSub}}" hint-placeholder-val="{{false}}"><div id="reg-formule" class="reg-card" style="padding: 18px 20px; display: flex; align-items: center; gap: 14px; {{glow.formule}}"><span style="width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent);"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0;"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span style="display: flex; flex-direction: column; gap: 4px;"><span style="display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700;">Kopycat Pro<span class="reg-pill reg-green">Actif</span></span><span style="font-size: 13px; color: var(--ink-muted);">Ton compte a accès à tout Kopycat.</span></span></div></sc-if>
@@ -261,7 +261,7 @@ class Component extends DCLogic {
       ['motdepasse', 'securite', this.tr('Mot de passe'), this.tr('Sécurité'), this.tr('changer mot de passe password sécurité connexion')],
       ['appareil', 'securite', this.tr('Cet appareil'), this.tr('Sécurité'), this.tr('session connexion sécurité')],
       ['autres', 'securite', this.tr('Déconnecter les autres appareils'), this.tr('Sécurité'), this.tr('sessions appareils déconnexion sécurité téléphone ordinateur')],
-      ['formule', 'abo', pro ? this.tr('Ma formule') : this.tr('Passer Pro'), this.tr('Formule et facturation'), this.tr('abonnement pro prix mensuel annuel payer black friday offre formule')],
+      ['formule', 'abo', pro ? this.tr('Ma formule') : this.tr('Passer Pro'), this.tr('Formule et facturation'), this.tr('abonnement pro prix mensuel à vie payer offre formule')],
       ['recus', 'abo', this.tr('Reçus'), this.tr('Formule et facturation'), this.tr('factures facturation paiements reçus')],
       ...(this.langOn ? [['langue', 'profil', this.tr('Langue'), this.tr('Profil'), this.tr('langue anglais français english language')]] : [])
     ];
@@ -295,22 +295,19 @@ class Component extends DCLogic {
     // Formule
     const now = st.now || Date.now();
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - now);
-    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
-    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € ; sans prop (la
+    // maquette, un compte d’avant le test), 29,99 €. Le tarif Whop suit le même bras.
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? this.tr('19,99 €') : this.tr('29,99 €');
-    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
-    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
-    const m40 = now >= Date.parse('2026-12-07T00:00:00+01:00');
-    const pAn = m40 ? (p19 ? this.tr('143,88 €') : this.tr('215,88 €')) : p19 ? this.tr('239,88 €') : this.tr('359,88 €');
-    const pMoisAn = m40 ? (p19 ? this.tr('11,99 €') : this.tr('17,99 €')) : pMois;
+    // Le plan à vie remplace l’annuel (décision du fondateur, 09/12/2026 ; convex/whop.ts, PLANS.vie) : 49 € (59 $) payés une
+    // fois, le même prix dans les deux bras du test.
+    const pVie = this.tr('49 €');
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = this.tr('{n}j', { n: Math.floor(bfLeft / 864e5) }) + ' ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
-    const bill = st.bill || 'y';
+    const bill = st.bill || 'v';
     const checkout = p.checkout || {};
     const total = typeof p.total === 'number' && p.total > 0 ? p.total : 516;
-    const orange = bill === 'y' && bfLeft > 0;
     // Fermer le compte
     const delMatch = !!u.email && String(st.delEmail || '').trim().toLowerCase() === String(u.email).trim().toLowerCase();
     const delNeedsPw = p.onDelete ? !!u.hasPassword : true;
@@ -335,7 +332,8 @@ class Component extends DCLogic {
     const sub = abo && abo.sub;
     const eur = (a, c) => (a == null ? '' : this.lang === 'en' ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: String(c || 'eur').toUpperCase() }).format(Number(a)) : Number(a).toFixed(2).replace('.', ',') + (String(c || 'eur').toLowerCase() === 'eur' ? ' €' : ' ' + String(c).toUpperCase()));
     const yearly = !!sub && sub.formule === 'annuel';
-    const end = sub && sub.periodEnd;
+    const lifetime = !!sub && sub.formule === 'vie'; // le plan à vie : ni période, ni prochain paiement, ni résiliation
+    const end = !lifetime && sub && sub.periodEnd;
     const days = yearly ? 365 : 30;
     const start = end ? end - days * 864e5 : null;
     const pct = end ? Math.max(3, Math.min(100, Math.round(((now - start) / (end - start)) * 100))) : 0;
@@ -434,20 +432,20 @@ class Component extends DCLogic {
           clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 4000);
         }, () => this.setState({ busy: null, toast: { text: this.tr('Pas fait : vérifie ta connexion.') } }));
       },
-      aboSub: pro ? this.tr('Ton abonnement et tes reçus.') : this.tr('Tu es en aperçu : tu vois le top 3 des apps.'),
+      aboSub: pro ? (lifetime ? this.tr('Ta formule et tes reçus.') : this.tr('Ton abonnement et tes reçus.')) : this.tr('Tu es en aperçu : tu vois le top 3 des apps.'),
       proSub: pro && !!sub, proNoSub: pro && p.abo !== undefined && !sub, aboLoading: pro && p.abo === undefined,
-      subName: yearly ? this.tr('annuel') : this.tr('mensuel'),
+      subName: lifetime ? this.tr('à vie') : yearly ? this.tr('annuel') : this.tr('mensuel'),
       // Audit Q53 : l'état vient de sub.active (le serveur, convex/whop.ts) ; une adhésion terminée ne s'affiche plus « Actif ».
       subPill: !sub ? '' : !sub.active ? this.tr('Terminé') : sub.cancelAtPeriodEnd ? this.tr('Résilié') : sub.status === 'past_due' ? this.tr('Paiement en retard') : sub.status === 'trialing' ? this.tr('Essai') : this.tr('Actif'),
       subPillCls: !sub ? '' : !sub.active || sub.cancelAtPeriodEnd ? 'reg-grey' : sub.status === 'past_due' ? 'reg-amber' : 'reg-green',
-      subPrice: sub && sub.price ? (yearly ? this.tr('{p} par an', { p: eur(sub.price, sub.currency) }) : this.tr('{p} par mois', { p: eur(sub.price, sub.currency) })) : '',
+      subPrice: sub && sub.price ? (lifetime ? this.tr('{p} payés une fois', { p: eur(sub.price, sub.currency) }) : yearly ? this.tr('{p} par an', { p: eur(sub.price, sub.currency) }) : this.tr('{p} par mois', { p: eur(sub.price, sub.currency) })) : '',
       manageOn: !!(sub && sub.manageUrl), manageUrl: (sub && sub.manageUrl) || '#',
       periodOn: !!end, periodPct: pct + '%', periodInk: sub && sub.cancelAtPeriodEnd ? 'rgba(255,255,255,0.35)' : 'var(--accent)',
       periodLeft: start ? this.tr('Payé le {d}', { d: dd(start) }) : '',
       periodRight: !end ? '' : !sub.active ? this.tr('Terminé le {d}', { d: dd(end) }) : sub.cancelAtPeriodEnd ? this.tr('Accès jusqu’au {d}', { d: dd(end) }) : this.tr('Prochain paiement le {d}', { d: dd(end) }) + (sub.price ? ' · ' + eur(sub.price, sub.currency) : ''),
       endTxt: end ? dd(end) : this.tr('la fin de la période'),
       pays, recusCount: pays.length ? '' : this.tr('Aucun pour l’instant'), recusHelp: pays.length ? this.tr('Émis par Whop. Les factures sont dans « Gérer mon paiement ».') : this.tr('Tes reçus arriveront ici après chaque paiement.'),
-      canCancel: pro && !!sub && sub.active && !sub.cancelAtPeriodEnd, canResume: pro && !!sub && sub.active && sub.cancelAtPeriodEnd,
+      canCancel: pro && !!sub && !lifetime && sub.active && !sub.cancelAtPeriodEnd, canResume: pro && !!sub && !lifetime && sub.active && sub.cancelAtPeriodEnd,
       subBusy: !!st.subBusy, subErr: st.subErr || '',
       cancelLabel: st.subBusy ? this.tr('Résiliation…') : this.tr('Résilier'), resumeLabel: st.subBusy ? this.tr('Reprise…') : this.tr('Reprendre l’abonnement'),
       confirmOn: !!st.confirm,
@@ -457,20 +455,18 @@ class Component extends DCLogic {
       confirmCancel: () => doCancel(true), resume: () => doCancel(false),
       reasons: REASONS.map((r) => ({ label: REASON_L[r], on: st.reason === r ? 'true' : 'false', pick: () => this.setState({ reason: st.reason === r ? null : r }) })),
       bfOn: bfLeft > 0, bfTime,
-      billM: bill === 'm' ? 'true' : 'false', billY: bill === 'y' ? 'true' : 'false',
-      pickM: () => this.setState({ bill: 'm' }), pickY: () => this.setState({ bill: 'y' }),
-      // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois, sans
-      // réduction ni prix barré (le serveur choisit le tarif Whop par date, convex/whop.ts).
-      strikeOn: bill === 'y' && bfLeft > 0, pMois,
-      price: bill === 'y' ? (bfLeft > 0 ? this.tr('14,99 €') : pMoisAn) : pMois, m40: m40 && bfLeft === 0,
-      priceSub: bill === 'y' ? this.tr('{p} aujourd’hui, puis chaque année. Annulable en un clic.', { p: bfLeft > 0 ? this.tr('179,88 €') : pAn }) : this.tr('{p} aujourd’hui, puis chaque mois. Sans engagement.', { p: pMois }),
-      ctaLabel: this.tr('Passer Pro · {p}', { p: bill === 'y' ? (bfLeft > 0 ? this.tr('179,88 €') : pAn) : pMois }),
-      ctaHref: (bill === 'y' ? checkout.annuel : checkout.mensuel) || '/tarifs',
-      ctaStyle: orange ? 'background: linear-gradient(180deg, #FF9A4D, #FF641A); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 22px rgba(255,106,31,0.3);' : 'background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 8px 22px rgba(11,111,224,0.3);',
+      billM: bill === 'm' ? 'true' : 'false', billV: bill === 'v' ? 'true' : 'false',
+      pickM: () => this.setState({ bill: 'm' }), pickV: () => this.setState({ bill: 'v' }),
+      strikeOn: false, pMois,
+      price: bill === 'v' ? pVie : pMois, priceUnit: bill === 'v' ? this.tr('une fois') : this.tr('/ mois'),
+      priceSub: bill === 'v' ? this.tr('Payé une fois, sans abonnement.') : this.tr('{p} aujourd’hui, puis chaque mois. Sans engagement.', { p: pMois }),
+      ctaLabel: this.tr('Passer Pro · {p}', { p: bill === 'v' ? pVie : pMois }),
+      ctaHref: (bill === 'v' ? checkout.vie : checkout.mensuel) || '/tarifs',
+      ctaStyle: 'background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 8px 22px rgba(11,111,224,0.3);',
       inc: [this.tr('Les {n} apps et leur classement', { n: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) }), this.tr('Les formats qui explosent'), this.tr('Les créateurs derrière chaque app'), this.tr('Tous les marchés'), this.tr('Les alertes « vidéo qui explose »'), this.tr('Tes dossiers, sans limite')],
       // Fermer avec un abonnement en cours : il est résilié chez Whop d'abord, tout de suite (convex/users.ts, deleteAccount).
-      delHint: sub && sub.active ? this.tr('Résilie ton abonnement Pro et supprime ton compte, tes dossiers, tes suivis et tes alertes.') : this.tr('Supprime ton compte, tes dossiers, tes suivis et tes alertes.'),
-      delWarn: sub && sub.active ? this.tr('Ton abonnement Kopycat Pro est résilié tout de suite : l’accès Pro s’arrête et tu n’es plus prélevé. Puis tout est effacé, sans retour possible.') : this.tr('Tout est effacé, sans retour possible.'),
+      delHint: sub && sub.active && !lifetime ? this.tr('Résilie ton abonnement Pro et supprime ton compte, tes dossiers, tes suivis et tes alertes.') : this.tr('Supprime ton compte, tes dossiers, tes suivis et tes alertes.'),
+      delWarn: sub && sub.active ? (lifetime ? this.tr('Ton accès Kopycat Pro à vie s’arrête. Puis tout est effacé, sans retour possible.') : this.tr('Ton abonnement Kopycat Pro est résilié tout de suite : l’accès Pro s’arrête et tu n’es plus prélevé. Puis tout est effacé, sans retour possible.')) : this.tr('Tout est effacé, sans retour possible.'),
       // Audit S27 : le mot de passe est demandé pour un compte « mot de passe » (sur le canevas, le champ est montré).
       delShown: !!st.del, delClosed: !st.del, delEmail: st.delEmail || '', delErr: st.delErr || '',
       delNeedsPw: delNeedsPw, delPw: st.delPw || '', delPwAsk: delNeedsPw ? ' ' + this.tr('et ton mot de passe.') : '',

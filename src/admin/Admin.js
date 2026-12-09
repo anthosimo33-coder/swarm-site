@@ -80,13 +80,15 @@ function compute(data, period, hideTests, now) {
   const visitsBucket = (a, b) => data.visits.reduce((s, v) => s + (v.hour * HOUR >= a && v.hour * HOUR < b ? v.n : 0), 0);
 
   const active = subs.filter((s) => s.active);
-  const monthly = active.filter((s) => !s.annual).length;
-  const mrr = active.reduce((s, x) => s + x.price / (x.periodDays || (x.annual ? 365 : 30)) * 30, 0);
+  const monthly = active.filter((s) => !s.annual && !s.vie).length;
+  const lifetime = active.filter((s) => s.vie).length;
+  // Le plan à vie (09/12/2026) est payé une fois : il n'entre pas dans le revenu mensuel récurrent.
+  const mrr = active.filter((s) => !s.vie).reduce((s, x) => s + x.price / (x.periodDays || (x.annual ? 365 : 30)) * 30, 0);
   const paidIn = pays.filter((p) => p.status === 'paid' && p.t >= r.from && p.t < end);
   const k = {
     visits: visitsBucket(r.from, end), prevVisits: r.prevFrom === null ? null : visitsBucket(r.prevFrom, r.from),
     signups: count(signups, r.from, end), prevSignups: r.prevFrom === null ? null : count(signups, r.prevFrom, r.from),
-    newSubs: count(subs, r.from, end), active: active.length, monthly, annual: active.length - monthly, mrr,
+    newSubs: count(subs, r.from, end), active: active.length, monthly, annual: active.length - monthly - lifetime, lifetime, mrr,
     cashed: paidIn.reduce((s, p) => s + p.total, 0),
     cancels: active.filter((s) => s.cancelAtPeriodEnd).length,
     failed: pays.filter((p) => p.status === 'failed' && p.t >= r.from && p.t < end).length,
@@ -103,7 +105,7 @@ function compute(data, period, hideTests, now) {
   const ev = [];
   for (const s of signups) if (s.email !== undefined) ev.push({ t: s.t, kind: 'signup', title: 'Inscription', who: s.email, what: s.google ? 'Google' : 'E-mail' });
   for (const s of subs) {
-    const f = s.annual ? 'Annuel' : 'Mensuel';
+    const f = s.vie ? 'À vie' : s.annual ? 'Annuel' : 'Mensuel';
     ev.push({ t: s.t, kind: 'sub', title: `Abonné · ${f}`, who: s.email, what: s.price ? money(s.price) : '' });
     if (s.active && s.cancelAtPeriodEnd) ev.push({ t: s.updatedAt, kind: 'cancel', title: `Résiliation prévue · ${f}`, who: s.email, what: s.periodEnd ? 'fin le ' + dd(s.periodEnd) : '' });
     else if (!s.active && s.status !== 'unresolved') ev.push({ t: s.updatedAt, kind: 'end', title: `Abonnement terminé · ${f}`, who: s.email, what: '' });
@@ -300,7 +302,7 @@ export default function Admin() {
       h('div', { class: 'ad-kpis' },
         h(Kpi, { label: 'Visites', value: num(k.visits), delta: h(Delta, { cur: k.visits, prev: k.visitsPartial ? null : k.prevVisits }), sub: k.visitsPartial && k.visitsSince ? `Comptées depuis le ${dd(k.visitsSince)}` : narrow ? 'site public' : 'Accueil et tarifs, une par onglet', spark: narrow ? null : h(Spark, { vals: series.map((s) => s.vis), color: BLUE }) }),
         h(Kpi, { label: 'Inscriptions', value: num(k.signups), delta: h(Delta, { cur: k.signups, prev: k.prevSignups }), sub: k.visitsPartial ? (narrow ? 'sur la période' : 'Sur la période') : narrow ? pct(k.signups, k.visits) : `${pct(k.signups, k.visits)} des visites`, spark: narrow ? null : h(Spark, { vals: series.map((s) => s.ins), color: BLUE }) }),
-        h(Kpi, { label: 'Abonnés actifs', value: num(k.active), delta: k.newSubs > 0 ? h('span', { class: 'ad-delta', style: { color: OK } }, icon(ICONS.up, 12), `+${num(k.newSubs)} nouveau${k.newSubs > 1 ? 'x' : ''}`) : null, sub: narrow ? `${k.monthly} M · ${k.annual} A` : `${k.monthly} mensuel${k.monthly > 1 ? 's' : ''} · ${k.annual} annuel${k.annual > 1 ? 's' : ''}`, spark: narrow ? null : h(Spark, { vals: activeCurve, color: GREEN }) }),
+        h(Kpi, { label: 'Abonnés actifs', value: num(k.active), delta: k.newSubs > 0 ? h('span', { class: 'ad-delta', style: { color: OK } }, icon(ICONS.up, 12), `+${num(k.newSubs)} nouveau${k.newSubs > 1 ? 'x' : ''}`) : null, sub: narrow ? `${k.monthly} M · ${k.lifetime} V${k.annual ? ` · ${k.annual} A` : ''}` : `${k.monthly} mensuel${k.monthly > 1 ? 's' : ''} · ${k.lifetime} à vie${k.annual ? ` · ${k.annual} annuel${k.annual > 1 ? 's' : ''}` : ''}`, spark: narrow ? null : h(Spark, { vals: activeCurve, color: GREEN }) }),
         h(Kpi, { label: narrow ? 'Revenu mensuel' : 'Revenu mensuel récurrent', value: k.mrr.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), unit: '€', sub: narrow ? 'récurrent' : `Encaissé sur la période : ${money(k.cashed)}` })),
       h('div', { class: 'ad-row' },
         h('section', { class: 'ad-card ad-chartcard' },

@@ -127,9 +127,9 @@ const COCHE = svg(26, h('path', { d: 'M5 12.5l4.5 4.5L19 7.5', fill: 'none', str
 
 /**
  * La feuille de paiement. Props :
- * - formule : 'mensuel' ou 'annuel' ; mobile : feuille (téléphone) ou fenêtre (ordinateur) ;
+ * - formule : 'mensuel' ou 'vie' (le plan à vie, 09/12/2026 ; 'annuel' : une page d'avant) ; mobile : feuille (téléphone) ou fenêtre (ordinateur) ;
  * - email : celui du compte, prérempli et verrouillé dans le formulaire Whop ;
- * - prepare() : la promesse du serveur (convex/whop.ts, checkout) → { url, conf, price, currency, days }, souvent déjà
+ * - prepare() : la promesse du serveur (convex/whop.ts, checkout) → { url, conf, price, currency, days, once }, souvent déjà
  *   lancée à l'affichage du paywall (preparer) ;
  * - onClose(), onDejaPro() (le serveur refuse : compte déjà Pro), onPaye(completion) ;
  * - mesurer(etape, props) : l'événement « caisse » ;
@@ -226,9 +226,11 @@ export function Paiement(p) {
     };
   }, [essai]);
 
-  const annuel = p.formule === 'annuel';
-  const titre = annuel ? $T('Kopycat Pro, annuel', 'Kopycat Pro, yearly') : $T('Kopycat Pro, mensuel', 'Kopycat Pro, monthly');
-  const suite = info && info.days >= 360 ? $T('aujourd’hui, pour 12 mois', 'today, for 12 months') : $T('aujourd’hui, puis chaque mois', 'today, then every month');
+  // Le plan à vie (09/12/2026) : payé une fois. Le tarif rendu par le serveur fait foi (`once`), la formule sert d'ici là.
+  const vie = info ? info.once === true : p.formule === 'vie';
+  const annuel = !vie && (info ? info.days >= 360 : p.formule === 'annuel');
+  const titre = vie ? $T('Kopycat Pro, à vie', 'Kopycat Pro, lifetime') : annuel ? $T('Kopycat Pro, annuel', 'Kopycat Pro, yearly') : $T('Kopycat Pro, mensuel', 'Kopycat Pro, monthly');
+  const suite = vie ? $T('payés une seule fois', 'paid once') : annuel ? $T('aujourd’hui, pour 12 mois', 'today, for 12 months') : $T('aujourd’hui, puis chaque mois', 'today, then every month');
   const enTete = h('div', { class: 'pay-hd' },
     h('div', { class: 'pay-hd-t' },
       h('p', { class: 'pay-nom', id: 'pay-titre' }, titre),
@@ -245,8 +247,8 @@ export function Paiement(p) {
         h('b', null, $T('Nous te remboursons et t’envoyons 100 €', 'We refund you and send you $100'))),
       CHEVRON(garantie)),
     garantie ? h('div', { class: 'pay-gar-txt', id: 'pay-gar-txt' },
-      h('p', null, $T('Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.',
-        'Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the annual plan, and send you $100 on top within 14 days.')),
+      h('p', null, $T('Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même le plan à vie, et on te vire 100 € en plus sous 14 jours.',
+        'Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the lifetime plan, and send you $100 on top within 14 days.')),
       h('a', { href: $p('/cgv#garantie'), target: '_blank', rel: 'noopener' }, $T('Conditions complètes dans les CGV', 'Full terms in the Terms of Sale'))) : null);
 
   let corps;

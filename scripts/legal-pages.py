@@ -142,23 +142,25 @@ cgv = page("cgv", "Conditions générales de vente",
 <p>Les présentes conditions générales de vente (CGV) s’appliquent à tout abonnement au service Kopycat souscrit sur le site par une personne physique ou morale (le « Membre »), auprès de {SOC} (« JARVIA STUDIO »). Souscrire un abonnement vaut acceptation des CGV en vigueur à ce moment.</p>
 
 <h2>2. Le service</h2>
-<p>Kopycat est un service en ligne qui repère les applications, les formats de vidéos et les créateurs qui font des vues sur TikTok et Instagram, à partir d’informations publiques, et les présente par marché, par niche et dans le temps. L’abonnement Kopycat Pro donne accès à l’ensemble des apps, marchés, fiches et vidéos du service, pendant toute la durée de l’abonnement.</p>
+<p>Kopycat est un service en ligne qui repère les applications, les formats de vidéos et les créateurs qui font des vues sur TikTok et Instagram, à partir d’informations publiques, et les présente par marché, par niche et dans le temps. L’abonnement Kopycat Pro donne accès à l’ensemble des apps, marchés, fiches et vidéos du service, pendant toute la durée de l’abonnement, ou sans limite de durée pour le plan à vie (article 5).</p>
 <p>Kopycat est un outil d’information. Il ne garantit aucun résultat : vues, téléchargements ou revenus dépendent de ce que chaque Membre en fait. Les chiffres affichés sont des relevés de sources publiques et peuvent comporter des écarts.</p>
 
 <h2>3. Prix</h2>
 <ul>
 <li>Kopycat Pro mensuel : 29,99 € TTC par mois.</li>
-<li>Kopycat Pro annuel : 359,88 € TTC par an.</li>
-<li>Sur le site en anglais, les mêmes formules en dollars américains : 29,99 $ US par mois et 359,88 $ US par an, toutes taxes comprises.</li>
+<li>Kopycat Pro à vie : 49 € TTC, payés une seule fois.</li>
+<li>Sur le site en anglais, les mêmes formules en dollars américains : 29,99 $ US par mois, et 59 $ US une seule fois pour le plan à vie, toutes taxes comprises.</li>
 </ul>
 <p>Les prix sont indiqués en euros, toutes taxes comprises (TVA française de 20 % incluse), ou en dollars américains toutes taxes comprises sur le site en anglais. JARVIA STUDIO peut modifier ses prix ; un nouveau prix ne s’applique qu’à la période d’abonnement suivante, après information du Membre.</p>
-<p>Pendant un test de prix ouvert le 6 décembre 2026, une partie des nouveaux visiteurs, tirée au hasard, se voit proposer Kopycat Pro à 19,99 € TTC par mois ou 239,88 € TTC par an (19,99 $ US et 239,88 $ US toutes taxes comprises sur le site en anglais). Le prix applicable est celui affiché au Membre au moment de la souscription.</p>
+<p>Pendant un test de prix ouvert le 6 décembre 2026, une partie des nouveaux visiteurs, tirée au hasard, se voit proposer Kopycat Pro à 19,99 € TTC par mois (19,99 $ US toutes taxes comprises sur le site en anglais) ; le plan à vie est au même prix pour tous. Le prix applicable est celui affiché au Membre au moment de la souscription.</p>
+<p>L’abonnement annuel n’est plus proposé. Un abonnement annuel déjà souscrit garde le prix affiché lors de sa souscription et continue de se renouveler chaque année jusqu’à sa résiliation.</p>
 
 <h2>4. Commande et paiement</h2>
-<p>L’abonnement se souscrit en ligne depuis la page Tarifs, après création d’un compte. Le paiement se fait par carte bancaire, au moment de la souscription puis à chaque renouvellement, par l’intermédiaire de Whop (Whop, Inc.), prestataire de paiement sécurisé : JARVIA STUDIO n’a jamais accès aux numéros de carte. Une facture est disponible pour chaque paiement.</p>
+<p>L’abonnement se souscrit en ligne depuis la page Tarifs, après création d’un compte. Le paiement se fait par carte bancaire, au moment de la souscription puis à chaque renouvellement (le plan à vie se paie une seule fois), par l’intermédiaire de Whop (Whop, Inc.), prestataire de paiement sécurisé : JARVIA STUDIO n’a jamais accès aux numéros de carte. Une facture est disponible pour chaque paiement.</p>
 
 <h2>5. Durée, renouvellement et résiliation</h2>
-<p>L’abonnement mensuel se renouvelle automatiquement chaque mois, l’abonnement annuel chaque année, jusqu’à résiliation. Pour l’abonnement annuel, le Membre est informé par e-mail avant chaque renouvellement.</p>
+<p>L’abonnement mensuel se renouvelle automatiquement chaque mois, l’abonnement annuel déjà souscrit chaque année, jusqu’à résiliation. Pour l’abonnement annuel, le Membre est informé par e-mail avant chaque renouvellement.</p>
+<p>Le plan à vie est payé une seule fois et ne se renouvelle pas. Il donne accès à Kopycat Pro sans limite de durée, tant que JARVIA STUDIO exploite le service Kopycat. Il n’y a rien à résilier : le Membre peut fermer son compte à tout moment, ce qui met fin à cet accès.</p>
 <p>Le Membre peut résilier à tout moment depuis les Réglages de son compte (Réglages › Formule et facturation). La résiliation prend effet à la fin de la période déjà payée : l’accès reste ouvert jusque-là, et aucune somme n’est due pour la suite. Une période commencée n’est pas remboursée, sauf exercice du droit de rétractation ci-dessous.</p>
 
 <h2>6. Droit de rétractation</h2>
@@ -170,7 +172,7 @@ cgv = page("cgv", "Conditions générales de vente",
 <ul>
 <li>le Membre publie au moins 2 vidéos par jour pendant les 30 jours qui suivent sa souscription ;</li>
 <li>si, au terme de ces 30 jours, aucun client n’a payé ce que le Membre a lancé, le Membre envoie les liens de ses vidéos à JARVIA STUDIO, à l’adresse figurant dans les <a href="/mentions-legales#contact">mentions légales</a> ;</li>
-<li>après vérification de ces liens, JARVIA STUDIO rembourse au Membre la totalité des sommes payées pour l’abonnement, y compris pour la formule annuelle, et lui verse 100 € en plus (100 $ US pour un abonnement souscrit en dollars), dans les 14 jours.</li>
+<li>après vérification de ces liens, JARVIA STUDIO rembourse au Membre la totalité des sommes payées pour l’abonnement, y compris pour le plan à vie ou la formule annuelle, et lui verse 100 € en plus (100 $ US pour un abonnement souscrit en dollars), dans les 14 jours.</li>
 </ul>
 <p>Cette garantie s’ajoute au droit de rétractation de l’article 6.</p>
 
@@ -191,7 +193,7 @@ cgv = page("cgv", "Conditions générales de vente",
 
 <h2>13. Modification des CGV</h2>
 <p>JARVIA STUDIO peut faire évoluer les CGV. Les CGV applicables sont celles en vigueur à la date de la souscription ou du renouvellement ; le Membre est informé de toute modification avant qu’elle s’applique à lui.</p>
-""", maj="7 décembre 2026")  # garantie « Remboursé + 100 € » (paywall D de /plan) ; avant : test de prix 19,99, 6 déc.
+""", maj="9 décembre 2026")  # le plan à vie (49 €, 59 $) remplace l'annuel ; avant : garantie « Remboursé + 100 € », 7 déc.
 
 conf = page("confidentialite", "Politique de confidentialité",
   "Les données que Kopycat utilise, pourquoi, avec qui, combien de temps, et vos droits.", f"""
@@ -273,23 +275,25 @@ terms_en = page("terms", "Terms of sale",
 <p>These terms of sale (the “Terms”) apply to any subscription to the Kopycat service purchased on the website by an individual or a legal entity (the “Member”) with {SOC_EN} (“JARVIA STUDIO”). Subscribing means accepting the Terms in force at that time.</p>
 
 <h2>2. The service</h2>
-<p>Kopycat is an online service that spots the apps, video formats and creators getting views on TikTok and Instagram, based on public information, and presents them by market, by niche and over time. The Kopycat Pro subscription gives access to all of the service’s apps, markets, pages and videos for as long as the subscription lasts.</p>
+<p>Kopycat is an online service that spots the apps, video formats and creators getting views on TikTok and Instagram, based on public information, and presents them by market, by niche and over time. The Kopycat Pro subscription gives access to all of the service’s apps, markets, pages and videos for as long as the subscription lasts, or with no time limit for the lifetime plan (section 5).</p>
 <p>Kopycat is an information tool. It guarantees no results: views, downloads and revenue depend on what each Member does with it. The figures shown are taken from public sources and may contain discrepancies.</p>
 
 <h2>3. Price</h2>
 <ul>
 <li>Kopycat Pro monthly: €29.99 per month, taxes included.</li>
-<li>Kopycat Pro yearly: €359.88 per year, taxes included.</li>
-<li>On the English-language website, the same plans in US dollars: $29.99 per month and $359.88 per year, taxes included.</li>
+<li>Kopycat Pro lifetime: €49, taxes included, paid once.</li>
+<li>On the English-language website, the same plans in US dollars: $29.99 per month, and $59 paid once for the lifetime plan, taxes included.</li>
 </ul>
 <p>Prices are shown including all taxes: in euros (20% French VAT included) or, on the English-language website, in US dollars. JARVIA STUDIO may change its prices; a new price only applies from the next subscription period, after the Member has been informed.</p>
-<p>During a price test opened on December 6, 2026, some new visitors, picked at random, are offered Kopycat Pro at €19.99 per month or €239.88 per year, taxes included ($19.99 and $239.88, taxes included, on the English-language website). The applicable price is the one shown to the Member when subscribing.</p>
+<p>During a price test opened on December 6, 2026, some new visitors, picked at random, are offered Kopycat Pro at €19.99 per month, taxes included ($19.99, taxes included, on the English-language website); the lifetime plan is the same price for everyone. The applicable price is the one shown to the Member when subscribing.</p>
+<p>The yearly subscription is no longer offered. A yearly subscription already taken keeps the price shown when it was taken and keeps renewing every year until it is canceled.</p>
 
 <h2>4. Ordering and payment</h2>
-<p>Subscriptions are purchased online from the Pricing page, after creating an account. Payment is made by credit or debit card, when subscribing and then at each renewal, through Whop (Whop, Inc.), a secure payment provider; JARVIA STUDIO never has access to card numbers. An invoice is available for each payment.</p>
+<p>Subscriptions are purchased online from the Pricing page, after creating an account. Payment is made by credit or debit card, when subscribing and then at each renewal (the lifetime plan is paid once), through Whop (Whop, Inc.), a secure payment provider; JARVIA STUDIO never has access to card numbers. An invoice is available for each payment.</p>
 
 <h2>5. Term, renewal and cancellation</h2>
-<p>The monthly subscription renews automatically every month, and the yearly subscription every year, until it is canceled. For the yearly subscription, the Member is notified by email before each renewal.</p>
+<p>The monthly subscription renews automatically every month, and a yearly subscription already taken every year, until it is canceled. For the yearly subscription, the Member is notified by email before each renewal.</p>
+<p>The lifetime plan is paid once and does not renew. It gives access to Kopycat Pro with no time limit, for as long as JARVIA STUDIO operates the Kopycat service. There is nothing to cancel: the Member can close their account at any time, which ends this access.</p>
 <p>The Member can cancel at any time from their account settings (Settings › Plan &amp; billing). Cancellation takes effect at the end of the period already paid for: access remains available until then, and nothing further is owed. A period that has already started is not refunded, unless the Member exercises the right of withdrawal described below.</p>
 
 <h2>6. Right of withdrawal</h2>
@@ -301,7 +305,7 @@ terms_en = page("terms", "Terms of sale",
 <ul>
 <li>the Member publishes at least 2 videos a day for the 30 days following their subscription;</li>
 <li>if, at the end of those 30 days, no customer has paid for what the Member launched, the Member sends the links to their videos to JARVIA STUDIO at the address given in the <a href="/en/legal#contact">legal notice</a>;</li>
-<li>after checking those links, JARVIA STUDIO refunds the Member all amounts paid for the subscription, including for the yearly plan, and pays them an additional US$100 (€100 for a subscription in euros), within 14 days.</li>
+<li>after checking those links, JARVIA STUDIO refunds the Member all amounts paid for the subscription, including for the lifetime or yearly plan, and pays them an additional US$100 (€100 for a subscription in euros), within 14 days.</li>
 </ul>
 <p>This guarantee is in addition to the right of withdrawal in section 6.</p>
 
@@ -322,7 +326,7 @@ terms_en = page("terms", "Terms of sale",
 
 <h2>13. Changes to the Terms</h2>
 <p>JARVIA STUDIO may update the Terms. The applicable Terms are those in force on the date of subscription or renewal; the Member is informed of any change before it applies to them.</p>
-""", maj="December 7, 2026", lang='en')  # "Refunded + $100" guarantee (/plan paywall D) ; before: price test at 19.99, Dec 6
+""", maj="December 9, 2026", lang='en')  # the lifetime plan ($59, €49) replaces the yearly plan ; before: "Refunded + $100" guarantee, Dec 7
 
 privacy_en = page("privacy", "Privacy policy",
   "What data Kopycat uses, why, who it’s shared with, how long it’s kept, and your rights.", f"""

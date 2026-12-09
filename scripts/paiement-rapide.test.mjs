@@ -21,7 +21,7 @@ const { preparer } = await import(path.join(root, 'src/paiement.js'));
   const a = preparer('u1|mensuel|eur', lancer);
   const b = preparer('u1|mensuel|eur', lancer);
   ok(a === b && appels === 1, `la préparation lancée au paywall est reprise au clic (${appels} appel(s))`);
-  preparer('u1|annuel|eur', lancer);
+  preparer('u1|vie|eur', lancer);
   ok(appels === 2, `une autre formule a sa propre préparation (${appels})`);
 
   let essais = 0;
@@ -61,10 +61,10 @@ const { preparer } = await import(path.join(root, 'src/paiement.js'));
 {
   const plan = lire('src/main-plan.js');
   ok(/if \(event === 'paywall_vu'\) setSurPaywall\(true\)/.test(plan), '/plan : arriver sur le paywall (paywall_vu) lance la préparation, pas seulement un rechargement dessus');
-  ok(/preparerCaisse\('mensuel'\); preparerCaisse\('annuel'\)/.test(plan) && /prepare: \(\) => preparerCaisse\(caisse\)/.test(plan),
-    '/plan : les deux formules se préparent au paywall, et la feuille reprend la préparation');
+  ok(/preparerCaisse\('mensuel'\); preparerCaisse\('vie'\)/.test(plan) && /prepare: \(\) => preparerCaisse\(caisse\)/.test(plan),
+    '/plan : les deux formules (mensuel, à vie) se préparent au paywall, et la feuille reprend la préparation');
   const app = lire('src/app/main.js');
-  ok(/if \(free && viewer\) \{ preparerCaisse\('mensuel'\); preparerCaisse\('annuel'\); \}/.test(app) && /prepare: \(\) => preparerCaisse\(caisse\)/.test(app),
+  ok(/if \(free && viewer\) \{ preparerCaisse\('mensuel'\); preparerCaisse\('vie'\); \}/.test(app) && /prepare: \(\) => preparerCaisse\(caisse\)/.test(app),
     'app : même préparation sur les formules et l’aperçu, sans abonnement seulement');
 }
 

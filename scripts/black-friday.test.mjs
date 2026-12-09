@@ -88,35 +88,30 @@ if (have) {
 }
 
 // ─── 2. Écrans ───
+// Le plan à vie remplace l'annuel (décision du fondateur, 09/12/2026) : la carte annuelle, qui portait le Black Friday
+// (−50 %, 14,99 €, 179,88 €, prix barré), a disparu des écrans. Le 2/12 comme aujourd'hui, aucun reste du Black Friday ni
+// de l'annuel, et le plan à vie à 49 €. (Le Black Friday lui-même, du 19 au 30/11, est vérifié côté serveur plus haut.)
 const pages = { Tarifs: 'src/pages/Tarifs.js', TarifsMobile: 'src/pages/TarifsMobile.js', Formules: 'src/app/pages/Formules.js', MFormules: 'src/app/pages/MFormules.js', Reglages: 'src/app/pages/Reglages.js' };
-const SANS_BF = new Set(['Formules', 'MFormules']);
 const props = { Reglages: { user: { email: 'a@exemple.fr', pro: false, initiale: 'A' }, section: 'abo', abo: null, checkout: {} } };
 const text = (Page, at, p) => { Date.now = () => at; try { return renderToString(h(Page, p ?? null)).replace(/<style[\s\S]*?<\/style>/g, ''); } finally { Date.now = realNow; } };
+const RESTES = ['−50', '−40', 'line-through', '14,99', '179,88', 'Économise', 'Black Friday', 'J’en profite', '359,88', '215,88', '17,99', 'par an', 'Annuel'];
 for (const [n, f] of Object.entries(pages)) {
   const { default: Page } = await import(path.join(root, f));
-  const before = text(Page, NOV25, props[n]), after = text(Page, DEC02, props[n]);
-  const words = ['−50', 'line-through', '14,99', '179,88', 'Économise', 'Black Friday', 'J’en profite'];
-  const leftovers = words.filter((w) => after.includes(w));
-  // Le bras A revu (07/12/2026, design/app/MFormules et FormulesA) : la fenêtre des formules n'a plus de Black Friday,
-  // à aucune date. Les autres écrans le gardent jusqu'au 30/11.
-  if (SANS_BF.has(n)) {
-    const avant = words.filter((w) => before.includes(w));
-    ok(!avant.length && !leftovers.length && /359,88/.test(before) && /359,88/.test(after), `${n} : 359,88 € sans réduction le 25/11 comme le 2/12${avant.concat(leftovers).length ? ' — reste : ' + avant.concat(leftovers).join(', ') : ''}`);
-    continue;
+  for (const [quand, at] of [['le 2/12', DEC02], ['aujourd’hui', realNow()]]) {
+    const t = text(Page, at, props[n]);
+    const left = RESTES.filter((w) => t.includes(w));
+    ok(!left.length && /49 €/.test(t) && /À vie/.test(t), `${n} ${quand} : le plan à vie à 49 €, ni Black Friday ni annuel${left.length ? ' — reste : ' + left.join(', ') : ''}`);
   }
-  const bf = /14,99/.test(before) && /179,88/.test(before) && /−50/.test(before) && /line-through/.test(before);
-  ok(bf && !leftovers.length && /359,88/.test(after), `${n} : Black Friday le 25/11 ; le 2/12, 359,88 € sans réduction${leftovers.length ? ' — reste : ' + leftovers.join(', ') : ''}${/359,88/.test(after) ? '' : ' — 359,88 absent'}`);
 }
-// /plan (bras B du test A/B) : les formules du paywall, le 25/11 puis le 2/12. Le 2/12, le paiement facture l'annuel
-// 359,88 € (convex/whop.ts) : la page l'affiche aussi (jusqu'au 01/12, elle montrait encore 179,88 € et −50 %).
-// Sur téléphone, les formules du paywall D (07/12/2026) sont dans .pm-pwplans.
+// /plan (bras B du test A/B) : les formules du paywall D. Sur téléphone, elles sont dans .pm-pwplans.
 for (const n of ['Plan', 'PlanMobile']) {
   const { default: Page } = await import(path.join(root, 'src/pages', n + '.js'));
   const plans = (at) => (text(Page, at, { ecran: 'paywall', etat: 'question', montant: 7500 }).match(/class="p[dm]-(?:pw)?plans[\s\S]*?<\/button>\s*<button[\s\S]*?<\/button>/) || [''])[0];
-  const before = plans(NOV25), after = plans(DEC02);
-  const left = ['−50', '14,99', '179,88'].filter((w) => after.includes(w));
-  ok(/179,88/.test(before) && /−50/.test(before) && !left.length && /359,88 € par an/.test(after) && /29,99 €/.test(after),
-    `${n} (/plan) : Black Friday le 25/11 ; le 2/12, l'annuel à 359,88 € par an, sans −50 %${left.length ? ' — reste : ' + left.join(', ') : ''}`);
+  for (const [quand, at] of [['le 25/11', NOV25], ['le 2/12', DEC02]]) {
+    const t = plans(at);
+    const left = RESTES.filter((w) => t.includes(w));
+    ok(!left.length && /29,99 €/.test(t) && /49 €/.test(t) && /À vie/.test(t), `${n} (/plan) ${quand} : mensuel 29,99 € et plan à vie 49 €, ni Black Friday ni annuel${left.length ? ' — reste : ' + left.join(', ') : ''}`);
+  }
 }
 
 // ─── 3. Une seule date, et les textes fixes ───
@@ -134,7 +129,7 @@ ok(dates.size === 1 && dates.has(DATE), `une seule fin du Black Friday, serveur 
 const meta = fs.readFileSync(path.join(root, 'tarifs.html'), 'utf8');
 ok(!/179,88|−50/.test(meta), 'tarifs.html : la description ne promet plus 179,88 € (−50 %) pour toujours');
 const cgv = fs.readFileSync(path.join(root, 'public/cgv.html'), 'utf8');
-ok(/annuel : 215,88 € TTC par an/.test(cgv) && !/Black Friday|179,88/.test(cgv), 'CGV art. 3 : annuel à 215,88 € (−40 % depuis le 7/12), plus d’offre Black Friday (terminée le 30/11)');
+ok(/à vie : 49 € TTC, payés une seule fois/.test(cgv) && /59 \$ US une seule fois/.test(cgv) && !/annuel : |Black Friday|179,88|215,88|143,88/.test(cgv), 'CGV art. 3 : le plan à vie à 49 € (59 $), plus d’annuel proposé ni d’offre Black Friday');
 const terms = fs.readFileSync(path.join(root, 'public/en/terms.html'), 'utf8');
-ok(/yearly: €215\.88 per year/.test(terms) && !/Black Friday|179\.88/.test(terms), 'Terms §3 : yearly at €215.88 (−40% since Dec 7), no Black Friday offer left');
+ok(/lifetime: €49, taxes included, paid once/.test(terms) && /\$59 paid once/.test(terms) && !/yearly: |Black Friday|179\.88|215\.88|143\.88/.test(terms), 'Terms §3 : lifetime plan at €49 ($59), no yearly plan or Black Friday offer left');
 end();

@@ -15,7 +15,7 @@ import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } fr
 import { liveUserId } from "./session";
 import { ENROLL_WINDOW_MS, VISITOR_RE } from "./abMath";
 import { TEST, isAdmin } from "./admin";
-import { hasAccess } from "./whop";
+import { formuleOf, hasAccess } from "./whop";
 import { applyAction, applyPage, cleanProps, type ParcoursDoc, type UsageDoc } from "./mesureMath";
 
 const DAY = 86_400_000;
@@ -116,7 +116,7 @@ export const detail = query({
       .filter((p) => p.userId !== null && p.status === "paid")
       .map((p) => ({ u: p.userId as string, t: p.createdAt, total: Number(p.total ?? 0) || 0, devise: (p.currency ?? "eur").toLowerCase() }));
     const subs: Doc<"subscriptions">[] = await ctx.db.query("subscriptions").collect();
-    const abonnes = subs.filter((s) => s.userId !== null).map((s) => ({ u: s.userId as string, actif: hasAccess(s), annuel: (s.periodDays ?? 0) >= 360, t: s._creationTime }));
+    const abonnes = subs.filter((s) => s.userId !== null).map((s) => ({ u: s.userId as string, actif: hasAccess(s), annuel: formuleOf(s) === "annuel", vie: formuleOf(s) === "vie", t: s._creationTime }));
 
     // Les abonnés, cette semaine : ce que chacun a fait dans l'app ces 7 derniers jours (fil brut, par compte). La page
     // en tire les médianes.
