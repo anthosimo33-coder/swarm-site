@@ -1383,7 +1383,7 @@ export default class Plan extends DCLogic {
                 )
               ),
               $h("div", { "class": "pd-pwgo pd-in", "style": "--i: 3" },
-                $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg pd-btn", "onClick": $v.pay },
+                $h("button", { "type": "button", "class": "sw-btn sw-btn-primary sw-btn-lg sw-btn-block pd-btn", "onClick": $v.pay },
                   $T("Lancer mon idée", "Launch my idea"),
                   $h("span", { "class": "sw-btn-tile" },
                     $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "aria-hidden": "true" },
