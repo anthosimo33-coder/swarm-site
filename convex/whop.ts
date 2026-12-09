@@ -128,10 +128,10 @@ export const PLANS = {
   annuel19Moins40Usd: { id: "plan_ezsksCkt0cIBJ", price: 143.88, days: 365, currency: "usd" },
   // Le plan à vie (décision du fondateur, 09/12/2026) : il remplace l'annuel. 49 € ou 59 $, payés une fois, l'accès sans
   // fin ; le même prix dans les deux bras du test de prix. Chez Whop, un tarif « one_time » sans date d'expiration : le
-  // prix est dans `initial_price`, sans période ni prix de renouvellement. Masqués, créés par creerTarifsAVie. Id vide :
-  // pas encore créé chez Whop, et le paiement est refusé (TARIF_INDISPONIBLE).
-  vie: { id: "", price: 49, days: 0, currency: "eur", once: true },
-  vieUsd: { id: "", price: 59, days: 0, currency: "usd", once: true },
+  // prix est dans `initial_price`, sans période ni prix de renouvellement (Whop y met 0). Masqués, créés par
+  // creerTarifsAVie le 09/12/2026 et relus ok.
+  vie: { id: "plan_TOG2vPAocMiOJ", price: 49, days: 0, currency: "eur", once: true },
+  vieUsd: { id: "plan_BruIgkpsx0WdR", price: 59, days: 0, currency: "usd", once: true },
 } satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
 /**

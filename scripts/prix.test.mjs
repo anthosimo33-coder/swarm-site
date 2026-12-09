@@ -198,8 +198,7 @@ const DEC09 = Date.parse('2026-12-09T18:00:00+01:00');
     'plan à vie : 49 € et 59 $, payés une fois');
   const pf = (d, p) => mods.whop.planFor('vie', DEC09, d, p);
   ok(pf('eur', '19') === vie && pf('eur', '29') === vie && pf('usd', '19') === vieUsd && pf('usd', '29') === vieUsd, 'planFor : le même plan à vie dans les deux bras du test de prix');
-  const sansId = VIES.filter((k) => !/^plan_\w+$/.test(PLANS[k].id));
-  ok(!sansId.length, `les deux plans à vie ont leur tarif Whop${sansId.length ? ' — sans id : ' + sansId.join(', ') : ''}`);
+  ok(vie.id === 'plan_TOG2vPAocMiOJ' && vieUsd.id === 'plan_BruIgkpsx0WdR', `les deux plans à vie portent les ids créés chez Whop le 09/12, relus ok (${vie.id || 'sans id'}, ${vieUsd.id || 'sans id'})`);
   calls = [];
   const dry = await mods.whop.creerTarifsAVie.handler({}, {});
   const want = { vie: [49, 'eur', 'Kopycat Pro à vie'], vieUsd: [59, 'usd', 'Kopycat Pro Lifetime'] };
@@ -211,7 +210,7 @@ const DEC09 = Date.parse('2026-12-09T18:00:00+01:00');
   const again = await mods.whop.creerTarifsAVie.handler({}, { apply: true });
   ok(VIES.every((k) => made[k]?.ok === true && !!made[k]?.cree && again[k]?.deja === made[k].cree) && calls.filter((c) => c.method === 'POST').length === 2,
     `plan à vie, apply : deux tarifs créés et relus ok ; relancé, aucun de plus (${JSON.stringify(made)})`);
-  // Avant que les ids soient rangés dans PLANS, le reste du banc tourne sur ceux que le faux Whop vient de créer.
+  // La contre-épreuve sur un serveur sans ids : le reste du banc tourne sur ceux que le faux Whop vient de créer.
   for (const k of VIES) if (!PLANS[k].id) PLANS[k].id = made[k].cree;
 }
 
