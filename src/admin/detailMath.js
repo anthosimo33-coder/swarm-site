@@ -309,7 +309,7 @@ export function computeAB(data, { hideTests = true, langue = null, appareil = nu
     row('Ont vu le paywall', 'Formules ou aperçu', A.pw, B.pw, ch.pw),
     row('Ont cliqué sur payer', 'Lien Whop ouvert', A.clic, B.clic, ch.clic),
     row('Ont payé', 'Premier paiement reçu', A.pay, B.pay, ch.pay),
-    row('Revenu encaissé', 'Mensuel et annuel', A.rev, B.rev, null, { money: true }),
+    row('Revenu encaissé', 'Toutes formules', A.rev, B.rev, null, { money: true }),
     row('Revenu par visiteur', 'Le juge du test', rpv.A, rpv.B, ch.rpv, { money: true, juge: true }),
   ];
 
@@ -636,7 +636,7 @@ export function computePersonnes(data, { hideTests = true, filtre = 'tous', q = 
       bras: u.bras || (p && p.b) || '—', langue: p && p.langue ? (p.langue === 'en' ? 'Anglais' : 'Français') : '—',
       appareil: p && p.appareil ? (p.appareil === 'telephone' ? 'Téléphone' : 'Ordinateur') : '—',
       origine: p ? nomOrigine(p.origine || null)[2] : '—', origineLong: p ? nomOrigine(p.origine || null)[1] : '—',
-      statut, court: statut === 'paye' ? 'Payé' : statut === 'clic' ? 'A cliqué sur payer' : 'Inscrit', statutL: statut === 'paye' ? `Payé${s ? (s.annuel ? ' · annuel' : ' · mensuel') : ''}` : statut === 'clic' ? 'A cliqué sur payer' : 'Inscrit',
+      statut, court: statut === 'paye' ? 'Payé' : statut === 'clic' ? 'A cliqué sur payer' : 'Inscrit', statutL: statut === 'paye' ? `Payé${s ? (s.vie ? ' · à vie' : s.annuel ? ' · annuel' : ' · mensuel') : ''}` : statut === 'clic' ? 'A cliqué sur payer' : 'Inscrit',
       action: pr, vu: us ? ago(us.dernier, now) : '—', parcours: p, usage: us, revenu: R.revenu(u.id), firstPay: fp,
     };
   }).sort((a, b) => b.t - a.t || b.inscrit - a.inscrit);
@@ -694,7 +694,7 @@ export function computeParcours(row, perso, data) {
   if (!inscription) ev.push({ t: perso.inscrit, e: 'inscription', txt: `Crée son compte, par ${perso.google ? 'Google' : 'e-mail'}`, k: 'key' });
   for (const pay of R.pays.get(row.id) || []) {
     const devise = pay.devise === 'usd' ? `${pay.total.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} $` : money(pay.total);
-    ev.push({ t: pay.t, e: 'paye', txt: `Paie ${devise}${s ? (s.annuel ? ', annuel' : ', mensuel') : ''}`, k: 'pay' });
+    ev.push({ t: pay.t, e: 'paye', txt: `Paie ${devise}${s ? (s.vie ? ', à vie' : s.annuel ? ', annuel' : ', mensuel') : ''}`, k: 'pay' });
   }
   ev.sort((a, b) => a.t - b.t);
   // Les vidéos ou fiches enchaînées le même jour : une ligne (« Regarde 4 vidéos »). Les sessions suivantes : « Revient ».

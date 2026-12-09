@@ -30,25 +30,22 @@ export default class Formules extends DCLogic {
     const p = this.props || {};
     const st = this.state || {};
     const close = () => { if (p.onClose) p.onClose(); };
-    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
-    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), 29,99 €. Le tarif Whop suit le même bras. L’annuel est
-    // au prix du mensuel, facturé 12 mois (décision du 20/11, audit Q1), comme sur le paywall D.
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € ; sans prop (la
+    // maquette, un compte d’avant le test), 29,99 €. Le tarif Whop suit le même bras.
     const p19 = p.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
-    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
-    const m40 = Date.now() >= Date.parse('2026-12-07T00:00:00+01:00');
-    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
-    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
-    const plan = st.plan === 'annuel' ? 'annuel' : 'mensuel';
+    // Le plan à vie remplace l’annuel (décision du fondateur, 09/12/2026 ; convex/whop.ts, PLANS.vie) : 49 € (59 $) payés une
+    // fois, le même prix dans les deux bras du test.
+    const pVie = $T('49 €', "$59");
+    const plan = st.plan === 'vie' ? 'vie' : 'mensuel';
     const vue = st.vue || (p.vue === 'garantie' ? 'garantie' : 'formules');
     const checkout = p.checkout || {};
     const card = (on) => ({ cls: 'for-plan' + (on ? ' is-sel' : ''), sel: on ? 'true' : 'false' });
     return {
-      pMois, pMoisAn, m40, annualBilled: $T('{p} par an', "{p} per year", { p: pAn }),
-      planM: card(plan === 'mensuel'), planA: card(plan === 'annuel'),
-      pickMensuel: () => this.setState({ plan: 'mensuel' }), pickAnnuel: () => this.setState({ plan: 'annuel' }),
-      payHref: (plan === 'annuel' ? checkout.annuel : checkout.mensuel) || '/tarifs',
+      pMois, pVie,
+      planM: card(plan === 'mensuel'), planV: card(plan === 'vie'),
+      pickMensuel: () => this.setState({ plan: 'mensuel' }), pickVie: () => this.setState({ plan: 'vie' }),
+      payHref: (plan === 'vie' ? checkout.vie : checkout.mensuel) || '/tarifs',
       isFormules: vue === 'formules', isGarantie: vue === 'garantie',
       titleId: vue === 'garantie' ? 'for-garantie' : 'for-titre',
       showGarantie: () => this.setState({ vue: 'garantie' }),
@@ -88,25 +85,20 @@ export default class Formules extends DCLogic {
                   $T("Sans engagement", "No commitment")
                 )
               ),
-              $h("button", { "type": "button", "class": $v.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.planA?.sel },
-                $h("span", { "class": "for-pn", "style": "display: flex; align-items: center" },
-                  $T("Annuel", "Yearly"),
-                  ($v.m40) ? [
-                    $h("span", { "style": "margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #4C9AFF; color: #05070C; font-size: 12px; font-weight: 700; line-height: 1.4" },
-                      $T("−40 %", "−40%")
-                    )
-                  ] : null
+              $h("button", { "type": "button", "class": $v.planV?.cls, "onClick": $v.pickVie, "aria-pressed": $v.planV?.sel },
+                $h("span", { "class": "for-pn" },
+                  $T("À vie", "Lifetime")
                 ),
                 $h("span", null,
                   $h("span", { "class": "for-pp" },
-                    $t($v.pMoisAn)
+                    $t($v.pVie)
                   ),
                   $h("span", { "class": "for-pu" },
-                    " ", $T("/ mois", "/ month")
+                    " ", $T("une fois", "once")
                   )
                 ),
                 $h("span", { "class": "for-ps" },
-                  $t($v.annualBilled)
+                  $T("Sans abonnement", "No subscription")
                 )
               )
             ),
@@ -141,7 +133,7 @@ export default class Formules extends DCLogic {
               $T("Remboursé + 100 €", "Refunded + $100")
             ),
             $h("p", { "class": "for-gp" },
-              $T("Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.", "Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the annual plan, and send you $100 on top within 14 days.")
+              $T("Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même le plan à vie, et on te vire 100 € en plus sous 14 jours.", "Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the lifetime plan, and send you $100 on top within 14 days.")
             ),
             $h("a", { "class": "for-cgv", "href": $p("/cgv#garantie") },
               $T("Conditions complètes dans les CGV", "Full terms in the Terms of Sale")

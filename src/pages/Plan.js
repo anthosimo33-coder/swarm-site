@@ -135,7 +135,7 @@ export default class Plan extends DCLogic {
       pct: etat === "popup" || etat === "popup2" ? 70 : etat === "encours" ? 52 : 0, popup: etat === "popup" || etat === "popup2" ? 1 : 0,
       popDone: {},
       hold: etat === "appui" ? 62 : etat === "signe" ? 100 : 0, holding: false, signed: etat === "signe" || !!(s && s.signed),
-      plan: etat === "annuel" ? "annuel" : "mensuel", busy: false, error: "",
+      plan: etat === "vie" || etat === "annuel" ? "vie" : "mensuel", busy: false, error: "",
       // Paywall : la fenêtre ouverte depuis la frise (site, plan, garantie), ou rien ; l'app montrée en grand (son onglet).
       sheet: ["site", "plan", "garantie"].indexOf(etat) >= 0 ? etat : "", pwTab: Math.max(0, Number(p.onglet) || 0),
       // Inscription par code : l'adresse à qui le code est parti (gardée : on revient de sa boîte mail), le code tapé.
@@ -211,7 +211,7 @@ export default class Plan extends DCLogic {
     this.openGarantie = () => this.openSheet("garantie");
     this.closeSheet = () => this.setState({ sheet: "" });
     this.sheetKey = (e) => { if (e.key === "Escape") { e.preventDefault(); this.fermerFiche(); } };
-    this.pickAnnuel = () => this.setState({ plan: "annuel" });
+    this.pickVie = () => this.setState({ plan: "vie" });
     this.pickMensuel = () => this.setState({ plan: "mensuel" });
     this.pay = () => {
       // « paiement_commence » part de la page hôte (src/main-plan.js), qui ouvre la feuille de paiement par-dessus.
@@ -443,22 +443,16 @@ export default class Plan extends DCLogic {
       open: !!st.sheet, isSite: st.sheet === "site", isPlan: st.sheet === "plan", isGar: st.sheet === "garantie",
       sheetLbl: st.sheet === "site" ? $T("Ton site", "Your site") : st.sheet === "plan" ? $T("Ton plan", "Your plan") : $T("La garantie", "The guarantee")
     };
-    const planA = { sel: st.plan === "annuel", cls: "pd-pwplan" + (st.plan === "annuel" ? " is-sel" : "") };
+    const planV = { sel: st.plan === "vie", cls: "pd-pwplan" + (st.plan === "vie" ? " is-sel" : "") };
     const planM = { sel: st.plan === "mensuel", cls: "pd-pwplan" + (st.plan === "mensuel" ? " is-sel" : "") };
-    // Le Black Friday (−50 % sur l'annuel) a pris fin le 1er décembre 2026 à minuit, heure de Paris : la même date que le
-    // paiement (convex/whop.ts, BF_END) et que les Formules de l'app. Après, l'annuel au prix facturé : 12 mois au prix du mensuel.
-    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
-    // maquette), les prix d’avant. (Le paywall n’est pas dans le pré-rendu.)
+    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € ; sans prop (la maquette), 29,99 €.
+    // (Le paywall n’est pas dans le pré-rendu.)
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
-    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
-    const m40 = Date.now() >= Date.parse('2026-12-07T00:00:00+01:00');
-    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
-    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
-    const bf = Date.now() < Date.parse("2026-12-01T00:00:00+01:00");
-    const annuel = { bf, billed: bf ? $T("179,88 € par an", "$179.88 a year") : $T("{p} par an", "{p} a year", { p: pAn }), month: bf ? $T("14,99 €", "$14.99") : pMoisAn, m40: !bf && m40 };
+    // Le plan à vie remplace l’annuel (décision du fondateur, 09/12/2026 ; convex/whop.ts, PLANS.vie) : 49 € (59 $) payés une
+    // fois, le même prix dans les deux bras du test.
+    const pVie = $T('49 €', "$59");
     return {
       v: {
         pMois,
@@ -475,13 +469,13 @@ export default class Plan extends DCLogic {
         ins, askMail: !st.codeTo, askCode: !!st.codeTo, codeTo: st.codeTo, code: st.code, mail: st.mail, otp,
         resendLbl: st.resent ? $T("Code renvoyé", "Code sent again") : $T("Renvoyer le code", "Resend the code"),
         appsTitre: $T("Ces apps font {n} millions de vues par mois.", "These apps get {n} million views a month.", { n: K.grp(vuesTot) }), more,
-        pw, planA, planM, annuel, showProg: !s.paywall,
+        pw, planV, planM, pVie, showProg: !s.paywall,
         busy: st.busy, error: st.error, hasError: !!st.error
       },
       rootCls: (this.props.nu ? "pd pd-nu" : "pd") + (st.calme ? " pd-calme" : ""),
       next: this.next, back: this.retour, onAmount: this.onAmount, pickNicheAll: this.pickNicheAll,
       popYes: this.popYes, popNo: this.popNo, editMail: this.modifierMail, onMail: this.onMail, onCode: this.onCode, resend: this.resend,
-      holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickAnnuel: this.pickAnnuel, pickMensuel: this.pickMensuel,
+      holdStart: this.holdStart, holdEnd: this.holdEnd, holdKey: this.holdKey, pickVie: this.pickVie, pickMensuel: this.pickMensuel,
       pay: this.pay, later: this.laterFn, submit: this.submit, google: this.google,
       openSite: this.openSite, openPlan: this.openPlan, openGarantie: this.openGarantie, closeSheet: this.fermerFiche, sheetKey: this.sheetKey,
       // Google : seulement s'il est branché (src/auth.js, GOOGLE_ON) ; sur le canevas, caché comme sur la maquette BD-07.
@@ -1371,30 +1365,20 @@ export default class Plan extends DCLogic {
                     $T("Sans engagement", "No commitment")
                   )
                 ),
-                $h("button", { "type": "button", "class": $v.v?.planA?.cls, "onClick": $v.pickAnnuel, "aria-pressed": $v.v?.planA?.sel },
+                $h("button", { "type": "button", "class": $v.v?.planV?.cls, "onClick": $v.pickVie, "aria-pressed": $v.v?.planV?.sel },
                   $h("span", { "class": "pd-pwpn" },
-                    $T("Annuel", "Yearly"),
-                    ($v.v?.annuel?.bf) ? [
-                      $h("span", { "class": "pd-pwbadge" },
-                        $T("−50 %", "50% OFF")
-                      )
-                    ] : null,
-                    ($v.v?.annuel?.m40) ? [
-                      $h("span", { "class": "pd-pwbadge" },
-                        $T("−40 %", "−40%")
-                      )
-                    ] : null
+                    $T("À vie", "Lifetime")
                   ),
                   $h("span", null,
                     $h("span", { "class": "pd-pwpp" },
-                      $t($v.v?.annuel?.month)
+                      $t($v.v?.pVie)
                     ),
                     $h("span", { "class": "pd-pwpu" },
-                      " ", $T("/ mois", "/ month")
+                      " ", $T("une fois", "once")
                     )
                   ),
                   $h("span", { "class": "pd-pwps" },
-                    $t($v.v?.annuel?.billed)
+                    $T("Sans abonnement", "No subscription")
                   )
                 )
               ),
@@ -1469,7 +1453,7 @@ export default class Plan extends DCLogic {
                   $T("Remboursé + 100 €", "Refunded + $100")
                 ),
                 $h("p", { "class": "pd-mp" },
-                  $T("Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.", "Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the annual plan, and send you $100 on top within 14 days.")
+                  $T("Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même le plan à vie, et on te vire 100 € en plus sous 14 jours.", "Post at least 2 videos a day for 30 days. If no customer has paid for what you launched, send us your links: we check them, then refund everything, even the lifetime plan, and send you $100 on top within 14 days.")
                 ),
                 $h("a", { "class": "pd-pwcgv", "href": $p("/cgv#garantie") },
                   $T("Conditions complètes dans les CGV", "Full terms in the Terms of Sale")

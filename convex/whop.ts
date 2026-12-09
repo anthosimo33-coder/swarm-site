@@ -31,8 +31,14 @@ const ACCOUNT = "biz_iv3yoN0Wnx23qG";
 const PRODUCT = "prod_WtWqNkTHQMRA9";
 /** Statuts d'adhésion qui donnent accès à Kopycat Pro. past_due : Whop relance la carte 5 jours avant d'annuler. */
 export const ACCESS = new Set(["active", "trialing", "past_due"]);
+/**
+ * Un statut donne-t-il l'accès, pour ce tarif ? En plus d'ACCESS, « completed » au plan à vie : d'après la doc Whop (API
+ * v1, adhésions, lue le 09/12/2026), c'est le statut d'un achat unique qui garde l'accès (« One-time purchase that keeps
+ * access »). Sur un autre tarif, « completed » n'ouvre rien.
+ */
+export const grantsAccess = (status: string, variantId?: string | null) => ACCESS.has(status) || (status === "completed" && isLifetimePlan(variantId));
 /** Une adhésion rangée donne-t-elle l'accès ? Son statut, sauf accès coupé pour remboursement ou litige (audit S10). */
-export const hasAccess = (s: { status: string; revokedAt?: number }) => ACCESS.has(s.status) && !s.revokedAt;
+export const hasAccess = (s: { status: string; revokedAt?: number; variantId?: string | null }) => grantsAccess(s.status, s.variantId) && !s.revokedAt;
 
 type Json = Record<string, any>;
 
@@ -70,7 +76,7 @@ const moneyCurrency = (m: any, fallback: any): string | null => (m && typeof m =
 
 // ─── Les tarifs (variants) du produit Kopycat Pro ───
 
-type Variant = { id: string; title?: string | null; billing_period?: number | null; billing_type?: string; visibility?: string; renewal_price?: number; initial_price?: number; trial_period_days?: number | null; currency?: string; tax_type?: string; product?: { id?: string } };
+type Variant = { id: string; title?: string | null; billing_period?: number | null; billing_type?: string; visibility?: string; renewal_price?: number; initial_price?: number; trial_period_days?: number | null; expiration_days?: number | null; currency?: string; tax_type?: string; product?: { id?: string } };
 
 /**
  * Black Friday (audit du 19/11, Q1 ; décision du 20/11) : l'annuel à 179,88 € jusqu'au 30/11 à minuit (Paris), puis au
@@ -120,10 +126,19 @@ export const PLANS = {
   annuelMoins40Usd: { id: "plan_ufJ8p9dGcxV96", price: 215.88, days: 365, currency: "usd" },
   annuel19Moins40: { id: "plan_wKT3yQeXLuSCB", price: 143.88, days: 365, currency: "eur" },
   annuel19Moins40Usd: { id: "plan_ezsksCkt0cIBJ", price: 143.88, days: 365, currency: "usd" },
+  // Le plan à vie (décision du fondateur, 09/12/2026) : il remplace l'annuel. 49 € ou 59 $, payés une fois, l'accès sans
+  // fin ; le même prix dans les deux bras du test de prix. Chez Whop, un tarif « one_time » sans date d'expiration : le
+  // prix est dans `initial_price`, sans période ni prix de renouvellement. Masqués, créés par creerTarifsAVie. Id vide :
+  // pas encore créé chez Whop, et le paiement est refusé (TARIF_INDISPONIBLE).
+  vie: { id: "", price: 49, days: 0, currency: "eur", once: true },
+  vieUsd: { id: "", price: 59, days: 0, currency: "usd", once: true },
 } satisfies Record<string, Plan>;
 export type Devise = "eur" | "usd";
-/** Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). */
-export type Plan = { id: string; price: number; days: number; currency: Devise; initial?: number; trialDays?: number };
+/**
+ * Un tarif fixé. `initial` et `trialDays` : relus aussi chez Whop quand ils sont donnés (l'offre du 1er mois). `once` : un
+ * paiement unique, l'accès à vie (`days` vaut alors 0, il n'y a pas de période).
+ */
+export type Plan = { id: string; price: number; days: number; currency: Devise; initial?: number; trialDays?: number; once?: true };
 export const KNOWN_PLANS: ReadonlyMap<string, Plan> = new Map(Object.values(PLANS as Record<string, Plan>).filter((p) => p.id).map((p) => [p.id, p]));
 /**
  * Le tarif de l'offre du 1er mois à -50 %, dans la devise et le bras de prix du compte (convex/abMath.ts : « 19 » →
@@ -136,6 +151,14 @@ export const offerPlan = (devise: Devise, prix: Prix = "29"): Plan | null => {
 /** Une adhésion à l'offre (les deux bras du test de prix) : pendant son essai payant (le 1er mois, déjà payé), elle est montrée « active ». */
 export const isOfferPlan = (variantId: string | null | undefined) =>
   !!variantId && [PLANS.moitie, PLANS.moitieUsd, PLANS.moitie19, PLANS.moitie19Usd].some((p: Plan) => !!p.id && p.id === variantId);
+/** Une adhésion au plan à vie (payé une fois, rien à renouveler ni à résilier). */
+export function isLifetimePlan(variantId: string | null | undefined): boolean {
+  return !!variantId && [PLANS.vie, PLANS.vieUsd].some((p: Plan) => !!p.id && p.id === variantId);
+}
+/** La formule d'une adhésion rangée : le plan à vie se lit sur son tarif, l'annuel sur sa période. */
+export const formuleOf = (s: { variantId?: string | null; periodDays?: number | null }): "vie" | "annuel" | "mensuel" =>
+  isLifetimePlan(s.variantId) ? "vie" : (s.periodDays ?? 0) >= 360 ? "annuel" : "mensuel";
+export type Formule = "mensuel" | "annuel" | "vie";
 export const PRICES = { mensuel: PLANS.mensuel.price, annuelBlackFriday: PLANS.annuelBlackFriday.price, annuel: PLANS.annuel.price };
 /**
  * Le tarif d'une formule à cette date, dans la devise de la page (le dollar n'a pas eu de Black Friday) et le bras de prix
@@ -143,13 +166,18 @@ export const PRICES = { mensuel: PLANS.mensuel.price, annuelBlackFriday: PLANS.a
  */
 /** Depuis quand l'annuel se vend à -40 % (même date que les écrans : design/…/Formules, Plan, Tarifs, Reglages, `m40`). */
 export const ANNUEL_MOINS40_DEPUIS = Date.parse("2026-12-07T00:00:00+01:00");
-export const planFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur", prix: Prix = "29"): Plan =>
-  formule === "annuel" && now >= ANNUEL_MOINS40_DEPUIS
+/**
+ * « vie » : le plan à vie (09/12/2026), le même dans les deux bras du test de prix. « annuel » ne se vend plus depuis les
+ * écrans ; il reste servi à une page restée ouverte d'avant, au prix qu'elle affiche.
+ */
+export const planFor = (formule: Formule, now: number, devise: Devise = "eur", prix: Prix = "29"): Plan =>
+  formule === "vie" ? (devise === "usd" ? PLANS.vieUsd : PLANS.vie)
+  : formule === "annuel" && now >= ANNUEL_MOINS40_DEPUIS
     ? (prix === "19" ? (devise === "usd" ? PLANS.annuel19Moins40Usd : PLANS.annuel19Moins40) : devise === "usd" ? PLANS.annuelMoins40Usd : PLANS.annuelMoins40)
     : prix === "19" ? (devise === "usd" ? (formule === "mensuel" ? PLANS.mensuel19Usd : PLANS.annuel19Usd) : formule === "mensuel" ? PLANS.mensuel19 : PLANS.annuel19)
     : devise === "usd" ? (formule === "mensuel" ? PLANS.mensuelUsd : PLANS.annuelUsd)
     : formule === "mensuel" ? PLANS.mensuel : now < BF_END ? PLANS.annuelBlackFriday : PLANS.annuel;
-export const priceFor = (formule: "mensuel" | "annuel", now: number, devise: Devise = "eur", prix: Prix = "29") => planFor(formule, now, devise, prix).price;
+export const priceFor = (formule: Formule, now: number, devise: Devise = "eur", prix: Prix = "29") => planFor(formule, now, devise, prix).price;
 const cents = (x: unknown) => Math.round(Number(x) * 100);
 
 /** Les tarifs du produit, masqués compris (par account_id : la liste par product_ids seul ne rend que les visibles). */
@@ -172,10 +200,13 @@ async function checkedVariant(plan: Plan): Promise<Variant | null> {
   // L'offre du 1er mois : son prix d'entrée et la durée de son essai payant sont relus aussi (un essai devenu gratuit, ou
   // un prix d'entrée changé, vendrait autre chose que ce que disent les e-mails).
   const offer = plan.initial === undefined || (cents(x.initial_price) === cents(plan.initial) && (x.trial_period_days ?? 0) === plan.trialDays);
-  const fine = (!product || product === PRODUCT) && (x.billing_type ?? "renewal") === "renewal" && x.visibility !== "archived"
-    && cents(x.renewal_price) === cents(plan.price) && Math.abs((x.billing_period ?? 0) - plan.days) <= 1 && String(x.currency ?? "eur").toLowerCase() === plan.currency
-    && offer;
-  if (!fine) console.error(`[whop] tarif ${plan.id} ne correspond plus : ${JSON.stringify({ product, prix: x.renewal_price, initial: x.initial_price ?? null, essai: x.trial_period_days ?? null, jours: x.billing_period, devise: x.currency, visibilite: x.visibility })}`);
+  // Le plan à vie : un paiement unique (« one_time »), son prix dans `initial_price`, sans expiration (sinon l'accès
+  // finirait, ce que l'écran ne dit pas).
+  const terms = plan.once
+    ? x.billing_type === "one_time" && cents(x.initial_price) === cents(plan.price) && (x.expiration_days ?? null) === null
+    : (x.billing_type ?? "renewal") === "renewal" && cents(x.renewal_price) === cents(plan.price) && Math.abs((x.billing_period ?? 0) - plan.days) <= 1 && offer;
+  const fine = (!product || product === PRODUCT) && x.visibility !== "archived" && String(x.currency ?? "eur").toLowerCase() === plan.currency && terms;
+  if (!fine) console.error(`[whop] tarif ${plan.id} ne correspond plus : ${JSON.stringify({ product, type: x.billing_type ?? null, prix: x.renewal_price, initial: x.initial_price ?? null, essai: x.trial_period_days ?? null, expiration: x.expiration_days ?? null, jours: x.billing_period, devise: x.currency, visibilite: x.visibility })}`);
   return fine ? x : null;
 }
 
@@ -343,6 +374,45 @@ async function copierTarifs(liste: ReadonlyArray<readonly [string, Plan, Plan]>,
   return out;
 }
 
+/**
+ * Crée chez Whop les deux plans à vie (PLANS.vie 49 €, PLANS.vieUsd 59 $, décision du fondateur du 09/12/2026) : un paiement
+ * unique (« one_time »), sans période ni expiration, masqués. Le type de taxe est recopié de l'annuel −40 % de même devise
+ * (en euros, la TVA comprise dans les 49 €) ; le titre, celui que la page Whop affiche, est posé ici. Sans `apply`, rend ce
+ * qui serait envoyé. Ne crée jamais deux fois : un tarif unique non archivé, au même prix, dans la même devise et sans
+ * expiration est rendu tel quel. Chaque tarif créé est RELU : son id ne se range dans PLANS que si la relecture dit `ok`.
+ * Usage (prod) : `npx convex run --prod whop:creerTarifsAVie`, puis `npx convex run --prod whop:creerTarifsAVie '{"apply":true}'`.
+ */
+export const creerTarifsAVie = internalAction({
+  args: { apply: v.optional(v.boolean()) },
+  handler: async (_ctx, { apply }): Promise<Json> => {
+    const all = await listVariants();
+    const out: Record<string, Json> = {};
+    const liste = [["vie", PLANS.vie, PLANS.annuelMoins40, "Kopycat Pro à vie"], ["vieUsd", PLANS.vieUsd, PLANS.annuelMoins40Usd, "Kopycat Pro Lifetime"]] as const;
+    for (const [nom, plan, model, titre] of liste) {
+      const p: Plan = plan;
+      const same = (x: Variant) => String(x.currency ?? "").toLowerCase() === p.currency && x.visibility !== "archived" && x.billing_type === "one_time"
+        && cents(x.initial_price) === cents(p.price) && (x.expiration_days ?? null) === null;
+      const found = all.find(same);
+      if (found) { out[nom] = { deja: found.id, visibilite: found.visibility ?? null, taxe: found.tax_type ?? null, titre: found.title ?? null }; continue; }
+      const from = await checkedVariant(model);
+      if (!from) throw new Error(`${nom} : le tarif modèle ${model.id} est introuvable ou ne correspond plus, rien à recopier`);
+      // `override_tax_type` est le nom du champ dans la doc v1 (lue le 09/12) ; `tax_type`, celui envoyé jusqu'ici. Un
+      // champ inconnu est accepté puis ignoré : la relecture vérifie que la taxe est bien celle du modèle.
+      const body: Json = {
+        account_id: ACCOUNT, product_id: PRODUCT, billing_type: "one_time", initial_price: p.price, currency: p.currency, visibility: "hidden", title: titre,
+        ...(from.tax_type ? { tax_type: from.tax_type, override_tax_type: from.tax_type } : {}),
+      };
+      if (!apply) { out[nom] = { envoi: body, copieDe: { id: from.id, tax_type: from.tax_type ?? null, title: from.title ?? null } }; continue; }
+      const created = await whopApi("/variants", { method: "POST", body });
+      const id = typeof created?.id === "string" ? created.id : null;
+      const back: Variant | null = id ? await whopApi(`/variants/${id}`) : null;
+      const ok = !!back && same(back) && back.visibility === "hidden" && (back.tax_type ?? null) === (from.tax_type ?? null);
+      out[nom] = { cree: id, ok, relu: back ? { type: back.billing_type ?? null, initial: back.initial_price ?? null, renouvellement: back.renewal_price ?? null, jours: back.billing_period ?? null, expiration: back.expiration_days ?? null, devise: back.currency ?? null, visibilite: back.visibility ?? null, taxe: back.tax_type ?? null, titre: back.title ?? null } : null };
+    }
+    return out;
+  },
+});
+
 /** Masque un tarif sur Whop s'il ne l'est pas encore ; rend ce qui a changé. */
 async function hide(plan: Plan): Promise<string | null> {
   const x: Variant = await whopApi(`/variants/${plan.id}`);
@@ -480,8 +550,8 @@ export const prixOf = internalQuery({
  */
 export const checkout = action({
   // devise : celle de la page (src/app/main.js : le dollar sur le site anglais) ; absente, l'euro.
-  args: { formule: v.union(v.literal("mensuel"), v.literal("annuel")), origin: v.string(), devise: v.optional(v.union(v.literal("eur"), v.literal("usd"))) },
-  handler: async (ctx, { formule, origin, devise = "eur" }): Promise<{ url: string; conf: string | null; price: number; currency: Devise; days: number }> => {
+  args: { formule: v.union(v.literal("mensuel"), v.literal("annuel"), v.literal("vie")), origin: v.string(), devise: v.optional(v.union(v.literal("eur"), v.literal("usd"))) },
+  handler: async (ctx, { formule, origin, devise = "eur" }): Promise<{ url: string; conf: string | null; price: number; currency: Devise; days: number; once: boolean }> => {
     const userId = await liveUserIdInAction(ctx);
     if (userId === null) throw new Error("Non connecté");
     const pro: boolean | null = await ctx.runQuery(internal.whop.alreadyPro, { userId });
@@ -493,7 +563,7 @@ export const checkout = action({
     const prix: Prix = await ctx.runQuery(internal.whop.prixOf, { userId });
     const plan = planFor(formule, now, devise, prix);
     const { url, conf } = await paymentSession(ctx, userId, plan, returnSite(origin), now);
-    return { url, conf, price: plan.price, currency: plan.currency, days: plan.days };
+    return { url, conf, price: plan.price, currency: plan.currency, days: plan.days, once: plan.once === true };
   },
 });
 
@@ -565,7 +635,9 @@ export async function cancelAllNow(ctx: ActionCtx, userId: Id<"users">): Promise
     }
     await syncMembership(ctx, s.membershipId, null); // lève si Whop ne répond pas
   }
-  const left: { membershipId: string; cancelAtPeriodEnd: boolean }[] = (await ctx.runQuery(internal.whop.accessSubs, { userId })).filter((s: { cancelAtPeriodEnd: boolean }) => !s.cancelAtPeriodEnd);
+  // Le plan à vie n'est plus jamais prélevé : son accès restant (statut « completed ») ne retient pas la fermeture.
+  const left: { membershipId: string; cancelAtPeriodEnd: boolean }[] = (await ctx.runQuery(internal.whop.accessSubs, { userId }))
+    .filter((s: { cancelAtPeriodEnd: boolean; variantId: string | null }) => !s.cancelAtPeriodEnd && !isLifetimePlan(s.variantId));
   if (left.length) throw new Error(`adhésion encore prélevée chez Whop : ${left.map((s) => s.membershipId).join(", ")}`);
   return subs.length;
 }
@@ -780,7 +852,7 @@ async function syncMembership(ctx: ActionCtx, membershipId: string, fallback: Js
   } catch (e) {
     if (!m) throw e;
     const known = await ctx.runQuery(internal.whop.subByMembership, { membershipId });
-    if (known && ACCESS.has(String(m.status ?? ""))) throw e;
+    if (known && grantsAccess(String(m.status ?? ""), known.variantId)) throw e;
   }
   if (!m) return `adhésion ${membershipId} introuvable`;
   // Audit Q28 : la période et le prix se lisent sur l'adhésion s'ils y sont, sinon sur le tarif fixé (PLANS). Avant,
@@ -796,9 +868,10 @@ async function syncMembership(ctx: ActionCtx, membershipId: string, fallback: Js
     variantId,
     productId: m.product_id ?? m.product?.id ?? null,
     status: String(m.status ?? "unresolved"),
-    periodDays: typeof m.billing_period_days === "number" ? m.billing_period_days : plan?.days ?? null,
-    price: money(m.renewal_price) ?? (plan ? plan.price.toFixed(2) : null),
-    currency: moneyCurrency(m.renewal_price, m.currency) ?? (plan ? plan.currency : null),
+    // Le plan à vie : rien ne se renouvelle, `renewal_price` peut valoir 0 ; son prix et sa devise sont ceux du tarif fixé.
+    periodDays: plan?.once ? 0 : typeof m.billing_period_days === "number" ? m.billing_period_days : plan?.days ?? null,
+    price: plan?.once ? plan.price.toFixed(2) : money(m.renewal_price) ?? (plan ? plan.price.toFixed(2) : null),
+    currency: plan?.once ? plan.currency : moneyCurrency(m.renewal_price, m.currency) ?? (plan ? plan.currency : null),
     periodEnd: toMs(m.current_period_end ?? m.renewal_period_end ?? m.expires_at),
     cancelAtPeriodEnd: m.cancel_at_period_end === true,
     manageUrl: typeof m.manage_url === "string" ? m.manage_url : null,
@@ -1011,7 +1084,8 @@ export const mine = query({
       .filter((p) => p.status !== "failed").sort((a, b) => b.createdAt - a.createdAt).slice(0, 24);
     return {
       // L'offre du 1er mois à -50 % est un essai PAYANT chez Whop : ce mois-là est payé, Réglages le dit « Actif ».
-      sub: s ? { formule: (s.periodDays ?? 0) >= 360 ? "annuel" : "mensuel", status: s.status === "trialing" && isOfferPlan(s.variantId) ? "active" : s.status, active: hasAccess(s), price: s.price, currency: s.currency, periodEnd: s.periodEnd, cancelAtPeriodEnd: s.cancelAtPeriodEnd, manageUrl: s.manageUrl } : null,
+      // Le plan à vie a chez Whop le statut « completed » (achat unique) : Réglages le dit « Actif » tant qu'il donne l'accès.
+      sub: s ? { formule: formuleOf(s), status: (s.status === "trialing" && isOfferPlan(s.variantId)) || (s.status === "completed" && hasAccess(s)) ? "active" : s.status, active: hasAccess(s), price: s.price, currency: s.currency, periodEnd: s.periodEnd, cancelAtPeriodEnd: s.cancelAtPeriodEnd, manageUrl: s.manageUrl } : null,
       payments: payments.map((p) => ({ id: p.paymentId, total: p.total, currency: p.currency, status: p.status, at: p.createdAt })),
     };
   },
@@ -1025,6 +1099,8 @@ export const setCancel = action({
     if (userId === null) throw new Error("Non connecté");
     const sub = await ctx.runQuery(internal.whop.activeSub, { userId });
     if (!sub) throw new Error("Aucun abonnement en cours");
+    // Le plan à vie est payé une fois : rien à résilier (Réglages n'en montre pas le bouton).
+    if (isLifetimePlan(sub.variantId)) throw new ConvexError({ code: "A_VIE" });
     // cancel_at_period_end: true est indispensable : sans lui, Whop coupe l'accès tout de suite.
     if (cancel) await whopApi(`/memberships/${sub.membershipId}/cancel`, { method: "POST", body: { cancel_at_period_end: true, ...(reason ? { reason: reason.slice(0, 200) } : {}) } });
     else await whopApi(`/memberships/${sub.membershipId}`, { method: "PATCH", body: { cancel_at_period_end: false } });

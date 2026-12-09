@@ -64,7 +64,7 @@ export default defineSchema({
     membershipId: v.string(),
     variantId: v.union(v.string(), v.null()),
     status: v.string(), // trialing, active, past_due, completed, canceled, expired, unresolved
-    periodDays: v.union(v.number(), v.null()), // 30 = mensuel, 365 = annuel
+    periodDays: v.union(v.number(), v.null()), // 30 = mensuel, 365 = annuel, 0 = plan à vie (paiement unique)
     price: v.union(v.string(), v.null()), // prix de renouvellement, ex. « 179.88 »
     currency: v.union(v.string(), v.null()),
     periodEnd: v.union(v.number(), v.null()), // fin de la période payée (ms)

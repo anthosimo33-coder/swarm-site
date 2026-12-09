@@ -91,8 +91,9 @@ const Reglages = lazyScreen(() => Promise.all([import('./pages/Reglages.js'), im
 // L'aperçu (ce qu'un compte sans abonnement peut ouvrir, HOME, APERCU, isOpen) : src/app/plan.js.
 // Paiement (Whop, convex/whop.ts) : ces adresses ouvrent le paiement intégré (src/paiement.js) par-dessus l'écran en
 // cours. Depuis le site (tarifs) ou un favori, elles mènent ici aussi (après connexion). PAY : src/app/achat.js.
-const CHECKOUT = { mensuel: PAY + 'mensuel', annuel: PAY + 'annuel' };
-const formuleOf = (pathname) => (pathname.slice(PAY.length) === 'mensuel' ? 'mensuel' : 'annuel');
+// Le plan à vie remplace l'annuel (09/12/2026) : un ancien lien /app/payer/annuel ouvre le plan à vie.
+const CHECKOUT = { mensuel: PAY + 'mensuel', vie: PAY + 'vie' };
+const formuleOf = (pathname) => (pathname.slice(PAY.length) === 'mensuel' ? 'mensuel' : 'vie');
 // Retour de Whop : /app?paiement=ok. L'accès vient du webhook ; l'écran attend qu'il arrive. Après une étape hors du
 // site (3-D Secure de la banque), Whop ajoute `payment` et `status` (succeeded, failed, canceled) : un paiement refusé
 // ou abandonné n'attend rien, il le dit.
@@ -330,7 +331,7 @@ function App() {
   useEffect(() => {
     if (!(plans || onApercu)) return;
     prechargerPaiement();
-    if (free && viewer) { preparerCaisse('mensuel'); preparerCaisse('annuel'); }
+    if (free && viewer) { preparerCaisse('mensuel'); preparerCaisse('vie'); }
   }, [plans, onApercu, free]);
 
   // Liens internes, ⌘K, largeur de l'écran.

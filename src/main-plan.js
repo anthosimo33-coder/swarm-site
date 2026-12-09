@@ -54,7 +54,7 @@ function PlanHost({ first, calme, nav }) {
   useEffect(() => {
     if (!surPaywall) return;
     prechargerPaiement();
-    if (viewer) { preparerCaisse('mensuel'); preparerCaisse('annuel'); }
+    if (viewer) { preparerCaisse('mensuel'); preparerCaisse('vie'); }
   }, [surPaywall, viewer ? viewer.id : null]);
 
   // L'écran bascule (rotation, fenêtre) : l'autre version, qui reprend la progression gardée.
@@ -99,7 +99,7 @@ function PlanHost({ first, calme, nav }) {
     reprendre();
   }, [isLoading, isAuthenticated]);
 
-  const formuleDe = (formule) => (formule === 'annuel' ? 'annuel' : 'mensuel');
+  const formuleDe = (formule) => (formule === 'vie' ? 'vie' : 'mensuel');
   const page = h(Page, {
     key: reprise,
     calme,

@@ -47,7 +47,7 @@ body{margin:0;background:#05070C}
 <h2 id="for-titre" class="for-t">Choisis ta formule</h2>
 <div class="for-plans">
 <button type="button" class="{{planM.cls}}" onClick="{{pickMensuel}}" aria-pressed="{{planM.sel}}"><span class="for-pn">Mensuel</span><span><span class="for-pp">{{pMois}}</span><span class="for-pu"> / mois</span></span><span class="for-ps">Sans engagement</span></button>
-<button type="button" class="{{planA.cls}}" onClick="{{pickAnnuel}}" aria-pressed="{{planA.sel}}"><span class="for-pn" style="display: flex; align-items: center">Annuel<sc-if value="{{m40}}" hint-placeholder-val="{{true}}"><span style="margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #4C9AFF; color: #05070C; font-size: 12px; font-weight: 700; line-height: 1.4">−40 %</span></sc-if></span><span><span class="for-pp">{{pMoisAn}}</span><span class="for-pu"> / mois</span></span><span class="for-ps">{{annualBilled}}</span></button>
+<button type="button" class="{{planV.cls}}" onClick="{{pickVie}}" aria-pressed="{{planV.sel}}"><span class="for-pn">À vie</span><span><span class="for-pp">{{pVie}}</span><span class="for-pu"> une fois</span></span><span class="for-ps">Sans abonnement</span></button>
 </div>
 <button type="button" class="for-gar" onClick="{{showGarantie}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#4C9AFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Rien vendu en 30 jours, à 2 vidéos par jour ? <b>Remboursé + 100 €.</b></span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6-6 6" fill="none" stroke="#6B7385" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
 <a class="sw-btn sw-btn-primary sw-btn-lg sw-btn-block for-cta" href="{{payHref}}">Lancer mon idée<span class="sw-btn-tile"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></a>
@@ -55,7 +55,7 @@ body{margin:0;background:#05070C}
 <sc-if value="{{isGarantie}}" hint-placeholder-val="{{false}}">
 <div class="for-lab">Jour 30</div>
 <h2 id="for-garantie" class="for-gt">Remboursé + 100 €</h2>
-<p class="for-gp">Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même l’annuel, et on te vire 100 € en plus sous 14 jours.</p>
+<p class="for-gp">Poste au moins 2 vidéos par jour pendant 30 jours. Si aucun client n’a payé ce que tu as lancé, envoie-nous tes liens : on les vérifie, puis on te rembourse tout, même le plan à vie, et on te vire 100 € en plus sous 14 jours.</p>
 <a class="for-cgv" href="/cgv#garantie">Conditions complètes dans les CGV</a>
 </sc-if>
 </div>
@@ -90,25 +90,22 @@ class Component extends DCLogic {
     const p = this.props || {};
     const st = this.state || {};
     const close = () => { if (p.onClose) p.onClose(); };
-    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
-    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), 29,99 €. Le tarif Whop suit le même bras. L’annuel est
-    // au prix du mensuel, facturé 12 mois (décision du 20/11, audit Q1), comme sur le paywall D.
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € ; sans prop (la
+    // maquette, un compte d’avant le test), 29,99 €. Le tarif Whop suit le même bras.
     const p19 = p.prix === '19';
     const pMois = p19 ? this.tr('19,99 €') : this.tr('29,99 €');
-    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
-    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
-    const m40 = Date.now() >= Date.parse('2026-12-07T00:00:00+01:00');
-    const pAn = m40 ? (p19 ? this.tr('143,88 €') : this.tr('215,88 €')) : p19 ? this.tr('239,88 €') : this.tr('359,88 €');
-    const pMoisAn = m40 ? (p19 ? this.tr('11,99 €') : this.tr('17,99 €')) : pMois;
-    const plan = st.plan === 'annuel' ? 'annuel' : 'mensuel';
+    // Le plan à vie remplace l’annuel (décision du fondateur, 09/12/2026 ; convex/whop.ts, PLANS.vie) : 49 € (59 $) payés une
+    // fois, le même prix dans les deux bras du test.
+    const pVie = this.tr('49 €');
+    const plan = st.plan === 'vie' ? 'vie' : 'mensuel';
     const vue = st.vue || (p.vue === 'garantie' ? 'garantie' : 'formules');
     const checkout = p.checkout || {};
     const card = (on) => ({ cls: 'for-plan' + (on ? ' is-sel' : ''), sel: on ? 'true' : 'false' });
     return {
-      pMois, pMoisAn, m40, annualBilled: this.tr('{p} par an', { p: pAn }),
-      planM: card(plan === 'mensuel'), planA: card(plan === 'annuel'),
-      pickMensuel: () => this.setState({ plan: 'mensuel' }), pickAnnuel: () => this.setState({ plan: 'annuel' }),
-      payHref: (plan === 'annuel' ? checkout.annuel : checkout.mensuel) || '/tarifs',
+      pMois, pVie,
+      planM: card(plan === 'mensuel'), planV: card(plan === 'vie'),
+      pickMensuel: () => this.setState({ plan: 'mensuel' }), pickVie: () => this.setState({ plan: 'vie' }),
+      payHref: (plan === 'vie' ? checkout.vie : checkout.mensuel) || '/tarifs',
       isFormules: vue === 'formules', isGarantie: vue === 'garantie',
       titleId: vue === 'garantie' ? 'for-garantie' : 'for-titre',
       showGarantie: () => this.setState({ vue: 'garantie' }),

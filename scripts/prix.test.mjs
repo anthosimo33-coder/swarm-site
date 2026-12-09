@@ -3,6 +3,8 @@
 // compte (convex/ab.ts), le tarif Whop choisi par le bras DU COMPTE au paiement et la création des six tarifs du bras
 // « 19 » (convex/whop.ts), le bilan, et les prix affichés par chaque écran (bras « 19 », « 29 », maquette, pré-rendu).
 // La relance du bras « 19 » (9,99 puis 19,99) est dans scripts/relance.test.mjs.
+// Le plan à vie (09/12/2026) remplace l'annuel sur les écrans : 49 € / 59 $ payés une fois, le même dans les deux bras
+// (section 4 ter, 5 bis, 7) ; son accès, sa résiliation impossible : scripts/whop.test.mjs.
 // Usage : node scripts/prix.test.mjs   (ou <dossier convex>, pour la contre-épreuve du serveur)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -122,7 +124,9 @@ globalThis.fetch = async (url, init = {}) => {
   calls.push({ method, url: String(url), body });
   if (/\/variants\?/.test(url)) return json({ data: variants });
   if (/\/variants$/.test(url) && method === 'POST') {
-    const k = [...KEYS, ...KEYS40].find((k) => { const p = PLANS[k]; return p.currency === body.currency && p.price === body.renewal_price && p.days === body.billing_period && (p.trialDays ?? 0) === (body.trial_period_days ?? 0); });
+    const k = body.billing_type === 'one_time'
+      ? VIES.find((k) => PLANS[k].currency === body.currency && PLANS[k].price === body.initial_price)
+      : [...KEYS, ...KEYS40].find((k) => { const p = PLANS[k]; return p.currency === body.currency && p.price === body.renewal_price && p.days === body.billing_period && (p.trialDays ?? 0) === (body.trial_period_days ?? 0); });
     const v = { id: k && PLANS[k].id ? PLANS[k].id : `plan_cree${variants.length}`, product: { id: PRODUCT }, ...body }; variants.push(v); return json(v);
   }
   const m = String(url).match(/\/variants\/([^/?]*)$/);
@@ -139,6 +143,8 @@ variants = [
 calls = [];
 const KEYS = ['mensuel19', 'annuel19', 'mensuel19Usd', 'annuel19Usd', 'moitie19', 'moitie19Usd'];
 const KEYS40 = ['annuelMoins40', 'annuelMoins40Usd', 'annuel19Moins40', 'annuel19Moins40Usd'];
+const VIES = ['vie', 'vieUsd'];
+const DEC09 = Date.parse('2026-12-09T18:00:00+01:00');
 {
   const CREES = { mensuel19: 'plan_fVcQD6lt31Iy8', annuel19: 'plan_9fOZuMvONF1Ji', mensuel19Usd: 'plan_r9eDDhACaX57Y',
     annuel19Usd: 'plan_NVuiBUgNyktVW', moitie19: 'plan_Zis8G0nKqoxYi', moitie19Usd: 'plan_ITaNxkzNXpqEY' }; // créés chez Whop le 06/12/2026, relus ok
@@ -185,6 +191,30 @@ const KEYS40 = ['annuelMoins40', 'annuelMoins40Usd', 'annuel19Moins40', 'annuel1
   ok(!vides.length, `les quatre annuels à -40 % ont leur tarif Whop${vides.length ? ' — sans id : ' + vides.join(', ') : ''}`);
 }
 
+// ─── 4 ter. Le plan à vie (décision du 09/12/2026) : 49 € et 59 $ payés une fois, créés chez Whop (faux Whop) ───
+{
+  const { vie, vieUsd } = PLANS;
+  ok(vie.price === 49 && vie.currency === 'eur' && vie.once === true && vieUsd.price === 59 && vieUsd.currency === 'usd' && vieUsd.once === true,
+    'plan à vie : 49 € et 59 $, payés une fois');
+  const pf = (d, p) => mods.whop.planFor('vie', DEC09, d, p);
+  ok(pf('eur', '19') === vie && pf('eur', '29') === vie && pf('usd', '19') === vieUsd && pf('usd', '29') === vieUsd, 'planFor : le même plan à vie dans les deux bras du test de prix');
+  const sansId = VIES.filter((k) => !/^plan_\w+$/.test(PLANS[k].id));
+  ok(!sansId.length, `les deux plans à vie ont leur tarif Whop${sansId.length ? ' — sans id : ' + sansId.join(', ') : ''}`);
+  calls = [];
+  const dry = await mods.whop.creerTarifsAVie.handler({}, {});
+  const want = { vie: [49, 'eur', 'Kopycat Pro à vie'], vieUsd: [59, 'usd', 'Kopycat Pro Lifetime'] };
+  const bad = VIES.filter((k) => { const e = dry[k]?.envoi; const [p, c, t] = want[k];
+    return !e || e.billing_type !== 'one_time' || e.initial_price !== p || e.currency !== c || 'renewal_price' in e || 'billing_period' in e || 'expiration_days' in e
+      || e.visibility !== 'hidden' || e.tax_type !== 'inclusive' || e.override_tax_type !== 'inclusive' || e.title !== t || e.product_id !== PRODUCT; });
+  ok(!calls.some((c) => c.method === 'POST') && !bad.length, `plan à vie, sans apply : rien de créé ; deux paiements uniques, masqués, la taxe de l’annuel recopiée${bad.length ? ' — faux : ' + bad.join(', ') + ' ' + JSON.stringify(dry[bad[0]]) : ''}`);
+  const made = await mods.whop.creerTarifsAVie.handler({}, { apply: true });
+  const again = await mods.whop.creerTarifsAVie.handler({}, { apply: true });
+  ok(VIES.every((k) => made[k]?.ok === true && !!made[k]?.cree && again[k]?.deja === made[k].cree) && calls.filter((c) => c.method === 'POST').length === 2,
+    `plan à vie, apply : deux tarifs créés et relus ok ; relancé, aucun de plus (${JSON.stringify(made)})`);
+  // Avant que les ids soient rangés dans PLANS, le reste du banc tourne sur ceux que le faux Whop vient de créer.
+  for (const k of VIES) if (!PLANS[k].id) PLANS[k].id = made[k].cree;
+}
+
 // ─── 5. Au paiement : le tarif du bras DU COMPTE, jamais un autre ───
 async function pay(prix, formule, devise) {
   const m = memDb();
@@ -215,6 +245,19 @@ async function pay(prix, formule, devise) {
   const changed = await quiet(() => pay('19', 'mensuel'));
   variants.find((x) => x.id === PLANS.mensuel19.id).renewal_price = 19.99;
   ok(changed === 'TARIF_INDISPONIBLE', 'tarif du bras « 19 » modifié chez Whop (29,99) : refusé');
+}
+
+// ─── 5 bis. Le plan à vie au paiement : le même tarif quel que soit le bras ; refusé s'il change chez Whop ───
+{
+  const got = [await pay('19', 'vie'), await pay('29', 'vie'), await pay(null, 'vie'), await pay('19', 'vie', 'usd'), await pay('29', 'vie', 'usd')];
+  const want = [PLANS.vie.id, PLANS.vie.id, PLANS.vie.id, PLANS.vieUsd.id, PLANS.vieUsd.id];
+  ok(JSON.stringify(got) === JSON.stringify(want), `plan à vie : 49 € ou 59 $ dans les deux bras, et sans bras (${got.join(', ')})`);
+  const lv = variants.find((x) => x.id === PLANS.vie.id);
+  lv.expiration_days = 365; const exp = await quiet(() => pay('29', 'vie')); lv.expiration_days = null;
+  lv.billing_type = 'renewal'; const ren = await quiet(() => pay('29', 'vie')); lv.billing_type = 'one_time';
+  lv.initial_price = 29.99; const autre = await quiet(() => pay('29', 'vie')); lv.initial_price = 49;
+  ok(exp === 'TARIF_INDISPONIBLE' && ren === 'TARIF_INDISPONIBLE' && autre === 'TARIF_INDISPONIBLE', `plan à vie modifié chez Whop (expiration, abonnement, prix) : refusé (${exp}, ${ren}, ${autre})`);
+  ok(await pay('29', 'vie') === PLANS.vie.id, 'plan à vie rétabli : vendu de nouveau');
 }
 
 // ─── 6. Le paiement part à PostHog avec le bras de prix ; le bilan ───
@@ -269,11 +312,11 @@ const { setLang } = await import(pathToFileURL(path.join(root, 'src/i18n.js')).h
 const strip = (html) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/&nbsp;| | /g, ' ');
 // Le simulateur montre ses prix sur ses derniers écrans (8 et 9) et dans sa fenêtre de paiement : rendu à chacun de ses
 // neuf écrans, fenêtre ouverte, par une sous-classe qui part de son état initial.
-async function render(file, props, lang = 'fr', at0 = DEC06) {
+async function render(file, props, lang = 'fr', at0 = DEC06, st = null) {
   setLang(lang);
   const { default: Page } = await import(pathToFileURL(path.join(root, file)).href + `?${lang}`);
   const at = (st) => class extends Page { constructor(p) { super(p); this.state = { ...this.state, ...st }; } };
-  const views = /Simulateur/.test(file) ? [1, 2, 3, 4, 5, 6, 7, 8, 9].map((step) => at({ step, paywallOpen: true })) : [Page];
+  const views = /Simulateur/.test(file) ? [1, 2, 3, 4, 5, 6, 7, 8, 9].map((step) => at({ step, paywallOpen: true })) : [st ? at(st) : Page];
   Date.now = () => at0;
   try { return views.map((V) => strip(renderToString(h(V, props)))).join('\n'); } finally { Date.now = realNow; setLang('fr'); }
 }
@@ -281,6 +324,8 @@ async function render(file, props, lang = 'fr', at0 = DEC06) {
 // « $ » puis un nombre, dans un texte de formule.
 // Lu sur le texte sans balises : « $ » ou « € » peuvent être dans leur propre balise (SimulateurMobile).
 const amounts = (html) => (html.replace(/<[^>]+>/g, '').match(/(\$\s?\d+\.\d\d|\d+,\d\d\s?€)/g) || []).map((x) => x.replace(/\s/g, ''));
+const MOIS = { bill: 'm', plan: 'mensuel' };
+const vieState = (f) => (/Reglages/.test(f) ? { bill: 'v' } : /Tarifs/.test(f) ? { bill: 'y' } : { plan: 'vie' });
 const SCREENS = [
   ['src/pages/Tarifs.js', {}], ['src/pages/TarifsMobile.js', {}],
   ['src/pages/Simulateur.js', { paywall: true }], ['src/pages/SimulateurMobile.js', { paywall: true }],
@@ -290,34 +335,32 @@ const SCREENS = [
 ];
 for (const [file, props] of SCREENS) {
   const n = path.basename(file, '.js');
-  const a19 = amounts(await render(file, { ...props, prix: '19' })), a29 = amounts(await render(file, { ...props, prix: '29' })), a0 = amounts(await render(file, props));
+  // À l'arrivée, puis sur le mensuel : Réglages ouvre sur le plan à vie, sans prix mensuel à l'arrivée.
+  const both = async (pp) => (await render(file, pp)) + (await render(file, pp, 'fr', DEC06, MOIS));
+  const a19 = amounts(await both({ ...props, prix: '19' })), a29 = amounts(await both({ ...props, prix: '29' })), a0 = amounts(await both(props));
   const wrong19 = a19.filter((x) => /^(29,99|359,88)/.test(x)), wrong29 = a29.filter((x) => /^(19,99|239,88)/.test(x));
   ok(a19.some((x) => x.startsWith('19,99')) && !wrong19.length && a29.some((x) => x.startsWith('29,99')) && !wrong29.length && JSON.stringify(a0) === JSON.stringify(a29),
     `${n} : « 19 » montre 19,99, jamais 29,99 ou 359,88 ; « 29 » et la maquette, 29,99 (${[...new Set(a19)].join(' ')} | ${[...new Set(a29)].join(' ')})`);
 }
-for (const [file, props] of SCREENS.filter(([f]) => /Tarifs|Formules|Reglages|Plan\.js/.test(f))) {
-  const n = path.basename(file, '.js');
-  const html = await render(file, { ...props, prix: '19' }, 'fr').then(async (x) => x + await render(file, { ...props, prix: '19', bill: 'y' }));
-  ok(/239,88/.test(html) && !/359,88/.test(html), `${n} : l’annuel du bras « 19 », 239,88 € par an`);
-}
-// L'annuel à -40 % (07/12/2026) : le 8/12, chaque écran qui vend l'annuel le montre à 215,88 € (17,99 € par mois), et
-// 143,88 € (11,99 €) au bras « 19 », avec « −40 % » ; plus jamais 359,88 ni 239,88.
+// Le plan à vie (09/12/2026) : chaque écran qui vendait l'annuel vend le plan à vie, 49 € une fois, le même dans les deux
+// bras ; plus aucun prix annuel (359,88, 239,88, 215,88, 143,88, ni leur prix par mois), plus de « −40 % ».
 for (const [file, props] of SCREENS.filter(([f]) => /Tarifs|Formules|Reglages|Plan/.test(f))) {
   const n = path.basename(file, '.js');
-  const both = async (p) => (await render(file, { ...props, prix: p }, 'fr', DEC08)) + (await render(file, { ...props, prix: p, bill: 'y' }, 'fr', DEC08));
-  const h19 = await both('19'), h29 = await both('29');
-  const ok19 = /143,88/.test(h19) && /11,99/.test(h19) && !/239,88|359,88|215,88/.test(h19);
-  const ok29 = /215,88/.test(h29) && /17,99/.test(h29) && !/239,88|359,88|143,88/.test(h29);
-  ok(ok19 && ok29 && /−40\s?%/.test(h29) && /−40\s?%/.test(h19), `${n}, le 8/12 : l’annuel à -40 %, 215,88 € (17,99 €/mois) et 143,88 € (11,99 €) au bras « 19 »`);
+  const page = async (p) => (await render(file, { ...props, prix: p }, 'fr', DEC09)) + (await render(file, { ...props, prix: p }, 'fr', DEC09, vieState(file)));
+  const h19 = await page('19'), h29 = await page('29');
+  const VIEUX = /359,88|239,88|215,88|143,88|17,99|11,99|−40\s?%|−50\s?%/;
+  const reste = [...new Set([...(h19.match(new RegExp(VIEUX, 'g')) || []), ...(h29.match(new RegExp(VIEUX, 'g')) || [])])];
+  ok(/49\s?€/.test(h19) && /49\s?€/.test(h29) && /une fois/.test(h19) && /une fois/.test(h29) && !reste.length,
+    `${n} : le plan à vie, 49 € une fois, dans les deux bras ; plus aucun prix annuel${reste.length ? ' — reste : ' + reste.join(' ') : ''}`);
 }
 {
-  const en = await render('src/app/pages/Formules.js', { checkout: {}, prix: '29' }, 'en', DEC08);
-  ok(/\$17\.99/.test(en) && /\$215\.88/.test(en) && !/359\.88/.test(en), 'Formules en anglais, le 8/12 : $17.99, soit $215.88 par an');
+  const en = await render('src/app/pages/Formules.js', { checkout: {}, prix: '29' }, 'en', DEC09, { plan: 'vie' });
+  ok(/\$59/.test(en) && /once/.test(en) && !/215\.88|17\.99|359\.88|\$49/.test(en), 'Formules en anglais : Lifetime $59 once, plus aucun annuel');
 }
 {
   const en = amounts(await render('src/pages/Tarifs.js', { prix: '19' }, 'en'));
   ok(en.includes('$19.99') && !en.some((x) => /29\.99|359\.88/.test(x)), `Tarifs en anglais, « 19 » : $19.99 (${[...new Set(en)].join(' ')})`);
-  const enR = amounts(await render('src/app/pages/Reglages.js', { ...SCREENS[8][1], prix: '19' }, 'en'));
+  const enR = amounts(await render('src/app/pages/Reglages.js', { ...SCREENS[8][1], prix: '19' }, 'en', DEC06, MOIS));
   ok(enR.includes('$19.99') && !enR.some((x) => /29\.99/.test(x)), `Réglages en anglais, « 19 » : $19.99 (${[...new Set(enR)].join(' ')})`);
 }
 // Le pré-rendu (prix: null) : les prix sont dans le HTML mais cachés, pour qu'un visiteur « 19 » ne voie jamais 29,99 passer.
@@ -342,10 +385,14 @@ ok(/\{ stats: null, prix: null, \.\.\.props \}/.test(pre), 'scripts/prerender.mj
   ok(/\.\.\.\(prix \? \{ prix \} : \{\}\)/.test(src('src/auth.js')), 'l’inscription écrit le bras de prix sur le compte');
   ok(/\.\.\.\(prix === '19' \|\| prix === '29' \? \{ prix \} : \{\}\)/.test(src('src/ab.js')) && /export function arrivee\(\) \{\n  prixArm\(\);/.test(src('src/ab.js')), 'chaque événement de page porte le bras de prix ; l’arrivée le tire d’abord');
   const cgv = src('public/cgv.html'), terms = src('public/en/terms.html');
-  ok(/19,99 € TTC par mois ou 143,88 € TTC par an/.test(cgv) && /tirée au hasard/.test(cgv) && /€19\.99 per month or €143\.88 per year/.test(terms), 'CGV et Terms : le test de prix, tiré au hasard, et ses prix (annuel à -40 %)');
-  ok(/annuel : 215,88 € TTC par an/.test(cgv) && /yearly: €215\.88 per year/.test(terms) && !/359,88|239,88/.test(cgv) && !/359\.88|239\.88/.test(terms)
-    && /avant le 7 décembre 2026 garde le prix/.test(cgv) && /before December 7, 2026 keeps the price/.test(terms),
-    'CGV et Terms : l’annuel à 215,88 € et 143,88 €, plus 359,88 ni 239,88 ; un annuel pris avant garde son prix');
+  ok(/19,99 € TTC par mois/.test(cgv) && /tirée au hasard/.test(cgv) && /le plan à vie est au même prix pour tous/.test(cgv)
+    && /€19\.99 per month/.test(terms) && /the lifetime plan is the same price for everyone/.test(terms),
+    'CGV et Terms : le test de prix, tiré au hasard, porte sur le mensuel ; le plan à vie au même prix pour tous');
+  ok(/Kopycat Pro à vie : 49 € TTC, payés une seule fois/.test(cgv) && /59 \$ US une seule fois/.test(cgv) && /Kopycat Pro lifetime: €49, taxes included, paid once/.test(terms) && /\$59 paid once/.test(terms)
+    && !/359,88|239,88|215,88|143,88/.test(cgv) && !/359\.88|239\.88|215\.88|143\.88/.test(terms)
+    && /Un abonnement annuel déjà souscrit garde le prix/.test(cgv) && /A yearly subscription already taken keeps the price/.test(terms)
+    && /tant que JARVIA STUDIO exploite le service Kopycat/.test(cgv) && /for as long as JARVIA STUDIO operates the Kopycat service/.test(terms),
+    'CGV et Terms : le plan à vie à 49 € (59 $), sans limite tant que le service existe ; plus aucun prix annuel ; un annuel déjà pris garde son prix');
 }
 
 end();

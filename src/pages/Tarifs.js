@@ -44,21 +44,18 @@ export default class Tarifs extends DCLogic {
     // Black Friday (19/11) : jusqu’au 30 novembre minuit, heure de Paris (même fin que TrendTrack). Bandeau et
     // décompte disparaissent d’eux-mêmes ensuite.
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - (st.now || Date.now()));
-    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € et l’annuel à 239,88 € ; sans prop (la
-    // maquette), les prix d’avant. Le pré-rendu passe `prix: null` : les prix y sont cachés, le JS les montre au bras près.
+    // Le test de prix (06/12/2026, src/ab.js) : « 19 » montre le mensuel à 19,99 € ; sans prop (la maquette), 29,99 €. Le pré-rendu passe `prix: null` : les prix y sont cachés, le JS les montre au bras près.
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
-    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
-    const m40 = Date.now() >= Date.parse('2026-12-07T00:00:00+01:00');
-    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
-    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
+    // Le plan à vie remplace l’annuel (décision du fondateur, 09/12/2026 ; convex/whop.ts, PLANS.vie) : 49 € (59 $) payés une
+    // fois, le même prix dans les deux bras du test.
+    const pVie = $T('49 €', "$59");
     const pVis = prixP.prix === null ? 'hidden' : 'visible';
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = Math.floor(bfLeft / 864e5) + 'j ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
     const el = Math.max(0, (st.now || 0) - (this.t0 || 0));
-    const annual = st.bill ? st.bill === 'y' : bfLeft > 0; // Black Friday : l’annuel d’abord
+    const annual = st.bill === 'y'; // le plan à vie (l’ancien « annuel » : bill 'y')
     const menuOpen = !!st.menu;
     const openQ = st.q === undefined ? 0 : st.q;
     const ic = {
@@ -125,13 +122,13 @@ export default class Tarifs extends DCLogic {
     const mk = (title, links) => ({ title, links: links.map((l) => ({ t: l[0], href: l[1] })) });
     return {
       // « Passer Pro » (19/11) : l’écran de paiement de l’app, formule choisie ici (connexion demandée d’abord).
-      payHref: annual ? '/app/payer/annuel' : '/app/payer/mensuel',
+      payHref: annual ? '/app/payer/vie' : '/app/payer/mensuel',
       bfOn: bfLeft > 0, bfOff: bfLeft === 0, bfTime,
-      // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois (359,88 € ; 239,88 € au bras « 19 »).
       pMois, pVis,
-      annualPrice: bfLeft > 0 ? $T('14,99 €', "$14.99") : pMoisAn, annualBilled: bfLeft > 0 ? $T('Facturé 179,88 € par an', "Billed $179.88 a year") : $T('Facturé {p} par an', "Billed {p} a year", { p: pAn }),
+      vieMain: pVie, vieBilled: $T('Payé une fois, sans abonnement.', "Paid once, no subscription."),
+      // Sous « Passer Pro » : le plan à vie n’a rien à annuler ; le mensuel garde ses deux promesses.
+      puce1: annual ? $T('Accès à vie', "Lifetime access") : $T('Annulable en un clic', "Cancel in one click"), puce2: annual ? $T('Aucun prélèvement ensuite', "No further charges") : $T('Sans engagement', "No commitment"),
       bfGo: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ bill: 'y' }); const el = typeof document !== 'undefined' && document.getElementById('bf-prix'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
-      bfPill: $T('−{n} %', "{n}% off", { n: bfLeft > 0 ? 50 : 40 }), pillOn: bfLeft > 0 || m40, bfBadge: bfLeft > 0 ? 'linear-gradient(180deg, #FFA266, #FF6A2B)' : '#0B6FE0',
       menuOpen,
       prodBg: menuOpen ? 'rgba(255,255,255,0.90)' : 'transparent',
       chev: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -345,12 +342,7 @@ export default class Tarifs extends DCLogic {
               $T("Mensuel", "Monthly")
             ),
             $h("button", { "type": "button", "aria-pressed": $v.isY, "onClick": $v.toY, "style": `position: relative; width: 180px; height: 46px; border: 0; background: transparent; color: ${$t($v.inkY)}; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: color 0.3s ease;` },
-              $T("Annuel", "Yearly"),
-              ($v.pillOn) ? [
-                $h("span", { "style": `font-size: 12px; font-weight: 700; color: #FFFFFF; background: ${$t($v.bfBadge)}; border-radius: 999px; padding: 2px 8px;` },
-                  $t($v.bfPill)
-                )
-              ] : null
+              $T("À vie", "Lifetime")
             )
           )
         ),
@@ -402,10 +394,10 @@ export default class Tarifs extends DCLogic {
                         )
                       ] : null,
                       $h("span", { "style": `font-family: 'Inter Tight', sans-serif; font-size: 80px; font-weight: 700; letter-spacing: -0.06em; line-height: 0.95; visibility: ${$t($v.pVis)};` },
-                        $t($v.annualPrice)
+                        $t($v.vieMain)
                       ),
                       $h("span", { "style": "font-size: 17px; color: #9AA3B2;" },
-                        $T("/ mois", "/ month")
+                        $T("une fois", "once")
                       )
                     ),
                     $h("span", { "style": "display: flex; align-items: center; gap: 10px; flex-wrap: wrap;" },
@@ -415,7 +407,7 @@ export default class Tarifs extends DCLogic {
                         )
                       ] : null,
                       $h("span", { "style": `font-size: 15px; color: #9AA3B2; visibility: ${$t($v.pVis)};` },
-                        $t($v.annualBilled), "."
+                        $t($v.vieBilled)
                       )
                     )
                   )
@@ -433,13 +425,13 @@ export default class Tarifs extends DCLogic {
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $T("Annulable en un clic", "Cancel in one click")
+                    $t($v.puce1)
                   ),
                   $h("span", { "style": "display: inline-flex; align-items: center; gap: 8px;" },
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },
                       $h("path", { "d": "M5 12.5l4.5 4.5L19 7.5", "fill": "none", "stroke": "#4C9AFF", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" })
                     ),
-                    $T("Sans engagement", "No commitment")
+                    $t($v.puce2)
                   ),
                   $h("span", { "style": "display: inline-flex; align-items: center; gap: 8px;" },
                     $h("svg", { "width": "15", "height": "15", "viewBox": "0 0 24 24", "aria-hidden": "true" },

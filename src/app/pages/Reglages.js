@@ -92,7 +92,7 @@ export default class Reglages extends DCLogic {
       ['motdepasse', 'securite', $T('Mot de passe', "Password"), $T('Sécurité', "Security"), $T('changer mot de passe password sécurité connexion', "change password security login sign in")],
       ['appareil', 'securite', $T('Cet appareil', "This device"), $T('Sécurité', "Security"), $T('session connexion sécurité', "session login sign in security")],
       ['autres', 'securite', $T('Déconnecter les autres appareils', "Log out other devices"), $T('Sécurité', "Security"), $T('sessions appareils déconnexion sécurité téléphone ordinateur', "sessions devices log out sign out security phone computer")],
-      ['formule', 'abo', pro ? $T('Ma formule', "My plan") : $T('Passer Pro', "Go Pro"), $T('Formule et facturation', "Plan & billing"), $T('abonnement pro prix mensuel annuel payer black friday offre formule', "subscription pro price monthly yearly annual pay black friday deal plan billing")],
+      ['formule', 'abo', pro ? $T('Ma formule', "My plan") : $T('Passer Pro', "Go Pro"), $T('Formule et facturation', "Plan & billing"), $T('abonnement pro prix mensuel à vie payer offre formule', "subscription pro price monthly lifetime pay deal plan billing")],
       ['recus', 'abo', $T('Reçus', "Receipts"), $T('Formule et facturation', "Plan & billing"), $T('factures facturation paiements reçus', "invoices billing payments receipts")],
       ...(this.langOn ? [['langue', 'profil', $T('Langue', "Language"), $T('Profil', "Profile"), $T('langue anglais français english language', "language english french")]] : [])
     ];
@@ -126,22 +126,19 @@ export default class Reglages extends DCLogic {
     // Formule
     const now = st.now || Date.now();
     const bfLeft = Math.max(0, Date.parse('2026-12-01T00:00:00+01:00') - now);
-    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € et l’annuel à
-    // 239,88 € ; sans prop (la maquette, un compte d’avant le test), les prix d’avant. Le tarif Whop suit le même bras.
+    // Le test de prix (06/12/2026, src/app/main.js) : le bras du compte, « 19 » montre le mensuel à 19,99 € ; sans prop (la
+    // maquette, un compte d’avant le test), 29,99 €. Le tarif Whop suit le même bras.
     const prixP = this.props || {};
     const p19 = prixP.prix === '19';
     const pMois = p19 ? $T('19,99 €', "$19.99") : $T('29,99 €', "$29.99");
-    // L’annuel à −40 % (décision du fondateur, 07/12/2026 ; convex/whop.ts, ANNUEL_MOINS40_DEPUIS, même date) : 17,99 € par
-    // mois, soit 215,88 € par an (11,99 € et 143,88 € au bras « 19 »), au lieu de 12 mois au prix du mensuel.
-    const m40 = now >= Date.parse('2026-12-07T00:00:00+01:00');
-    const pAn = m40 ? (p19 ? $T('143,88 €', "$143.88") : $T('215,88 €', "$215.88")) : p19 ? $T('239,88 €', "$239.88") : $T('359,88 €', "$359.88");
-    const pMoisAn = m40 ? (p19 ? $T('11,99 €', "$11.99") : $T('17,99 €', "$17.99")) : pMois;
+    // Le plan à vie remplace l’annuel (décision du fondateur, 09/12/2026 ; convex/whop.ts, PLANS.vie) : 49 € (59 $) payés une
+    // fois, le même prix dans les deux bras du test.
+    const pVie = $T('49 €', "$59");
     const bf2 = (n) => String(n).padStart(2, '0');
     const bfTime = $T('{n}j', "{n}d", { n: Math.floor(bfLeft / 864e5) }) + ' ' + bf2(Math.floor(bfLeft / 36e5) % 24) + ':' + bf2(Math.floor(bfLeft / 6e4) % 60) + ':' + bf2(Math.floor(bfLeft / 1e3) % 60);
-    const bill = st.bill || 'y';
+    const bill = st.bill || 'v';
     const checkout = p.checkout || {};
     const total = typeof p.total === 'number' && p.total > 0 ? p.total : 516;
-    const orange = bill === 'y' && bfLeft > 0;
     // Fermer le compte
     const delMatch = !!u.email && String(st.delEmail || '').trim().toLowerCase() === String(u.email).trim().toLowerCase();
     const delNeedsPw = p.onDelete ? !!u.hasPassword : true;
@@ -166,7 +163,8 @@ export default class Reglages extends DCLogic {
     const sub = abo && abo.sub;
     const eur = (a, c) => (a == null ? '' : this.lang === 'en' ? new Intl.NumberFormat($loc(), { style: 'currency', currency: String(c || 'eur').toUpperCase() }).format(Number(a)) : Number(a).toFixed(2).replace('.', ',') + (String(c || 'eur').toLowerCase() === 'eur' ? ' €' : ' ' + String(c).toUpperCase()));
     const yearly = !!sub && sub.formule === 'annuel';
-    const end = sub && sub.periodEnd;
+    const lifetime = !!sub && sub.formule === 'vie'; // le plan à vie : ni période, ni prochain paiement, ni résiliation
+    const end = !lifetime && sub && sub.periodEnd;
     const days = yearly ? 365 : 30;
     const start = end ? end - days * 864e5 : null;
     const pct = end ? Math.max(3, Math.min(100, Math.round(((now - start) / (end - start)) * 100))) : 0;
@@ -265,20 +263,20 @@ export default class Reglages extends DCLogic {
           clearTimeout(this.tToast); this.tToast = setTimeout(() => this.setState({ toast: null }), 4000);
         }, () => this.setState({ busy: null, toast: { text: $T('Pas fait : vérifie ta connexion.', "That didn’t work. Check your connection.") } }));
       },
-      aboSub: pro ? $T('Ton abonnement et tes reçus.', "Your subscription and receipts.") : $T('Tu es en aperçu : tu vois le top 3 des apps.', "You’re in preview: you can see the top 3 apps."),
+      aboSub: pro ? (lifetime ? $T('Ta formule et tes reçus.', "Your plan and receipts.") : $T('Ton abonnement et tes reçus.', "Your subscription and receipts.")) : $T('Tu es en aperçu : tu vois le top 3 des apps.', "You’re in preview: you can see the top 3 apps."),
       proSub: pro && !!sub, proNoSub: pro && p.abo !== undefined && !sub, aboLoading: pro && p.abo === undefined,
-      subName: yearly ? $T('annuel', "yearly") : $T('mensuel', "monthly"),
+      subName: lifetime ? $T('à vie', "lifetime") : yearly ? $T('annuel', "yearly") : $T('mensuel', "monthly"),
       // Audit Q53 : l'état vient de sub.active (le serveur, convex/whop.ts) ; une adhésion terminée ne s'affiche plus « Actif ».
       subPill: !sub ? '' : !sub.active ? $T('Terminé', "Ended") : sub.cancelAtPeriodEnd ? $T('Résilié', "Canceled") : sub.status === 'past_due' ? $T('Paiement en retard', "Payment overdue") : sub.status === 'trialing' ? $T('Essai', "Trial") : $T('Actif', "Active"),
       subPillCls: !sub ? '' : !sub.active || sub.cancelAtPeriodEnd ? 'reg-grey' : sub.status === 'past_due' ? 'reg-amber' : 'reg-green',
-      subPrice: sub && sub.price ? (yearly ? $T('{p} par an', "{p} per year", { p: eur(sub.price, sub.currency) }) : $T('{p} par mois', "{p} per month", { p: eur(sub.price, sub.currency) })) : '',
+      subPrice: sub && sub.price ? (lifetime ? $T('{p} payés une fois', "{p} paid once", { p: eur(sub.price, sub.currency) }) : yearly ? $T('{p} par an', "{p} per year", { p: eur(sub.price, sub.currency) }) : $T('{p} par mois', "{p} per month", { p: eur(sub.price, sub.currency) })) : '',
       manageOn: !!(sub && sub.manageUrl), manageUrl: (sub && sub.manageUrl) || '#',
       periodOn: !!end, periodPct: pct + '%', periodInk: sub && sub.cancelAtPeriodEnd ? 'rgba(255,255,255,0.35)' : 'var(--accent)',
       periodLeft: start ? $T('Payé le {d}', "Paid on {d}", { d: dd(start) }) : '',
       periodRight: !end ? '' : !sub.active ? $T('Terminé le {d}', "Ended on {d}", { d: dd(end) }) : sub.cancelAtPeriodEnd ? $T('Accès jusqu’au {d}', "Access until {d}", { d: dd(end) }) : $T('Prochain paiement le {d}', "Next payment on {d}", { d: dd(end) }) + (sub.price ? ' · ' + eur(sub.price, sub.currency) : ''),
       endTxt: end ? dd(end) : $T('la fin de la période', "the end of the period"),
       pays, recusCount: pays.length ? '' : $T('Aucun pour l’instant', "None yet"), recusHelp: pays.length ? $T('Émis par Whop. Les factures sont dans « Gérer mon paiement ».', "Issued by Whop. Invoices are under “Manage my payment.”") : $T('Tes reçus arriveront ici après chaque paiement.', "Your receipts will show up here after each payment."),
-      canCancel: pro && !!sub && sub.active && !sub.cancelAtPeriodEnd, canResume: pro && !!sub && sub.active && sub.cancelAtPeriodEnd,
+      canCancel: pro && !!sub && !lifetime && sub.active && !sub.cancelAtPeriodEnd, canResume: pro && !!sub && !lifetime && sub.active && sub.cancelAtPeriodEnd,
       subBusy: !!st.subBusy, subErr: st.subErr || '',
       cancelLabel: st.subBusy ? $T('Résiliation…', "Canceling…") : $T('Résilier', "Cancel subscription"), resumeLabel: st.subBusy ? $T('Reprise…', "Resuming…") : $T('Reprendre l’abonnement', "Resume subscription"),
       confirmOn: !!st.confirm,
@@ -288,20 +286,18 @@ export default class Reglages extends DCLogic {
       confirmCancel: () => doCancel(true), resume: () => doCancel(false),
       reasons: REASONS.map((r) => ({ label: REASON_L[r], on: st.reason === r ? 'true' : 'false', pick: () => this.setState({ reason: st.reason === r ? null : r }) })),
       bfOn: bfLeft > 0, bfTime,
-      billM: bill === 'm' ? 'true' : 'false', billY: bill === 'y' ? 'true' : 'false',
-      pickM: () => this.setState({ bill: 'm' }), pickY: () => this.setState({ bill: 'y' }),
-      // Après le 30/11 minuit (audit Q1, décision du 20/11) : l’annuel au prix du mensuel, facturé 12 mois, sans
-      // réduction ni prix barré (le serveur choisit le tarif Whop par date, convex/whop.ts).
-      strikeOn: bill === 'y' && bfLeft > 0, pMois,
-      price: bill === 'y' ? (bfLeft > 0 ? $T('14,99 €', "$14.99") : pMoisAn) : pMois, m40: m40 && bfLeft === 0,
-      priceSub: bill === 'y' ? $T('{p} aujourd’hui, puis chaque année. Annulable en un clic.', "{p} today, then every year. Cancel in one click.", { p: bfLeft > 0 ? $T('179,88 €', "$179.88") : pAn }) : $T('{p} aujourd’hui, puis chaque mois. Sans engagement.', "{p} today, then every month. No commitment.", { p: pMois }),
-      ctaLabel: $T('Passer Pro · {p}', "Go Pro · {p}", { p: bill === 'y' ? (bfLeft > 0 ? $T('179,88 €', "$179.88") : pAn) : pMois }),
-      ctaHref: (bill === 'y' ? checkout.annuel : checkout.mensuel) || '/tarifs',
-      ctaStyle: orange ? 'background: linear-gradient(180deg, #FF9A4D, #FF641A); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 22px rgba(255,106,31,0.3);' : 'background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 8px 22px rgba(11,111,224,0.3);',
+      billM: bill === 'm' ? 'true' : 'false', billV: bill === 'v' ? 'true' : 'false',
+      pickM: () => this.setState({ bill: 'm' }), pickV: () => this.setState({ bill: 'v' }),
+      strikeOn: false, pMois,
+      price: bill === 'v' ? pVie : pMois, priceUnit: bill === 'v' ? $T('une fois', "once") : $T('/ mois', "/ month"),
+      priceSub: bill === 'v' ? $T('Payé une fois, sans abonnement.', "Paid once, no subscription.") : $T('{p} aujourd’hui, puis chaque mois. Sans engagement.', "{p} today, then every month. No commitment.", { p: pMois }),
+      ctaLabel: $T('Passer Pro · {p}', "Go Pro · {p}", { p: bill === 'v' ? pVie : pMois }),
+      ctaHref: (bill === 'v' ? checkout.vie : checkout.mensuel) || '/tarifs',
+      ctaStyle: 'background: linear-gradient(180deg, #4C9AFF, #0B6FE0); box-shadow: 0 8px 22px rgba(11,111,224,0.3);',
       inc: [$T('Les {n} apps et leur classement', "All {n} apps and their ranking", { n: this.num(String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) }), $T('Les formats qui explosent', "The formats blowing up"), $T('Les créateurs derrière chaque app', "The creators behind every app"), $T('Tous les marchés', "Every market"), $T('Les alertes « vidéo qui explose »', "“Video blowing up” alerts"), $T('Tes dossiers, sans limite', "Unlimited folders")],
       // Fermer avec un abonnement en cours : il est résilié chez Whop d'abord, tout de suite (convex/users.ts, deleteAccount).
-      delHint: sub && sub.active ? $T('Résilie ton abonnement Pro et supprime ton compte, tes dossiers, tes suivis et tes alertes.', "Cancels your Pro subscription and deletes your account, folders, follows and alerts.") : $T('Supprime ton compte, tes dossiers, tes suivis et tes alertes.', "Deletes your account, folders, follows and alerts."),
-      delWarn: sub && sub.active ? $T('Ton abonnement Kopycat Pro est résilié tout de suite : l’accès Pro s’arrête et tu n’es plus prélevé. Puis tout est effacé, sans retour possible.', "Your Kopycat Pro subscription is canceled right away: Pro access stops and you won’t be charged again. Then everything is deleted, for good.") : $T('Tout est effacé, sans retour possible.', "Everything is deleted, for good."),
+      delHint: sub && sub.active && !lifetime ? $T('Résilie ton abonnement Pro et supprime ton compte, tes dossiers, tes suivis et tes alertes.', "Cancels your Pro subscription and deletes your account, folders, follows and alerts.") : $T('Supprime ton compte, tes dossiers, tes suivis et tes alertes.', "Deletes your account, folders, follows and alerts."),
+      delWarn: sub && sub.active ? (lifetime ? $T('Ton accès Kopycat Pro à vie s’arrête. Puis tout est effacé, sans retour possible.', "Your lifetime Kopycat Pro access ends. Then everything is erased, with no way back.") : $T('Ton abonnement Kopycat Pro est résilié tout de suite : l’accès Pro s’arrête et tu n’es plus prélevé. Puis tout est effacé, sans retour possible.', "Your Kopycat Pro subscription is canceled right away: Pro access stops and you won’t be charged again. Then everything is deleted, for good.")) : $T('Tout est effacé, sans retour possible.', "Everything is deleted, for good."),
       // Audit S27 : le mot de passe est demandé pour un compte « mot de passe » (sur le canevas, le champ est montré).
       delShown: !!st.del, delClosed: !st.del, delEmail: st.delEmail || '', delErr: st.delErr || '',
       delNeedsPw: delNeedsPw, delPw: st.delPw || '', delPwAsk: delNeedsPw ? ' ' + $T('et ton mot de passe.', "and your password.") : '',
@@ -834,18 +830,8 @@ export default class Reglages extends DCLogic {
                       $h("button", { "type": "button", "role": "radio", "aria-checked": $v.billM, "onClick": $v.pickM },
                         $T("Mensuel", "Monthly")
                       ),
-                      $h("button", { "type": "button", "role": "radio", "aria-checked": $v.billY, "onClick": $v.pickY },
-                        $T("Annuel", "Yearly"),
-                        ($v.bfOn) ? [
-                          $h("span", { "style": "font-size: 11px; font-weight: 700; color: #FF9C57;" },
-                            $T("−50 %", "−50%")
-                          )
-                        ] : null,
-                        ($v.m40) ? [
-                          $h("span", { "style": "font-size: 11px; font-weight: 700; color: #4C9AFF;" },
-                            $T("−40 %", "−40%")
-                          )
-                        ] : null
+                      $h("button", { "type": "button", "role": "radio", "aria-checked": $v.billV, "onClick": $v.pickV },
+                        $T("À vie", "Lifetime")
                       )
                     )
                   ),
@@ -861,7 +847,7 @@ export default class Reglages extends DCLogic {
                           $t($v.price)
                         ),
                         $h("span", { "style": "font-size: 14px; color: var(--ink-muted);" },
-                          $T("/ mois", "/ month")
+                          $t($v.priceUnit)
                         )
                       ),
                       $h("span", { "style": "font-size: 13px; color: var(--ink-muted);" },

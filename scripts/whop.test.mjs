@@ -54,6 +54,11 @@ function resetWhop() {
     },
     memberships: {}, payments: {},
   };
+  // Le plan à vie (09/12/2026, créés par creerTarifsAVie, masqués) : un paiement unique, le prix dans initial_price, rien à
+  // renouveler (renewal_price à 0), pas d'expiration. Lus sur PLANS : la contre-épreuve leur donne ses propres ids.
+  for (const p of [mods.whop.PLANS.vie, mods.whop.PLANS.vieUsd]) {
+    if (p.id) whop.variants[p.id] = { id: p.id, product: { id: PRODUCT }, billing_type: 'one_time', initial_price: p.price, renewal_price: 0, currency: p.currency, visibility: 'hidden', tax_type: 'inclusive' };
+  }
 }
 const json = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (url, init = {}) => {
@@ -453,6 +458,32 @@ async function paidWorld(mem, pay) {
   await w.m.db.delete(w.userId);
   const r = await checkout(w, 'mensuel', NOV25);
   ok(!r.url && !whop.calls.some((c) => c.path === '/checkout_configurations'), `S27 : compte effacé, aucun lien de paiement (${r.code ?? r.url})`);
+}
+
+// ─── Le plan à vie (09/12/2026) : 49 € / 59 $ payés une fois ; l'adhésion finie chez Whop (« completed ») garde l'accès ───
+{
+  resetWhop();
+  const { PLANS } = mods.whop;
+  const DEC09 = Date.parse('2026-12-09T18:00:00+01:00');
+  let w = await world();
+  const eur = planOf(await checkout(w, 'vie', DEC09)), usd = planOf(await checkout(w, 'vie', DEC09, undefined, 'usd'));
+  ok(!!PLANS.vie.id && eur === PLANS.vie.id && usd === PLANS.vieUsd.id, `plan à vie : la caisse part au tarif fixé, 49 € ou 59 $ (${eur}, ${usd})`);
+  whop.memberships.mem_vie = { id: 'mem_vie', status: 'completed', product: { id: PRODUCT }, plan: { id: PLANS.vie.id }, metadata: { kopycat_user: w.userId }, cancel_at_period_end: false, renewal_price: 0 };
+  await deliver(w, 'evt_vie1', { type: 'membership.went_valid', data: { id: 'mem_vie' } });
+  const mine = await mods.whop.mine.handler(w.ctx, {});
+  const vu = mine?.sub && { formule: mine.sub.formule, status: mine.sub.status, price: mine.sub.price, currency: mine.sub.currency };
+  ok((await w.m.db.get(w.userId)).pro === true && vu?.formule === 'vie' && vu.status === 'active' && Number(vu.price) === 49 && vu.currency === 'eur',
+    `plan à vie : « completed » chez Whop donne Pro ; Réglages lit « à vie », actif, 49 € même si Whop dit 0 au renouvellement (${JSON.stringify(vu)})`);
+  whop.calls = [];
+  const c = await attempt(() => mods.whop.setCancel.handler(w.ctx, { cancel: true }));
+  ok(c.code === 'A_VIE' && !whop.calls.some((x) => /^\/memberships\//.test(x.path) && x.method !== 'GET'), `plan à vie : rien à résilier, aucun appel de résiliation chez Whop (${c.code ?? 'accepté'})`);
+  whop.memberships.mem_vie.status = 'canceled';
+  await deliver(w, 'evt_vie2', { type: 'membership.updated', data: { id: 'mem_vie' } });
+  ok((await w.m.db.get(w.userId)).pro !== true, 'plan à vie : adhésion annulée chez Whop (remboursement), accès coupé');
+  w = await world();
+  whop.memberships.mem_fini = { id: 'mem_fini', status: 'completed', product: { id: PRODUCT }, plan: { id: 'plan_ilOWoZwgoZGwK' }, metadata: { kopycat_user: w.userId }, cancel_at_period_end: false };
+  await deliver(w, 'evt_fini', { type: 'membership.went_valid', data: { id: 'mem_fini' } });
+  ok((await w.m.db.get(w.userId)).pro !== true, '« completed » sur un abonnement mensuel : pas d’accès (seul le plan à vie garde l’accès une fois fini)');
 }
 
 // ─── Les tarifs en dollars (site anglais, 01/12/2026) : créés masqués, relus, jamais deux fois ───
