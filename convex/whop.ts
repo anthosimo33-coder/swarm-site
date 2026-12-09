@@ -578,6 +578,35 @@ export async function paymentLink(ctx: ActionCtx, userId: Id<"users">, plan: Pla
 }
 
 /**
+ * Le plan à vie se paie par carte seulement (décision du fondateur, 09/12/2026). Pour un paiement unique, Whop propose par
+ * défaut aussi Bancontact, le virement (accès ouvert des jours plus tard) et la crypto ; l'abonnement mensuel, la carte
+ * seule. `include_platform_defaults: false` : seuls les moyens de `enabled` sont proposés (doc Whop, checkout
+ * configurations). Apple Pay et Google Pay restent : ils paient par carte.
+ */
+export const CARTE_SEULE = { enabled: ["card", "apple_pay", "google_pay"], disabled: [] as string[], include_platform_defaults: false };
+/** Le corps d'une configuration de paiement Whop (ch_…) pour ce tarif. */
+export const checkoutBody = (plan: Plan, variantId: string, userKey: string, site: string): Json => ({
+  account_id: ACCOUNT, variant_id: variantId, metadata: { kopycat_user: userKey }, redirect_url: `${site}/app?paiement=ok`,
+  ...(plan.once ? { payment_method_configuration: CARTE_SEULE } : {}),
+});
+
+/**
+ * Diagnostic : une configuration de paiement du plan à vie, sans compte (metadata « essai »), pour voir le formulaire que
+ * Whop monte avec elle. Rend son id et les moyens de paiement que Whop dit appliquer, jamais de secret.
+ * `npx convex run --prod whop:essaiCaisseAVie` (ou `'{"usd":true}'`).
+ */
+export const essaiCaisseAVie = internalAction({
+  args: { usd: v.optional(v.boolean()) },
+  handler: async (_ctx, { usd }): Promise<Json> => {
+    const plan = usd ? PLANS.vieUsd : PLANS.vie;
+    const variant = await checkedVariant(plan);
+    if (!variant) throw new Error(`tarif à vie ${plan.id} introuvable ou modifié chez Whop`);
+    const conf = await whopApi("/checkout_configurations", { method: "POST", body: checkoutBody(plan, variant.id, "essai", "https://www.kopycat.io") });
+    return { conf: typeof conf?.id === "string" ? conf.id : null, demandes: conf?.payment_method_configuration ?? null, appliques: conf?.effective_payment_method_configuration ?? null };
+  },
+});
+
+/**
  * Comme paymentLink, avec la configuration Whop (ch_…) du lien. `withConf` : un lien resservi sans configuration (créé
  * avant le 08/12/2026) est refait, pour que le paiement intégré puisse le monter. `conf` reste null si Whop n'en rend pas :
  * la page passe alors par la page Whop.
@@ -591,10 +620,7 @@ export async function paymentSession(ctx: ActionCtx, userId: Id<"users">, plan: 
   }
   const variant = await checkedVariant(plan);
   if (!variant) throw new ConvexError({ code: "TARIF_INDISPONIBLE" });
-  const conf = await whopApi("/checkout_configurations", {
-    method: "POST",
-    body: { account_id: ACCOUNT, variant_id: variant.id, metadata: { kopycat_user: userId }, redirect_url: `${site}/app?paiement=ok` },
-  });
+  const conf = await whopApi("/checkout_configurations", { method: "POST", body: checkoutBody(plan, variant.id, userId, site) });
   if (typeof conf?.purchase_url !== "string") throw new Error("Whop n'a pas rendu de lien de paiement");
   const id = typeof conf.id === "string" && /^ch_[A-Za-z0-9]+$/.test(conf.id) ? conf.id : null;
   await ctx.runMutation(internal.whop.saveLink, { userId, key, url: conf.purchase_url, now, ...(id ? { conf: id } : {}) });

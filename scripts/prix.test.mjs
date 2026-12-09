@@ -257,6 +257,15 @@ async function pay(prix, formule, devise) {
   lv.initial_price = 29.99; const autre = await quiet(() => pay('29', 'vie')); lv.initial_price = 49;
   ok(exp === 'TARIF_INDISPONIBLE' && ren === 'TARIF_INDISPONIBLE' && autre === 'TARIF_INDISPONIBLE', `plan à vie modifié chez Whop (expiration, abonnement, prix) : refusé (${exp}, ${ren}, ${autre})`);
   ok(await pay('29', 'vie') === PLANS.vie.id, 'plan à vie rétabli : vendu de nouveau');
+  // Carte seule (décision du 09/12/2026) : la configuration Whop du plan à vie ne propose que la carte (et Apple Pay, Google
+  // Pay) ; celle du mensuel garde les réglages par défaut de Whop.
+  calls = [];
+  await pay('19', 'vie'); await pay('29', 'vie', 'usd'); await pay('29', 'mensuel');
+  const confs = calls.filter((c) => /checkout_configurations$/.test(c.url) && c.method === 'POST').map((c) => c.body);
+  const pmc = (id) => JSON.stringify(confs.find((b) => b.variant_id === id)?.payment_method_configuration ?? null);
+  const carte = JSON.stringify({ enabled: ['card', 'apple_pay', 'google_pay'], disabled: [], include_platform_defaults: false });
+  ok(confs.length === 3 && pmc(PLANS.vie.id) === carte && pmc(PLANS.vieUsd.id) === carte && pmc(PLANS.mensuel.id) === 'null',
+    `plan à vie : la caisse Whop ne propose que la carte (sans Bancontact, virement ni crypto) ; le mensuel garde ses réglages (${pmc(PLANS.vie.id)} | ${pmc(PLANS.mensuel.id)})`);
 }
 
 // ─── 6. Le paiement part à PostHog avec le bras de prix ; le bilan ───
