@@ -125,6 +125,10 @@ export function origineDe({ referrer = '', ua = '', search = '', host = '' }) {
 
 /** Les événements qui partent sans bras (la mesure détaillée seulement, pas PostHog) : convex/abMath.ts, MESURE_EVENTS. */
 const SANS_BRAS = new Set(['arrivee', 'prix_exposition', 'caisse']);
+/** Les événements du test qui partent aussi d'un compte sans bras, sans `test` ni `bras` : convex/abMath.ts, HORS_TEST_EVENTS. */
+const HORS_TEST = new Set(['paywall_vu', 'paiement_commence']);
+/** Un événement part-il sans bras ? (testé par scripts/ab.test.mjs) */
+export const partSansBras = (event) => SANS_BRAS.has(event) || HORS_TEST.has(event);
 
 /**
  * Envoie un événement. Ceux du test (ab_exposition, onboarding_vu…) : `arm` et `user` (id du compte) sont ceux du compte
@@ -133,7 +137,7 @@ const SANS_BRAS = new Set(['arrivee', 'prix_exposition', 'caisse']);
  */
 export function track(event, props = {}, { arm = currentArm(), user = null, forced = isForced(), prix = currentPrix(), prixForced = isPrixForced() } = {}) {
   const hasArm = arm === 'A' || arm === 'B';
-  if ((!hasArm && !SANS_BRAS.has(event)) || !SITE.includes('.convex.site') || (robot() && !forced)) return;
+  if ((!hasArm && !partSansBras(event)) || !SITE.includes('.convex.site') || (robot() && !forced)) return;
   // La langue de la page (« fr » ou « en ») part avec chaque événement : les anglophones entrent dans le test (décision du
   // 01/12/2026), l'analyse peut les séparer. L'appareil aussi (mesure détaillée). convex/abMath.ts accepte 8 propriétés.
   const body = JSON.stringify({ e: event, v: visitorId(), ...(hasArm ? { b: arm } : {}), ...(user ? { u: user } : {}), ...(forced ? { f: true } : {}), p: { ...props, langue: getLang(), appareil: appareil(), ...(prix === '19' || prix === '29' ? { prix } : {}), ...(prix && prixForced ? { prix_force: true } : {}) } });

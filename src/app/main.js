@@ -295,14 +295,14 @@ function App() {
   const [caisse, setCaisse] = useState(null);
   const [rate, setRate] = useState(RATE);
   // Test A/B de l'onboarding (26/11, src/ab.js) : la fenêtre des formules ouverte, et le départ vers le paiement, avec le
-  // bras écrit sur le compte. Un compte hors du test (bras absent) n'envoie rien.
+  // bras écrit sur le compte. Un compte sans bras (créé depuis /connexion) les envoie aussi, hors du test (11/12).
   const bras = viewer ? viewer.bras : null;
   // Le test de prix (06/12, src/ab.js) : le bras du compte choisit les prix affichés, comme le tarif Whop (convex/whop.ts) ;
   // un compte d'avant le test (null) voit 29,99. Il part aussi avec les événements du test.
   const prix = viewer && viewer.prix === '19' ? '19' : '29';
   const prixMesure = viewer ? { prix: viewer.prix, prixForced: viewer.prixForce === true } : {};
-  useEffect(() => { if (plans && bras) track('paywall_vu', { ecran: 'formules' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [plans, bras]);
-  useEffect(() => { if (pay && bras) track('paiement_commence', { formule: pay }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [pay, bras]);
+  useEffect(() => { if (plans && viewer) track('paywall_vu', { ecran: 'formules' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [plans, bras, !!viewer]);
+  useEffect(() => { if (pay && viewer) track('paiement_commence', { formule: pay }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [pay, bras, !!viewer]);
   // Un compte déjà Pro qui suit un lien de paiement : Réglages › Formule à la place (compteur : chaque lien rouvre).
   const [toPlan, setToPlan] = useState(0);
   const [planMobile, setPlanMobile] = useState(false);
@@ -321,7 +321,7 @@ function App() {
   const free = !!user && !user.pro;
   // Bras A du test : l'aperçu porte la carte « Tout débloquer », c'est son paywall.
   const onApercu = free && clean(path.split('?')[0]) === APERCU;
-  useEffect(() => { if (onApercu && bras) track('paywall_vu', { ecran: 'apercu' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [onApercu, bras]);
+  useEffect(() => { if (onApercu && viewer) track('paywall_vu', { ecran: 'apercu' }, { arm: bras, user: viewer.id, forced: viewer.force, ...prixMesure }); }, [onApercu, bras, !!viewer]);
   useEffect(() => { if (free) (MOBILE.matches ? MApercuApps : Apercu).preload(); }, [free]);
   // Un paywall à l'écran (les formules, la carte de l'aperçu) : le paiement se prépare avant le clic (src/paiement.js),
   // le script de Whop et, sans abonnement, la configuration que le serveur crée chez Whop pour les deux formules.
