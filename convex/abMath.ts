@@ -13,6 +13,12 @@ export type Bras = "A" | "B";
 /** Les événements du test qu'une page peut envoyer, relayés à PostHog. Les autres (inscription, paiement) ne partent que du serveur. */
 export const PAGE_EVENTS = new Set(["ab_exposition", "onboarding_vu", "onboarding_reponse", "paywall_vu", "paiement_commence"]);
 /**
+ * Ceux qui partent aussi d'un compte sans bras d'onboarding (11/12/2026) : un compte créé depuis /connexion, par exemple
+ * depuis le bouton des tarifs, ne passe jamais par le tirage. Ses paywalls et ses clics sur payer manquaient à PostHog
+ * (5 personnes du 08 au 11/12, dont une reprise d'achat). Ils partent sans `test` ni `bras` : hors de l'analyse du test.
+ */
+export const HORS_TEST_EVENTS = new Set(["paywall_vu", "paiement_commence"]);
+/**
  * Les événements hors du test (mesure détaillée, convex/mesureMath.ts), gardés dans Convex seulement, sans bras exigé :
  * `arrivee`, la première page vue par un navigateur (origine, appareil, page) ; `prix_exposition`, le tirage du bras du test
  * de prix (TEST_PRIX), porté par sa propriété `prix` ; `caisse`, une étape du paiement intégré (src/paiement.js, 08/12/2026 :
@@ -52,7 +58,7 @@ export const isTestEmail = (email: string | null | undefined) => !!email && TEST
 /** Un compte n'entre dans le test qu'à sa création : passé ce délai, c'est un compte d'avant (hors test). */
 export const ENROLL_WINDOW_MS = 30 * 60 * 1000;
 
-/** `bras` : celui du test ; null seulement pour un événement de MESURE_EVENTS envoyé avant tout tirage. */
+/** `bras` : celui du test ; null pour un événement de MESURE_EVENTS envoyé avant tout tirage, ou de HORS_TEST_EVENTS. */
 export type PageEvent = { event: string; visitor: string; user: string | null; bras: Bras | null; props: Record<string, string | number | boolean>; forced: boolean };
 
 /**
@@ -68,7 +74,7 @@ export function parsePageEvent(body: string): PageEvent | null {
   if (typeof o.e !== "string" || !(PAGE_EVENTS.has(o.e) || MESURE_EVENTS.has(o.e))) return null;
   if (typeof o.v !== "string" || !VISITOR_RE.test(o.v)) return null;
   const bras: Bras | null = o.b === "A" || o.b === "B" ? o.b : null;
-  if (bras === null && (o.b !== undefined || PAGE_EVENTS.has(o.e))) return null;
+  if (bras === null && (o.b !== undefined || (PAGE_EVENTS.has(o.e) && !HORS_TEST_EVENTS.has(o.e)))) return null;
   const props: Record<string, string | number | boolean> = {};
   if (o.p !== undefined) {
     if (!o.p || typeof o.p !== "object" || Array.isArray(o.p)) return null;

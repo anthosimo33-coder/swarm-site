@@ -73,10 +73,11 @@ export const events = httpAction(async (ctx, request) => {
     // Un robot (estRobot, d'après le User-Agent lu ici et jamais gardé) : gardé dans la mesure détaillée, marqué, et hors du
     // test ; rien ne part à PostHog.
     const robot = estRobot(request.headers.get("user-agent"));
-    // Les événements du test partent aussi à PostHog ; tous sont gardés dans la mesure détaillée (convex/mesure.ts).
-    if (e.bras && PAGE_EVENTS.has(e.event) && !robot) {
+    // Les événements du test partent aussi à PostHog, avec leur bras ; un paywall ou un clic sur payer sans bras (abMath,
+    // HORS_TEST_EVENTS) part sans `test` ni `bras`. Tous sont gardés dans la mesure détaillée (convex/mesure.ts).
+    if (PAGE_EVENTS.has(e.event) && !robot) {
       await ctx.scheduler.runAfter(0, internal.ab.capture, {
-        events: [{ event: e.event, distinctId: e.user ?? e.visitor, properties: { ...e.props, ...testProps(e.bras, e.forced) } }],
+        events: [{ event: e.event, distinctId: e.user ?? e.visitor, properties: { ...e.props, ...(e.bras ? testProps(e.bras, e.forced) : {}) } }],
       });
     }
     try {

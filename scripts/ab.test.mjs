@@ -17,7 +17,7 @@ export const getAuthUserId = async (ctx) => ctx.__userId ?? null;
 export const getAuthSessionId = async (ctx) => ctx.__sessionId ?? null;
 export const modifyAccountCredentials = async () => {}, retrieveAccount = async () => null;`],
 ]);
-const { decideArm } = await load(path.join(root, 'src/ab.js'));
+const { decideArm, partSansBras } = await load(path.join(root, 'src/ab.js'));
 
 // ─── Le tirage : stable, imposable, moitié-moitié, jamais pour un robot ───
 {
@@ -52,6 +52,16 @@ const { decideArm } = await load(path.join(root, 'src/ab.js'));
   // La feuille de paiement intégré (src/paiement.js) : « caisse », sans bras exigé, jusqu'à 8 propriétés avec celles de track().
   const caisse = parsePageEvent(JSON.stringify({ e: 'caisse', v: V, p: { etape: 'repli', formule: 'mensuel', ms: 20000, raison: 'delai', langue: 'fr', appareil: 'mobile', prix: '29', prix_force: true } }));
   ok(caisse && caisse.event === 'caisse' && caisse.props.etape === 'repli' && caisse.props.raison === 'delai', '« caisse » (étape du paiement intégré) est lu, même sans bras');
+  // Un compte sans bras d'onboarding (créé depuis /connexion, 11/12/2026) : son paywall et son clic sur payer sont lus, au
+  // nom du compte, avec le bras du prix ; les événements propres au parcours du test exigent toujours un bras.
+  const pwSans = parsePageEvent(JSON.stringify({ e: 'paywall_vu', v: V, u: 'k57abcdefghijklmnopqrstuvw', p: { ecran: 'formules', langue: 'fr', appareil: 'telephone', prix: '19' } }));
+  ok(pwSans && pwSans.bras === null && pwSans.user === 'k57abcdefghijklmnopqrstuvw' && pwSans.props.prix === '19', '« paywall_vu » sans bras (compte hors du test) : lu');
+  const pcSans = parsePageEvent(JSON.stringify({ e: 'paiement_commence', v: V, u: 'k57abcdefghijklmnopqrstuvw', f: true, p: { formule: 'mensuel', langue: 'fr', appareil: 'ordinateur', prix: '29' } }));
+  ok(pcSans && pcSans.bras === null && pcSans.props.formule === 'mensuel', '« paiement_commence » sans bras : lu');
+  ok(['onboarding_vu', 'onboarding_reponse', 'ab_exposition'].every((e) => parsePageEvent(JSON.stringify({ e, v: V, p: { ecran: 'niche' } })) === null),
+    'onboarding_vu, onboarding_reponse, ab_exposition sans bras : toujours refusés');
+  ok(partSansBras('paywall_vu') && partSansBras('paiement_commence') && partSansBras('caisse') && !partSansBras('onboarding_vu') && !partSansBras('ab_exposition'),
+    'la page envoie paywall_vu et paiement_commence sans bras, jamais les événements du parcours du test');
   ok(parsePageEvent(JSON.stringify({ e: 'onboarding_vu', v: 'pas-un-uuid', b: 'A' })) === null, 'identifiant qui n\'est pas un UUID : refusé');
   ok(parsePageEvent(JSON.stringify({ e: 'onboarding_vu', v: V, b: 'C' })) === null, 'bras inconnu : refusé');
   ok(parsePageEvent(JSON.stringify({ e: 'onboarding_vu', v: V, b: 'A', p: { ecran: 'x'.repeat(81) } })) === null, 'propriété trop longue : refusée');
@@ -123,6 +133,16 @@ const V = '3f2a8c1e-9b4d-4e7a-8f1c-2d3e4f5a6b7c';
   ok(r1.status === 204 && r2.status === 204 && r1.headers.get('Access-Control-Allow-Origin') === '*', '/e répond 204 dans tous les cas');
   ok(scheduled.length === 1 && scheduled[0].events[0].distinctId === V && scheduled[0].events[0].properties.ecran === 'plan', '/e ne relaie que l\'événement valide, au nom du navigateur');
   ok(convexSafe(scheduled[0]), '/e : arguments planifiés conformes à Convex');
+  ok(scheduled[0].events[0].properties.test === 'onboarding-avant-paywall' && scheduled[0].events[0].properties.bras === 'B', 'avec un bras : il part avec le test et le bras');
+  await send(JSON.stringify({ e: 'paiement_commence', v: V, u: 'k57abcdefghijklmnopqrstuvw', p: { formule: 'mensuel', langue: 'fr', appareil: 'telephone', prix: '19' } }));
+  const sans = scheduled[1] && scheduled[1].events[0];
+  ok(sans && sans.event === 'paiement_commence' && sans.distinctId === 'k57abcdefghijklmnopqrstuvw' && sans.properties.prix === '19' && sans.properties.formule === 'mensuel',
+    '/e relaie le clic sur payer d\'un compte sans bras, au nom du compte');
+  ok(sans && !('test' in sans.properties) && !('bras' in sans.properties), 'sans bras : ni « test » ni « bras », hors de l\'analyse du test');
+  ok(convexSafe(scheduled[1]), '/e sans bras : arguments planifiés conformes à Convex');
+  const avant = scheduled.length;
+  await send(JSON.stringify({ e: 'onboarding_vu', v: V, p: { ecran: 'niche' } }));
+  ok(scheduled.length === avant, '/e ne relaie pas un événement du parcours du test sans bras');
 }
 
 // ─── Les robots (04/12/2026) : repérés au User-Agent, gardés dans la mesure, jamais envoyés à PostHog ───

@@ -63,7 +63,9 @@ const withNow = async (t, f) => { Date.now = () => t; try { return await f(); } 
   const { parsePageEvent, batchBody, prixProps } = mods.abMath;
   const e = parsePageEvent(JSON.stringify({ e: 'prix_exposition', v: V, p: { prix: '19', langue: 'fr', appareil: 'telephone' } }));
   ok(e && e.bras === null && e.props.prix === '19', '« prix_exposition » est accepté sans bras d’onboarding');
-  ok(parsePageEvent(JSON.stringify({ e: 'paywall_vu', v: V, p: { prix: '19' } })) === null, 'un événement du test d’onboarding sans son bras reste refusé');
+  // Depuis le 11/12/2026, paywall_vu et paiement_commence partent aussi sans bras (abMath, HORS_TEST_EVENTS) : l'exemple est
+  // un événement du parcours du test lui-même.
+  ok(parsePageEvent(JSON.stringify({ e: 'onboarding_vu', v: V, p: { prix: '19' } })) === null, 'un événement du test d’onboarding sans son bras reste refusé');
   const body = batchBody('phc', [{ event: 'paiement', distinctId: 'u1', properties: { ...prixProps('19', false), montant: '19.99' } }]);
   ok(body.batch[0].properties.prix === '19' && body.batch[0].properties.test_prix === 'prix-mensuel-19-vs-29' && body.batch[0].properties.$set.bras_prix === '19' && !('bras_onboarding' in body.batch[0].properties.$set),
     'PostHog : le test de prix, son bras, et « bras_prix » posé sur la personne');
