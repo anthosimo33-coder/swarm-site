@@ -110,6 +110,10 @@ ok(!('tiktokCover' in mod) && !('tiktokAvatar' in mod), 'tiktokCover et tiktokAv
     'https://www.tiktok.com/@compte': page({ 'webapp.user-detail': { statusCode: 0, userInfo: { user: { avatarMedium: 'https://p16.tiktokcdn.com/a.jpg' } } } }),
     'https://www.tiktok.com/@parti': page({ 'webapp.user-detail': { statusCode: 10221 } }),
     'https://www.tiktok.com/@sansphoto': page({ 'webapp.user-detail': { statusCode: 0, userInfo: { user: {} } } }),
+    // 13/12 : un code qui ne dit pas « disparu » (contrôle anti-robot) ne doit jamais abandonner le compte ni la vidéo.
+    'https://www.tiktok.com/@controle': page({ 'webapp.user-detail': { statusCode: 10000 } }),
+    'https://www.tiktok.com/@h/video/7000000000000000005': page({ 'webapp.video-detail': { statusCode: 10101 } }),
+    'https://www.tiktok.com/@tiktok/video/7000000000000000005': page({ 'webapp.video-detail': { statusCode: 10101 } }),
   };
   const uas = new Set();
   const realFetch = globalThis.fetch;
@@ -117,7 +121,8 @@ ok(!('tiktokCover' in mod) && !('tiktokAvatar' in mod), 'tiktokCover et tiktokAv
   const got = {
     cover: await mod.tiktokCoverState('h', '7000000000000000001'), coverGone: await mod.tiktokCoverState('h', '7000000000000000002'),
     coverBlank: await mod.tiktokCoverState('h', '7000000000000000003'), coverRepli: await mod.tiktokCoverState('h', '7000000000000000004'),
-    coverMuet: await mod.tiktokCoverState('h', '7000000000000000009'),
+    coverMuet: await mod.tiktokCoverState('h', '7000000000000000009'), coverControle: await mod.tiktokCoverState('h', '7000000000000000005'),
+    avatarControle: await mod.tiktokAvatarState('controle'), factsControle: await regions.videoFactsState('7000000000000000005'),
     avatar: await mod.tiktokAvatarState('compte'), avatarGone: await mod.tiktokAvatarState('parti'), avatarBlank: await mod.tiktokAvatarState('sansphoto'),
     facts: await regions.videoFactsState('7000000000000000001'), factsGone: await regions.videoFactsState('7000000000000000002'),
     factsUnread: await regions.videoFactsState('7000000000000000004'), factsMuet: await regions.videoFactsState('7000000000000000009'),
@@ -127,6 +132,7 @@ ok(!('tiktokCover' in mod) && !('tiktokAvatar' in mod), 'tiktokCover et tiktokAv
     cover: { url: 'https://p16.tiktokcdn.com/c.jpg' }, coverGone: { gone: true }, coverBlank: { blank: true }, coverRepli: { url: 'https://p16.tiktokcdn.com/secours.jpg' }, coverMuet: {},
     avatar: { url: 'https://p16.tiktokcdn.com/a.jpg' }, avatarGone: { gone: true }, avatarBlank: { blank: true },
     facts: { facts: { country: 'FR', slideshow: true, images: 3 } }, factsGone: { gone: true }, factsUnread: {}, factsMuet: {},
+    coverControle: {}, avatarControle: {}, factsControle: {},
   };
   const bad = Object.keys(want).filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${k} : ${JSON.stringify(got[k])}`);
   ok(!bad.length, `pages TikTok : miniature, photo de profil, pays et carrousel lus comme avant (vidéo, disparue, sans miniature, repli, sans réponse)${bad.length ? ' ; ' + bad.join(' ; ') : ''}`);
