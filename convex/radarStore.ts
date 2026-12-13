@@ -663,9 +663,10 @@ export const saveGenderTodo = internalMutation({
   handler: async (ctx, { items }) => {
     for (const it of items) {
       const row = await ctx.db.query("accountAi").withIndex("by_handle", (q) => q.eq("handle", it.handle)).first();
-      if (!row) await ctx.db.insert("accountAi", { handle: it.handle, done: false, ids: it.ids, tries: 0, at: 0, v: 2 });
+      if (!row) await ctx.db.insert("accountAi", { handle: it.handle, done: false, ids: it.ids, tries: 0, at: 0, v: GENDER_V });
       // Ancienne lecture (photo de profil comprise comme preuve) : relue sur le contenu ; son genre reste affiché d'ici là.
-      else if ((row.v ?? 1) < 2) await ctx.db.patch(row._id, { ids: it.ids, done: false, tries: 0, quiet: 0, at: 0, v: 2 });
+      // Abandon d'avant GENDER_V (faux « compte disparu », cf GONE_CODES) : remis en file une fois.
+      else if ((row.v ?? 1) < 2 || genderRequeue(row)) await ctx.db.patch(row._id, { ids: it.ids, done: false, tries: 0, quiet: 0, at: 0, v: GENDER_V });
     }
   },
 });
@@ -729,7 +730,7 @@ export const saveGender = internalMutation({
       const row = await ctx.db.query("accountAi").withIndex("by_handle", (q) => q.eq("handle", it.handle)).first();
       if (!row) continue;
       if (it.unshown) await ctx.db.delete(row._id); // plus montré : retiré, comme les vidéos
-      else if (it.ok) await ctx.db.patch(row._id, { done: true, gender: it.gender, self: it.self, covers: it.covers, v: 2, tries: row.tries + 1, at: now });
+      else if (it.ok) await ctx.db.patch(row._id, { done: true, gender: it.gender, self: it.self, covers: it.covers, v: GENDER_V, tries: row.tries + 1, at: now });
       // Comme les vidéos : sans réponse de TikTok, reprise sans essai (un au 6e silence) ; compte disparu, abandonné.
       else if (it.retry) {
         const quiet = (row.quiet ?? 0) + 1;
@@ -796,7 +797,14 @@ const slideItem = (x: Doc<"videoSlides">) => [x.videoId, x.slideshow === null ? 
 /** [id, type, texte à l'écran, lue ? 1 : 0]. */
 const videoAiItem = (x: Doc<"videoAi">) => [x.videoId, x.type ?? "", x.text ?? "", x.done ? 1 : 0] as [string, string, string, number];
 /** [pseudo, genre, lu, version, miniatures où il se montre, miniatures lues] (version 2 : lecture par le contenu, 18/11). */
-const genderItem = (x: Doc<"accountAi">) => [x.handle, x.gender ?? "", x.done ? 1 : 0, x.v ?? 1, x.self ?? 0, x.covers ?? 0] as [string, string, number, number, number, number];
+/**
+ * Version de la lecture du genre. 2 (18/11) : lue sur le contenu. 3 (13/12/2026) : même lecture ; un compte abandonné
+ * avant (tries ≥ 3, pas lu) l'a souvent été sur un faux « compte disparu » (cf GONE_CODES, convex/tiktokPage.ts) : la
+ * synchro le voit comme inconnu (version 1 rendue) et saveGenderTodo le remet en file, une seule fois.
+ */
+export const GENDER_V = 3;
+export const genderRequeue = (x: { done: boolean; tries: number; v?: number }) => !x.done && x.tries >= 3 && (x.v ?? 1) < GENDER_V;
+const genderItem = (x: Doc<"accountAi">) => [x.handle, x.gender ?? "", x.done ? 1 : 0, genderRequeue(x) ? 1 : x.v ?? 1, x.self ?? 0, x.covers ?? 0] as [string, string, number, number, number, number];
 /** [id, langue ("" : on ne sait pas), date du calcul]. */
 const langItem = (x: Doc<"accountLangs">) => [x.accountId, x.lang ?? "", x.at] as [string, string, number];
 

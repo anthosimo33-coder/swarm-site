@@ -20,10 +20,19 @@ export const userPageUrl = (handle: string) => `https://www.tiktok.com/@${encode
 
 /**
  * Ce que dit la page : `detail`, la partie `scope` de ses données (webapp.video-detail, webapp.user-detail), et `html`
- * (pour un repli) ; `gone` si TikTok dit que la vidéo ou le compte n'existe pas ou plus (statusCode non nul) ; rien du
+ * (pour un repli) ; `gone` si TikTok dit que la vidéo ou le compte n'existe pas ou plus (GONE_CODES) ; rien du
  * tout si la page n'a pas répondu (refus passager, délai). `get` : la lecture à utiliser (celle d'imageCopy.ts, qui
  * vérifie l'hôte et borne le corps), fetch avec délai sinon.
  */
+/**
+ * Les codes où TikTok dit que la vidéo ou le compte n'existe pas, plus, ou n'est pas visible : compte inexistant (10202),
+ * vidéo inexistante (10204), vidéo privée ou masquée (10213, 10216, 10217), compte banni (10221), compte privé (10222,
+ * 10223). Avant le 13/12/2026, TOUT code non nul valait « disparu » : le 04/12 entre 16 h 40 et 17 h 15, 4 580 comptes
+ * ont été abandonnés par la lecture IA du genre (« compte disparu », 3 essais d'un coup), 425 par minute, sur des comptes
+ * bien vivants, encore montrés le 12/12.
+ */
+export const GONE_CODES = new Set([10202, 10204, 10213, 10216, 10217, 10221, 10222, 10223]);
+const oddSeen = new Set<number>();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type TikTokPage = { detail?: any; html?: string; gone?: boolean };
 export async function tiktokPage(url: string, scope: "webapp.video-detail" | "webapp.user-detail", get: Get = plainGet): Promise<TikTokPage> {
@@ -35,7 +44,12 @@ export async function tiktokPage(url: string, scope: "webapp.video-detail" | "we
     let detail: unknown;
     try { detail = m ? (JSON.parse(m[1]) as { __DEFAULT_SCOPE__?: Record<string, unknown> })?.__DEFAULT_SCOPE__?.[scope] : undefined; } catch { detail = undefined; }
     const status = (detail as { statusCode?: unknown } | undefined)?.statusCode;
-    if (typeof status === "number" && status !== 0) return { gone: true, html };
+    if (typeof status === "number" && status !== 0) {
+      if (GONE_CODES.has(status)) return { gone: true, html };
+      // Un autre code (contrôle anti-robot, refus passager) : rien n'est sûr, comme une page qui n'a pas répondu.
+      if (!oddSeen.has(status)) { oddSeen.add(status); console.warn(`[tiktok] statusCode ${status} lu comme « sans réponse » (${scope})`); }
+      return { html };
+    }
     return { detail, html };
   } catch {
     return {};
