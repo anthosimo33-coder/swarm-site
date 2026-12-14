@@ -246,8 +246,10 @@ export default defineSchema({
   boardParts: defineTable({ key: v.string(), i: v.number(), text: v.string() }).index("by_key_i", ["key", "i"]),
   // L'empreinte de chaque page de boards, à part (≈ 100 o la ligne) : la synchro compare et liste les pages sans les relire
   // entières (20/11 : 11 Go/jour lus en prod rien que pour les empreintes et les clés). Écrite par saveBoards, effacée
-  // par dropBoards ; remplie une fois par radarStore:backfillBoardMetaAll.
-  boardMeta: defineTable({ key: v.string(), hash: v.string() }).index("by_key", ["key"]),
+  // par dropBoards ; remplie une fois par radarStore:backfillBoardMetaAll. `boardId` et `parts` (14/12/2026) : l'id de la
+  // page dans boards et son nombre de morceaux, pour la réécrire sans la relire entière (radarStore.saveBoards) ; posés à
+  // sa prochaine écriture (ou par la même migration), absents avant.
+  boardMeta: defineTable({ key: v.string(), hash: v.string(), boardId: v.optional(v.id("boards")), parts: v.optional(v.number()) }).index("by_key", ["key"]),
 
   // Miniatures des vidéos et icônes des apps, recopiées chez Swarm (les URL de
   // TikTok sont signées et expirent). Clé « v:<id vidéo> » ou « icon:<slug> ».

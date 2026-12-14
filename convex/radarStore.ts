@@ -203,17 +203,24 @@ export const boardKeys = internalQuery({
   },
 });
 
-/** L'empreinte rangée d'une page (boardMeta), créée ou mise à jour. */
-async function setMeta(ctx: MutationCtx, key: string, hash: string, meta?: { _id: Id<"boardMeta">; hash: string } | null) {
+type MetaRow = { _id: Id<"boardMeta">; hash: string; boardId?: Id<"boards">; parts?: number };
+/**
+ * L'empreinte rangée d'une page (boardMeta), créée ou mise à jour, avec l'id de la page dans boards et son nombre de
+ * morceaux (14/12/2026) : saveBoards la réécrit alors sans la relire.
+ */
+async function setMeta(ctx: MutationCtx, key: string, hash: string, meta: MetaRow | null | undefined, boardId: Id<"boards">, parts: number | undefined) {
   const row = meta === undefined ? await ctx.db.query("boardMeta").withIndex("by_key", (q) => q.eq("key", key)).first() : meta;
-  if (!row) await ctx.db.insert("boardMeta", { key, hash });
-  else if (row.hash !== hash) await ctx.db.patch(row._id, { hash });
+  if (!row) await ctx.db.insert("boardMeta", { key, hash, boardId, ...(parts ? { parts } : {}) });
+  else if (row.hash !== hash || row.boardId !== boardId || (row.parts ?? 0) !== (parts ?? 0)) await ctx.db.patch(row._id, { hash, boardId, parts: parts || undefined });
 }
 
 /**
  * Migration du 20/11 : l'empreinte de chaque page déjà rangée recopiée dans boardMeta (une page de boards par appel).
  * Lancer une fois après le déploiement : `npx convex run radarStore:backfillBoardMetaAll`. Sans elle, rien ne casse : une
  * page sans empreinte rangée est vue comme changée, et saveBoards range son empreinte sans la réécrire si elle n'a pas bougé.
+ * 14/12/2026 : elle range aussi l'id de chaque page et ses morceaux (boardMeta.boardId, parts). Facultatif : saveBoards les
+ * range à la première écriture de chaque page ; la migration relit toute la table boards pour les poser d'avance.
+ * Idempotente : une ligne déjà juste n'est pas réécrite.
  */
 export const backfillBoardMeta = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
@@ -223,7 +230,7 @@ export const backfillBoardMeta = internalMutation({
     for (const b of r.page) {
       const meta = await ctx.db.query("boardMeta").withIndex("by_key", (q) => q.eq("key", b.key)).first();
       if (!meta) added++;
-      await setMeta(ctx, b.key, b.hash, meta);
+      await setMeta(ctx, b.key, b.hash, meta, b._id, b.parts);
     }
     return { n: r.page.length, added, cursor: r.continueCursor, done: r.isDone };
   },
@@ -291,6 +298,10 @@ export const dropBoards = internalMutation({
  * (`text`, trop grosse pour un document ou une liste de Convex) est rangée en morceaux (boardParts), recollés par
  * boards.get ; une page redevenue petite reprend `data` et perd ses morceaux. L'empreinte suit dans boardMeta : la page
  * elle-même n'est lue que si elle change (ou si son empreinte n'est pas encore rangée : avant la migration du 20/11).
+ * 14/12/2026 : une page qui change n'est plus relue entière avant d'être réécrite. Convex compte deux fois la page dans
+ * une telle écriture (banc local, backend Convex : la lecture par clé, puis celle que fait le patch lui-même) ; son id et
+ * ses morceaux sont lus dans boardMeta, et le patch par id ne la compte plus qu'une fois (1,4 Mio par appel en prod :
+ * environ un tiers de moins). Une ligne de boardMeta sans id (pas encore réécrite depuis) : relue comme avant, une fois.
  */
 export const saveBoards = internalMutation({
   args: { items: v.array(v.object({ key: v.string(), hash: v.string(), data: v.optional(v.any()), text: v.optional(v.string()) })), now: v.number() },
@@ -299,8 +310,13 @@ export const saveBoards = internalMutation({
     for (const it of items) {
       const meta = await ctx.db.query("boardMeta").withIndex("by_key", (q) => q.eq("key", it.key)).first();
       if (meta && meta.hash === it.hash) continue;
-      const old = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", it.key)).first();
-      if (old && old.hash === it.hash) { await setMeta(ctx, it.key, it.hash, meta); continue; }
+      // La page rangée : par l'id noté dans boardMeta (sans la lire), sinon par sa clé (lue entière).
+      let old: { _id: Id<"boards">; parts?: number } | null = meta?.boardId ? { _id: meta.boardId, parts: meta.parts } : null;
+      if (!old) {
+        const row = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", it.key)).first();
+        if (row && row.hash === it.hash) { await setMeta(ctx, it.key, it.hash, meta, row._id, row.parts); continue; }
+        old = row;
+      }
       if (old?.parts) await dropParts(ctx, it.key);
       let row: { data: unknown; parts: number | undefined };
       if (it.text !== undefined) {
@@ -316,9 +332,21 @@ export const saveBoards = internalMutation({
         }
         row = { data: null, parts: n };
       } else row = { data: it.data ?? null, parts: undefined };
-      if (old) await ctx.db.patch(old._id, { ...row, hash: it.hash, updatedAt: now });
-      else await ctx.db.insert("boards", { key: it.key, ...row, hash: it.hash, updatedAt: now });
-      await setMeta(ctx, it.key, it.hash, meta);
+      let id: Id<"boards"> | null = null;
+      if (old) {
+        try {
+          await ctx.db.patch(old._id, { ...row, hash: it.hash, updatedAt: now });
+          id = old._id;
+        } catch (e) {
+          // L'id noté ne mène plus à aucune page (effacée hors de dropBoards) : la page est cherchée par sa clé, ou
+          // recréée, plutôt que de faire tomber le passage à chaque nuit.
+          if (!/nonexistent document/i.test(String(e))) throw e;
+          const again = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", it.key)).first();
+          if (again) { await ctx.db.patch(again._id, { ...row, hash: it.hash, updatedAt: now }); id = again._id; }
+        }
+      }
+      if (!id) id = await ctx.db.insert("boards", { key: it.key, ...row, hash: it.hash, updatedAt: now });
+      await setMeta(ctx, it.key, it.hash, meta, id, row.parts);
       written++;
     }
     return written;
@@ -900,10 +928,14 @@ export const dropLangs = internalMutation({
 
 /**
  * Audit Q56 (19/11) : videoSlides, videoAi et mediaMiss gardaient une ligne par vidéo jamais montrée (+430 lignes/h
- * chacune), syncRuns une ligne par passage, et la synchro relit ces tables en entier. Après chaque passage, une ligne dont
- * la page n'existe plus (video:<id>, creator:<pseudo>, app:<slug>, d'après boardMeta) est effacée, une fois passé
- * son délai : 7 jours après son dernier essai pour les lectures (une vidéo qui revient est relue), 30 jours pour un
- * échec de copie. Les passages de plus de 30 jours partent aussi.
+ * chacune), syncRuns une ligne par passage, et la synchro relit ces tables en entier. Une ligne dont la page n'existe
+ * plus (video:<id>, creator:<pseudo>, app:<slug>, d'après boardMeta) est effacée, une fois passé son délai : 7 jours
+ * après son dernier essai pour les lectures (une vidéo qui revient est relue), 30 jours pour un échec de copie. Les
+ * passages de plus de 30 jours partent aussi.
+ * 14/12/2026 : le balayage de ces tables (purgePage, purgeTracking : 0,15 Gio/jour en prod, la lecture IA lue avec son
+ * texte) ne passe plus qu'une fois par semaine (radarSync.runFinish, FULL_PURGE_MS) ; à chaque passage, la fin de la
+ * synchro efface par leur index les lignes des pages qu'elle vient d'effacer (purgeGone), même règle. Le balayage
+ * rattrape le reste : lignes encore dans leur délai quand leur page est partie, vidéos montrées sans page.
  */
 export const PURGE_TABLES = ["videoAi", "videoSlides", "mediaMiss", "syncRuns"] as const;
 const READ_KEEP_MS = 7 * 86_400_000, MISS_KEEP_MS = 30 * 86_400_000, RUNS_KEEP_MS = 30 * 86_400_000;
@@ -929,6 +961,50 @@ export const purgePage = internalMutation({
       dropped++;
     }
     return { n: r.page.length, dropped, cursor: r.continueCursor, done: r.isDone };
+  },
+});
+
+/** La clé d'échec de copie (mediaMiss) de l'image d'une page : l'inverse de pageOf. */
+const missKeyOf = (page: string) =>
+  page.startsWith("video:") ? `v:${page.slice(6)}` : page.startsWith("creator:") ? `a:${page.slice(8)}` : page.startsWith("app:") ? `icon:${page.slice(4)}` : null;
+/**
+ * Le ménage d'un passage (14/12/2026) : les lignes de suivi des pages que la fin de la synchro vient d'effacer (`keys` :
+ * video:<id>, creator:<pseudo>, app:<slug>), lues par leur index, effacées selon la règle de purgePage (page absente de
+ * boardMeta, délai passé). Au lieu de relire les quatre tables entières après chaque passage.
+ */
+export const purgeGone = internalMutation({
+  args: { keys: v.array(v.string()), now: v.number() },
+  handler: async (ctx, { keys, now }) => {
+    const dropped = { videoAi: 0, videoSlides: 0, mediaMiss: 0 };
+    for (const page of keys) {
+      const miss = missKeyOf(page);
+      if (!miss || (await ctx.db.query("boardMeta").withIndex("by_key", (q) => q.eq("key", page)).first())) continue;
+      if (page.startsWith("video:")) {
+        const videoId = page.slice(6);
+        for (const row of await ctx.db.query("videoAi").withIndex("by_video", (q) => q.eq("videoId", videoId)).collect()) {
+          if (row.at < now - READ_KEEP_MS) { await ctx.db.delete(row._id); dropped.videoAi++; }
+        }
+        for (const row of await ctx.db.query("videoSlides").withIndex("by_video", (q) => q.eq("videoId", videoId)).collect()) {
+          if (row.at < now - READ_KEEP_MS) { await ctx.db.delete(row._id); dropped.videoSlides++; }
+        }
+      }
+      for (const row of await ctx.db.query("mediaMiss").withIndex("by_key", (q) => q.eq("key", miss)).collect()) {
+        if (row.at < now - MISS_KEEP_MS) { await ctx.db.delete(row._id); dropped.mediaMiss++; }
+      }
+    }
+    return dropped;
+  },
+});
+
+/**
+ * Début du dernier passage dont le balayage complet a fini (son relevé du stockage est noté : counts.storage), null s'il
+ * n'y en a pas parmi les 20 derniers. La fin de la synchro en décide le prochain (radarSync.runFinish).
+ */
+export const lastFullPurge = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<number | null> => {
+    for (const r of await ctx.db.query("syncRuns").withIndex("by_started").order("desc").take(20)) if ((r.counts as { storage?: unknown } | undefined)?.storage) return r.startedAt;
+    return null;
   },
 });
 
@@ -961,8 +1037,10 @@ export const noteCounts = internalMutation({
 });
 
 /**
- * Le ménage de fin de passage (lancé par radarSync.runGlobal), table par table, par tranches de 2 min qui se relancent ;
- * puis le relevé du stockage, noté dans le compte rendu du passage (counts.purged, counts.storage).
+ * Le balayage complet des tables de suivi, table par table, par tranches de 2 min qui se relancent ; puis le relevé du
+ * stockage, noté dans le compte rendu du passage (counts.purged, counts.storage). Lancé par radarSync.runFinish une fois
+ * par semaine depuis le 14/12/2026 (après chaque passage avant) ; à la main : `npx convex run radarStore:purgeTracking
+ * '{"runId": "<id d'un passage>"}'`.
  */
 export const purgeTracking = internalAction({
   args: { runId: v.id("syncRuns"), t: v.optional(v.number()), cursor: v.optional(v.union(v.string(), v.null())), dropped: v.optional(v.any()) },

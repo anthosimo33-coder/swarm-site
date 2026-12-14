@@ -545,6 +545,14 @@ async function readFor<T>(ctx: ActionCtx, query: FunctionReference<"query", "int
 }
 
 /**
+ * Les images dont une page porte l'adresse rangée elle-même (14/12/2026) : les icônes des apps, et les miniatures d'une
+ * vidéo dont l'id n'a pas la forme de /cover (coverSign.COVER_ID). Toute autre miniature est réécrite en /cover/<id> par
+ * la signature des pages (signedPage, et boards.get pour une page non signée), et une photo de profil n'est jamais
+ * écrite : de celles-là, seule compte leur présence.
+ */
+export const mediaUrlShown = (k: string) => k.startsWith("icon:") || (k.startsWith("v:") && !COVER_ID.test(k.slice(2)));
+
+/**
  * Ce que Swarm sait déjà des vidéos et des comptes (tables Swarm), pour les vidéos, les pseudos et les comptes de
  * l'étape (les ENSEMBLES : leurs lignes sont lues par leur index, cf readFor ; un ensemble vide ne lit rien).
  * `media` filtre comme avant : les images rangées hors de l'étape sont notées présentes, sans leur adresse (ELSEWHERE).
@@ -557,13 +565,15 @@ export async function loadStore(ctx: ActionCtx, f: { // exportée pour scripts/s
   const fm = f.media;
   const media: Record<string, string> = {};
   if (f.mediaKeys && f.mediaOwn) {
-    // 21/11 : la table des images n'est plus relue en entier par chaque groupe (une dizaine de fois par nuit). Qu'une
-    // image hors de l'étape EXISTE se lit dans le relevé de la préparation (ELSEWHERE, comme avant) ; les images de
-    // l'étape (les siennes et celles du relevé que `media` retient) sont lues par leur clé, à jour : présente ou non,
-    // avec son adresse, exactement comme la lecture entière les aurait vues. L'étape globale, elle, lit encore la table
-    // entière : son ménage efface ce qu'aucune page ne cite, il lui faut l'état du moment.
-    const mine = new Set<string>(f.mediaOwn);
-    await stageRead<string>(ctx, f.mediaKeys, (k) => { if (fm(k)) mine.add(k); else media[k] = ELSEWHERE; return false; });
+    // 21/11 : la table des images n'est plus relue en entier par chaque étape (une dizaine de fois par nuit). Qu'une
+    // image EXISTE se lit dans le relevé de la préparation (ELSEWHERE). 14/12/2026 : seules les images dont une page
+    // porte l'adresse (mediaUrlShown : les icônes) sont encore lues par leur clé, à jour, avec leur adresse (une icône
+    // effacée pendant le passage par fillAppStores n'est pas montrée) : les autres, miniatures et photos de l'étape
+    // comprises, ne changent la page que par leur présence. Avant, chaque groupe relisait ainsi toutes ses miniatures
+    // (radarStore.mediaFor, 0,13 Gio/jour en prod). Une image copiée à la première vue pendant le passage peut être
+    // redemandée une fois à la copie (copyMedia) : la première rangée est gardée (saveMedia, audit Q61).
+    const mine = new Set<string>([...f.mediaOwn].filter(mediaUrlShown));
+    await stageRead<string>(ctx, f.mediaKeys, (k) => { if (fm(k) && mediaUrlShown(k)) mine.add(k); else media[k] = ELSEWHERE; return false; });
     await readFor<[string, string]>(ctx, internal.radarStore.mediaFor, mine, STORE_IDS_PER_CALL, ([k, url]) => { media[k] = url; });
   } else await readPages<[string, string]>(ctx, internal.radarStore.mediaPage, ([k, url]) => { media[k] = fm(k) ? url : ELSEWHERE; });
   const regions = new Map<string, string>();
@@ -1171,8 +1181,13 @@ export const runGlobal = internalAction({
         files.push(f);
       }
       // Les seules vidéos de cette étape : reprises et signaux que personne ne suit (leur carrousel, leur lecture IA).
+      // Les images : le relevé de la préparation, comme les groupes (14/12/2026). Elle relisait toute la table des images
+      // (radarStore.mediaPage), pour un ménage fait depuis le 01/12 par la fin du passage (runFinish).
       const ids = new Set([...memberIds, ...g.signals.map((s) => s.videoId)]);
-      const store = await loadStore(ctx, { videos: ids, handles: new Set(), accounts: new Set(), media: (k) => k.startsWith("icon:") || (k.startsWith("v:") && ids.has(k.slice(2))) });
+      const store = await loadStore(ctx, {
+        videos: ids, handles: new Set(), accounts: new Set(), media: (k) => k.startsWith("icon:") || (k.startsWith("v:") && ids.has(k.slice(2))),
+        mediaKeys: st.globals.mediaKeys, mediaOwn: [...g.apps.map((a) => iconKey(a.slug)), ...[...ids].map((x) => `v:${x}`)],
+      });
       const raw: Raw = { apps: g.apps, tracked: g.tracked, trackedVideos: [], formats: g.formats, signals: g.signals };
       gc();
       MEMLOG('global avant calcul');
@@ -1316,6 +1331,15 @@ export const runPages = internalAction({
   },
 });
 
+/**
+ * Balayage complet des tables de suivi (radarStore.purgeTracking) : quand le dernier date d'au moins 7 jours, à 6 h près
+ * (l'heure de départ d'un passage varie). À une nuit sur trois, un passage sur trois. Entre deux, la fin du passage
+ * efface les lignes des pages qu'elle efface (radarStore.purgeGone).
+ */
+export const FULL_PURGE_MS = 7 * 86_400_000 - 6 * 3_600_000;
+/** Les pages dont les tables de suivi gardent des lignes (radarStore.pageOf : vidéo, créateur, app). */
+const TRACKED_PAGE = /^(video|creator|app):/;
+
 /** Ce que l'étape globale range pour la fin du passage (runFinish, 01/12/2026). */
 type GlobalTail = {
   keys: string[]; used: string[]; need: [string, string][]; written: number; refused: string[]; biggest: [number, string]; inParts: number;
@@ -1346,10 +1370,13 @@ export const runFinish = internalAction({
       const pb = st.pagesTail ? await ctx.storage.get(st.pagesTail) : null;
       if (!pb) throw new Error("fin du passage : l'étape des pages n'a pas rangé son fichier");
       const pt = JSON.parse(await pb.text()) as PagesTail;
-      // Les images rangées, toute la table (clés seulement) : le ménage efface ce qu'aucune page ne cite, il lui faut
-      // l'état du moment.
+      // Les images rangées : le relevé de la préparation (14/12/2026 ; toute la table relue avant, la troisième lecture
+      // du passage). Une image copiée depuis (à la première vue) n'y est pas : si plus rien ne la cite, le passage
+      // suivant l'efface. Aucune n'est effacée pendant un passage, hors icônes (fillAppStores : dropMedia ne trouve
+      // alors plus rien à effacer). Passage préparé avant ce relevé : la table entière, comme avant.
       const stored = new Set<string>();
-      await readPages<[string, string]>(ctx, internal.radarStore.mediaPage, ([k]) => { stored.add(k); });
+      if (st.globals.mediaKeys) await stageRead<string>(ctx, st.globals.mediaKeys, (k) => { stored.add(k); return false; });
+      else await readPages<[string, string]>(ctx, internal.radarStore.mediaPage, ([k]) => { stored.add(k); });
       // Les images qu'aucune page ne cite plus (vidéo sortie des listes) : effacées. Garde-fou : jamais plus d'un tiers
       // d'un coup (un calcul cassé ne vide pas les miniatures).
       // Ce que chaque groupe a produit, cité et demandé : lu fichier par fichier, une fois les pages écrites.
@@ -1393,6 +1420,17 @@ export const runFinish = internalAction({
       if (goneOk) for (let j = 0; j < gone.length; j += 200) {
         for (let keys = gone.slice(j, j + 200); keys.length; ) keys = await ctx.runMutation(internal.radarStore.dropBoards, { keys });
       }
+      // Le ménage des tables de suivi (14/12/2026) : les lignes des pages vidéo, créateur et app qui viennent d'être
+      // effacées, lues par leur index (radarStore.purgeGone, règle de purgePage) ; le balayage complet des tables et le
+      // relevé du stockage, une fois par semaine seulement (FULL_PURGE_MS), rattrapent le reste.
+      const purgedGone = { videoAi: 0, videoSlides: 0, mediaMiss: 0 };
+      const goneTracked = goneOk ? gone.filter((k) => TRACKED_PAGE.test(k)) : [];
+      for (let j = 0; j < goneTracked.length; j += 200) {
+        const r: typeof purgedGone = await ctx.runMutation(internal.radarStore.purgeGone, { keys: goneTracked.slice(j, j + 200), now: Date.now() });
+        for (const k of Object.keys(purgedGone) as (keyof typeof purgedGone)[]) purgedGone[k] += r[k];
+      }
+      const lastFull: number | null = await ctx.runQuery(internal.radarStore.lastFullPurge, {});
+      const purgeFull = lastFull === null || st.now - lastFull >= FULL_PURGE_MS;
       // Les images à copier : icônes d'abord, toute la liste (MEDIA_PER_DAY au plus), copiée par une chaîne d'actions.
       const copyTodo = [...icons, ...others].slice(0, MEDIA_PER_DAY);
       // Pages refusées par Convex (écartées, notées) : une page refusée garde sa version d'avant, jamais effacée.
@@ -1414,6 +1452,7 @@ export const runFinish = internalAction({
         biggestPage: ([t.biggest, pt.biggest, ...t.files.map((f) => f.biggest)] as [number, string][]).sort((p, q) => q[0] - p[0])[0][1],
         pagesInParts: t.inParts + pt.inParts + t.files.reduce((n, f) => n + f.inParts, 0),
         minutes: Math.round((Date.now() - (st.now)) / 6_000) / 10,
+        purgedGone, purgeFull,
       };
       // Langues des comptes que l'export ne connaît plus (audit Q56) : effacées.
       const knownAccounts = new Set(t.accounts), oldLangs: string[] = [];
@@ -1438,8 +1477,9 @@ export const runFinish = internalAction({
       }
       await ctx.scheduler.runAfter(5 * 60_000, internal.radarRegions.fill, {});
       await ctx.scheduler.runAfter(5 * 60_000, internal.radarSlides.fill, {});
-      // Ménage des tables de suivi et relevé du stockage (audit Q56, F30), une fois le passage fini.
-      await ctx.scheduler.runAfter(15 * 60_000, internal.radarStore.purgeTracking, { runId: id });
+      // Balayage des tables de suivi et relevé du stockage (audit Q56, F30), une fois le passage fini : une fois par
+      // semaine (14/12/2026 ; après chaque passage avant).
+      if (purgeFull) await ctx.scheduler.runAfter(15 * 60_000, internal.radarStore.purgeTracking, { runId: id });
     } catch (e) {
       if (await retryTransient(ctx, id, "fin", e, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runFinish, { id }))) return;
       await failRun(ctx, id, e, st);
