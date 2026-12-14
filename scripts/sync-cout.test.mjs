@@ -5,7 +5,8 @@
 //   3. La copie des miniatures a son propre rythme : une action qui manque de temps relance la suite elle-même.
 //   4. Les empreintes et les clés des pages se lisent dans boardMeta (≈ 100 o par page), jamais dans boards (≈ 1,6 Ko).
 //   5. (21/11) Une étape ne lit que les lignes d'état (carrousels, IA, genre, langues, images) de son groupe.
-//   6. (21/11) Une nuit sur deux : la nuit sautée ne lit rien ; rattrapage si la nuit d'avant a manqué.
+//   6. (14/12) Une nuit sur trois (une sur deux depuis le 21/11) : une nuit sautée ne lit rien ; rattrapage si la nuit
+//      prévue a manqué.
 //   7. (24/11) Radar : les apps de départ alignées sur le code une fois par heure, plus à chaque passage de relevés.
 // Usage : npm run test:sync   (ou node scripts/sync-cout.test.mjs <dossier convex>, pour la contre-épreuve)
 import fs from "node:fs";
@@ -898,9 +899,10 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   ok(pcalls.includes("pagesDone") && p.scheduled.some(([q]) => q === "radarSync.runFinish"), "étape des pages : son fichier noté, la fin du passage lancée");
 }
 
-// ─── 21/11 : une nuit sur deux (convex/syncCadence.ts) ────────────────────────────────────────────────────────────
+// ─── 14/12 : une nuit sur trois (convex/syncCadence.ts ; une sur deux du 21/11 au 14/12) ──────────────────────────
 {
   const H = 3_600_000;
+  const D = 86_400_000;
   const realNow = Date.now;
   /** Le cron de 1 h 30 UTC ce jour-là, dernier passage réussi commencé `depuisH` heures plus tôt (null : aucun). */
   const nuit = async (jour, depuisH, args = {}) => {
@@ -910,16 +912,37 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
     try { return { r: await quiet(() => sync.run.handler(t.ctx, args)), calls: t.calls }; } finally { Date.now = realNow; }
   };
   const lance = (x) => x.calls.includes("startRun");
-  ok(lance(await nuit("2026-11-22", 24)), "nuit du 22/11 (impaire) : la synchro passe");
-  const saute = await nuit("2026-11-23", 24);
-  ok(!lance(saute) && saute.r?.skipped === 2 && saute.calls.join() === "lastOkStart", `nuit du 23/11 (paire), passage réussi la veille : rien n'est lu ni écrit (${saute.calls.join(", ")})`);
-  ok(lance(await nuit("2026-11-23", 48)), "nuit du 23/11, la nuit du 22/11 a échoué (dernier passage réussi il y a 48 h) : rattrapage");
-  ok(lance(await nuit("2026-11-23", null)), "nuit paire sans aucun passage réussi connu : la synchro passe");
-  ok(lance(await nuit("2026-11-23", 24, { manual: true })), "lancée à la main une nuit paire : la synchro passe");
-  // L'alternance tient aux fins de mois et d'année (30/11 → 1/12, 31/12 → 1/1).
-  const impaire = (j) => Math.floor(Date.parse(`${j}T01:30:00Z`) / 86_400_000) % 2 === 1;
-  const alterne = [["2026-11-30", "2026-12-01"], ["2026-12-31", "2027-01-01"], ["2027-02-28", "2027-03-01"]].every(([a, b]) => impaire(a) !== impaire(b));
-  ok(alterne, "une nuit sur deux, sans deux nuits de suite au changement de mois ou d'année");
+  ok(lance(await nuit("2026-12-14", 48)), "nuit du 14/12 (jour 20801) : la synchro passe");
+  ok(lance(await nuit("2026-12-17", 72)), "nuit du 17/12, trois nuits après : la synchro passe");
+  const saute1 = await nuit("2026-12-15", 24);
+  ok(!lance(saute1) && saute1.r?.skipped === 2 && saute1.calls.join() === "lastOkStart", `nuit du 15/12, passage réussi la veille : rien n'est lu ni écrit (${saute1.calls.join(", ")})`);
+  const saute2 = await nuit("2026-12-16", 48);
+  ok(!lance(saute2) && saute2.r?.skipped === 2, "nuit du 16/12, passage réussi l'avant-veille : rien n'est lu ni écrit");
+  ok(lance(await nuit("2026-12-15", 72)), "nuit du 15/12, celle du 14/12 a échoué (dernier passage réussi il y a 72 h) : rattrapage");
+  ok(!lance(await nuit("2026-12-16", 12)), "nuit du 16/12 après une synchro lancée à la main le 15/12 à 13 h 30 : rien");
+  ok(lance(await nuit("2026-12-15", null)), "nuit hors cadence sans aucun passage réussi connu : la synchro passe");
+  ok(lance(await nuit("2026-12-15", 24, { manual: true })), "lancée à la main hors cadence : la synchro passe");
+  // 400 nuits de suite, toutes réussies, à travers les fins de mois et d'année : exactement une nuit sur trois.
+  const { nuitDeSynchro } = await load("syncCadence");
+  let dernier = null;
+  const nuits = [];
+  for (let i = 0; i < 400; i++) {
+    const at = Date.parse("2026-12-14T01:30:00Z") + i * D;
+    if (nuitDeSynchro(at, dernier)) { nuits.push(i); dernier = at; }
+  }
+  const ecarts = nuits.slice(1).map((n, i) => n - nuits[i]);
+  ok(nuits[0] === 0 && ecarts.every((e) => e === 3), `400 nuits réussies : une synchro toutes les 3 nuits, sans à-coup aux changements de mois ou d'année (écarts ${[...new Set(ecarts)].join(", ")})`);
+  // Une nuit prévue qui échoue : rattrapage dès la nuit suivante, puis la cadence reprend.
+  dernier = Date.parse("2026-12-14T01:30:00Z");
+  const passes = [];
+  for (let i = 1; i <= 9; i++) {
+    const at = Date.parse("2026-12-14T01:30:00Z") + i * D;
+    if (!nuitDeSynchro(at, dernier)) continue;
+    if (i === 3) continue; // la nuit du 17/12 échoue
+    passes.push(i);
+    dernier = at;
+  }
+  ok(passes.join() === "4,6,9", `nuit du 17/12 en échec : rattrapage le 18/12, puis 20/12 et 23/12 (${passes.join(", ")})`);
 }
 
 // ─── 24/11 : les apps de départ alignées une fois par heure, plus à chaque passage de relevés ────────────────────────
