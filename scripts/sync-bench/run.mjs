@@ -146,6 +146,7 @@ async function query(r, a) {
     if (fn === "getStage") return runs[a.id] && !runs[a.id].finishedAt ? runs[a.id].stage ?? null : null;
     if (fn === "staleStages") return [];
     if (fn === "lastOkStart") return null; // aucun passage réussi : la nuit est une nuit de synchro (convex/syncCadence.ts, #31)
+    if (fn === "lastFullPurge") return null; // aucun balayage complet des tables de suivi : la fin du passage le lance
     if (storePages[fn]) { const i = Number(a.cursor || 0); const p = JSON.parse(storePages[fn][i]); lu(fn, p.items); return { ...p, cursor: String(i + 1), done: i + 1 >= storePages[fn].length }; }
     // Lectures ciblées (21/11) : les éléments des mêmes pages, pour ces identifiants seulement, dans l'ordre des pages.
     if (FOR[fn]) {
@@ -195,6 +196,7 @@ async function mutation(r, a) {
       }
       for (const it of a.items) { saved.set(it.key, it.hash); if (DUMP.has(it.key)) dumped[it.key] = it.data; } return a.items.length; }
     if (fn === "dropBoards") { for (const k of a.keys) saved.delete(k); return []; } // comme la vraie : les clés restantes
+    if (fn === "purgeGone") return { videoAi: 0, videoSlides: 0, mediaMiss: 0 }; // tables de suivi hors banc
     return null;
 }
 const ctx = {

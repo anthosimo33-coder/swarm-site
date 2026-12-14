@@ -8,6 +8,9 @@
 //   6. (14/12) Une nuit sur trois (une sur deux depuis le 21/11) : une nuit sautée ne lit rien ; rattrapage si la nuit
 //      prévue a manqué.
 //   7. (24/11) Radar : les apps de départ alignées sur le code une fois par heure, plus à chaque passage de relevés.
+//   8. (14/12/2026) Synchro allégée : table des images lue une fois par passage (A4), par clé seulement les icônes (A10),
+//      ménage des tables de suivi par les pages effacées et balayage complet hebdomadaire (A5), pages réécrites par leur
+//      id sans être relues (A8).
 // Usage : npm run test:sync   (ou node scripts/sync-cout.test.mjs <dossier convex>, pour la contre-épreuve)
 import fs from "node:fs";
 import os from "node:os";
@@ -46,6 +49,8 @@ async function load(name) {
 
 let fail = 0;
 const ok = (cond, msg) => { console.log((cond ? "OK   " : "ÉCHEC") + " " + msg); if (!cond) fail++; };
+/** Les pages d'un export inventé (scripts/radar-fixture.mjs), avec les images rangées données (clé → adresse). */
+const boardsOfAll = (fx, models, raw, media) => fx.boardsOf(models, raw, fx.syncOpts({ media }));
 const quiet = async (f) => { const log = console.log, err = console.error; console.log = console.error = () => {}; try { return await f(); } finally { console.log = log; console.error = err; } };
 
 /** Un contexte d'action : réponses par nom de fonction, et trace de ce qui est appelé et planifié. */
@@ -217,6 +222,65 @@ function memDb() {
   await pre.ctx.db.insert("boards", { key: "app:a", data: big(0), hash: "h0", updatedAt: 5 });
   const w = await store.saveBoards.handler(pre.ctx, { items: [{ key: "app:a", hash: "h0", data: big(0) }], now: 6 });
   ok(w === 0 && pre.tables.boards[0].updatedAt === 5 && (await store.boardHashes.handler(pre.ctx, { keys: ["app:a"] }))[0] === "h0", "sans empreinte rangée, une page inchangée n'est pas réécrite et son empreinte est rangée");
+}
+
+// ─── 14/12/2026 : une page qui change est réécrite par son id (boardMeta.boardId), sans être relue ───────────────────
+// Convex compte la page relue par sa clé, puis encore celle que relit le patch (banc local, backend Convex : 1 094 Kio
+// lus pour 482 Kio de pages réécrites ; 585 Kio par l'id). Le patch par l'id ne la compte plus qu'une fois.
+{
+  const big = (n) => ({ videos: Array.from({ length: 400 }, (_, i) => ({ id: String(i), caption: "x".repeat(100) + n })) }); // ≈ 50 Ko
+  const m = memDb();
+  const long = (c) => c.repeat(store.PART_CHARS * 2 + 5); // 3 morceaux
+  await store.saveBoards.handler(m.ctx, { items: [{ key: "app:a", hash: "h0", data: big(0) }, { key: "apps", hash: "p0", text: long("x") }], now: 1 });
+  const metaOf = (k) => m.tables.boardMeta.find((r) => r.key === k), rowOf = (k) => m.tables.boards.find((r) => r.key === k);
+  ok(metaOf("app:a")?.boardId === rowOf("app:a")?._id && metaOf("apps")?.boardId === rowOf("apps")?._id && metaOf("apps")?.parts === 3 && !metaOf("app:a")?.parts,
+    "A8 : boardMeta range l'id de chaque page écrite, et ses morceaux");
+  for (const k of Object.keys(m.read)) delete m.read[k];
+  // app:a change, apps redevient petite (ses morceaux partent), puis app:a passe en morceaux.
+  const n = await store.saveBoards.handler(m.ctx, { items: [{ key: "app:a", hash: "h1", data: big(1) }, { key: "apps", hash: "p1", data: { petite: true } }], now: 2 });
+  const sansRelire = !m.read.boards;
+  await store.saveBoards.handler(m.ctx, { items: [{ key: "app:a", hash: "h2", text: long("y") }], now: 3 });
+  const partsOf = (k) => (m.tables.boardParts ?? []).filter((r) => r.key === k).sort((a, b) => a.i - b.i);
+  ok(n === 2 && sansRelire && !m.read.boards && m.tables.boards.length === 2,
+    `A8 : une page qui change est réécrite sans relire boards (${m.read.boards ?? 0} o lus dans boards, ${m.tables.boards.length} pages)`);
+  ok(JSON.stringify(rowOf("apps").data) === '{"petite":true}' && !rowOf("apps").parts && !partsOf("apps").length && !metaOf("apps").parts && rowOf("apps").hash === "p1"
+    && rowOf("app:a").parts === 3 && partsOf("app:a").map((r) => r.text).join("") === long("y") && rowOf("app:a").data === null && metaOf("app:a").parts === 3 && metaOf("app:a").hash === "h2",
+    "A8 : contenu, morceaux et empreinte justes après réécriture par l'id (page redevenue petite, page passée en morceaux)");
+  // Ligne boardMeta d'avant (sans id) : la page est relue une fois, son id rangé ; la fois suivante, plus relue.
+  const pre = memDb();
+  await pre.ctx.db.insert("boards", { key: "app:b", data: big(0), hash: "h0", updatedAt: 5 });
+  await pre.ctx.db.insert("boardMeta", { key: "app:b", hash: "h0" });
+  await store.saveBoards.handler(pre.ctx, { items: [{ key: "app:b", hash: "h1", data: big(1) }], now: 6 });
+  const lu1 = pre.read.boards ?? 0;
+  delete pre.read.boards;
+  await store.saveBoards.handler(pre.ctx, { items: [{ key: "app:b", hash: "h2", data: big(2) }], now: 7 });
+  ok(lu1 > 0 && !pre.read.boards && pre.tables.boards.length === 1 && pre.tables.boardMeta[0].boardId === pre.tables.boards[0]._id && pre.tables.boards[0].hash === "h2",
+    `A8 : sans id rangé (avant la migration), la page est relue une fois et son id rangé ; ensuite plus (${lu1} puis ${pre.read.boards ?? 0} o)`);
+  // L'id rangé ne mène plus à rien (page effacée hors de dropBoards) : la page est réécrite, pas de passage en échec.
+  const gone = memDb();
+  const patch = gone.ctx.db.patch;
+  gone.ctx.db.patch = async (id, p) => { if (!gone.tables[id.split("|")[0]]?.some((d) => d._id === id)) throw new Error(`Update on nonexistent document ID ${id}`); return patch(id, p); };
+  await store.saveBoards.handler(gone.ctx, { items: [{ key: "app:c", hash: "h0", data: big(0) }], now: 1 });
+  gone.tables.boards = [];
+  let err = "";
+  try { await store.saveBoards.handler(gone.ctx, { items: [{ key: "app:c", hash: "h1", data: big(1) }], now: 2 }); } catch (e) { err = String(e); }
+  ok(!err && gone.tables.boards.length === 1 && gone.tables.boards[0].hash === "h1" && gone.tables.boardMeta[0].boardId === gone.tables.boards[0]._id,
+    `A8 : un id rangé qui ne mène plus à aucune page : la page est recréée, son nouvel id rangé (${err || "sans erreur"})`);
+  // La migration range aussi id et morceaux ; relancée, elle n'écrit rien.
+  const mig = memDb();
+  await mig.ctx.db.insert("boards", { key: "app:d", data: null, parts: 2, hash: "h0", updatedAt: 1 });
+  await mig.ctx.db.insert("boardMeta", { key: "app:d", hash: "h0" });
+  await mig.ctx.db.insert("boards", { key: "app:e", data: big(0), hash: "h1", updatedAt: 1 });
+  const all = async () => { for (let cursor = null, done = false; !done; ) { const p = await store.backfillBoardMeta.handler(mig.ctx, { cursor }); cursor = p.cursor; done = p.done; } };
+  await all();
+  const byKey = (k) => mig.tables.boardMeta.find((r) => r.key === k);
+  const ok1 = byKey("app:d")?.boardId === mig.tables.boards[0]._id && byKey("app:d")?.parts === 2 && byKey("app:e")?.boardId === mig.tables.boards[1]._id && byKey("app:e")?.hash === "h1";
+  let writes = 0;
+  const p2 = mig.ctx.db.patch, i2 = mig.ctx.db.insert;
+  mig.ctx.db.patch = async (...a) => { writes++; return p2(...a); };
+  mig.ctx.db.insert = async (...a) => { writes++; return i2(...a); };
+  await all();
+  ok(ok1 && writes === 0, `A8 : la migration range l'id et les morceaux de chaque page, et relancée n'écrit rien (${writes} écritures)`);
 }
 
 // ─── Q7 (audit du 19/11) : une grosse page rangée en morceaux ne coupe jamais un émoji en deux ───
@@ -540,7 +604,8 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   ok(same([...st.ai], [["g1", { type: "demo", text: "il ment" }]]) && same([...st.aiKnown].sort(), ["g1", "g2"]), "lecture IA du groupe : g1 lue, g2 connue");
   ok(same([...st.genders].sort(), [["ha", "femme"], ["hb", "homme"]]) && same([...st.genderKnown], ["ha"]), "genre : lecture sur le contenu connue, ancienne lecture affichée mais à relire");
   ok(same([...st.langs].sort(), [["acc1", "fr"], ["acc3", null]]), "langues : connue, inconnue récente ; inconnue depuis plus de 7 jours à recalculer");
-  ok(st.media["icon:app1"] === urlOf("icon:app1") && st.media["v:g1"] === urlOf("v:g1") && st.media["a:ha"] === urlOf("a:ha") && st.media["v:g3"] === urlOf("v:g3")
+  // 14/12/2026 : une photo de profil (a:ha) n'est jamais écrite dans une page, seule sa présence compte : celle du relevé.
+  ok(st.media["icon:app1"] === urlOf("icon:app1") && st.media["v:g1"] === urlOf("v:g1") && st.media["a:ha"] === "·" && st.media["v:g3"] === urlOf("v:g3")
     && !("v:g2" in st.media) && st.media["v:z1"] === "·" && st.media["v:x0"] === "·" && Object.keys(st.media).length === 305,
     "images : celles de l'étape à jour (copiée depuis le relevé : présente ; effacée depuis : absente), les autres présentes sans adresse");
   ok(sync.STORE_IDS_PER_CALL === store.STORE_IDS_MAX && sync.VIDEO_AI_IDS_PER_CALL === store.VIDEO_AI_IDS_MAX, "les paquets de la synchro tiennent sous les plafonds des lectures ciblées");
@@ -548,6 +613,45 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   for (const k of Object.keys(m.read)) delete m.read[k];
   await sync.loadStore(ctx, { videos, handles: new Set(), accounts: new Set(), media, video: (x) => videos.has(x), handle: () => false, account: () => false });
   ok(!lus("accountAi") && !lus("accountLangs"), `étape globale (aucun compte) : ni genre ni langue lus (${lus("accountAi")}/${lus("accountLangs")} o)`);
+}
+
+// ─── 14/12/2026 : une étape ne lit par leur clé que les images dont une page porte l'adresse (A10) ──────────────────
+// Chaque groupe relisait toutes ses miniatures et photos de profil (radarStore.mediaFor, 0,13 Gio/jour en prod). Une page
+// ne montre d'une miniature que /cover/<id> (signée), d'une photo de profil que /avatar/<pseudo> : seules les icônes
+// (et une miniature d'id hors de la forme de /cover) y gardent l'adresse rangée. Le reste : sa présence, lue au relevé.
+{
+  const m = memDb();
+  const V1 = "7000000000000000001", V2 = "7000000000000000002";
+  const urlOf = (k) => `https://x.convex.cloud/api/storage/${k.replace(/\W/g, "")}`;
+  const releve = ["icon:app1", "icon:partie", `v:${V1}`, "v:ig:ABCDE12", "v:g1", "a:ha", ...Array.from({ length: 50 }, (_, i) => `v:${7100000000000000000n + BigInt(i)}`)];
+  // icon:partie : au relevé, effacée depuis (fillAppStores) ; v:V2 : copiée depuis (première vue de /cover).
+  m.tables.media = [...releve.filter((k) => k !== "icon:partie"), `v:${V2}`].map((key) => ({ _id: `media|${key}`, key, storageId: "s", url: urlOf(key), at: 1 }));
+  const files = { f1: JSON.stringify(releve) };
+  const ctx = { runQuery: async (r, a) => store[r.__path.split(".").pop()].handler(m.ctx, a), storage: { get: async (id) => (files[id] ? new Blob([files[id]]) : null) } };
+  const videos = new Set([V1, V2, "ig:ABCDE12", "g1"]);
+  const st = await sync.loadStore(ctx, {
+    videos, handles: new Set(["ha"]), accounts: new Set(), media: (k) => k.startsWith("icon:") || (k.startsWith("v:") && videos.has(k.slice(2))) || k === "a:ha",
+    mediaKeys: ["f1"], mediaOwn: ["icon:app1", `v:${V1}`, `v:${V2}`, "v:ig:ABCDE12", "v:g1", "a:ha", "a:hb"],
+  });
+  const lues = m.tables.media.filter((r) => r.key === "icon:app1" || r.key === "v:g1").reduce((n, r) => n + JSON.stringify(r).length, 0);
+  ok((m.read.media ?? 0) === lues, `A10 : seules l'icône et la miniature d'id hors /cover sont lues dans la table des images (${m.read.media ?? 0} o lus, ${lues} pour elles)`);
+  ok(st.media["icon:app1"] === urlOf("icon:app1") && !("icon:partie" in st.media) && st.media["v:g1"] === urlOf("v:g1")
+    && st.media[`v:${V1}`] === "·" && st.media["v:ig:ABCDE12"] === "·" && st.media["a:ha"] === "·" && !(`v:${V2}` in st.media) && !("a:hb" in st.media),
+    "A10 : icônes à jour (effacée depuis : absente), miniatures /cover et photos présentes sans adresse, d'après le relevé");
+  // Les pages : celles d'un export inventé, construites avec toutes les adresses rangées ou avec celles-là seulement,
+  // signées (COVER_SECRET de test) comme la synchro les range : identiques. Sans signature, elles différeraient.
+  const fx = await import("./radar-fixture.mjs");
+  const models = await load("radarModels"), sign = await load("coverSign");
+  const raw = fx.fixtureRaw();
+  const media = (only) => new Proxy({}, { get: (_t, k) => (typeof k !== "string" ? undefined : !only || sync.mediaUrlShown(k) ? urlOf(k) : "·") });
+  const pages = (only) => boardsOfAll(fx, models, raw, media(only));
+  const before = process.env.COVER_SECRET;
+  process.env.COVER_SECRET = "banc-de-test";
+  const signe = (docs) => JSON.stringify([...docs].map(([k, d]) => [k, sign.signedPage(d, fx.SITE)]));
+  const [tout, seules] = [pages(false), pages(true)];
+  const memes = signe(tout) === signe(seules), brut = JSON.stringify([...tout]) !== JSON.stringify([...seules]);
+  if (before === undefined) delete process.env.COVER_SECRET; else process.env.COVER_SECRET = before;
+  ok(memes && brut && tout.size > 100, `A10 : pages signées identiques avec ou sans l'adresse des miniatures et des photos (${tout.size} pages ; non signées : ${brut ? "différentes" : "identiques"})`);
 }
 
 // ─── Radar déménagé (20/11) : avec RADAR_LOCAL=1, la synchro lit ses propres tables, plus l'export HTTP de Jarvia ──────
@@ -816,6 +920,7 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
     dropMedia: (a) => { droppedMedia.push(...a.keys); return null; },
     dropBoards: (a) => { droppedBoards.push(...a.keys); return []; },
     langPage: { items: [["acc1", "fr"], ["accParti", "en"]], cursor: "", done: true },
+    purgeGone: { videoAi: 0, videoSlides: 0, mediaMiss: 0 },
   });
   t.ctx.storage.get = async (id) => (files[id] ? new Blob([JSON.stringify(files[id])]) : null);
   const mut = t.ctx.runMutation;
@@ -855,6 +960,88 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   ok(/globalDone/.test(glob) && /runAfter\(0, internal\.radarSync\.runPages/.test(glob) && !/endRun|boardKeys|dropBoards|internal\.radarSync\.runFinish/.test(glob)
     && /pagesDone/.test(pages) && /runAfter\(0, internal\.radarSync\.runFinish/.test(pages) && !/endRun|boardKeys|dropBoards/.test(pages),
     "l'étape globale range son fichier et son plan puis lance l'étape des pages, qui lance la fin ; aucune ne fait le ménage");
+}
+
+// ─── 14/12/2026 : l'étape globale et la fin du passage ne relisent plus la table des images (A4) ─────────────────────
+// Trois lectures entières de la table par passage (radarStore.mediaPage : préparation, étape globale, fin) : une seule
+// reste, celle de la préparation, rangée dans un fichier d'étape (globals.mediaKeys) que les autres relisent.
+{
+  const files = {
+    fa: [{ id: "a1", slug: "une", name: "Une", status: "active", trackedCount: 0, mergedInto: null, createdAt: 0 }], ft: [], ff: [], fs: [], fst: [{}],
+    fm: ["icon:une", "icon:z", "v:7000000000000000001", "v:7000000000000000002", "v:7000000000000000003"],
+    gt: { keys: ["apps"], used: ["icon:une", "v:7000000000000000001", "v:7000000000000000002", "v:7000000000000000003"], need: [], written: 1, refused: [], biggest: [500, "apps"], inParts: 0, heap: 1, rss: 1, accounts: [], newSlides: [], newAi: [], files: [] },
+    pt: { keys: [], written: 0, refused: [], biggest: [0, ""], inParts: 0, heap: 1, rss: 1 },
+  };
+  const globals = (withKeys) => ({ apps: ["fa"], tracked: ["ft"], formats: ["ff"], signals: ["fs"], stores: ["fst"], ...(withKeys ? { mediaKeys: ["fm"] } : {}) });
+  // Toute autre lecture paginée ou ciblée : vide.
+  const vide = (answers) => new Proxy(answers, { get: (o, k) => (k in o ? o[k] : /Page$/.test(k) ? { items: [], cursor: "", done: true } : /For$/.test(k) ? [] : undefined) });
+  const etape = async (h, getStage, more = {}) => {
+    const t = actionCtx(vide({ getStage, boardHashes: (a) => a.keys.map(() => null), saveBoards: (a) => a.items.length, boardKeys: { keys: ["apps"], hashes: [], cursor: "", done: true },
+      mediaPage: { items: files.fm.map((k) => [k, "u"]), cursor: "", done: true }, mediaFor: (a) => a.ids.filter((k) => files.fm.includes(k)).map((k) => [k, "u"]),
+      langPage: { items: [], cursor: "", done: true }, dropMedia: (a) => { t.dropped = a.keys; return null; }, ...more }));
+    t.ctx.storage.get = async (id) => (files[id] ? new Blob([JSON.stringify(files[id])]) : null);
+    await quiet(async () => { try { await h.handler(t.ctx, { id: "run1" }); } catch (e) { t.error = String(e); } });
+    return t;
+  };
+  const g1 = await etape(sync.runGlobal, { now: 1_800_000_000_000, outs: [], sizes: {}, globals: globals(true) });
+  const g0 = await etape(sync.runGlobal, { now: 1_800_000_000_000, outs: [], sizes: {}, globals: globals(false) });
+  ok(g1.calls.includes("globalDone") && !g1.calls.includes("mediaPage") && g1.calls.includes("mediaFor") && g0.calls.includes("mediaPage"),
+    `A4 : l'étape globale lit le relevé de la préparation, plus la table des images (avec relevé : ${g1.calls.filter((c) => /^media/.test(c)).join(", ")} ; passage préparé avant : ${g0.calls.filter((c) => /^media/.test(c)).join(", ")}${g1.error ? " ; " + g1.error : ""})`);
+  const fin = { now: 1, sizes: {}, outs: [], tails: [], extra: ["gt", "pt"], globalTail: "gt", pagesTail: "pt" };
+  const f1 = await etape(sync.runFinish, { ...fin, globals: globals(true) });
+  const f0 = await etape(sync.runFinish, { ...fin, globals: globals(false) });
+  ok(f1.calls.includes("endRun") && !f1.calls.includes("mediaPage") && f1.dropped?.join() === "icon:z" && f0.calls.includes("mediaPage") && f0.dropped?.join() === "icon:z",
+    `A4 : la fin du passage efface les images que plus rien ne cite d'après le relevé, sans relire la table (effacées : ${f1.dropped?.join() ?? "aucune"})`);
+}
+
+// ─── 14/12/2026 : le ménage des tables de suivi piloté par les pages effacées ; balayage complet une fois par semaine (A5)
+// purgePage relisait après chaque passage videoAi, videoSlides et mediaMiss en entier (0,15 Gio/jour en prod, la
+// lecture IA avec son texte). La fin du passage efface désormais les lignes des pages qu'elle efface, par leur index ;
+// le balayage complet (et le relevé du stockage) ne passe plus que si le dernier date d'une semaine.
+{
+  const now = 1_800_000_000_000, DAY = 86_400_000;
+  const m = memDb();
+  await m.ctx.db.insert("boardMeta", { key: "video:revenue", hash: "h" });
+  for (const [videoId, at] of [["parti", now - 30 * DAY], ["recent", now - DAY], ["revenue", now - 30 * DAY], ["autre", now - 30 * DAY]]) {
+    await m.ctx.db.insert("videoAi", { videoId, done: true, tries: 1, at });
+    await m.ctx.db.insert("videoSlides", { videoId, slideshow: false, tries: 1, at });
+  }
+  for (const [key, at] of [["v:parti", now - 40 * DAY], ["v:recent", now - 40 * DAY], ["a:compte", now - 40 * DAY], ["icon:app", now - 40 * DAY], ["a:jeune", now - DAY], ["v:autre", now - 40 * DAY]]) await m.ctx.db.insert("mediaMiss", { key, at });
+  const r = await store.purgeGone.handler(m.ctx, { keys: ["video:parti", "video:recent", "video:revenue", "creator:compte", "creator:jeune", "app:app"], now });
+  const left = (t, f) => (m.tables[t] ?? []).map(f).sort().join();
+  ok(left("videoAi", (x) => x.videoId) === "autre,recent,revenue" && left("videoSlides", (x) => x.videoId) === "autre,recent,revenue"
+    && left("mediaMiss", (x) => x.key) === "a:jeune,v:autre" && r.videoAi === 1 && r.videoSlides === 1 && r.mediaMiss === 4,
+    `A5 : lignes des pages effacées, délai passé, page pas revenue : effacées par l'index (restent : ${left("videoAi", (x) => x.videoId)} | ${left("mediaMiss", (x) => x.key)} ; ${JSON.stringify(r)})`);
+  // Ce que ce ménage laisse (ligne encore dans son délai, vidéo sans page) : le balayage complet suivant l'efface.
+  await m.ctx.db.delete(m.tables.boardMeta[0]._id);
+  for (const table of ["videoAi", "videoSlides", "mediaMiss"]) await store.purgePage.handler(m.ctx, { table, cursor: null, now: now + 8 * DAY });
+  ok(!(m.tables.videoAi ?? []).length && !(m.tables.videoSlides ?? []).length && left("mediaMiss", (x) => x.key) === "a:jeune",
+    `A5 : le balayage complet rattrape le reste une fois le délai passé : rien ne s'accumule (reste ${left("mediaMiss", (x) => x.key) || "rien"})`);
+  // Le dernier balayage complet : le passage le plus récent dont le relevé du stockage est noté.
+  const runs = memDb();
+  for (const [startedAt, counts] of [[now - 10 * DAY, { storage: {} }], [now - 4 * DAY, { storage: {} }], [now - DAY, {}], [now, undefined]]) await runs.ctx.db.insert("syncRuns", { startedAt, ...(counts ? { counts } : {}) });
+  const none = memDb();
+  ok((await store.lastFullPurge.handler(runs.ctx, {})) === now - 4 * DAY && (await store.lastFullPurge.handler(none.ctx, {})) === null, "A5 : dernier balayage complet : le passage le plus récent au relevé du stockage noté, null sans");
+  // La fin du passage : le ménage des pages effacées, et le balayage complet s'il date d'une semaine (à 6 h près).
+  const pages = Array.from({ length: 8 }, (_, i) => `app:p${i}`);
+  const files = {
+    gt: { keys: ["apps", ...pages], used: [], need: [], written: 1, refused: [], biggest: [1, "apps"], inParts: 0, heap: 1, rss: 1, accounts: [], newSlides: [], newAi: [], files: [] },
+    pt: { keys: [], written: 0, refused: [], biggest: [0, ""], inParts: 0, heap: 1, rss: 1 },
+  };
+  const fin = async (lastFull) => {
+    const t = actionCtx({ getStage: { now, sizes: {}, globals: {}, outs: [], tails: [], extra: ["gt", "pt"], globalTail: "gt", pagesTail: "pt" },
+      mediaPage: { items: [], cursor: "", done: true }, boardKeys: { keys: ["apps", ...pages, "video:1", "creator:c", "formats:x"], hashes: [], cursor: "", done: true },
+      dropBoards: () => [], langPage: { items: [], cursor: "", done: true }, lastFullPurge: lastFull, purgeGone: (a) => { t.gone = a.keys; return { videoAi: 2, videoSlides: 1, mediaMiss: 0 }; } });
+    t.ctx.storage.get = async (id) => (files[id] ? new Blob([JSON.stringify(files[id])]) : null);
+    const mut = t.ctx.runMutation;
+    t.ctx.runMutation = async (r, a) => { if (r.__path.endsWith("endRun")) t.counts = a.counts; return mut(r, a); };
+    await quiet(() => sync.runFinish.handler(t.ctx, { id: "run1" }));
+    return { gone: t.gone, full: t.scheduled.some(([p]) => p === "radarStore.purgeTracking"), counts: t.counts };
+  };
+  const tot = await fin(now - 3 * DAY), semaine = await fin(now - 7 * DAY + 5 * 3_600_000), jamais = await fin(null);
+  ok(tot.gone?.join() === "video:1,creator:c" && tot.counts?.purgedGone?.videoAi === 2 && !tot.full && tot.counts?.purgeFull === false,
+    `A5 : fin du passage : les lignes des pages vidéo et créateur effacées sont purgées, pas de balayage complet 3 jours après le dernier (${tot.gone?.join() ?? "rien"})`);
+  ok(semaine.full && jamais.full && semaine.counts?.purgeFull === true, "A5 : balayage complet et relevé du stockage une semaine (à 6 h près) après le dernier, ou s'il n'y en a jamais eu");
 }
 
 // ─── 01/12 : l'étape globale découpée — créateurs allégés (lightenOut), pages écrites à part (runPages) ─────────────
