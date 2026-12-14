@@ -6,6 +6,8 @@
 // dans .bench-data/hashes-<étiquette>-xN.json : un 2e passage part de là (« à l'équilibre ») ; deux versions se comparent
 // page pour page en comparant leurs fichiers. BENCH_DUMP=clé1,clé2 garde le contenu de ces pages (dump-<étiquette>.json).
 // Horloge figée (BENCH_T0) pour que deux versions calculent au même instant. Données : dump-export.mjs, dump-store.mjs.
+// BENCH_PAGES=1 : chaque écriture de pages (saveBoards, dropBoards) est aussi gardée, telle qu'envoyée, dans
+// .bench-data/pages-<étiquette>-xN.jsonl (repris au 2e passage) ; servies.mjs la rejoue et rend chaque page servie.
 // « [banc] lectures » : les lignes des tables d'état rendues à chaque étape, par requête (pages entières ou lectures ciblées).
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -19,6 +21,11 @@ if (process.argv[2] !== "--step") {
   const BUNDLE = path.resolve(process.argv[3] ?? `${S}sync.bundle.mjs`), TAG = process.argv[4] ?? "neuf";
   const STATE = `${S}state-${TAG}-x${N}/`;
   fs.rmSync(STATE, { recursive: true, force: true });
+  if (process.env.BENCH_PAGES) {
+    const PAGES = `${S}pages-${TAG}-x${N}.jsonl`;
+    if (!fs.existsSync(`${S}hashes-${TAG}-x${N}.json`)) fs.rmSync(PAGES, { force: true }); // 1er passage : base vide
+    fs.appendFileSync(PAGES, JSON.stringify(["passage", Number(process.env.BENCH_T0 || 1794780000000)]) + "\n");
+  }
   fs.mkdirSync(`${STATE}storage`, { recursive: true });
   fs.writeFileSync(`${STATE}queue.json`, JSON.stringify([["run", {}]]));
   const peaks = [];
@@ -194,8 +201,11 @@ async function mutation(r, a) {
         const n = it.text !== undefined ? 0 : longest2(it.data); if (n > L.arr[0]) L.arr = [n, it.key];
         const d = depth(it.data) + 1; if (d > L.depth[0]) L.depth = [d, it.key];
       }
+      if (process.env.BENCH_PAGES) fs.appendFileSync(`${S}pages-${TAG}-x${N}.jsonl`, JSON.stringify([fn, a]) + "\n"); // reçu (pas refusé)
       for (const it of a.items) { saved.set(it.key, it.hash); if (DUMP.has(it.key)) dumped[it.key] = it.data; } return a.items.length; }
-    if (fn === "dropBoards") { for (const k of a.keys) saved.delete(k); return []; } // comme la vraie : les clés restantes
+    if (fn === "dropBoards") {
+      if (process.env.BENCH_PAGES) fs.appendFileSync(`${S}pages-${TAG}-x${N}.jsonl`, JSON.stringify([fn, a]) + "\n");
+      for (const k of a.keys) saved.delete(k); return []; } // comme la vraie : les clés restantes
     if (fn === "purgeGone") return { videoAi: 0, videoSlides: 0, mediaMiss: 0 }; // tables de suivi hors banc
     return null;
 }

@@ -11,7 +11,7 @@
 ],
 [
 "M3 page en morceaux tronquée servie (garde parts retirée)",
-"if (parts.length !== row.parts) return null;",
+"if (parts.length !== row.parts) return TRUNCATED;",
 ""
 ],
 [

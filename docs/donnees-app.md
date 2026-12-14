@@ -123,6 +123,11 @@ region, otherLang, carousel, kind, publishedAt, durationSec, views, x, likes, co
 hook, caption, transcript, music, cover, playlist: [id…] }` — `playlist` = les vidéos de l'app (même ordre que
 `app:<slug>`.videos). `url` mène toujours à tiktok.com ou instagram.com en https (sinon reconstruite, audit S34).
 Une vidéo notée introuvable (supprimée, compte privé) n'a pas de fiche.
+Rangée en deux documents depuis le 14/12/2026 (`convex/videoLive.ts`) : `video:<id>`, la partie stable (les champs
+vivants y restent à leur place, à `null`, et la marque `_vivant`), réécrite seulement si elle change ; et
+`vivant:video:<id>` : `views, x, likes, comments, shares, saves, snapshots, fans, normal, playlist` et son `updatedAt`,
+réécrite à chaque passage. `boards.get` recolle les deux : même page, champ pour champ et dans le même ordre, `updatedAt`
+= le plus récent des deux ; sans sa partie vivante, pas de page. Une clé `vivant:…` ne se lit pas seule.
 
 ### `formats` — formats repris (FormatsB, MFormats)
 `{ updatedAt, markets, formats: [Format] }` (repris par au moins 3 comptes, actifs sur 21 jours, 150 au plus),
