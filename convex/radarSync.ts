@@ -11,6 +11,7 @@ import { appStoreHit, appStoreLookup, copyImage } from "./imageCopy";
 import { COVER_ID, signedPage } from "./coverSign";
 import { backgroundOff, TIKTOK_LEASE } from "./background";
 import { nuitDeSynchro } from "./syncCadence";
+import { isLiveKey, liveKeyOf, splitsPage, splitVideoPage } from "./videoLive";
 import { APP_STORE_ID, appsListPage, buildBoards, coverKey, creatorListPages, formatChoice, isShownFormat, HOME_CREATORS, homeCreatorCandidate, homeCreatorOrder, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type PagesPlan, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
 
 /** Version de la règle qui associe une app à sa fiche App Store (convex/imageCopy.ts, sameApp). */
@@ -645,9 +646,18 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
   // Les adresses des miniatures et des photos, signées ici une fois pour toutes (audit F28) : boards.get rend la page
   // sans la recopier. Elles comptent dans l'empreinte : une nouvelle clé ou version réécrit les pages au passage suivant.
   const site = process.env.CONVEX_SITE_URL;
-  function* pages(): Generator<[string, unknown]> {
-    for (const [k, d] of boards) { boards.delete(k); keys.push(k); yield [k, signedPage(d, site)]; }
-    for (const [k, f] of lazy) { lazy.delete(k); keys.push(k); yield [k, signedPage(f(), site)]; }
+  // Une page vidéo part en deux documents (convex/videoLive.ts, 14/12/2026) : sa partie stable, réécrite seulement si
+  // elle change, et sa partie vivante. Les deux voyagent ensemble jusqu'à saveBoards (même lot, même mutation) : jamais
+  // une partie stable neuve sans sa partie vivante. `keys` reste la liste des pages (la fin du passage efface une page
+  // avec sa partie vivante) : pas une clé de plus à garder en mémoire par page vidéo.
+  function* unit(k: string, signed: unknown): Generator<[string, unknown][]> {
+    keys.push(k);
+    const parts = splitsPage(k) ? splitVideoPage(signed) : null;
+    yield parts ? [[k, parts[0]], [liveKeyOf(k), parts[1]]] : [[k, signed]];
+  }
+  function* pages(): Generator<[string, unknown][]> {
+    for (const [k, d] of boards) { boards.delete(k); yield* unit(k, signedPage(d, site)); }
+    for (const [k, f] of lazy) { lazy.delete(k); yield* unit(k, signedPage(f(), site)); }
   }
   let written = 0, sent = 0, seen = 0;
   let stopped: "" | "mémoire pleine" | "temps écoulé" = "";
@@ -663,7 +673,9 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
         if (/TooManyWrites/.test(msg) && attempt < 4) { await sleep(2_000 * (attempt + 1)); continue; }
         if (!/Invalid arguments|too large|too long|maximum/i.test(msg)) throw e;
         if (items.length === 1) { refused.push(items[0].key); console.log(`[page refusée] ${items[0].key} : ${msg.slice(0, 200)}`); return; }
-        const half = Math.ceil(items.length / 2);
+        let half = Math.ceil(items.length / 2);
+        // Jamais entre les deux parties d'une page vidéo (convex/videoLive.ts), tant qu'elles ne sont pas seules.
+        if (items.length > 2 && items[half].key === liveKeyOf(items[half - 1].key)) half += half + 1 < items.length ? 1 : -1;
         await save(items.slice(0, half));
         await save(items.slice(half));
         return;
@@ -676,7 +688,7 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
     if (wait > 0) await sleep(wait);
     await save(items);
   };
-  let pending: { key: string; hash: string; data: unknown; bytes: number }[] = [];
+  let pending: { key: string; hash: string; data: unknown; bytes: number; unit: number }[] = [];
   let pendingBytes = 0;
   let heapAfterGc = process.memoryUsage().heapUsed, gcs = 0;
   // Une page trop grosse pour un document (1 Mio) ou qui porte une liste de plus de 8 000 éléments (Convex : 8 192, sur
@@ -709,15 +721,17 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
     const items = pending;
     pending = []; pendingBytes = 0;
     const old: (string | null)[] = await ctx.runQuery(internal.radarStore.boardHashes, { keys: items.map((x) => x.key) });
-    let batch: Item[] = [], size = 0;
+    let batch: Item[] = [], size = 0, last = -1;
     for (let j = 0; j < items.length; j++) {
       const x = items[j];
       if (old[j] === x.hash) { if (x.bytes > biggest[0]) biggest = [x.bytes, x.key]; continue; }
       const item = asItem(x);
       if (!item) continue;
-      if (batch.length && (size + x.bytes > BATCH_BYTES || batch.length >= BATCH_ITEMS)) { await send(batch, size); batch = []; size = 0; }
+      // Un lot se ferme entre deux pages, jamais entre les deux parties d'une page vidéo.
+      if (batch.length && x.unit !== last && (size + x.bytes > BATCH_BYTES || batch.length >= BATCH_ITEMS)) { await send(batch, size); batch = []; size = 0; }
       batch.push(item);
       size += x.bytes;
+      last = x.unit;
     }
     if (batch.length) await send(batch, size);
     // Ce que l'envoi laisse (textes des empreintes et des pages, copies des arguments) : rendu avant le lot suivant dès
@@ -728,13 +742,15 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
     const m = notePeaks();
     if (m.heapUsed - heapAfterGc > GC_GROWTH) { gc(); gcs++; heapAfterGc = process.memoryUsage().heapUsed; }
   };
-  for (const [key, data] of pages()) {
+  for (const docs of pages()) {
     if (++seen % 1000 === 0) { gc(); notePeaks(); }
     if (Date.now() - runStart > WRITE_DEADLINE_MS) { stopped = "temps écoulé"; break; }
     if (process.memoryUsage().rss > MEM_STOP && (await rssAfterGc(MEM_STOP)) > MEM_STOP) { stopped = "mémoire pleine"; break; }
-    const { hash, bytes } = hashLen(data);
-    pending.push({ key, hash, data, bytes });
-    pendingBytes += bytes;
+    for (const [key, data] of docs) {
+      const { hash, bytes } = hashLen(data);
+      pending.push({ key, hash, data, bytes, unit: seen });
+      pendingBytes += bytes;
+    }
     if (pending.length >= 400 || pendingBytes >= 3 * BATCH_BYTES) await flush();
   }
   if (!stopped) await flush();
@@ -1409,7 +1425,8 @@ export const runFinish = internalAction({
       const existing: string[] = [];
       for (let cursor: string | null = null, done = false; !done; ) {
         const page: { keys: string[]; hashes: string[]; cursor: string; done: boolean } = await ctx.runQuery(internal.radarStore.boardKeys, { cursor });
-        existing.push(...page.keys);
+        // Les pages seulement : la partie vivante d'une page vidéo part avec elle (radarStore.dropBoards).
+        for (const k of page.keys) if (!isLiveKey(k)) existing.push(k);
         cursor = page.cursor;
         done = page.done;
       }

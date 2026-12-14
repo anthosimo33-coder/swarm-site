@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { AI_WAIT_MAX_MS, AI_WAIT_MS } from "./background";
+import { liveKeyOf, splitsPage } from "./videoLive";
 
 /**
  * Les images déjà recopiées, page par page : [clé, URL servie par Swarm].
@@ -281,13 +282,16 @@ export const dropBoards = internalMutation({
     let read = 0;
     for (let i = 0; i < keys.length; i++) {
       if (read > 8_000_000) return keys.slice(i);
-      const meta = await ctx.db.query("boardMeta").withIndex("by_key", (q) => q.eq("key", keys[i])).first();
-      if (meta) await ctx.db.delete(meta._id);
-      const row = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", keys[i])).first();
-      if (!row) continue;
-      read += row.parts ? row.parts * PART_CHARS * 3 : JSON.stringify(row.data ?? null).length * 3;
-      if (row.parts) await dropParts(ctx, keys[i]);
-      await ctx.db.delete(row._id);
+      // Une page vidéo part avec sa partie vivante (convex/videoLive.ts), dans la même mutation.
+      for (const key of splitsPage(keys[i]) ? [keys[i], liveKeyOf(keys[i])] : [keys[i]]) {
+        const meta = await ctx.db.query("boardMeta").withIndex("by_key", (q) => q.eq("key", key)).first();
+        if (meta) await ctx.db.delete(meta._id);
+        const row = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", key)).first();
+        if (!row) continue;
+        read += row.parts ? row.parts * PART_CHARS * 3 : JSON.stringify(row.data ?? null).length * 3;
+        if (row.parts) await dropParts(ctx, key);
+        await ctx.db.delete(row._id);
+      }
     }
     return [];
   },

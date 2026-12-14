@@ -754,7 +754,8 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   globalThis.setTimeout = (f, ms, ...a) => realST(f, 0, ...a); // la cadence d'écriture (3 Mo/s) : immédiate ici
   try {
     const w = actionCtx({ boardHashes: (a) => a.keys.map(() => null), saveBoards: (a) => a.items.length });
-    const petites = new Map(Array.from({ length: 4000 }, (_, i) => [`video:${i}`, { i, t: "x".repeat(300) }]));
+    // Des pages qui ne se coupent pas (une page vidéo part en deux documents depuis le 14/12/2026, convex/videoLive.ts).
+    const petites = new Map(Array.from({ length: 4000 }, (_, i) => [`creator:${i}`, { i, t: "x".repeat(300) }]));
     const a = await quiet(() => sync.writePages(w.ctx, petites, new Map(), 1, Date.now()));
     const grosse = (i) => ({ rows: Array.from({ length: 7000 }, (_, j) => ({ i, j, t: "y".repeat(1300) })) }); // ~9 Mo
     const grosses = new Map(Array.from({ length: 8 }, (_, i) => [`apps:${i}`, grosse(i)]));
@@ -916,7 +917,9 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
     getStage: { now: 1, sizes: { apps: 1, tracked: 1 }, globals: { apps: ["fa"] }, outs: ["o1"], tails: ["t1"], extra: ["gt", "pt"], globalTail: "gt", pagesTail: "pt" },
     // 7 images rangées, 2 que plus rien ne cite (le garde-fou refuse d'en effacer plus d'un tiers d'un coup).
     mediaPage: { items: [["icon:a", "u"], ["v:1", "u"], ["v:9", "u"], ["v:k1", "u"], ["v:k2", "u"], ["v:old", "u"], ["icon:z", "u"]], cursor: "", done: true },
-    boardKeys: { keys: ["apps", "creators:ALL", "creators:ALL:2", "app:a", "video:1", "video:parti"], hashes: [], cursor: "", done: true },
+    // Une page vidéo est rangée en deux documents (convex/videoLive.ts, 14/12/2026) : sa partie vivante part avec elle
+    // (dropBoards), elle n'est ni une page produite, ni une page à effacer.
+    boardKeys: { keys: ["apps", "creators:ALL", "creators:ALL:2", "app:a", "video:1", "video:parti", "vivant:video:1", "vivant:video:parti"], hashes: [], cursor: "", done: true },
     dropMedia: (a) => { droppedMedia.push(...a.keys); return null; },
     dropBoards: (a) => { droppedBoards.push(...a.keys); return []; },
     langPage: { items: [["acc1", "fr"], ["accParti", "en"]], cursor: "", done: true },

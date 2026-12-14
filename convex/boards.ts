@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { liveUserId } from "./session";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { SIGNED, signMark, signMedia } from "./coverSign";
+import { isLiveKey, isStablePart, joinVideoPage, liveKeyOf } from "./videoLive";
 import { FREE_KEYS, KEY_MAX, PASS_BATCH, PASS_ERROR, PASS_MS, passFor, passOk, takePages } from "./boardQuota";
 
 /**
@@ -29,6 +30,8 @@ function ready(data: unknown): unknown {
  * l'écran (src/app/main.js, `is-broken`).
  */
 async function read(ctx: QueryCtx, key: string, followed = false): Promise<unknown> {
+  // La partie vivante d'une page vidéo ne se lit qu'avec sa page (convex/videoLive.ts).
+  if (isLiveKey(key)) return null;
   const row = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", key)).first();
   if (!row) {
     // Une app fusionnée : sa fiche est celle de l'app qui l'a reprise (audit Q25 ; un seul saut).
@@ -39,13 +42,25 @@ async function read(ctx: QueryCtx, key: string, followed = false): Promise<unkno
     const miss = await ctx.db.query("mediaMiss").withIndex("by_key", (q) => q.eq("key", `v:${key.slice("video:".length)}`)).first();
     if (miss) return null; // fiche « introuvable »
   }
+  const data = await stored(ctx, key, row);
+  if (data === TRUNCATED) return null;
+  if (!isStablePart(data)) return ready(data);
+  // Page vidéo coupée (14/12/2026) : sa partie vivante, recollée à sa place. Absente (page en cours d'écriture ou
+  // d'effacement) : rien plutôt qu'une page sans ses chiffres. Elle ne porte aucune adresse d'image : lue telle quelle.
+  const liveRow = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", liveKeyOf(key))).first();
+  const live = liveRow ? await stored(ctx, liveKeyOf(key), liveRow) : null;
+  if (!live || live === TRUNCATED || typeof live !== "object" || Array.isArray(live)) return null;
+  return joinVideoPage(ready(data) as Record<string, unknown>, live as Record<string, unknown>);
+}
+
+/** Le contenu rangé d'un document : `data`, ou ses morceaux recollés ; TRUNCATED s'il en manque (en cours de réécriture). */
+const TRUNCATED = Symbol("morceaux incomplets");
+async function stored(ctx: QueryCtx, key: string, row: { data: unknown; parts?: number }): Promise<unknown> {
+  if (!row.parts) return row.data;
   // Grosse page rangée en morceaux de texte (convex/radarStore.ts, saveBoards) : recollée ici.
-  if (row.parts) {
-    const parts = await ctx.db.query("boardParts").withIndex("by_key_i", (q) => q.eq("key", key)).collect();
-    if (parts.length !== row.parts) return null; // en cours de réécriture : jamais une page tronquée
-    return ready(JSON.parse(parts.map((p) => p.text).join("")));
-  }
-  return ready(row.data);
+  const parts = await ctx.db.query("boardParts").withIndex("by_key_i", (q) => q.eq("key", key)).collect();
+  if (parts.length !== row.parts) return TRUNCATED; // jamais une page tronquée
+  return JSON.parse(parts.map((p) => p.text).join(""));
 }
 
 /**

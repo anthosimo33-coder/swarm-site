@@ -17,6 +17,17 @@ if (!name || !key || !file) {
   process.exit(2);
 }
 const boards = new Map(JSON.parse(fs.readFileSync(file, 'utf8')));
+// Pages vidéo rangées en deux documents (convex/videoLive.ts) : recollées comme boards.get le fait.
+for (const [k, live] of boards) {
+  if (!k.startsWith('vivant:')) continue;
+  boards.delete(k);
+  const st = boards.get(k.slice('vivant:'.length));
+  if (!st || !('_vivant' in st)) continue;
+  const page = {};
+  for (const [f, x] of Object.entries(st)) if (f !== '_vivant') page[f] = f !== 'updatedAt' && f in live ? live[f] : x;
+  if (typeof st.updatedAt === 'number' && typeof live.updatedAt === 'number') page.updatedAt = Math.max(st.updatedAt, live.updatedAt);
+  boards.set(k.slice('vivant:'.length), page);
+}
 const saved = process.env.SAVED ? JSON.parse(fs.readFileSync(process.env.SAVED, 'utf8')) : {};
 const json = (v) => (v ? JSON.parse(v) : {});
 const { default: Page } = await import(`../src/app/pages/${name}.js`);
