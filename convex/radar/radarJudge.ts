@@ -13,8 +13,8 @@ import { v } from "convex/values";
 import { fromStoredCursor } from "./radarCursorMath";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { e2eMutation } from "./functions";
+import { internalAction, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, e2eMutation } from "./functions";
 import { FAMILY_MODEL, haikuCostUsd } from "./radarFamiliesMath";
 import { NICHE_BIOS_MAX, nicheTexts } from "./radarFicheMath";
 import {
@@ -681,10 +681,11 @@ async function perimeterApps(ctx: MutationCtx, review: Readonly<Record<string, "
   const out = Object.keys(review).filter((slug) => review[slug] === "dehors");
   const [bySlug, pausedApps] = await Promise.all([
     Promise.all(out.map((slug) => ctx.db.query("radarApps").withIndex("by_slug", (q) => q.eq("slug", slug)).collect())),
+    // Par l'index du motif (levier L6, 14/12/2026) : seules les apps en pause pour le périmètre sont lues, pas toutes
+    // celles en pause (un filtre lit tout ce que l'index lui donne).
     ctx.db
       .query("radarApps")
-      .withIndex("by_status", (q) => q.eq("status", "paused"))
-      .filter((q) => q.eq(q.field("pausedReason"), "perimetre"))
+      .withIndex("by_status_reason", (q) => q.eq("status", "paused").eq("pausedReason", "perimetre"))
       .collect(),
   ]);
   const byId = new Map<Id<"radarApps">, Doc<"radarApps">>();

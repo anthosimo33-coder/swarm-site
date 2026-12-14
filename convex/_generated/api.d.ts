@@ -41,6 +41,8 @@ import type * as radar_exportLocal from "../radar/exportLocal.js";
 import type * as radar_functions from "../radar/functions.js";
 import type * as radar_gate from "../radar/gate.js";
 import type * as radar_litescrapeApi from "../radar/litescrapeApi.js";
+import type * as radar_radarAppRules from "../radar/radarAppRules.js";
+import type * as radar_radarAppRulesSync from "../radar/radarAppRulesSync.js";
 import type * as radar_radarAuto from "../radar/radarAuto.js";
 import type * as radar_radarAutoMath from "../radar/radarAutoMath.js";
 import type * as radar_radarAvailability from "../radar/radarAvailability.js";
@@ -146,6 +148,8 @@ declare const fullApi: ApiFromModules<{
   "radar/functions": typeof radar_functions;
   "radar/gate": typeof radar_gate;
   "radar/litescrapeApi": typeof radar_litescrapeApi;
+  "radar/radarAppRules": typeof radar_radarAppRules;
+  "radar/radarAppRulesSync": typeof radar_radarAppRulesSync;
   "radar/radarAuto": typeof radar_radarAuto;
   "radar/radarAutoMath": typeof radar_radarAutoMath;
   "radar/radarAvailability": typeof radar_radarAvailability;

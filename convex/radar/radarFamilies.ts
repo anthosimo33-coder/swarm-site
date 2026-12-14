@@ -9,7 +9,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation, internalQuery } from "../_generated/server";
+import { internalAction, internalQuery } from "../_generated/server";
+import { internalMutation } from "./functions";
 import type { Id } from "../_generated/dataModel";
 import { allowanceUsd } from "./radarSignalsMath";
 import { jobBudget } from "./radarProviders";

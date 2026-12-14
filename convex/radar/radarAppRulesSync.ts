@@ -1,0 +1,130 @@
+import type { GenericDatabaseReader, GenericDatabaseWriter } from "convex/server";
+import type { DataModel, Doc, Id } from "../_generated/dataModel";
+
+/**
+ * LE MIROIR DES MOTIFS DES APPS (radarAppRules, 14/12/2026) : ce qui le tient à jour à chaque écriture d'une app.
+ * Appelé par les mutations du Radar elles-mêmes (convex/radar/functions.ts, `withAppMirror`) : aucune écriture de
+ * radarApps n'a à y penser. Ce module n'importe rien du Radar (pas de cycle avec functions.ts).
+ *
+ * Une ligne recopie de son app : son ordre (`appAt`, sa date de création), ses motifs (radarSignals.appLite), son
+ * compteur de comptes (`trackedCount`) et ses comptes « hors sujet » (`net.offTopic`). Rien d'autre : c'est ce qui la
+ * rend 5 fois plus légère que l'app.
+ */
+
+type Db = GenericDatabaseWriter<DataModel>;
+export type RuleRow = Omit<Doc<"radarAppRules">, "_id" | "_creationTime">;
+
+/** Les champs d'une app qui changent sa ligne : une écriture qui n'en touche aucun ne lit même pas le miroir. */
+export const MIRRORED_FIELDS = ["status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount", "net"] as const;
+/** Les champs de la ligne, dans l'ordre (comparaison et écriture). */
+const ROW_FIELDS = ["appAt", "status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount", "offTopic"] as const;
+type RowField = (typeof ROW_FIELDS)[number];
+
+/** La ligne d'une app. */
+export function ruleRowOf(app: Doc<"radarApps">): RuleRow {
+  return {
+    appId: app._id,
+    appAt: app._creationTime,
+    status: app.status,
+    name: app.name,
+    rivalOf: app.rivalOf,
+    strong: app.strong,
+    weak: app.weak,
+    context: app.context,
+    ...(app.not !== undefined ? { not: app.not } : {}),
+    ...(app.trackedCount !== undefined ? { trackedCount: app.trackedCount } : {}),
+    ...(app.net?.offTopic !== undefined ? { offTopic: app.net.offTopic } : {}),
+  };
+}
+
+/** Ce qu'un `patch` d'une app change à sa ligne (une clé à `undefined` : le champ est retiré). */
+export function rowPatchOf(value: Record<string, unknown>): Partial<Record<RowField, unknown>> {
+  const out: Partial<Record<RowField, unknown>> = {};
+  for (const k of ["status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount"] as const) if (k in value) out[k] = value[k];
+  if ("net" in value) out.offTopic = (value.net as { offTopic?: number } | undefined)?.offTopic;
+  return out;
+}
+
+export const touchesMirror = (value: unknown): boolean =>
+  value !== null && typeof value === "object" && MIRRORED_FIELDS.some((k) => k in (value as Record<string, unknown>));
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** Les champs de `want` qui diffèrent de la ligne (à `undefined` : à retirer). */
+export function rowDiff(row: Partial<Record<RowField, unknown>>, want: Partial<Record<RowField, unknown>>): Partial<Record<RowField, unknown>> {
+  const out: Partial<Record<RowField, unknown>> = {};
+  for (const k of ROW_FIELDS) if (k in want && !same(row[k], want[k])) out[k] = want[k];
+  return out;
+}
+
+/** Une ligne pleine comparée à ce qu'elle devrait être : chaque champ de la ligne est attendu (absent = à retirer). */
+export function fullDiff(row: Partial<Record<RowField, unknown>>, want: RuleRow): Partial<Record<RowField, unknown>> {
+  const full: Partial<Record<RowField, unknown>> = {};
+  for (const k of ROW_FIELDS) full[k] = (want as Partial<Record<RowField, unknown>>)[k];
+  return rowDiff(row, full);
+}
+
+export async function rowsOf(db: Db, appId: Id<"radarApps">): Promise<Doc<"radarAppRules">[]> {
+  return db.query("radarAppRules").withIndex("by_app", (q) => q.eq("appId", appId)).collect();
+}
+
+/** Le miroir est-il déclaré complet (radarSettings.appRulesReady, posé par la première réconciliation finie) ? */
+export async function mirrorReady(db: GenericDatabaseReader<DataModel>): Promise<boolean> {
+  const s = await db.query("radarSettings").withIndex("by_key", (q) => q.eq("key", "global")).first();
+  return s?.appRulesReady === true;
+}
+
+/**
+ * Aligne la ligne d'une app sur l'app telle qu'elle est (relue) : créée s'il n'y en a pas, retirée si l'app n'est plus,
+ * un doublon effacé. Rend le nombre de lignes écrites (0 : déjà juste).
+ */
+export async function upsertRow(db: Db, appId: Id<"radarApps">, app?: Doc<"radarApps"> | null): Promise<number> {
+  const a = app === undefined ? await db.get(appId) : app;
+  const rows = await rowsOf(db, appId);
+  let wrote = 0;
+  for (const extra of a ? rows.slice(1) : rows) {
+    await db.delete(extra._id);
+    wrote++;
+  }
+  if (!a) return wrote;
+  const want = ruleRowOf(a);
+  if (!rows[0]) {
+    await db.insert("radarAppRules", want);
+    return wrote + 1;
+  }
+  const diff = fullDiff(rows[0], want);
+  if (Object.keys(diff).length) {
+    await db.patch(rows[0]._id, diff as Partial<RuleRow>);
+    wrote++;
+  }
+  return wrote;
+}
+
+// ─── Les écritures d'une app, vues par le miroir (functions.ts) ───────────────
+
+/**
+ * Après un `patch` d'une app : sa ligne suit les champs touchés, sans relire l'app. Pas de ligne (miroir pas encore
+ * rempli, ou app écrite hors des mutations du Radar) : rien — la réconciliation la crée, avec l'app telle qu'elle est.
+ */
+export async function afterAppPatch(db: Db, appId: Id<"radarApps">, value: Record<string, unknown>): Promise<void> {
+  if (!touchesMirror(value)) return;
+  const [row] = await rowsOf(db, appId);
+  if (!row) return;
+  const diff = rowDiff(row, rowPatchOf(value));
+  if (Object.keys(diff).length) await db.patch(row._id, diff as Partial<RuleRow>);
+}
+
+/** Après la création d'une app : sa ligne, si le miroir est déjà complet (sinon la réconciliation en cours la prendra). */
+export async function afterAppInsert(db: Db, appId: Id<"radarApps">): Promise<void> {
+  if (await mirrorReady(db)) await upsertRow(db, appId);
+}
+
+/** Après un `replace` d'une app : sa ligne est refaite (si elle existe, ou si le miroir est complet). */
+export async function afterAppReplace(db: Db, appId: Id<"radarApps">): Promise<void> {
+  if ((await rowsOf(db, appId)).length > 0 || (await mirrorReady(db))) await upsertRow(db, appId);
+}
+
+/** Après l'effacement d'une app : sa ligne part avec elle. */
+export async function afterAppDelete(db: Db, appId: Id<"radarApps">): Promise<void> {
+  for (const row of await rowsOf(db, appId)) await db.delete(row._id);
+}

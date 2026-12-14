@@ -16,9 +16,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation, internalQuery, type MutationCtx } from "../_generated/server";
+import { internalAction, internalQuery, type MutationCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
-import { e2eMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
+import { internalMutation, e2eMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
 import { ensureSettings, readSettings } from "./radarSignals";
 import { allowanceUsd } from "./radarSignalsMath";
 import { jobBudget } from "./radarProviders";

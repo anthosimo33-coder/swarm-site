@@ -18,11 +18,19 @@ import schema from "../../convex/schema";
  * pas modifié par une écriture suivante (copie à l'écriture), comme en Convex
  * où une lecture rend un instantané. Les identifiants créés ne dépendent que de
  * cette base : deux exécutions qui écrivent pareil rendent les mêmes.
+ *
+ * Octets (14/12/2026, facture Convex : la bande passante de la base, ~0,30 $ le Gio) : chaque document lu compte sa
+ * taille, chaque écriture celle du document écrit (le document entier après un `patch`, comme Convex le récrit).
+ * La taille est celle de son JSON en UTF-8, `_id` et `_creationTime` compris : une estimation, pas le compte exact de
+ * Convex (qui encode autrement et compte les index), mais la même mesure avant et après un changement.
  */
 
 export const CONVEX_READ_LIMIT = 32_000;
 
 export type MemoryDoc = Record<string, unknown> & { _id: string; _creationTime: number };
+
+/** La taille d'un document, en octets : son JSON en UTF-8 (cf l'en-tête). */
+export const docBytes = (d: unknown): number => Buffer.byteLength(JSON.stringify(d), "utf8");
 
 /**
  * Une écriture notée. `value` est recopiée au moment de l'écriture ; un champ mis à `undefined` (retiré par un patch)
@@ -89,6 +97,12 @@ export interface MemoryDb {
   /** Documents lus dans cette table depuis la création (ou le dernier `resetReads`). */
   readsOf(table: string): number;
   resetReads(): void;
+  /** Octets lus (taille des documents lus) depuis la création, ou le dernier `resetReads`. */
+  readBytes(): number;
+  readBytesOf(table: string): number;
+  /** Octets écrits (taille des documents écrits, entiers après un `patch`) depuis la création, ou le dernier `resetReads`. */
+  writtenBytes(): number;
+  writtenBytesOf(table: string): number;
   /** Écritures faites depuis la création, dans l'ordre. */
   writes(): MemoryWrite[];
   /**
@@ -109,11 +123,25 @@ export interface MemoryDb {
  */
 export function memoryDb(
   tables: Record<string, MemoryDoc[]>,
-  opts: { limit?: number | null } = {},
+  opts: { limit?: number | null; clock?: boolean } = {},
 ): MemoryDb {
   const limit = opts.limit === undefined ? CONVEX_READ_LIMIT : opts.limit;
   let reads = 0;
   const parTable = new Map<string, number>();
+  let octetsLus = 0;
+  const octetsLusPar = new Map<string, number>();
+  let octetsEcrits = 0;
+  const octetsEcritsPar = new Map<string, number>();
+  const pese = (docs: readonly MemoryDoc[], table: string) => {
+    const n = docs.reduce((s, d) => s + docBytes(d), 0);
+    octetsLus += n;
+    octetsLusPar.set(table, (octetsLusPar.get(table) ?? 0) + n);
+  };
+  const ecrit = (doc: MemoryDoc | null, table: string) => {
+    const n = doc ? docBytes(doc) : 0;
+    octetsEcrits += n;
+    octetsEcritsPar.set(table, (octetsEcritsPar.get(table) ?? 0) + n);
+  };
   const lus = (n: number, table: string) => {
     reads += n;
     parTable.set(table, (parTable.get(table) ?? 0) + n);
@@ -264,6 +292,7 @@ export function memoryDb(
         return aller(() => {
           const r = lignes();
           lus(r.length, table);
+          pese(r, table);
           return r.filter(garde);
         });
       },
@@ -271,12 +300,15 @@ export function memoryDb(
         return aller(() => {
           const out: MemoryDoc[] = [];
           let vus = 0;
+          const parcourus: MemoryDoc[] = [];
           for (const d of lignes()) {
             if (out.length >= n) break;
             vus += 1;
+            parcourus.push(d);
             if (garde(d)) out.push(d);
           }
           lus(vus, table);
+          pese(parcourus, table);
           return out;
         });
       },
@@ -291,6 +323,7 @@ export function memoryDb(
           const debut = opts.cursor === null ? 0 : Number(opts.cursor);
           const fin = Math.min(tout.length, debut + opts.numItems);
           lus(fin - debut, table);
+          pese(tout.slice(debut, fin), table);
           return {
             page: tout.slice(debut, fin).filter(garde),
             continueCursor: String(fin),
@@ -309,6 +342,7 @@ export function memoryDb(
       async *[Symbol.asyncIterator]() {
         for (const d of lignes()) {
           lus(1, table);
+          pese([d], table);
           if (garde(d)) yield d;
         }
       },
@@ -320,10 +354,54 @@ export function memoryDb(
   // une écriture ne la voit pas.
   const journal: MemoryWrite[] = [];
   let crees = 0;
+  /**
+   * Les index déjà triés de cette table suivent l'écriture (sans tout retrier : une réconciliation de 2 450 apps prenait
+   * 5 s) : `ancien` en sort, `nouveau` entre à sa place. Un document récrit (`enPlace`) à égalité avec un autre sur tous
+   * les champs de l'index fait retrier l'index : le tri stable les range dans l'ordre de la table.
+   */
+  const suivre = (table: string, ancien: MemoryDoc | null, nouveau: MemoryDoc | null, enPlace: boolean) => {
+    for (const [cle, t] of [...trie]) {
+      if (!cle.startsWith(`${table}|`)) continue;
+      const cmp = (a: MemoryDoc, b: MemoryDoc) => {
+        for (const c of t.champs) {
+          const r = comparer(lire(a, c), lire(b, c));
+          if (r !== 0) return r;
+        }
+        return 0;
+      };
+      const groupe = (d: MemoryDoc) => JSON.stringify(lire(d, t.champs[0]) ?? "__undefined__");
+      const borneHaute = (xs: MemoryDoc[], d: MemoryDoc) => {
+        let lo = 0;
+        let hi = xs.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (cmp(xs[mid], d) <= 0) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      };
+      if (ancien) {
+        const i = t.tous.indexOf(ancien);
+        if (i >= 0) t.tous.splice(i, 1);
+        const g = t.groupes.get(groupe(ancien));
+        const j = g ? g.indexOf(ancien) : -1;
+        if (g && j >= 0) g.splice(j, 1);
+      }
+      if (!nouveau) continue;
+      const pos = borneHaute(t.tous, nouveau);
+      if (enPlace && pos > 0 && cmp(t.tous[pos - 1], nouveau) === 0) {
+        trie.delete(cle);
+        continue;
+      }
+      t.tous.splice(pos, 0, nouveau);
+      const k = groupe(nouveau);
+      const g = t.groupes.get(k) ?? [];
+      if (!t.groupes.has(k)) t.groupes.set(k, g);
+      g.splice(borneHaute(g, nouveau), 0, nouveau);
+    }
+  };
   const noter = (op: MemoryWrite["op"], table: string, id: string, value?: Record<string, unknown>) => {
     journal.push({ op, table, id, ...(value === undefined ? {} : { value: marquerUndefined(value) }) });
-    // Les index sont recalculés à la prochaine lecture.
-    trie.clear();
   };
   const sansUndefined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const remplacer = (id: string, doc: MemoryDoc) => {
@@ -338,11 +416,17 @@ export function memoryDb(
     return d;
   };
 
+  // Les deux formes de Convex : `(id, …)` et `(table, id, …)` (convex 1.31 et après).
+  const sansTable = (a: unknown[], n: number): unknown[] => (a.length > n ? a.slice(1) : a);
   const db = {
-    get(id: string) {
+    get(...a: unknown[]) {
+      const [id] = sansTable(a, 1) as [string];
       return aller(() => {
         const d = parId.get(id) ?? null;
-        if (d) lus(1, tableDe.get(id)!);
+        if (d) {
+          lus(1, tableDe.get(id)!);
+          pese([d], tableDe.get(id)!);
+        }
         return d;
       });
     },
@@ -353,34 +437,47 @@ export function memoryDb(
     insert(table: string, value: Record<string, unknown>) {
       return aller(() => {
         crees += 1;
-        derniere += 1;
+        // `clock` : datée de l'heure (Date.now()), comme en Convex ; sinon à la suite des documents du monde.
+        derniere = opts.clock ? Math.max(derniere + 1, Date.now()) : derniere + 1;
         const id = `${table}_w${String(crees).padStart(5, "0")}`;
         const doc = { ...sansUndefined(value), _id: id, _creationTime: derniere } as MemoryDoc;
         (tables[table] ??= []).push(doc);
         parId.set(id, doc);
         tableDe.set(id, table);
         noter("insert", table, id, value);
+        suivre(table, null, doc, false);
+        ecrit(doc, table);
         return id;
       });
     },
-    patch(id: string, value: Record<string, unknown>) {
+    patch(...a: unknown[]) {
+      const [id, value] = sansTable(a, 2) as [string, Record<string, unknown>];
       return aller(() => {
         const d = present(id, "patch");
-        remplacer(id, sansUndefined({ ...d, ...value, _id: d._id, _creationTime: d._creationTime }) as MemoryDoc);
+        const nouveau = sansUndefined({ ...d, ...value, _id: d._id, _creationTime: d._creationTime }) as MemoryDoc;
+        remplacer(id, nouveau);
         noter("patch", tableDe.get(id)!, id, value);
+        suivre(tableDe.get(id)!, d, nouveau, true);
+        ecrit(nouveau, tableDe.get(id)!);
       });
     },
-    replace(id: string, value: Record<string, unknown>) {
+    replace(...a: unknown[]) {
+      const [id, value] = sansTable(a, 2) as [string, Record<string, unknown>];
       return aller(() => {
         const d = present(id, "replace");
-        remplacer(id, { ...sansUndefined(value), _id: d._id, _creationTime: d._creationTime } as MemoryDoc);
+        const nouveau = { ...sansUndefined(value), _id: d._id, _creationTime: d._creationTime } as MemoryDoc;
+        remplacer(id, nouveau);
         noter("replace", tableDe.get(id)!, id, value);
+        suivre(tableDe.get(id)!, d, nouveau, true);
+        ecrit(nouveau, tableDe.get(id)!);
       });
     },
-    delete(id: string) {
+    delete(...a: unknown[]) {
+      const [id] = sansTable(a, 1) as [string];
       return aller(() => {
-        present(id, "delete");
+        const d = present(id, "delete");
         const table = tableDe.get(id)!;
+        suivre(table, d, null, false);
         const docs = tables[table]!;
         docs.splice(
           docs.findIndex((d) => d._id === id),
@@ -399,7 +496,15 @@ export function memoryDb(
     resetReads: () => {
       reads = 0;
       parTable.clear();
+      octetsLus = 0;
+      octetsLusPar.clear();
+      octetsEcrits = 0;
+      octetsEcritsPar.clear();
     },
+    readBytes: () => octetsLus,
+    readBytesOf: (table: string) => octetsLusPar.get(table) ?? 0,
+    writtenBytes: () => octetsEcrits,
+    writtenBytesOf: (table: string) => octetsEcritsPar.get(table) ?? 0,
     writes: () => journal,
     allers: () => allers,
     resetAllers: () => {

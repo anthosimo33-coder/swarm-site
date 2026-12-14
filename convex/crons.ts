@@ -53,6 +53,9 @@ crons.interval("radar releve des comptes", { minutes: 10 }, ...radar("radarNetwo
 crons.daily("radar resume des reseaux", { hourUTC: 1, minuteUTC: 0 }, ...radar("radarNetworks:refreshAppNets"));
 crons.daily("radar purge des reseaux", { hourUTC: 3, minuteUTC: 55 }, ...radar("radarNetworks:purgeNetworks"));
 crons.daily("radar purge des videos anciennes", { hourUTC: 4, minuteUTC: 10 }, ...radar("radarNetworks:purgeOldVideos"));
+// Le miroir des motifs des apps (radarAppRules, 14/12/2026) : chaque app relue, sa ligne refaite si elle diffère. Sa
+// première fin le déclare complet ; ensuite, ses corrections (radarSettings.appRulesFixed) disent si un écrivain l'a oublié.
+crons.daily("radar miroir des motifs des apps", { hourUTC: 4, minuteUTC: 30 }, ...radar("radarAppRules:reconcile"));
 crons.interval("radar rejugement des comptes en pause", { hours: 6 }, ...radar("radarNetworks:rejudgePaused"));
 // Reels Instagram des comptes suivis, transcriptions des signaux.
 crons.hourly("radar instagram", { minuteUTC: 40 }, ...radar("radarSources:runInstaReads"));
