@@ -129,6 +129,11 @@ export const radarTables = {
     curveAdmitted: v.number(), // vidéos admises dans la courbe ce jour-là
     creditsRemaining: v.optional(v.number()), // solde ScrapeCreators au dernier appel
     creditsSeenAt: v.optional(v.number()),
+    // Le solde Litescrape (14/12/2026, convex/radar/litescrapeApi) en appels restants, lu gratuitement en tête des
+    // passages qui l'utilisent, l'heure de la lecture, et sa dernière erreur.
+    lsRemaining: v.optional(v.number()),
+    lsSeenAt: v.optional(v.number()),
+    lsLastError: v.optional(v.string()),
     // Le solde TikHub (bascule du 20/11/2026), lu gratuitement (`get_user_info`) : payé et crédit gratuit en dollars,
     // l'heure de la lecture, et ce que le Radar a dépensé chez TikHub depuis (le solde estimé en est une borne basse).
     thBalanceUsd: v.optional(v.number()),
@@ -622,6 +627,12 @@ export const radarTables = {
     thUsd: v.optional(v.number()),
     thUnknown: v.optional(v.number()),
     thFallbacks: v.optional(v.number()),
+    // La dépense Litescrape du poste (14/12/2026, convex/radar/radarProviders.makeLsLane) : appels facturés (ou coupés
+    // par le délai, comptés comme facturés), leurs dollars, et les appels qui ont échoué (gratuits sauf délai), qu'un
+    // autre fournisseur ait pris la suite ou non. Absents : aucun appel Litescrape.
+    lsCalls: v.optional(v.number()),
+    lsUsd: v.optional(v.number()),
+    lsErrors: v.optional(v.number()),
     // Appels payants ÉVITÉS par une page publique de TikTok, par brique (radarSignalsMath.SavedKey) : au moins un
     // appel payant chacun, chez le fournisseur qui l'aurait servi (un crédit ScrapeCreators ou un appel TikHub, la même
     // unité du budget). C'est ce qui prouve, sur les serveurs, ce que le banc n'a mesuré que du poste.

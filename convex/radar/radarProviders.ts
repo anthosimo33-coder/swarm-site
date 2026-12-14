@@ -20,6 +20,8 @@ import type { ActionCtx } from "../_generated/server";
 import type { NetworkPass } from "./radarNetworkMath";
 import type { JobState } from "./radarSignals";
 import {
+  LS_DAY_CAP_USD,
+  LS_PRICE_USD,
   TH_BALANCE_STALE_MS,
   TH_DAY_CAP_USD,
   TH_PRICE_USD,
@@ -36,6 +38,7 @@ import {
 } from "./radarSignalsMath";
 import { scKeyPresent, type ScCall } from "./scrapeCreatorsApi";
 import { thBalance, thKeyPresent, thPrices, type ThKind, type ThOpts, type ThPrices, type ThResult } from "./tikhubApi";
+import { lsStatus, type LsKind, type LsOpts, type LsResult } from "./litescrapeApi";
 
 export type ThJob = "tiktok" | "curve" | "network" | "network-all" | "search";
 const JOBS: readonly ThJob[] = ["tiktok", "curve", "network", "network-all", "search"];
@@ -228,6 +231,15 @@ export class PassBook {
   thDryRoute: string | undefined;
   thError: string | undefined;
   thPrices: { route: string; usd: number; free: boolean }[] | undefined;
+  /**
+   * Litescrape (14/12/2026, `makeLsLane`) : appels facturés ou à facturation inconnue, leurs dollars, appels qui ont
+   * échoué (quelle qu'en soit la suite), le solde lu (appels restants, à l'heure de l'envoi) et la dernière erreur.
+   */
+  lsCalls = 0;
+  lsUsd = 0;
+  lsErrors = 0;
+  lsBalance: { remaining: number; at: number } | undefined;
+  lsError: string | undefined;
 
   add(s: Spend): void {
     this.credits += s.sc;
@@ -236,8 +248,14 @@ export class PassBook {
     this.thUnknown += s.unknown;
     this.thFallbacks += s.fallback;
   }
+  /** Des appels Litescrape (cf radarSignalsMath.LS_PRICE_USD), et s'ils ont échoué. */
+  addLs(calls: number, failed: boolean): void {
+    this.lsCalls += calls;
+    this.lsUsd += calls * LS_PRICE_USD;
+    if (failed) this.lsErrors++;
+  }
   units(): number {
-    return this.credits + this.thCalls + this.thUnknown;
+    return this.credits + this.thCalls + this.thUnknown + this.lsCalls;
   }
   thSpentUsd(): number {
     return this.thUsd + this.thUnknown * TH_PRICE_USD;
@@ -587,7 +605,9 @@ export const USAGE_FLUSH_UNITS = 50;
  * pour compter aussi TikHub : `pending` en unités.
  */
 export function usageWriter(ctx: ActionCtx, poste: string, now: number, book: PassBook = new PassBook()) {
-  const written = { credits: 0, calls: 0, errors: 0, ...NOTHING_WRITTEN };
+  const written = { credits: 0, calls: 0, errors: 0, ...NOTHING_WRITTEN, lsCalls: 0, lsUsd: 0, lsErrors: 0 };
+  let lsBalanceWritten: PassBook["lsBalance"];
+  let lsErrorWritten: string | undefined;
   const reasonsWritten: Record<string, number> = {};
   const savedWritten: Record<string, number> = {};
   const measuredWritten: Record<string, number> = {};
@@ -612,7 +632,17 @@ export function usageWriter(ctx: ActionCtx, poste: string, now: number, book: Pa
     if (thAll.thDryRoute === thNoteWritten.dry) delete th.thDryRoute;
     if (thAll.thLastError === thNoteWritten.error) delete th.thLastError;
     if (thAll.thPrices === thNoteWritten.prices) delete th.thPrices;
-    if (d.credits <= 0 && d.calls <= 0 && d.errors <= 0 && !error && !balance && Object.keys(th).length === 0 && !Object.keys(sv).length && !Object.keys(ms).length) return;
+    // Litescrape : VIDE sans appel ni lecture, les arguments restent ceux d'avant le 14/12/2026.
+    const lsD = { lsCalls: book.lsCalls - written.lsCalls, lsUsd: book.lsUsd - written.lsUsd, lsErrors: book.lsErrors - written.lsErrors };
+    const lsBal = book.lsBalance !== lsBalanceWritten ? book.lsBalance : undefined;
+    const lsErr = book.lsError !== lsErrorWritten ? book.lsError : undefined;
+    const ls = {
+      ...(lsD.lsCalls > 0 ? { lsCalls: lsD.lsCalls, lsUsd: lsD.lsUsd } : {}),
+      ...(lsD.lsErrors > 0 ? { lsErrors: lsD.lsErrors } : {}),
+      ...(lsBal ? { lsRemaining: lsBal.remaining, lsSeenAt: lsBal.at } : {}),
+      ...(lsErr ? { lsLastError: lsErr } : {}),
+    };
+    if (d.credits <= 0 && d.calls <= 0 && d.errors <= 0 && !error && !balance && Object.keys(th).length === 0 && !Object.keys(sv).length && !Object.keys(ms).length && !Object.keys(ls).length) return;
     const b = balance;
     await ctx.runMutation(internal.radar.radarSignals.recordRun, {
       poste,
@@ -624,7 +654,13 @@ export function usageWriter(ctx: ActionCtx, poste: string, now: number, book: Pa
       ...(b ? { creditsRemaining: b.remaining, creditsSeenAt: b.at } : {}),
       ...(error ? { lastError: error } : {}),
       ...th,
+      ...ls,
     });
+    written.lsCalls += lsD.lsCalls;
+    written.lsUsd += lsD.lsUsd;
+    written.lsErrors += lsD.lsErrors;
+    if (lsBal) lsBalanceWritten = lsBal;
+    if (lsErr) lsErrorWritten = lsErr;
     written.credits += d.credits;
     written.calls += d.calls;
     written.errors += d.errors;
@@ -653,7 +689,7 @@ export function usageWriter(ctx: ActionCtx, poste: string, now: number, book: Pa
       return next;
     },
     /** Unités dépensées et pas encore écrites. */
-    pending: () => book.units() - (written.credits + written.thCalls + written.thUnknown),
+    pending: () => book.units() - (written.credits + written.thCalls + written.thUnknown + written.lsCalls),
   };
 }
 
@@ -664,10 +700,11 @@ export function usageWriter(ctx: ActionCtx, poste: string, now: number, book: Pa
  * servi par ScrapeCreators seul, `take("sc")` équivaut exactement à « dépensé < allowance(…) » d'avant la bascule.
  */
 export function passGate(parts: AllowanceParts) {
-  const spent = { units: 0, sc: 0, th: 0, usd: { sc: 0, tikhub: 0 } as Record<Provider, number> };
+  const spent = { units: 0, sc: 0, th: 0, ls: 0, lsUsd: 0, usd: { sc: 0, tikhub: 0 } as Record<Provider, number> };
   const usedAt = (p: Provider) => (p === "sc" ? spent.sc : spent.th);
   const other = (p: Provider): Provider => (p === "sc" ? "tikhub" : "sc");
-  const capAt = (p: Provider) => capUnits(parts.capUsd - spent.usd[other(p)], p);
+  // Ce que le reste du plafond paie chez `p`, après ce que le passage a dépensé ailleurs (Litescrape compris).
+  const capAt = (p: Provider) => capUnits(parts.capUsd - spent.usd[other(p)] - spent.lsUsd, p);
   return {
     parts,
     /** Ce que le passage peut dépenser chez `p` au plus (0 si le poste y est fermé), en unités. */
@@ -684,6 +721,19 @@ export function passGate(parts: AllowanceParts) {
     },
     /** Unités dépensées par ce passage. */
     units: (): number => spent.units,
+    /** Compte des appels Litescrape (une unité chacun, cf radarSignalsMath.LS_PRICE_USD). */
+    spendLs: (calls: number): void => {
+      spent.units += calls;
+      spent.ls += calls;
+      spent.lsUsd += calls * LS_PRICE_USD;
+    },
+    /**
+     * Un appel Litescrape de plus tient-il dans le budget du passage : la part du poste (les unités, tous fournisseurs),
+     * la part Litescrape du passage (`limit`, cf `lsPassLimit` : poste ouvert, plafond du jour, solde), et le reste du
+     * plafond du mois.
+     */
+    takeLs: (limit: number): boolean =>
+      spent.units < parts.units && spent.ls < limit && parts.capUsd - spent.usd.sc - spent.usd.tikhub - spent.lsUsd >= LS_PRICE_USD,
   };
 }
 export type PassGate = ReturnType<typeof passGate>;
@@ -733,3 +783,150 @@ export function reserveFor(
   if (provider === "sc" || !router.on) return b.reserveReached;
   return (b.th.tier === "reserve" || b.th.dayLeft === 0) && Math.min(gate.limit("sc"), router.fallbackRoom()) === 0;
 }
+
+// ─── Litescrape, devant TikHub et ScrapeCreators (14/12/2026) ────────────────────────────────────────────────────
+
+/**
+ * LITESCRAPE (convex/radar/litescrapeApi) sert les relevés payants des comptes (poste « tiktok ») AVANT l'aiguilleur :
+ * 0,15 $ les 1 000 appels, contre 1 $ chez TikHub et 1,88 $ chez ScrapeCreators. Réglage : `RADAR_LITESCRAPE`
+ * (`tiktok`, ou `all` : le même poste, seul branché) ET clé `LITESCRAPE_API_KEY`. Sans les deux, AUCUN appel ne part
+ * chez Litescrape (solde compris) et le passage fait exactement les mêmes appels qu'avant. Retour en arrière : retirer
+ * la variable, sans redéployer.
+ *
+ * LITESCRAPE NE CONCLUT JAMAIS SEUL. Une première page qu'il ne sert pas (introuvable, refus, panne, délai, solde,
+ * plafond) repart par l'aiguilleur, comme avant : la qualité ne dépend pas de lui. Une pagination commencée chez lui
+ * (un trou) s'y poursuit, et s'arrête là où il échoue (ce qui est lu est rangé) : un curseur Litescrape ne part jamais
+ * ailleurs.
+ */
+export type LsJob = "tiktok";
+export function litescrapeJobs(env: Readonly<Record<string, string | undefined>> = process.env): ReadonlySet<LsJob> {
+  const raw = env.RADAR_LITESCRAPE;
+  if (!env.LITESCRAPE_API_KEY || !raw) return new Set();
+  const out = new Set<LsJob>();
+  for (const t of raw.split(",").map((x) => x.trim().toLowerCase())) if (t === "tiktok" || t === "all") out.add("tiktok");
+  return out;
+}
+
+/**
+ * Le plafond Litescrape du jour, en dollars (radarSignalsMath.LS_DAY_CAP_USD) : `RADAR_LITESCRAPE_USD_PER_DAY` s'il est
+ * un nombre fini positif ou nul (0 arrête Litescrape), sinon 1 $. Lu à chaque passage : se change sans redéployer.
+ */
+export function lsDayCapUsd(env: Readonly<Record<string, string | undefined>> = process.env): number {
+  const raw = env.RADAR_LITESCRAPE_USD_PER_DAY?.trim();
+  if (!raw) return LS_DAY_CAP_USD;
+  const usd = Number(raw.replace(",", "."));
+  return Number.isFinite(usd) && usd >= 0 ? usd : LS_DAY_CAP_USD;
+}
+
+/** Appels Litescrape menés de front dans un passage : la clé en accepte 5 (`concurrency_limit`), un de marge. */
+export const LS_CONCURRENCY = 4;
+/** Trois échecs d'affilée (panne, trop d'appels, délai, réseau) : Litescrape en panne pour le passage. */
+export const LS_BREAKER_FAILS = 3;
+/** Délai de la lecture du solde (gratuite). */
+const LS_FREE_CALL_MS = 10_000;
+
+/**
+ * La part Litescrape d'un passage, en appels : 0 si le poste est fermé (`alive`, radarSignalsMath.posteAlive) ; sinon la
+ * part du poste au passage (`parts.units`, partagée avec les autres fournisseurs), bornée par le reste du plafond du
+ * jour, le reste du plafond du mois et le solde lu (`remaining` ; `null` : non lu, Litescrape refusera de lui-même à sec).
+ */
+export function lsPassLimit(parts: Pick<AllowanceParts, "units" | "capUsd">, alive: boolean, o: { remaining: number | null; dayLeftUsd: number }): number {
+  if (!alive) return 0;
+  const byDay = Math.floor(Math.max(0, o.dayLeftUsd) / LS_PRICE_USD + 1e-9);
+  const byCap = Math.floor(Math.max(0, parts.capUsd) / LS_PRICE_USD + 1e-9);
+  return Math.max(0, Math.min(parts.units, byDay, byCap, o.remaining ?? Infinity));
+}
+
+/** Un appel Litescrape de la voie : `r` null, il n'est pas parti (en panne, ou l'échéance) ; `calls`, ce qu'il a coûté. */
+export type LsCall<T> = { r: LsResult<T> | null; calls: number };
+
+/**
+ * LA VOIE LITESCRAPE d'un passage : la lecture du solde (gratuite) à l'ouverture, au plus LS_CONCURRENCY appels en même
+ * temps, chacun avec son délai entier fini 30 s avant l'échéance (comme TikHub, cf TH_CALL_MAX_MS), redemandé une fois
+ * sur 429 ou 5xx, et le coupe-circuit (clé refusée ou solde à sec : tout de suite ; sinon au 3e échec d'affilée). Un
+ * « introuvable » (404) ou un refus 400 parlent du compte, pas de Litescrape : ils ne comptent pas au coupe-circuit.
+ * Chaque appel est écrit au carnet du passage (`PassBook.addLs`) ; le budget et les motifs restent à l'appelant.
+ */
+export function makeLsLane(o: { on: boolean; book: PassBook; start: number; deadlineMs: number; clock?: () => number; sleep?: (ms: number) => Promise<void>; fetchImpl?: typeof fetch }) {
+  const clock = o.clock ?? Date.now;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  const deadline = o.start + o.deadlineMs;
+  const fetchOpts = o.fetchImpl ? { fetchImpl: o.fetchImpl } : {};
+  let down: string | null = null;
+  let streak = 0;
+  let inFlight = 0;
+  const waiting: (() => void)[] = [];
+  const acquire = async (): Promise<void> => {
+    if (inFlight < LS_CONCURRENCY) {
+      inFlight++;
+      return;
+    }
+    // La place est passée de la main à la main par `release` : `inFlight` ne bouge pas.
+    await new Promise<void>((go) => waiting.push(go));
+  };
+  const release = (): void => {
+    const next = waiting.shift();
+    if (next) next();
+    else inFlight--;
+  };
+  const fits = (after = 0): boolean => deadline - TH_CALL_MARGIN_MS - (clock() + after) >= TH_CALL_MAX_MS;
+  const failed = (kind: LsKind, error: string): void => {
+    o.book.lsError = error;
+    if (kind === "key" || kind === "dry") {
+      down = error;
+      return;
+    }
+    if (kind === "gone" || kind === "bad") return;
+    streak++;
+    if (streak >= LS_BREAKER_FAILS) down = `${LS_BREAKER_FAILS} échecs Litescrape d'affilée : ${error}`;
+  };
+  return {
+    on: o.on,
+    /** Litescrape en panne pour ce passage : pourquoi (`null` : il sert). */
+    down: (): string | null => (o.on ? down : "Litescrape non réglé"),
+    /** Le solde (appels restants), lu gratuitement en tête de passage ; `null` : pas réglé, ou illisible. */
+    open: async (): Promise<number | null> => {
+      if (!o.on) return null;
+      const sent = clock();
+      const r = await lsStatus({ timeoutMs: LS_FREE_CALL_MS, ...fetchOpts });
+      if (r.ok) {
+        o.book.lsBalance = { remaining: r.value.remaining, at: sent };
+        return r.value.remaining;
+      }
+      o.book.lsError = r.error;
+      if (r.kind === "key") down = r.error;
+      return null;
+    },
+    /** Un appel, sous le nombre d'appels en vol, le délai et le coupe-circuit ; écrit au carnet. */
+    call: async <T>(fn: (opts: LsOpts) => Promise<LsResult<T>>): Promise<LsCall<T>> => {
+      let calls = 0;
+      if (!o.on || down) return { r: null, calls };
+      await acquire();
+      try {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (down || !fits()) return { r: null, calls };
+          const r = await fn({ timeoutMs: TH_CALL_MAX_MS, ...fetchOpts });
+          calls += r.calls;
+          if (r.ok) {
+            streak = 0;
+            o.book.addLs(r.calls, false);
+            return { r, calls };
+          }
+          o.book.addLs(r.calls, true);
+          if (attempt === 0 && (r.kind === "rate" || r.kind === "down")) {
+            // Pas le temps de le redemander : rien n'est conclu sur Litescrape (l'appel repart par l'aiguilleur).
+            if (!fits(RETRY_PAUSE_MS)) return { r, calls };
+            await sleep(RETRY_PAUSE_MS);
+            continue;
+          }
+          failed(r.kind, r.error);
+          return { r, calls };
+        }
+        return { r: null, calls };
+      } finally {
+        release();
+      }
+    },
+  };
+}
+export type LsLane = ReturnType<typeof makeLsLane>;

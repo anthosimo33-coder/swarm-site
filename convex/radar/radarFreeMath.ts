@@ -111,6 +111,17 @@ export function parseFreeVideo(html: string, handle: string, fallbackLang?: stri
   if (!detail || detail === "other") return null;
   const it = detail.item;
   if (!it) return detail.status !== 0 ? "gone" : null;
+  return webItemVideo(it, handle, fallbackLang);
+}
+
+/**
+ * Une vidéo au format WEB de TikTok (`itemStruct` : celui des pages publiques, et des vidéos d'un profil chez Litescrape,
+ * convex/radar/litescrapeApi) mise dans la forme d'un relevé. `null` : sans identifiant ni date.
+ * `regionHint` (Litescrape, 14/12/2026) : le pays connu du compte, qui ne sert QU'À couper l'espagnol en deux marchés
+ * (radarSignalsMath.langBucket) quand la vidéo ne dit pas le sien — la liste des vidéos d'un profil ne porte jamais
+ * `locationCreated` (0 sur 1 491 au banc). Il n'est jamais rangé comme pays de la vidéo.
+ */
+export function webItemVideo(it: Record<string, unknown>, handle: string, fallbackLang?: string, regionHint?: string): SignalInput | null {
   const videoId = str(it.id);
   const createTime = num(it.createTime);
   if (!videoId || createTime <= 0) return null;
@@ -152,7 +163,7 @@ export function parseFreeVideo(html: string, handle: string, fallbackLang?: stri
     authorHandle: handle,
     authorFans: num(authorStats.followerCount),
     caption,
-    lang: langBucket(str(it.textLanguage) || undefined, region || undefined, fallbackLang),
+    lang: langBucket(str(it.textLanguage) || undefined, region || regionHint || undefined, fallbackLang),
     ...(region ? { region } : {}),
     publishedAt: createTime * 1000,
     ...(duration > 0 ? { durationSec: duration } : {}),
