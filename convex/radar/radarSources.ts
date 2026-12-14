@@ -19,9 +19,9 @@
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation, internalQuery } from "../_generated/server";
+import { internalAction, internalQuery } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { e2eMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
+import { internalMutation, e2eMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
 import { MAX_READ_ERRORS, MEDIAN_WINDOW, hookTemplate, medianViews, multiplierOf, nextReadAt, shouldPromote } from "./radarNetworkMath";
 import { RETENTION_DAYS, addSnapshot, allowance, ratioOf, type SignalInput } from "./radarSignalsMath";
 import { jobBudget } from "./radarProviders";
@@ -38,7 +38,7 @@ import {
 import { FREE_RETRY_MS, paced, retrying, type FreePage } from "./radarFreeMath";
 import { fetchEmbedPage, storePauseMs } from "./radarStoreMath";
 import { appRef, todayCredits, writeSignal, type JobState, type RunResult } from "./radarSignals";
-import { shareFormat } from "./radarNetworks";
+import { dropCover, newestOf, shareFormat } from "./radarNetworks";
 import { queueIdea } from "./radarIdeas";
 import { scIgFollowers, scIgReels, scKeyPresent, scTranscript } from "./scrapeCreatorsApi";
 
@@ -100,7 +100,8 @@ export const applyIgRead = internalMutation({
           views: Math.max(known.views, r.views),
           snapshots: addSnapshot(known.snapshots, now, r.views),
           lastSeenAt: now,
-          ...(r.coverUrl ? { coverUrl: r.coverUrl } : {}),
+          // La miniature n'est plus rangée sur la vidéo (radarNetworks.dropCover) ; le signal garde la sienne.
+          ...dropCover(known),
         });
       } else {
         await ctx.db.insert("radarTrackedVideos", {
@@ -111,7 +112,6 @@ export const applyIgRead = internalMutation({
           publishedAt: r.publishedAt,
           views: r.views,
           snapshots: [{ at: now, views: r.views }],
-          ...(r.coverUrl ? { coverUrl: r.coverUrl } : {}),
           lastSeenAt: now,
           ...(r.hook ? { hook: r.hook } : {}),
           ...(hk ? { hookKey: hk } : {}),
@@ -120,9 +120,8 @@ export const applyIgRead = internalMutation({
         await queueIdea(ctx, { videoId, appId: acc.appId, publishedAt: r.publishedAt, ...(r.hook ? { hook: r.hook } : {}) }, now);
       }
     }
-    const recent = (await ctx.db.query("radarTrackedVideos").withIndex("by_account_published", (q) => q.eq("accountId", accountId)).order("desc").take(MEDIAN_WINDOW * 3))
-      .filter((r) => r.platform === "instagram")
-      .slice(0, MEDIAN_WINDOW);
+    const latest = await ctx.db.query("radarTrackedVideos").withIndex("by_account_published", (q) => q.eq("accountId", accountId)).order("desc").take(MEDIAN_WINDOW * 3);
+    const recent = latest.filter((r) => r.platform === "instagram").slice(0, MEDIAN_WINDOW);
     const median = medianViews(recent.map((r) => r.views));
     const igFans = fans ?? acc.igFans;
     const lastIg = recent[0]?.publishedAt;
@@ -141,6 +140,8 @@ export const applyIgRead = internalMutation({
       igReadErrors: 0,
       igPosts7d: week.length,
       igBest7d: best,
+      // Ses Reels comptent dans ses 6 dernières vidéos : la plus récente vidéo TikTok parmi elles est reposée (radarNetworks.newestOf).
+      newest: newestOf(latest),
     });
 
     let promoted = 0;

@@ -15,8 +15,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { e2eMutation } from "./functions";
+import { internalAction, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, e2eMutation } from "./functions";
 import { ERR } from "./errorCodes";
 import { FAMILY_MODEL, haikuCostUsd } from "./radarFamiliesMath";
 import { adoptStoreTwin, followCandidateCore, judgeStoredAccount } from "./radarNetworks";
@@ -94,16 +94,26 @@ async function pickCandidates(ctx: QueryCtx, only?: (key: string) => boolean): P
       .filter((c) => !only || only(c.key))
       .slice(0, AUTO_BATCH);
   // Mentions et sites : seulement ceux que l'IA a déjà triés (les autres attendent leur tri, cf runCandidateTriage).
+  // Aucun trié en attente : les 100 plus citées ne sont plus relues pour n'en garder aucune (levier L8, 14/12/2026).
+  // L'index du tri le dit en lisant au plus UNE candidate ; s'il y en a, rien ne change (les triées parmi les 100 plus
+  // citées, comme avant).
+  const pendingTriage = async (kind: "mention" | "domain") =>
+    (await ctx.db
+      .query("radarAppCandidates")
+      .withIndex("by_kind_status_auto_triage", (q) => q.eq("kind", kind).eq("status", "new").eq("autoAt", undefined).gte("triage.at", 0))
+      .first()) !== null;
   const triaged = async (kind: "mention" | "domain") =>
-    (
-      await ctx.db
-        .query("radarAppCandidates")
-        .withIndex("by_kind_status_auto", (q) => q.eq("kind", kind).eq("status", "new").eq("autoAt", undefined))
-        .order("desc")
-        .take(only ? 300 : 100)
-    )
-      .filter((c) => c.triage !== undefined && (!only || only(c.key)))
-      .slice(0, AUTO_BATCH);
+    !only && !(await pendingTriage(kind))
+      ? []
+      : (
+          await ctx.db
+            .query("radarAppCandidates")
+            .withIndex("by_kind_status_auto", (q) => q.eq("kind", kind).eq("status", "new").eq("autoAt", undefined))
+            .order("desc")
+            .take(only ? 300 : 100)
+        )
+          .filter((c) => c.triage !== undefined && (!only || only(c.key)))
+          .slice(0, AUTO_BATCH);
   return [
     ...(await pick("store")),
     ...(await pick("market")),

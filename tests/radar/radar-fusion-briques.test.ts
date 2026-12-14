@@ -532,6 +532,44 @@ describe("Fusion — la mesure du trou (brique 4) quand le relevé payant est se
     for (const c of f.named("radar/radarSignals:recordRun")) for (const [k, n] of Object.entries((c.args.reasons as Record<string, number>) ?? {})) reasons[k] = (reasons[k] ?? 0) + n;
     expect(reasons.trou).toBeGreaterThanOrEqual(1);
   });
+
+  it("la dernière connue portée par le compte dû (levier L4, 14/12/2026) : freeNewest n'est plus lu, le trou est mesuré pareil", async () => {
+    setEnv("tiktok");
+    const page1 = fixture("tikhub/profil.json").data as { aweme_list: { aweme_id: string; create_time: number }[] };
+    const oldest = Math.min(...page1.aweme_list.map((v) => v.create_time)) * 1_000;
+    const newest = { videoId: "7700000000000000009", publishedAt: oldest + 1 };
+    const listedId = "7600000000000000001";
+    const profile = `<html><script>window.__data={"userInfo":${JSON.stringify({ uniqueId: "troue", followerCount: 10, signature: "", privateAccount: false })},"videoList":${JSON.stringify([{ id: listedId, desc: "", playCount: 5 }])}}</script></html>`;
+    const net = thAndSc();
+    const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("www.tiktok.com")) return url.includes(`/video/${newest.videoId}`) ? new Response("", { status: 404 }) : new Response(profile, { status: 200 });
+      return net.impl(input, init);
+    }) as typeof globalThis.fetch;
+    vi.stubGlobal("fetch", fetch);
+    const account = { id: "radarTracked_troue", handle: "troue", located: true, first: false, dueAt: NOW - 2 * 3_600_000, newest };
+    const f = taskCtx({
+      "radar/radarSignals:jobState": () => jobStateFor(),
+      "radar/radarNetworks:claimAccountsLease": () => true,
+      "radar/radarNetworks:releaseAccountsLease": () => false,
+      "radar/radarNetworks:appRules": () => [],
+      "radar/radarNetworks:dueAccounts": () => ({ due: [account], parked: [] }),
+      "radar/radarNetworks:probeAccount": () => account,
+      "radar/radarSignals:dueCurve": () => [],
+      "radar/radarNetworks:freeNewest": () => {
+        throw new Error("freeNewest relu alors que le compte dû porte sa dernière vidéo");
+      },
+      "radar/radarNetworks:freeKnown": () => [{ videoId: listedId, publishedAt: newest.publishedAt - 86_400_000 }],
+    });
+    await drive(handlerOf(runAccountReads)(f.ctx, {}) as Promise<unknown>);
+    expect(f.named("radar/radarNetworks:freeNewest")).toHaveLength(0);
+    expect(thHits(net, TH_ROUTES.profile).length).toBeGreaterThanOrEqual(1);
+    expect(scHits(net)).toHaveLength(0);
+    const measured: Record<string, number> = {};
+    for (const c of f.named("radar/radarSignals:recordRun")) for (const [k, n] of Object.entries((c.args.measured as Record<string, number>) ?? {})) measured[k] = (measured[k] ?? 0) + n;
+    expect(Object.keys(measured)).toHaveLength(1);
+    expect(Object.keys(measured)[0]).toMatch(/^trou-(?:paye|manque):absente$/);
+  });
 });
 
 // ─── Les transcriptions (#19) ────────────────────────────────────────────────────────────────────────────────────

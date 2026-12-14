@@ -17,9 +17,9 @@
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation, internalQuery, type MutationCtx } from "../_generated/server";
+import { internalAction, internalQuery, type MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { e2eMutation, permissionMutation } from "./functions";
+import { internalMutation, e2eMutation, permissionMutation } from "./functions";
 import {
   CHECKS_PER_RUN,
   CHECK_WINDOW_MS,

@@ -27,10 +27,10 @@
 import { v, type Infer } from "convex/values";
 import { ERR, err } from "./errorCodes";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx,
+import { internalAction, internalQuery, type ActionCtx, type MutationCtx,
   type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { e2eMutation, permissionMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
+import { e2eMutation, internalMutation, permissionMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
 import { normalizeTikTokHandle } from "./radarHandles";
 import { queueIdea, refreshIdeaMember } from "./radarIdeas";
 import {
@@ -200,6 +200,7 @@ import {
 } from "./radarProviders";
 import { TH_ROUTES, hashtagKey, thHashtagId, thHashtagPage, thKeywordPage, thProfilePage } from "./tikhubApi";
 import { lsProfilePage, lsRelocate, lsVideoRegion } from "./litescrapeApi";
+import { mirrorReady, rulesFromMirror } from "./radarAppRules";
 
 const DAY = 86_400_000;
 /** La tâche réseau tourne 4 fois par jour, celle des comptes 24 fois. */
@@ -241,8 +242,10 @@ const dueApp = (a: Doc<"radarApps">): DueApp => ({
 /**
  * Un compte dû : `dueAt` (son `nextReadAt`) et `lastPostAt` disent à la voie gratuite s'il peut attendre
  * (radarFreeMath.overflowToPay) ; `freeMissAt`, le passage où son relevé gratuit a échoué sans repli payant (holdMisses).
+ * `newest` : sa vidéo la plus récente pour le contrôle de la liste, posée sur le compte par ses relevés (radarTracked.newest,
+ * levier L4) ; absente tant qu'il n'a pas été relevé depuis : `freeNewest` la relit alors.
  */
-type DueAccount = { id: Id<"radarTracked">; handle: string; located: boolean; country?: string; first: boolean; dueAt: number; lastPostAt?: number; freeMissAt?: number };
+type DueAccount = { id: Id<"radarTracked">; handle: string; located: boolean; country?: string; first: boolean; dueAt: number; lastPostAt?: number; freeMissAt?: number; newest?: NewestKnown | null };
 
 export const dueApps = internalQuery({
   args: { now: v.number() },
@@ -330,11 +333,26 @@ async function freeNewestCore(ctx: QueryCtx, accountId: Id<"radarTracked">): Pro
     .query("radarTrackedVideos")
     .withIndex("by_account_published", (q) => q.eq("accountId", accountId))
     .order("desc")
-    .take(6);
-  const top = rows.find((r) => !r.platform);
-  if (!top || top.videoId === acc?.gapChecked) return null;
-  return { videoId: top.videoId, publishedAt: top.publishedAt };
+    .take(NEWEST_SCAN);
+  return unlessGapChecked(newestOf(rows), acc?.gapChecked);
 }
+
+/** Les dernières vidéos rangées d'un compte où chercher sa plus récente vidéo TikTok (ses Reels y comptent). */
+const NEWEST_SCAN = 6;
+
+/**
+ * Sa vidéo TikTok la plus récente parmi ses NEWEST_SCAN dernières vidéos rangées (`latest` : ses vidéos, des plus
+ * récentes aux plus anciennes, au moins NEWEST_SCAN si elles existent) ; `null` : aucune. Posée sur le compte par chaque
+ * relevé (radarTracked.newest, levier L4, 14/12/2026) : seuls les relevés (TikTok, Instagram) rangent ses vidéos, et la
+ * purge garde ses MEDIAN_WINDOW dernières.
+ */
+export function newestOf(latest: readonly { videoId: string; publishedAt: number; platform?: string }[]): NewestKnown | null {
+  const top = latest.slice(0, NEWEST_SCAN).find((r) => !r.platform);
+  return top ? { videoId: top.videoId, publishedAt: top.publishedAt } : null;
+}
+
+/** Celle qu'un relevé payant n'a déjà pas retrouvée, ou que sa page dit supprimée (`gapChecked`), ne compte plus. */
+const unlessGapChecked = (n: NewestKnown | null, gapChecked: string | undefined): NewestKnown | null => (n && n.videoId !== gapChecked ? n : null);
 
 export const freeNewest = internalQuery({
   args: { accountId: v.id("radarTracked") },
@@ -393,7 +411,11 @@ export const noteFreeRun = internalMutation({
 export const appRules = internalQuery({
   // `active` : les apps actives seules, dans le même ordre (celles que la découverte cite, cf radarSignals.activeApps).
   args: { active: v.optional(v.boolean()) },
-  handler: async (ctx, { active }): Promise<AppLite[]> => (active ? await activeApps(ctx) : await ctx.db.query("radarApps").collect()).map(appLite),
+  handler: async (ctx, { active }): Promise<AppLite[]> => {
+    // Lus dans le miroir des motifs (radarAppRules, 14/12/2026) dès qu'il est complet : 0,2 Ko par app au lieu de ~1 Ko.
+    if (await mirrorReady(ctx.db)) return rulesFromMirror(ctx, active);
+    return (active ? await activeApps(ctx) : await ctx.db.query("radarApps").collect()).map(appLite);
+  },
 });
 
 /** Comptes dus lus en plus de la part du passage : ceux d'une app en pause sont sautés sans prendre de place. */
@@ -429,6 +451,7 @@ export const dueAccounts = internalQuery({
           dueAt: r.nextReadAt,
           ...(r.lastPostAt !== undefined ? { lastPostAt: r.lastPostAt } : {}),
           ...(r.freeMissAt !== undefined ? { freeMissAt: r.freeMissAt } : {}),
+          ...(r.newest !== undefined ? { newest: unlessGapChecked(r.newest, r.gapChecked) } : {}),
         })),
       parked: rows.filter((r) => !active.has(r.appId)).map((r) => r._id),
     };
@@ -715,6 +738,20 @@ function summarize(members: Member[]) {
   };
 }
 
+/** Deux valeurs pareilles, quel que soit l'ordre des clés de leurs objets (un document relu peut les ranger autrement). */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameValue(x, b[i]));
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  const ka = Object.keys(a).filter((k) => (a as Record<string, unknown>)[k] !== undefined);
+  const kb = Object.keys(b).filter((k) => (b as Record<string, unknown>)[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/** Le résumé d'un format est-il déjà celui qui est rangé ? (Chaque champ que `summarize` écrit.) */
+const sameSummary = (f: Doc<"radarFormats">, sum: ReturnType<typeof summarize>): boolean =>
+  sameValue(f.members, sum.members) && f.accountCount === sum.accountCount && sameValue(f.appIds, sum.appIds) && f.maxViews === sum.maxViews && f.lastPostAt === sum.lastPostAt;
+
 /**
  * Range une vidéo dans le format de son hook ou de son son. Un format n'existe
  * qu'à partir de DEUX comptes : tant qu'il n'y en a pas, on cherche si un autre
@@ -724,6 +761,9 @@ export async function shareFormat(ctx: MutationCtx, kind: "hook" | "sound", key:
   const existing = await ctx.db.query("radarFormats").withIndex("by_key", (q) => q.eq("kind", kind).eq("key", key)).first();
   if (existing) {
     const sum = summarize([...existing.members.filter((m) => m.videoId !== member.videoId), member]);
+    // Rien ne change (vues et multiplicateur pareils, ou reprise hors des FORMAT_MAX_MEMBERS plus vues) : le format
+    // n'est pas récrit (levier L9a, 14/12/2026). Il l'était à chaque vidéo de chaque relevé (~6 Ko le format plein).
+    if (sameSummary(existing, sum)) return;
     await ctx.db.patch(existing._id, sum);
     return;
   }
@@ -751,6 +791,15 @@ export async function shareFormat(ctx: MutationCtx, kind: "hook" | "sound", key:
   const sum = summarize(members);
   const id = await ctx.db.insert("radarFormats", { kind, key, label, ...sum, firstSeenAt: now });
 }
+
+/**
+ * L'adresse de la miniature n'est plus rangée sur une vidéo relevée (levier L1, 14/12/2026) : signée par TikTok, elle
+ * était réécrite à chaque relevé (~0,28 Ko, un quart du document) et RIEN ne la lisait — l'export vers Swarm l'omet
+ * depuis le 15/11/2026 (swarmExportPage.projectTrackedVideo), la synchro la remet à `null` (radarSync.slimRow), Swarm
+ * copie la miniature depuis la page publique de la vidéo. Le signal (radarSignals), lui, garde la sienne. Une vidéo qui en
+ * porte encore une la perd à son prochain relevé, dans l'écriture qu'il fait déjà (`clearTrackedCovers` : les autres).
+ */
+export const dropCover = (known: { coverUrl?: string }) => (known.coverUrl !== undefined ? { coverUrl: undefined } : {});
 
 /**
  * Le relevé d'un compte : ses vidéos sont rangées (avec leur relevé, leur hook,
@@ -788,8 +837,6 @@ export const applyAccountRead = internalMutation({
         ...(s.musicTitle ? { musicTitle: s.musicTitle } : {}),
       };
       const known = await ctx.db.query("radarTrackedVideos").withIndex("by_video", (q) => q.eq("videoId", s.videoId)).first();
-      // La miniature est signée et expire : on garde celle du dernier relevé.
-      const cover = s.coverUrl ? { coverUrl: s.coverUrl } : {};
       // Le pays de création de la vidéo, tel que TikTok le donne : c'est lui qui situe le compte.
       const region = s.region && /^[A-Za-z]{2}$/.test(s.region.trim()) ? { region: s.region.trim().toUpperCase() } : {};
       if (known) {
@@ -798,7 +845,7 @@ export const applyAccountRead = internalMutation({
           views: Math.max(known.views, s.views),
           snapshots: addSnapshot(known.snapshots, now, s.views),
           lastSeenAt: now,
-          ...cover,
+          ...dropCover(known),
           ...(known.region === undefined ? region : {}),
           // Vidéo relevée avant qu'on lise hook et son, ou avant les gabarits : on complète.
           ...(known.caption === undefined || known.hookKey !== extra.hookKey ? extra : {}),
@@ -813,7 +860,6 @@ export const applyAccountRead = internalMutation({
           snapshots: [{ at: now, views: s.views }],
           lastSeenAt: now,
           ...extra,
-          ...cover,
           ...region,
         });
         fresh.push(s);
@@ -826,8 +872,9 @@ export const applyAccountRead = internalMutation({
     for (const l of light ?? []) {
       const known = await ctx.db.query("radarTrackedVideos").withIndex("by_video", (q) => q.eq("videoId", l.videoId)).first();
       if (!known || known.accountId !== accountId) continue;
+      // La miniature va au signal seulement (Swarm lit la sienne) ; la vidéo rangée n'en garde plus (cf `dropCover`).
       const cover = l.coverUrl ? { coverUrl: l.coverUrl } : {};
-      await ctx.db.patch(known._id, { views: Math.max(known.views, l.views), snapshots: addSnapshot(known.snapshots, now, l.views), lastSeenAt: now, ...cover });
+      await ctx.db.patch(known._id, { views: Math.max(known.views, l.views), snapshots: addSnapshot(known.snapshots, now, l.views), lastSeenAt: now, ...dropCover(known) });
       const sig = await ctx.db
         .query("radarSignals")
         .withIndex("by_video", (q) => q.eq("platform", "tiktok").eq("videoId", l.videoId))
@@ -910,6 +957,8 @@ export const applyAccountRead = internalMutation({
       readErrors: 0,
       posts7d: week.length,
       best7d: best,
+      // Sa vidéo la plus récente, pour le contrôle de la liste au prochain relevé gratuit (`newestOf`, levier L4).
+      newest: newestOf(recent),
       ...(offTopic ? { status: "paused" as const, pausedReason: "offTopic" as const } : acc.proofAt === undefined && acc.readAt === undefined ? { proofAt: now } : {}),
     });
     if (own && (offTopic || verdict.kind === "move")) {
@@ -1911,7 +1960,9 @@ async function accountReadsPass(ctx: ActionCtx, now: number): Promise<{ calls: n
         async (acc) => {
           try {
             const known = (videoIds: string[]): Promise<KnownVideo[]> => ctx.runQuery(internal.radar.radarNetworks.freeKnown, { accountId: acc.id, videoIds });
-            const newest = (): Promise<NewestKnown | null> => ctx.runQuery(internal.radar.radarNetworks.freeNewest, { accountId: acc.id });
+            // Portée par le compte dû (levier L4) ; relue seulement s'il ne la porte pas encore.
+            const newest = (): Promise<NewestKnown | null> =>
+              acc.newest !== undefined ? Promise.resolve(acc.newest) : ctx.runQuery(internal.radar.radarNetworks.freeNewest, { accountId: acc.id });
             const gapPage = () => gapPages-- > 0;
             const f = await freeRead(acc.handle, { page: freePage, known, newest, gapPage }, now, undefined, !acc.located);
             if (!f.ok) return f;
@@ -2489,6 +2540,30 @@ export const purgeOldVideos = internalMutation({
     // Toutes les vidéos anciennes sont passées en revue, celles qu'on garde comprises (le curseur avance).
     if (!page.isDone) await ctx.scheduler.runAfter(0, internal.radar.radarNetworks.purgeOldVideos, { cursor: page.continueCursor });
     return deleted;
+  },
+});
+
+/** Vidéos relues par appel de `clearTrackedCovers`. */
+const COVER_CLEAR_BATCH = 500;
+
+/**
+ * MIGRATION (levier L1, 14/12/2026, à lancer une fois après le déploiement) : retire l'adresse de miniature des vidéos
+ * relevées qui en portent encore une (cf `dropCover`) — celles des comptes en pause ne seront jamais relevées de
+ * nouveau. Par pages de COVER_CLEAR_BATCH, la suite planifiée tout de suite ; idempotente (une vidéo sans miniature
+ * n'est pas récrite). `npx convex run radar/radarNetworks:clearTrackedCovers '{}'`. Rend les vidéos récrites de la page.
+ */
+export const clearTrackedCovers = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, { cursor }): Promise<number> => {
+    const page = await ctx.db.query("radarTrackedVideos").paginate({ cursor: cursor ?? null, numItems: COVER_CLEAR_BATCH });
+    let cleared = 0;
+    for (const x of page.page) {
+      if (x.coverUrl === undefined) continue;
+      await ctx.db.patch(x._id, { coverUrl: undefined });
+      cleared++;
+    }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.radar.radarNetworks.clearTrackedCovers, { cursor: page.continueCursor });
+    return cleared;
   },
 });
 

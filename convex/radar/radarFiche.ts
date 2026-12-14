@@ -10,13 +10,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { e2eMutation } from "./functions";
+import { internalAction, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, e2eMutation } from "./functions";
 import { FAMILY_MODEL, haikuCostUsd } from "./radarFamiliesMath";
 import {
   candidateFiche,
   ficheApp,
   NICHE_BATCH,
+  NICHE_RETRY_MS,
   NICHE_BIOS_MAX,
   NICHE_SCHEMA,
   NICHE_SYSTEM,
@@ -124,9 +125,26 @@ async function evidenceOf(ctx: QueryCtx, app: Doc<"radarApps">): Promise<NicheTo
   };
 }
 
+/**
+ * Les apps que `nicheDue` peut retenir sans compter leurs indices, lues par leurs index (levier L5, 14/12/2026) au lieu de
+ * toute la table (2,5 Mio par appel) : jamais demandées (`nicheAt` absent), ou sans phrase (`pitch` absent ou vide)
+ * et demandées il y a NICHE_RETRY_MS ou plus. Les autres, `nicheDue` les écarte quoi qu'il arrive.
+ */
+async function dueForFiche(ctx: QueryCtx, now: number): Promise<Doc<"radarApps">[]> {
+  const retryBefore = now - NICHE_RETRY_MS;
+  const [never, noPitch, emptyPitch] = await Promise.all([
+    ctx.db.query("radarApps").withIndex("by_niche_at", (q) => q.eq("nicheAt", undefined)).collect(),
+    // `nicheAt` est une date : la borne basse écarte celles qui n'en ont pas (déjà dans `never`).
+    ctx.db.query("radarApps").withIndex("by_pitch_niche", (q) => q.eq("pitch", undefined).gte("nicheAt", 0).lte("nicheAt", retryBefore)).collect(),
+    ctx.db.query("radarApps").withIndex("by_pitch_niche", (q) => q.eq("pitch", "").gte("nicheAt", 0).lte("nicheAt", retryBefore)).collect(),
+  ]);
+  // Dans l'ordre de la table, comme quand elle était lue entière : les égalités du tri qui suit restent départagées pareil.
+  return [...never, ...noPitch, ...emptyPitch].sort((a, b) => a._creationTime - b._creationTime);
+}
+
 /** Les apps dont la fiche est à demander : jamais demandée d'abord, puis celles dont l'IA n'avait pas su dire. */
 async function ficheWorkCore(ctx: QueryCtx, now: number, limit: number, only?: (slug: string) => boolean): Promise<NicheToJudge[]> {
-  const apps = (await ctx.db.query("radarApps").collect())
+  const apps = (await dueForFiche(ctx, now))
     .filter((a) => a.mergedInto === undefined && (!only || only(a.slug)))
     .filter((a) => a.nicheAt === undefined || nicheDue(a, 0, now))
     .sort((a, b) => (a.nicheAt ?? 0) - (b.nicheAt ?? 0) || a.createdAt - b.createdAt)

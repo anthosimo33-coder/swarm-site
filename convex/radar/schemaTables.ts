@@ -169,6 +169,11 @@ export const radarTables = {
     accountsRerun: v.optional(v.boolean()), // un passage a été demandé pendant qu'un autre tournait : relancé à sa fin
     seedsAt: v.optional(v.number()), // dernier alignement des apps de départ sur le code (radarNetworks.seedApps, une fois par heure)
     rejudgeCursor: v.optional(v.string()), // où reprend le rejugement des comptes en pause (convex/radarNetworks)
+    // Le miroir des motifs des apps (radarAppRules, 14/12/2026) : complet et tenu à jour depuis la dernière
+    // réconciliation finie (convex/radar/radarAppRules) ; sans lui, ses lecteurs relisent radarApps comme avant.
+    appRulesReady: v.optional(v.boolean()),
+    appRulesCheckedAt: v.optional(v.number()), // fin de la dernière réconciliation
+    appRulesFixed: v.optional(v.number()), // lignes corrigées par elle (un écrivain oublié s'y verrait)
     judgeCursor: v.optional(v.string()), // où reprend le jugement IA des comptes à preuve faible (convex/radarJudge)
     judgeCursorV: v.optional(v.number()), // la version du parcours en cours ; une autre version repart du début
     judgeApplyOn: v.optional(v.boolean()), // ancien interrupteur (#519) : plus lu, seuls les verdicts relus agissent
@@ -319,6 +324,34 @@ export const radarTables = {
     .index("by_status", ["status"])
     // Les apps qui ont des comptes (ou pas encore de compteur) : celles que le compteur des places lit
     // (radarSignals.trackedCounts, 20/11/2026).
+    .index("by_tracked_count", ["trackedCount"])
+    // Les apps en pause d'un motif donné (« perimetre ») : le périmètre relu ne relit plus toutes les apps en pause
+    // (radarJudge.perimeterApps, 14/12/2026).
+    .index("by_status_reason", ["status", "pausedReason"])
+    // Les apps dont la fiche est à demander (radarFiche.ficheWork, 14/12/2026) : jamais demandée (`nicheAt` absent),
+    // ou sans phrase et demandée il y a plus de 7 jours — au lieu de toute la table.
+    .index("by_niche_at", ["nicheAt"])
+    .index("by_pitch_niche", ["pitch", "nicheAt"]),
+  // MIROIR de radarApps (14/12/2026, facture Convex) : de chaque app, ce que lisent les relevés de comptes et le compteur
+  // des places — ses motifs (radarSignals.appLite), son compteur de comptes et ses comptes « hors sujet ». Une ligne
+  // pèse ~0,2 Ko, l'app entière ~1 Ko (fiche, réseau, recherches, hashtags) : `appRules` relisait 2,3 Mo par appel pour
+  // 20 % de ce qu'il lit. Tenu à jour par chaque écriture d'une app (convex/radar/functions.ts, withAppMirror),
+  // réconcilié chaque jour (radarAppRules.reconcile) ; ses lecteurs ne le lisent qu'une fois déclaré complet
+  // (radarSettings.appRulesReady).
+  radarAppRules: defineTable({
+    appId: v.id("radarApps"),
+    appAt: v.number(), // `_creationTime` de l'app : l'ordre de la table (la première citée l'emporte)
+    status: v.union(v.literal("active"), v.literal("paused")),
+    name: v.string(),
+    rivalOf: v.array(v.string()),
+    strong: v.array(v.string()),
+    weak: v.array(v.string()),
+    context: v.array(v.string()),
+    not: v.optional(v.array(v.string())),
+    trackedCount: v.optional(v.number()), // radarApps.trackedCount
+    offTopic: v.optional(v.number()), // radarApps.net.offTopic
+  })
+    .index("by_app", ["appId"])
     .index("by_tracked_count", ["trackedCount"]),
   radarTracked: defineTable({
     platform: v.literal("tiktok"),
@@ -362,6 +395,10 @@ export const radarTables = {
     // La vidéo la plus récente qu'on avait de lui, qu'un relevé payant « trou » n'a pas retrouvée (supprimée) : elle
     // ne déclenche plus de relevé payant (radarFreeMath.listGap).
     gapChecked: v.optional(v.string()),
+    // Sa vidéo TikTok la plus récente parmi ses 6 dernières vidéos rangées, posée par chaque relevé (TikTok et
+    // Instagram) : la voie gratuite la reçoit avec le compte dû (radarNetworks.dueAccounts) au lieu de la relire
+    // (`freeNewest`, ~15 000 lectures par jour, 14/12/2026). `null` : aucune ; absent : pas encore posée (relue).
+    newest: v.optional(v.union(v.null(), v.object({ videoId: v.string(), publishedAt: v.number() }))),
     // Le passage où son relevé gratuit a échoué (profil refusé, page de vidéo illisible) : il attend le suivant au lieu
     // du relevé payant, qui ne part qu'au second échec d'affilée (radarFreeMath.holdMisses). Effacé par tout relevé
     // réussi, gratuit ou payant, et par une erreur de relevé.
@@ -431,8 +468,8 @@ export const radarTables = {
     musicId: v.optional(v.string()),
     musicTitle: v.optional(v.string()),
     region: v.optional(v.string()), // pays de création de la vidéo d'après TikTok (« FR »)
-    // Miniature au dernier relevé : URL signée par TikTok, qui expire. Swarm la
-    // recopie chez lui pendant sa synchronisation (convex/swarmExport.ts).
+    // Miniature : URL signée par TikTok, qui expire. Plus écrite depuis le 14/12/2026 (radarNetworks.dropCover : aucun
+    // lecteur, l'export l'omet depuis le 15/11) ; retirée au relevé suivant, ou par radarNetworks.clearTrackedCovers.
     coverUrl: v.optional(v.string()),
   })
     .index("by_account_published", ["accountId", "publishedAt"])
@@ -560,6 +597,9 @@ export const radarTables = {
     .index("by_kind_status_count", ["kind", "status", "authorCount"])
     // Les apps repérées jamais regardées par le suivi d'office (`autoAt` absent), les plus prouvées d'abord.
     .index("by_kind_status_auto", ["kind", "status", "autoAt", "authorCount"])
+    // Les mentions et sites TRIÉS par l'IA pas encore regardés par le suivi d'office : sans eux, le suivi d'office ne
+    // relit plus les 200 plus citées (radarAuto.pickCandidates, 14/12/2026).
+    .index("by_kind_status_auto_triage", ["kind", "status", "autoAt", "triage.at"])
     .index("by_last", ["lastSeenAt"]),
   radarNamingStats: defineTable({
     day: v.string(), // « 2026-11-13 », jour de Paris

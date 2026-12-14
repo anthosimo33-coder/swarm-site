@@ -11,8 +11,8 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { e2eMutation } from "./functions";
+import { internalAction, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, e2eMutation } from "./functions";
 import type { AppRule } from "./radarNetworkMath";
 import { refreshAppNet } from "./radarSignals";
 import { fetchEmbedPage, profileEmbedUrl, storePauseMs } from "./radarStoreMath";

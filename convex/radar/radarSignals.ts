@@ -17,17 +17,11 @@
  */
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import {
-  internalAction,
-  internalMutation,
-  internalQuery,
-  type ActionCtx,
-  type MutationCtx,
-  type QueryCtx,
-} from "../_generated/server";
+import { internalAction, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { e2eMutation, permissionMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
+import { internalMutation, e2eMutation, permissionMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
 import { dayKeyParis, monthKeyParis } from "./dateFr";
+import { countedRows, mirrorReady } from "./radarAppRules";
 import { DISCOVERY_ROTATION, isRelationFind, isWebFind, signalThemes } from "./radarDiscoveryQueries";
 import { SEED_APPS, appNet, candidatesOf, hashtagCandidates, canAttach, effectiveRivalOf, findApp, handPause, needsDeclaredLang, rivalElsewhere, sameAppNet, seedRemoval, seedRulesChanged, seedSync, videoApp, videoCitesApp, type AppRule, type SeedApp, type SeedSync } from "./radarNetworkMath";
 import { REJECTED_KEEP_MS } from "./radarVetMath";
@@ -406,10 +400,14 @@ export async function trackedCounts(ctx: MutationCtx) {
   const rowsByApp = new Map<string, number>();
   let total = 0;
   let others = 0;
-  const apps = [
-    ...(await ctx.db.query("radarApps").withIndex("by_tracked_count", (q) => q.eq("trackedCount", undefined)).collect()),
-    ...(await ctx.db.query("radarApps").withIndex("by_tracked_count", (q) => q.gt("trackedCount", 0)).collect()),
-  ];
+  // Lues dans le miroir des motifs (radarAppRules, 14/12/2026) dès qu'il est complet : il porte le compteur, les comptes
+  // « hors sujet » et les concurrences de chaque app (~0,2 Ko la ligne, ~1,1 Ko l'app).
+  const apps: { _id: Id<"radarApps">; trackedCount?: number; offTopic?: number; rivalOf: string[] }[] = (await mirrorReady(ctx.db))
+    ? (await countedRows(ctx)).map((r) => ({ _id: r.appId, trackedCount: r.trackedCount, offTopic: r.offTopic, rivalOf: r.rivalOf }))
+    : [
+        ...(await ctx.db.query("radarApps").withIndex("by_tracked_count", (q) => q.eq("trackedCount", undefined)).collect()),
+        ...(await ctx.db.query("radarApps").withIndex("by_tracked_count", (q) => q.gt("trackedCount", 0)).collect()),
+      ].map((a) => ({ _id: a._id, trackedCount: a.trackedCount, offTopic: a.net?.offTopic, rivalOf: a.rivalOf }));
   for (const a of apps) {
     let rows = a.trackedCount;
     if (rows === undefined) {
@@ -418,7 +416,7 @@ export async function trackedCounts(ctx: MutationCtx) {
     }
     // Les comptes en pause « hors sujet » ne prennent pas de place : le 13/11/2026, Hush comptait 324 lignes pour
     // 7 comptes actifs (ses déchets d'un motif trop large) et ne pouvait plus recevoir un seul vrai créateur.
-    const n = Math.max(0, rows - (a.net?.offTopic ?? 0));
+    const n = Math.max(0, rows - (a.offTopic ?? 0));
     rowsByApp.set(a._id, rows);
     byApp.set(a._id, n);
     total += n;
