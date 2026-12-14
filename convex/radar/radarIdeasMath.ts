@@ -41,7 +41,7 @@ export const IDEA_AI_WAIT_MS = DAY;
 /**
  * Les vidéos neuves d'une app attendent 20 h en file, puis partent ensemble, en un appel : ~5 500 accroches par jour sur
  * ~340 apps (prod, semaine du 17/11/2026), un appel par app et par jour au lieu d'un à chaque passage de 15 min. Kopycat
- * ne se synchronise qu'une nuit sur deux : l'attente ne se voit pas.
+ * ne se synchronise qu'une nuit sur trois : l'attente ne se voit pas.
  */
 export const IDEA_GATHER_MS = 20 * 3_600_000;
 export const IDEA_MAX_TRIES = 4;

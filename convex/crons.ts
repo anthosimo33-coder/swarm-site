@@ -5,12 +5,14 @@ const crons = cronJobs();
 
 // Le Radar relève ses comptes jusque tard le soir (heure de Paris) : Swarm se
 // synchronise ensuite, à 1 h 30 UTC (2 h 30 ou 3 h 30 à Paris selon la saison).
-// Une nuit sur deux depuis le 21/11 : le cron reste quotidien, `run` saute une
-// nuit sur deux (convex/syncCadence.ts).
+// Une nuit sur trois depuis le 14/12 (une sur deux depuis le 21/11) : le cron reste
+// quotidien, `run` saute les autres nuits (convex/syncCadence.ts).
 crons.daily("synchronisation du Radar", { hourUTC: 1, minuteUTC: 30 }, internal.radarSync.run, {});
-// Les fiches App Store des apps, cherchées à part (01/12/2026) : ~56 par passage (limite de l'App Store), toutes les 30
-// minutes, au lieu de prendre 3 minutes à la préparation de la synchro chaque nuit.
-crons.interval("fiches App Store des apps", { minutes: 30 }, internal.radarSync.fillAppStores, {});
+// Les fiches App Store des apps, cherchées à part (01/12/2026) : ~56 par passage (limite de l'App Store). Toutes les 4 h
+// depuis le 14/12 (toutes les 30 min avant) : chaque passage relit toutes les apps (~0,1 Gio/j à 48 passages), alors
+// qu'il n'en arrive que ~16 par jour (113 du 07 au 14/12) et que les fiches n'entrent dans Swarm qu'à la synchro. 6
+// passages font ~330 fiches par jour, de quoi refaire les ~2 500 en 8 jours si la règle de recherche change.
+crons.interval("fiches App Store des apps", { hours: 4 }, internal.radarSync.fillAppStores, {});
 
 // Le pays des comptes que le Radar ne situe pas, lu sur la page publique de leurs vidéos (150 comptes par passage).
 crons.interval("pays des comptes sans pays", { minutes: 15 }, internal.radarRegions.fill, {});
@@ -44,7 +46,11 @@ crons.interval("radar recherche des reseaux", { hours: 1 }, ...radar("radarNetwo
 // fin de chacune de ses recherches.
 crons.interval("radar rattrapage en parallele", { minutes: 5 }, ...radar("radarNetworks:catchUpKeeper"));
 crons.interval("radar releve des comptes", { minutes: 10 }, ...radar("radarNetworks:runAccountReads"));
-crons.hourly("radar resume des reseaux", { minuteUTC: 35 }, ...radar("radarNetworks:refreshAppNets"));
+// Le résumé de chaque réseau, une fois par jour avant la synchro depuis le 14/12 (toutes les heures avant : ~0,7 Gio/j de
+// lecture de toutes les apps et de tous les comptes). Il est déjà refait à chaque rattachement, pause, déplacement ou
+// jugement d'un compte ; le passage du jour ne tient à jour que « publications de la semaine » et « meilleure vidéo »
+// de la page Radar de l'admin, et les pays que la synchro exporte.
+crons.daily("radar resume des reseaux", { hourUTC: 1, minuteUTC: 0 }, ...radar("radarNetworks:refreshAppNets"));
 crons.daily("radar purge des reseaux", { hourUTC: 3, minuteUTC: 55 }, ...radar("radarNetworks:purgeNetworks"));
 crons.daily("radar purge des videos anciennes", { hourUTC: 4, minuteUTC: 10 }, ...radar("radarNetworks:purgeOldVideos"));
 crons.interval("radar rejugement des comptes en pause", { hours: 6 }, ...radar("radarNetworks:rejudgePaused"));
