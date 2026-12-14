@@ -86,6 +86,7 @@ function jobState(remaining: number, seenAgoMs = 60_000, budget: Budget = DEFAUL
     month: "2026-11",
     balance: { remaining, seenAt: NOW - seenAgoMs, now: NOW, perDay: 1_000 },
     creditAlerted: {},
+    lsAlerted: {},
     recentUsage: [{ poste: "tiktok", credits: 1_000, day: "2026-11-19" }],
     th: null,
     thPrices: null,

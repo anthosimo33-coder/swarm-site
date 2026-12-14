@@ -279,6 +279,7 @@ function jobState(balance: Balance, o: { budget?: typeof DEFAULT_BUDGET; usage?:
     month: "2026-11",
     balance,
     creditAlerted: {},
+    lsAlerted: {},
     recentUsage: (o.usage ?? USUAL).slice(-4),
     th: { paidUsd: 5.4, freeUsd: 0.021, seenAt: NOW - 1_000, spentSinceUsd: 0, perDay: null },
     thPrices: null,

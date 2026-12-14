@@ -181,6 +181,7 @@ describe("Rattrapage en parallèle — la tâche de l'heure lui laisse les apps 
     month: "2026-11",
     balance: { remaining: 24_000, seenAt: NOW - MIN, now: NOW, perDay: 100 },
     creditAlerted: {},
+    lsAlerted: {},
     recentUsage: [],
     th: null,
     thPrices: null,

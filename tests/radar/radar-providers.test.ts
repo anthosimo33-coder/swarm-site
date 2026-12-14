@@ -552,6 +552,7 @@ function jobStateFor(over: Partial<JobState> = {}): JobState {
     month: "2026-11",
     balance: { remaining: 40_000, seenAt: NOW - 60_000, now: NOW, perDay: 1_000 },
     creditAlerted: {},
+    lsAlerted: {},
     recentUsage: [],
     th: null,
     thPrices: null,

@@ -946,6 +946,41 @@ export function creditAlert(
 }
 
 /**
+ * Sous ce nombre d'appels Litescrape restants, Telegram prévient, une fois par jour (14/12/2026) : 5 000 appels
+ * (0,75 $), deux à huit jours des relevés payants du poste mesurés du 05 au 09/12/2026 (600 à 2 200 par jour). Un seuil
+ * en appels, pas en jours comme `creditAlert` : Litescrape n'a servi qu'une partie du 14/12, et un rythme pris sur les
+ * jours complets d'avant le sous-estimerait (l'alerte partirait après le solde).
+ */
+export const LS_LOW_CALLS = 5_000;
+/** « low » : sous LS_LOW_CALLS ; « dry » : plus rien (les relevés repassent par l'aiguilleur). */
+export type LsAlertKind = "low" | "dry";
+
+/** L'alerte Litescrape à envoyer maintenant, au plus une par jour et par genre ; `remaining` : `null`, solde jamais lu. */
+export function lsAlert(remaining: number | null, alerted: Partial<Record<LsAlertKind, string>>, today: string): LsAlertKind | null {
+  if (remaining === null) return null;
+  const kind: LsAlertKind | null = remaining <= 0 ? "dry" : remaining < LS_LOW_CALLS ? "low" : null;
+  return kind && alerted[kind] !== today ? kind : null;
+}
+
+/** Les appels Litescrape du dernier jour COMPLET où il a servi, tous postes (`null` : aucun) : l'estimation du message. */
+export function lsLastDayCalls(usage: readonly UsageRow[], today: string): number | null {
+  const byDay = new Map<string, number>();
+  for (const u of usage) if (u.day && u.day < today && (u.lsCalls ?? 0) > 0) byDay.set(u.day, (byDay.get(u.day) ?? 0) + (u.lsCalls ?? 0));
+  const last = [...byDay].sort((a, b) => b[0].localeCompare(a[0]))[0];
+  return last ? last[1] : null;
+}
+
+/** Le message Telegram d'une alerte Litescrape (texte seul : aucun lien, aucune donnée de compte). */
+export function lsAlertText(kind: LsAlertKind, remaining: number, lastDay: number | null): string {
+  const int = (x: number) => new Intl.NumberFormat("fr-FR").format(Math.round(x)).replace(/ /g, " ");
+  const after = "les relevés TikTok repassent par TikHub et ScrapeCreators";
+  if (kind === "dry") return `🛑 Radar : solde Litescrape épuisé, ${after} jusqu'à la recharge (litescrape.com).`;
+  const hours = lastDay ? (remaining / lastDay) * 24 : null;
+  const left = hours === null ? "" : hours < 48 ? `, environ ${int(Math.max(1, hours))} h au rythme d'hier` : `, environ ${int(hours / 24)} jours au rythme d'hier`;
+  return `⛽ Radar : plus que ${int(remaining)} appels Litescrape${left}. Recharge sur litescrape.com ; sans recharge, ${after}.`;
+}
+
+/**
  * Ce qu'un poste a le droit de dépenser MAINTENANT, par morceaux (20/11/2026, deux fournisseurs) :
  *  - `units` : la part d'un passage (jour ÷ passages), bornée par le reste du jour et le reste de l'enveloppe du mois,
  *    EN UNITÉS (crédits ScrapeCreators et appels TikHub se partagent la même quantité du poste) ;
