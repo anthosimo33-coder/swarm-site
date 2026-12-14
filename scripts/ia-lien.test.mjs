@@ -72,7 +72,7 @@ delete process.env.SWARM_KINDS_LIMIT;
 
 const ai = await load("radarAi"), store = await load("radarStore"), sync = await load("radarSync"), bg = await load("background");
 // Valeurs du code (celles d'avant le 14/12 pour la contre-épreuve sur un dossier qui ne les a pas).
-const WAIT_MAX = bg.AI_WAIT_MAX_MS ?? 3 * 86_400_000, WAIT = bg.AI_WAIT_MS ?? 10 * 60_000, RETRY = 6 * 3_600_000;
+const WAIT_MAX = bg.AI_WAIT_MAX_MS ?? 4 * 86_400_000, WAIT = bg.AI_WAIT_MS ?? 2 * 3_600_000, RETRY = 6 * 3_600_000;
 
 /** Un contexte d'action : réponses par nom de fonction, et trace de ce qui est appelé (avec arguments) et planifié. */
 function actionCtx(answers) {
@@ -204,8 +204,8 @@ function memDb(files = {}, clock = () => Date.now()) {
   ok(!t.calls.includes("ensure") && !t.args.some(([p]) => p === "covers.ensure"), `coverFor n'appelle plus covers.ensure (appels : ${[...new Set(t.calls)].join(", ")})`);
   ok(wire.length === 0 && elsewhere.length === 0, "miniature pas encore rangée : ni API, ni TikTok, ni téléchargement");
   ok(saved?.wait === true && !saved.retry && !saved.ok && !saved.gone && !saved.unshown, `miniature pas encore rangée : rendue « en attente », pas en échec ni en silence (${JSON.stringify(saved ?? null)})`);
-  // Dans la file : aucun essai ni silence compté ; reprise au passage suivant (AI_WAIT_MS), pas dans 6 h, et la chaîne en
-  // cours ne la reprend pas aussitôt.
+  // Dans la file : aucun essai ni silence compté ; reprise dans AI_WAIT_MS (2 h), pas dans 6 h ; ni la chaîne en cours ni
+  // la tâche du quart d'heure ne la revoient pendant la copie (une relecture de page et une écriture par vidéo et par passage).
   const now = 1_900_000_000_000;
   const m = memDb({}, () => now);
   await m.ctx.db.insert("videoAi", { videoId: V1, done: false, tries: 0, at: now });
@@ -215,8 +215,10 @@ function memDb(files = {}, clock = () => Date.now()) {
   const soon = await store.claimVideoAi.handler(m.ctx, { limit: 10, now: now + 1000, max: null });
   const left = await store.aiLeft.handler(m.ctx, { table: "videoAi", now: now + 1000 });
   ok(soon.length === 0 && left === false, `la chaîne en cours ne la reprend pas aussitôt (réservée : ${soon.length}, il en reste : ${left})`);
+  const quart = await store.claimVideoAi.handler(m.ctx, { limit: 10, now: now + 15 * 60_000 + 1000, max: null });
+  ok(quart.length === 0 && WAIT >= 2 * 3_600_000, `la tâche du quart d'heure suivante ne la revoit pas pendant la copie (réservée : ${quart.length}, attente ${Math.round(WAIT / 60_000)} min)`);
   const later = await store.claimVideoAi.handler(m.ctx, { limit: 10, now: now + WAIT + 1000, max: null });
-  ok(later.join() === V1 && WAIT < 15 * 60_000, `reprise au passage suivant : réservable ${Math.round(WAIT / 60_000)} min plus tard (avant la tâche du quart d'heure suivante), pas 6 h`);
+  ok(later.join() === V1 && WAIT < RETRY, `reprise ${Math.round(WAIT / 60_000)} min plus tard, avant les 6 h d'un silence de TikTok`);
   // Copie notée en échec (mediaMiss, TikTok l'a dite disparue ou sans miniature) : un essai, pas d'attente.
   fresh();
   const x = actionCtx({ takeLease: true, claimVideoAi: [V1], coverLookup: { url: null, handle: "compte-test", miss: true }, aiLeft: false, ensure: { url: null, gone: false, blank: true } });
