@@ -44,6 +44,23 @@ export const thUnits = (usd: number): number => Math.floor(usd * 1000 + 1e-9);
 /** Le prix d'une unité chez ce fournisseur. */
 export const priceOf = (p: Provider): number => (p === "tikhub" ? TH_PRICE_USD : SC_PRICE_PER_CREDIT);
 
+/**
+ * LITESCRAPE (14/12/2026, convex/radar/litescrapeApi) : 0,15 $ les 1 000 appels, toutes routes, prix lu au banc du
+ * 14/12/2026 (`cents_per_1000_calls` 15). Il sert les relevés de comptes DEVANT TikHub et ScrapeCreators
+ * (radarProviders.litescrapeJobs) ; un appel Litescrape est UNE unité du poste, comme un crédit ou un appel TikHub :
+ * la quantité réglée du poste ne change pas, seul son prix baisse.
+ */
+export const LS_PRICE_USD = 0.00015;
+/**
+ * Le plafond Litescrape du jour (Paris), en dollars : 1 $ = 6 666 appels (30 $ par mois au plus), 3 à 11 fois les
+ * relevés payants du poste mesurés du 05 au 09/12/2026 (600 à 2 200 par jour chez TikHub), plus les 2 lectures de pays
+ * d'un compte jamais relevé (11 à 532 comptes suivis de plus par jour, du 03 au 14/12/2026) et le retard pris depuis que
+ * TikHub est à sec (10/12/2026). Une borne contre une
+ * boucle, pas une enveloppe : la quantité du poste borne avant lui. Surchargé par `RADAR_LITESCRAPE_USD_PER_DAY`
+ * (radarProviders.lsDayCapUsd). Atteint, les relevés repassent par TikHub et ScrapeCreators comme avant.
+ */
+export const LS_DAY_CAP_USD = 1;
+
 /** Un mois de budget compte 30 jours (les postes se règlent « par jour »). */
 export const DAYS_PER_MONTH = 30;
 
@@ -525,12 +542,16 @@ export const plannedUsd = (s: BudgetSettings) => POSTE_KEYS.reduce((sum, k) => s
  * `usd` : la dépense d'un poste en dollars (l'analyse IA), hors crédits. Depuis le 20/11/2026, la dépense TikHub d'un
  * poste : `thCalls` appels facturés, `thUsd` dollars facturés (le prix de chaque route), `thUnknown` appels coupés
  * par le délai dont la facturation est inconnue — comptés au prix plein (`TH_PRICE_USD`), la borne haute.
- * `credits` reste en crédits ScrapeCreators seuls.
+ * `credits` reste en crédits ScrapeCreators seuls. Depuis le 14/12/2026, la dépense Litescrape : `lsCalls` appels
+ * (facturés, ou coupés par le délai et comptés au prix plein), `lsUsd` leurs dollars.
  */
-export type UsageRow = { poste: string; credits: number; day?: string; usd?: number; thCalls?: number; thUsd?: number; thUnknown?: number; thFallbacks?: number };
+export type UsageRow = { poste: string; credits: number; day?: string; usd?: number; thCalls?: number; thUsd?: number; thUnknown?: number; thFallbacks?: number; lsCalls?: number; lsUsd?: number };
 
-/** Les unités d'une ligne d'usage : crédits ScrapeCreators + appels TikHub (facturés ou inconnus). Cf `thUnits`. */
-export const usageUnits = (u: Pick<UsageRow, "credits" | "thCalls" | "thUnknown">): number => u.credits + (u.thCalls ?? 0) + (u.thUnknown ?? 0);
+/** Les unités d'une ligne d'usage : crédits ScrapeCreators + appels TikHub (facturés ou inconnus) + appels Litescrape. Cf `thUnits`. */
+export const usageUnits = (u: Pick<UsageRow, "credits" | "thCalls" | "thUnknown" | "lsCalls">): number => u.credits + (u.thCalls ?? 0) + (u.thUnknown ?? 0) + (u.lsCalls ?? 0);
+
+/** Les dollars Litescrape écrits aujourd'hui (`today`), tous postes : ce que le plafond du jour a déjà vu partir. */
+export const lsUsdOn = (usage: readonly Pick<UsageRow, "day" | "lsUsd">[], today: string): number => usage.reduce((sum, u) => (u.day === today ? sum + (u.lsUsd ?? 0) : sum), 0);
 
 /** Les dollars TikHub d'une ligne d'usage (les appels à facturation inconnue au prix plein). */
 const thUsageUsd = (u: Pick<UsageRow, "thUsd" | "thUnknown">): number => (u.thUsd ?? 0) + (u.thUnknown ?? 0) * TH_PRICE_USD;
@@ -723,12 +744,12 @@ export function budgetState(s: BudgetSettings, monthUsage: readonly UsageRow[], 
   let dollars = 0;
   for (const u of monthUsage) {
     spentCredits += u.credits;
-    dollars += u.usd ?? 0;
+    dollars += (u.usd ?? 0) + (u.lsUsd ?? 0);
     if (hasTh(u)) dollars += thUsageUsd(u);
     if (isPosteKey(u.poste)) {
       byPoste[u.poste].credits += u.credits;
       byPoste[u.poste].units += usageUnits(u);
-      byPoste[u.poste].usd += u.usd ?? 0;
+      byPoste[u.poste].usd += (u.usd ?? 0) + (u.lsUsd ?? 0);
       if (hasTh(u)) byPoste[u.poste].usd += thUsageUsd(u);
     }
   }
@@ -937,10 +958,18 @@ export function creditAlert(
  */
 export type AllowanceParts = { units: number; capUsd: number; open: Record<Provider, boolean>; balance: Record<Provider, number> };
 
+/**
+ * Le poste est-il ouvert, quel que soit son fournisseur : branché, allumé, ni coupé par le plafond, ni en pause. Les
+ * paliers des soldes viennent en plus, chez chaque fournisseur (`allowanceParts.open`).
+ */
+export function posteAlive(s: BudgetSettings, state: Pick<BudgetState, "capReached" | "capCut" | "paused">, k: PosteKey): boolean {
+  return posteDef(k).live && posteOf(s, k).on && !state.capReached && !state.capCut.includes(k) && !(state.paused ?? []).includes(k);
+}
+
 export function allowanceParts(s: BudgetSettings, state: BudgetState, k: PosteKey, todayUnits: number, runsPerDay: number): AllowanceParts {
   const def = posteDef(k);
   const p = posteOf(s, k);
-  const alive = def.live && p.on && !state.capReached && !state.capCut.includes(k) && !(state.paused ?? []).includes(k);
+  const alive = posteAlive(s, state, k);
   const perDay = def.monthlyCredits(p.qty) / DAYS_PER_MONTH;
   const leftToday = Math.max(0, Math.floor(perDay - todayUnits));
   const leftMonth = Math.max(0, Math.floor(def.monthlyCredits(p.qty) - state.byPoste[k].units));

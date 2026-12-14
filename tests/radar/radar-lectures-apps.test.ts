@@ -199,7 +199,8 @@ describe("l'échec gratuit retenu (radarFreeMath.holdMisses, brique 7, 20/11/202
     // part supposée — et les comptes pas atteints (premiers relevés retenus au passage d'avant). Depuis la fusion avec
     // la bascule TikHub, `n` est la part chez le fournisseur qui sert les relevés (radarProviders.passLimit) et la
     // réserve celle de ce fournisseur (radarProviders.reserveFor, testé à part).
-    expect(pass).toMatch(/const n = passLimit\(gate, provider, router\);/);
+    // Sans Litescrape (14/12/2026, radarProviders.litescrapeJobs), la part de l'aiguilleur au bit près.
+    expect(pass).toMatch(/const routerN = passLimit\(gate, provider, router\);\s*const n = ls\.on \? Math\.max\(lsLimit, routerN\) : routerN;/);
     const plan = pass.indexOf("const plan = missPlan(misses.paid, lane.notReached, { laneOpen: free.on, n, waitFirst, reserveReached }, now);");
     expect(plan).toBeGreaterThan(0);
     const hold = pass.indexOf("if (plan.hold.length) await ctx.runMutation(internal.radar.radarNetworks.holdFreeMisses, { ids: plan.hold.map((a) => a.id), at: now });");
@@ -209,7 +210,7 @@ describe("l'échec gratuit retenu (radarFreeMath.holdMisses, brique 7, 20/11/202
     expect(limit).toBeGreaterThan(plan);
     // (`more`, la borne de chaque relevé payant, lit `limit` au moment de l'appel ; chez TikHub, en plus, sa part et la
     // porte de repli.)
-    expect(pass).toMatch(/let limit = n;\s*(?:\/\/[^\n]*\s*)*const more = \(\) => paidCalls < limit && \(!router\.on \|\| canCall\(gate, provider, router\)\);/);
+    expect(pass).toMatch(/let limit = n;\s*(?:\/\/[^\n]*\s*)*const more = \(\) => paidCalls < limit && \(ls\.on \? lsCan\(\) \|\| routerCan\(\) : !router\.on \|\| canCall\(gate, provider, router\)\);/);
     expect(pass).toMatch(/const paid = \(list: readonly DueAccount\[\], reason: PaidReason\): Promise<number> =>\s*pooled\(list, ACCOUNT_READ_POOL, \(acc\) => readPaid\(acc, reason, \{ more \}\)/);
     const premier = pass.indexOf('await paid(plan.firstPay, "premier");');
     expect(premier).toBeGreaterThan(limit);
@@ -296,7 +297,8 @@ describe("sous la réserve, le raté attend la sonde (radarFreeMath.reserveMisse
     const hold = pass.indexOf("runMutation(internal.radar.radarNetworks.holdFreeMisses");
     // La réserve vient de l'état du budget du passage (missPlan → reserveMisses, testé à part), chez le fournisseur qui
     // sert les relevés (radarProviders.reserveFor, testé à part : sans TikHub, `b.reserveReached` au bit près).
-    const reserve = pass.indexOf("const reserveReached = reserveFor(b, provider, router, gate);");
+    // Litescrape servant les relevés (14/12/2026), aucune réserve des autres ne les retient ; sans lui, reserveFor au bit près.
+    const reserve = pass.indexOf("const reserveReached = !lsServes && reserveFor(b, provider, router, gate);");
     expect(pass.indexOf("{ laneOpen: free.on, n, waitFirst, reserveReached }, now);")).toBeGreaterThan(reserve);
     const defer = pass.indexOf(
       "\n    if (plan.reserveDefer.length) await ctx.runMutation(internal.radar.radarNetworks.deferAccounts, { ids: plan.reserveDefer.map((a) => a.id), until: now + RESERVE_MISS_WAIT_MS });\n",

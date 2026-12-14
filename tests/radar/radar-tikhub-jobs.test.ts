@@ -8,7 +8,7 @@ import { FREE_BREAKER } from "../../convex/radar/radarFreeMath";
 import { TH_ROUTES } from "../../convex/radar/tikhubApi";
 import { runNaming } from "../../convex/radar/radarNaming";
 import { ACCOUNT_READ_POOL, attachFromSearch, runAccountReads, runNetworkSearch } from "../../convex/radar/radarNetworks";
-import { parseScVideo } from "../../convex/radar/radarSignalsMath";
+import { parseScVideo, type SignalInput } from "../../convex/radar/radarSignalsMath";
 import { DEEP_PAGES, networkQueueOrder } from "../../convex/radar/radarNetworkMath";
 import { jobBudget, tikhubJobs } from "../../convex/radar/radarProviders";
 import { drive, fakeActionCtx, fetchLog, handlerOf, writableDb } from "./action-ctx";
@@ -20,7 +20,7 @@ import type { MemoryDoc } from "./convex-memory-db";
  */
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
-const ENV_KEYS = ["TIKHUB_API_KEY", "RADAR_TIKHUB", "SCRAPECREATORS_API_KEY", "RADAR_TIKHUB_USD_PER_DAY"] as const;
+const ENV_KEYS = ["TIKHUB_API_KEY", "RADAR_TIKHUB", "SCRAPECREATORS_API_KEY", "RADAR_TIKHUB_USD_PER_DAY", "LITESCRAPE_API_KEY", "RADAR_LITESCRAPE", "RADAR_LITESCRAPE_USD_PER_DAY"] as const;
 let savedEnv: Record<string, string | undefined>;
 beforeEach(() => {
   savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
@@ -1954,6 +1954,236 @@ describe("runAccountReads chez TikHub (tiktok)", () => {
       expect(Math.max(...starts)).toBeGreaterThan(7 * 60_000 + 30_000);
       expect(Math.max(...starts)).toBeLessThanOrEqual(8 * 60_000);
       expect(Date.now() - NOW).toBeLessThanOrEqual(8 * 60_000 + 30_000);
+    });
+  });
+
+  // ─── Litescrape devant l'aiguilleur (14/12/2026, radarProviders.litescrapeJobs) ───────────────────────────────────
+  describe("chez Litescrape (RADAR_LITESCRAPE=tiktok)", () => {
+    const LS = { profile: "/api/tiktok/profile-videos", video: "/api/tiktok/video", status: "/api/keys/status" };
+    const VID = (n: number) => ((1_795_000_000n << 32n) + BigInt(n)).toString();
+    /** Une vidéo au format web (Litescrape), inventée ; espagnol, sans pays (la liste ne le porte jamais). */
+    const item = (n: number, o: Record<string, unknown> = {}) => ({
+      id: VID(n),
+      desc: "Lorem ipsum #magna",
+      createTime: 1_795_000_000 + n,
+      author: { id: "9100000000000000001", uniqueId: "auteur_01", signature: "bio de auteur_01" },
+      authorStats: { followerCount: 10 },
+      stats: { playCount: 1_200, diggCount: 30, commentCount: 3, shareCount: 2, collectCount: 1 },
+      video: { duration: 12 },
+      music: { id: "7300000000000000001", title: "son original" },
+      textLanguage: "es",
+      ...o,
+    });
+    const located = (h: string, country = "FR") => ({ ...account(h), located: true, country });
+    const lsNet = (o: Parameters<typeof thAndSc>[0] = {}): Parameters<typeof thAndSc>[0] => ({
+      [LS.status]: [200, { remaining_calls: 10_000 }],
+      [LS.profile]: [200, { has_more: false, cursor: "0", billed: true, items: [item(1), item(2), item(3)] }],
+      [LS.video]: [200, { item: item(1, { locationCreated: "ES" }), billed: true }],
+      ...o,
+    });
+    const lsOn = () => {
+      process.env.LITESCRAPE_API_KEY = "cle-ls-de-test";
+      process.env.RADAR_LITESCRAPE = "tiktok";
+    };
+    const at = (net: ReturnType<typeof thAndSc>, path: string) => net.calls.filter((c) => c.url.startsWith("https://api.litescrape.com/") && new URL(c.url).pathname === path);
+    const scProfile = (net: ReturnType<typeof thAndSc>) => net.calls.filter((c) => c.url.includes("api.scrapecreators.com/v3/tiktok/profile/videos"));
+    const applied = (f: ReturnType<typeof fakeActionCtx>) => f.named("radar/radarNetworks:applyAccountRead").flatMap((c) => c.args.videos as SignalInput[]);
+
+    it("réglé : les relevés payants partent chez Litescrape, une unité chacun au prix Litescrape, ni crédit ni appel TikHub ; le solde lu est rangé", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const due = ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"].map((h) => located(h));
+      const { net, f, done } = reads(jobStateFor(), due, lsNet());
+      await done;
+      expect(at(net, LS.status)).toHaveLength(1);
+      expect(at(net, LS.profile)).toHaveLength(8);
+      expect(at(net, LS.profile).every((c) => c.auth === "Bearer cle-ls-de-test" && !c.url.includes("cle-ls-de-test"))).toBe(true);
+      expect(at(net, LS.video)).toHaveLength(0);
+      expect(net.paths().filter((p) => p === TH_ROUTES.profile)).toHaveLength(0);
+      expect(scProfile(net)).toHaveLength(0);
+      expect(f.named("radar/radarNetworks:applyAccountRead")).toHaveLength(8);
+      expect(f.named("radar/radarNetworks:markReadError")).toHaveLength(0);
+      expect(sum(f, "lsCalls")).toBe(8);
+      expect(sum(f, "lsUsd")).toBeCloseTo(8 * 0.00015, 12);
+      expect(sum(f, "credits")).toBe(0);
+      expect(sum(f, "thCalls")).toBe(0);
+      expect(Object.values(reasons(f)).reduce((a, b) => a + b, 0)).toBe(8);
+      expect(f.named("radar/radarSignals:recordRun").some((c) => c.args.lsRemaining === 10_000 && c.args.lsSeenAt === NOW)).toBe(true);
+    });
+
+    it("clé posée sans RADAR_LITESCRAPE : aucun appel Litescrape, solde compris — TikHub sert comme avant", async () => {
+      setEnv("tiktok");
+      process.env.LITESCRAPE_API_KEY = "cle-ls-de-test";
+      const { net, f, done } = reads(jobStateFor(), ["a1", "a2"].map((h) => located(h)), lsNet());
+      await done;
+      expect(net.calls.filter((c) => c.url.includes("litescrape"))).toHaveLength(0);
+      expect(net.paths().filter((p) => p === TH_ROUTES.profile)).toHaveLength(2);
+      expect(f.named("radar/radarSignals:recordRun").some((c) => Object.keys(c.args).some((k) => k.startsWith("ls")))).toBe(false);
+    });
+
+    it("Litescrape ne conclut jamais seul : un compte qu'il ne trouve pas (404, gratuit) repart chez TikHub, qui le dit vide — l'erreur de relevé vient de TikHub", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const notFound: [number, unknown] = [404, { error: "The requested resource was not found.", error_code: "not_found", billed: false }];
+      const ok: [number, unknown] = [200, { has_more: false, cursor: "0", billed: true, items: [item(1)] }];
+      const { net, f, done } = reads(jobStateFor(), [located("a1"), located("mort")], lsNet({ [LS.profile]: (url) => (new URL(url).searchParams.get("handle") === "mort" ? notFound : ok) }));
+      await done;
+      expect(at(net, LS.profile)).toHaveLength(2);
+      expect(net.calls.filter((c) => c.url.includes(TH_ROUTES.profile)).map((c) => new URL(c.url).searchParams.get("unique_id"))).toEqual(["mort"]);
+      expect(f.named("radar/radarNetworks:markReadError").map((c) => c.args.accountId)).toEqual(["radarTracked_mort"]);
+      expect(sum(f, "lsCalls")).toBe(1);
+      expect(sum(f, "lsErrors")).toBe(1);
+      expect(sum(f, "thCalls")).toBe(1);
+    });
+
+    it("Litescrape en panne (503 partout, gratuit) : le coupe-circuit saute, tous les comptes sont relevés par TikHub, aucun en erreur", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const down: [number, unknown] = [503, { error: "The scraper could not complete the request.", error_code: "service_unavailable", billed: false }];
+      const due = ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"].map((h) => located(h));
+      const { net, f, done } = reads(jobStateFor(), due, lsNet({ [LS.profile]: down }));
+      await done;
+      expect(net.paths().filter((p) => p === TH_ROUTES.profile)).toHaveLength(8);
+      expect(f.named("radar/radarNetworks:applyAccountRead")).toHaveLength(8);
+      expect(f.named("radar/radarNetworks:markReadError")).toHaveLength(0);
+      // Chaque essai est redemandé une fois ; au plus une vague en vol quand le coupe-circuit saute.
+      expect(at(net, LS.profile).length).toBeLessThan(2 * 8);
+      expect(sum(f, "lsCalls")).toBe(0);
+      expect(sum(f, "lsErrors")).toBe(at(net, LS.profile).length);
+      expect(f.named("radar/radarSignals:recordRun").some((c) => String(c.args.lsLastError ?? "").includes("service_unavailable"))).toBe(true);
+    });
+
+    it("le plafond Litescrape du jour atteint (1 $ écrit aujourd'hui) : rien chez Litescrape que le solde, tout par l'aiguilleur", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const st = jobStateFor({ usage: [{ poste: "tiktok", credits: 0, day: "2026-11-20", lsCalls: 6_667, lsUsd: 1 }] });
+      const { net, done } = reads(st, ["a1", "a2"].map((h) => located(h)), lsNet());
+      await done;
+      expect(at(net, LS.status)).toHaveLength(1);
+      expect(at(net, LS.profile)).toHaveLength(0);
+      expect(net.paths().filter((p) => p === TH_ROUTES.profile)).toHaveLength(2);
+    });
+
+    it("solde Litescrape à zéro : rien ne part chez lui", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const { net, done } = reads(jobStateFor(), ["a1", "a2"].map((h) => located(h)), lsNet({ [LS.status]: [200, { remaining_calls: 0 }] }));
+      await done;
+      expect(at(net, LS.profile)).toHaveLength(0);
+      expect(net.paths().filter((p) => p === TH_ROUTES.profile)).toHaveLength(2);
+    });
+
+    it("plafond du mois atteint (poste coupé) : rien chez Litescrape non plus", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const { net, f, done } = reads(jobStateFor({ budget: { ...DEFAULT_BUDGET, capUsd: 0 } }), ["a1", "a2"].map((h) => located(h)), lsNet());
+      await done;
+      expect(at(net, LS.profile)).toHaveLength(0);
+      expect(sum(f, "lsCalls")).toBe(0);
+    });
+
+    it("poste « relevés » éteint dans le budget (le plafond restant) : rien chez Litescrape", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const budget = { ...DEFAULT_BUDGET, postes: DEFAULT_BUDGET.postes.map((p) => (p.key === "tiktok" ? { ...p, on: false } : p)) };
+      const { net, f, done } = reads(jobStateFor({ budget }), ["a1", "a2"].map((h) => located(h)), lsNet());
+      await done;
+      expect(at(net, LS.profile)).toHaveLength(0);
+      expect(sum(f, "lsCalls")).toBe(0);
+    });
+
+    it("un compte jamais situé : le pays de ses 2 dernières vidéos, lu sur leur route, rangé sur elles ; indice de langue des autres", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const { net, f, done } = reads(jobStateFor(), [account("neuf", true)], lsNet());
+      await done;
+      expect(at(net, LS.profile)).toHaveLength(1);
+      expect(at(net, LS.video).map((c) => new URL(c.url).searchParams.get("video_id"))).toEqual([VID(3), VID(2)]);
+      const videos = applied(f);
+      expect(videos.map((v) => [v.videoId, v.region ?? null, v.lang])).toEqual([
+        [VID(1), null, "es-es"],
+        [VID(2), "ES", "es-es"],
+        [VID(3), "ES", "es-es"],
+      ]);
+      expect(sum(f, "lsCalls")).toBe(3);
+      expect(reasons(f)).toEqual({ premier: 3 });
+    });
+
+    it("un compte situé en Espagne : son espagnol est « es-es », aucune vidéo ne prend de pays inventé, aucun appel de plus", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const { net, f, done } = reads(jobStateFor(), [located("a1", "ES")], lsNet());
+      await done;
+      expect(at(net, LS.video)).toHaveLength(0);
+      expect(applied(f).map((v) => [v.region ?? null, v.lang])).toEqual([
+        [null, "es-es"],
+        [null, "es-es"],
+        [null, "es-es"],
+      ]);
+    });
+
+    it("la prod du 14/12 : TikHub à sec, ScrapeCreators sous sa réserve — Litescrape relève, et la réserve ne fait plus attendre les ratés", async () => {
+      setEnv("tiktok");
+      lsOn();
+      const st = jobStateFor({ th: { ...freshTh(), paidUsd: 0, freeUsd: 0 }, balance: { remaining: 1_000, seenAt: NOW, now: NOW, perDay: 1_000 } });
+      const due = ["a1", "a2", "a3"].map((h) => located(h));
+      const { net, f, done } = reads(st, due, lsNet());
+      await done;
+      expect(at(net, LS.profile)).toHaveLength(3);
+      expect(f.named("radar/radarNetworks:applyAccountRead")).toHaveLength(3);
+      expect(f.named("radar/radarNetworks:deferAccounts")).toHaveLength(0);
+      expect(scProfile(net)).toHaveLength(0);
+      expect(sum(f, "thFallbacks")).toBe(0);
+    });
+
+    // Une liste trouée se lit page après page (radarFreeMath.paidRead), comme chez TikHub plus haut.
+    describe("liste trouée, commencée chez Litescrape", () => {
+      // La dernière vidéo connue du compte est plus vieille que toute la page 1, et absente de sa liste publique : un trou.
+      const newest = { videoId: "7700000000000000001", publishedAt: (1_795_000_000 - 86_400) * 1_000 };
+      const listed = [{ id: VID(3), desc: "", playCount: 5 }];
+      const profile = `<html><script>window.__data={"userInfo":${JSON.stringify({ uniqueId: "troue", followerCount: 10, signature: "", privateAccount: false })},"videoList":${JSON.stringify(listed)}}</script></html>`;
+      const page1: [number, unknown] = [200, { has_more: true, cursor: "1795000000999", billed: true, items: [item(3), item(2), item(1)] }];
+      const down: [number, unknown] = [503, { error_code: "service_unavailable", billed: false }];
+      const run = () =>
+        reads(jobStateFor(), [located("troue")], lsNet({ [LS.profile]: (url) => (new URL(url).searchParams.has("cursor") ? down : page1) }), {
+          www: () => [200, profile],
+          ctx: { "radar/radarNetworks:freeNewest": () => newest },
+        });
+      const cursors = (net: ReturnType<typeof thAndSc>) => at(net, LS.profile).map((c) => new URL(c.url).searchParams.get("cursor"));
+
+      it("sa page 2 échoue chez Litescrape : elle ne part ni chez TikHub ni chez ScrapeCreators (curseur Litescrape), la page 1 est rangée, aucune erreur", async () => {
+        setEnv("tiktok");
+        lsOn();
+        const { net, f, done } = run();
+        await done;
+        expect(cursors(net)).toEqual([null, "1795000000999", "1795000000999"]);
+        expect(net.paths().filter((p) => p === TH_ROUTES.profile)).toHaveLength(0);
+        expect(scProfile(net)).toHaveLength(0);
+        expect(reasons(f)).toEqual({ trou: 1 });
+        expect(f.named("radar/radarNetworks:applyAccountRead").map((c) => (c.args.videos as unknown[]).length)).toEqual([3]);
+        expect(f.named("radar/radarNetworks:markReadError")).toHaveLength(0);
+        expect(f.named("radar/radarNetworks:markReadErrors")).toHaveLength(0);
+      });
+
+      it("la part Litescrape prise par la page 1 (plafond du jour d'un appel) : la page 2 ne part nulle part", async () => {
+        setEnv("tiktok");
+        lsOn();
+        process.env.RADAR_LITESCRAPE_USD_PER_DAY = "0.00015";
+        const { net, f, done } = run();
+        await done;
+        expect(cursors(net)).toEqual([null]);
+        expect(net.paths().filter((p) => p === TH_ROUTES.profile)).toHaveLength(0);
+        expect(f.named("radar/radarNetworks:applyAccountRead").map((c) => (c.args.videos as unknown[]).length)).toEqual([3]);
+      });
+    });
+
+    it("la même prod sans Litescrape (contre-épreuve) : les ratés attendent la sonde, rien n'est relevé", async () => {
+      setEnv("tiktok");
+      const st = jobStateFor({ th: { ...freshTh(), paidUsd: 0, freeUsd: 0 }, balance: { remaining: 1_000, seenAt: NOW, now: NOW, perDay: 1_000 } });
+      const { f, done } = reads(st, ["a1", "a2", "a3"].map((h) => located(h)), lsNet());
+      await done;
+      expect(f.named("radar/radarNetworks:applyAccountRead")).toHaveLength(0);
+      expect(f.named("radar/radarNetworks:deferAccounts")).toHaveLength(1);
     });
   });
 });

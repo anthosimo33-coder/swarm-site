@@ -618,7 +618,7 @@ export async function writeSignal(
 // générée en `any` (erreurs dans des fichiers sans rapport).
 
 /** Une ligne d'usage telle que les tâches la lisent (les champs TikHub seulement quand il y en a). */
-export type JobUsage = { poste: string; credits: number; day: string; usd?: number; thCalls?: number; thUsd?: number; thUnknown?: number; thFallbacks?: number };
+export type JobUsage = { poste: string; credits: number; day: string; usd?: number; thCalls?: number; thUsd?: number; thUnknown?: number; thFallbacks?: number; lsCalls?: number; lsUsd?: number };
 
 /** Le solde TikHub rangé (radarSettings), tel que le budget le lit (radarSignalsMath.ThBalance, sans `now`). */
 export type ThStored = { paidUsd: number; freeUsd: number; seenAt: number; spentSinceUsd: number; perDay: number | null };
@@ -653,6 +653,8 @@ const jobUsage = (u: Doc<"radarUsage">): JobUsage => ({
   ...(u.thUsd !== undefined ? { thUsd: u.thUsd } : {}),
   ...(u.thUnknown !== undefined ? { thUnknown: u.thUnknown } : {}),
   ...(u.thFallbacks !== undefined ? { thFallbacks: u.thFallbacks } : {}),
+  ...(u.lsCalls !== undefined ? { lsCalls: u.lsCalls } : {}),
+  ...(u.lsUsd !== undefined ? { lsUsd: u.lsUsd } : {}),
 });
 
 /**
@@ -959,6 +961,14 @@ export const recordRun = internalMutation({
     thLastError: v.optional(v.string()),
     // Les tarifs des routes, relus.
     thPrices: v.optional(v.array(v.object({ route: v.string(), usd: v.number(), free: v.boolean() }))),
+    // La dépense Litescrape de ce passage (cf radarUsage) : absente sans appel Litescrape. Le solde lu (appels
+    // restants) et l'heure de sa lecture ; la dernière erreur Litescrape.
+    lsCalls: v.optional(v.number()),
+    lsUsd: v.optional(v.number()),
+    lsErrors: v.optional(v.number()),
+    lsRemaining: v.optional(v.number()),
+    lsSeenAt: v.optional(v.number()),
+    lsLastError: v.optional(v.string()),
     // Appels payants évités par une page publique, par brique (radarSignalsMath.SavedKey) : pas comptés dans `credits`
     // ni dans `thCalls`. Un appel évité l'est chez le fournisseur qui l'aurait servi, quel qu'il soit.
     saved: v.optional(v.record(v.string(), v.number())),
@@ -971,8 +981,9 @@ export const recordRun = internalMutation({
     const day = dayKeyParis(a.now);
     const thCalls = a.thCalls ?? 0;
     const thUnknown = a.thUnknown ?? 0;
+    const lsCalls = a.lsCalls ?? 0;
     const spared = Object.values({ ...a.saved, ...a.measured }).some((c) => c > 0);
-    if (a.calls > 0 || a.credits > 0 || thCalls > 0 || thUnknown > 0 || spared) {
+    if (a.calls > 0 || a.credits > 0 || thCalls > 0 || thUnknown > 0 || lsCalls > 0 || (a.lsErrors ?? 0) > 0 || spared) {
       const row = await ctx.db
         .query("radarUsage")
         .withIndex("by_day_poste", (q) => q.eq("day", day).eq("poste", a.poste))
@@ -986,6 +997,10 @@ export const recordRun = internalMutation({
         ...(a.thUsd !== undefined ? { thUsd: (row?.thUsd ?? 0) + a.thUsd } : {}),
         ...(a.thUnknown !== undefined ? { thUnknown: (row?.thUnknown ?? 0) + a.thUnknown } : {}),
         ...(a.thFallbacks !== undefined ? { thFallbacks: (row?.thFallbacks ?? 0) + a.thFallbacks } : {}),
+        // Litescrape de même : sans appel Litescrape, la ligne reste celle d'avant le 14/12/2026.
+        ...(a.lsCalls !== undefined ? { lsCalls: (row?.lsCalls ?? 0) + a.lsCalls } : {}),
+        ...(a.lsUsd !== undefined ? { lsUsd: (row?.lsUsd ?? 0) + a.lsUsd } : {}),
+        ...(a.lsErrors !== undefined ? { lsErrors: (row?.lsErrors ?? 0) + a.lsErrors } : {}),
       };
       const saved = addCounts(row?.saved, a.saved);
       const avoided = Object.keys(saved).length ? { saved } : {};
@@ -1007,6 +1022,9 @@ export const recordRun = internalMutation({
       // Une erreur du passage s'affiche ; un passage propre l'efface.
       ...(a.lastError !== undefined || a.calls > 0 ? { lastError: a.lastError } : {}),
       ...thSettingsPatch(settings, a, Date.now()),
+      // Le solde Litescrape : rangé s'il est plus frais que le rangé.
+      ...(a.lsRemaining !== undefined && a.lsSeenAt !== undefined && a.lsSeenAt >= (settings.lsSeenAt ?? 0) ? { lsRemaining: a.lsRemaining, lsSeenAt: a.lsSeenAt } : {}),
+      ...(a.lsLastError !== undefined ? { lsLastError: a.lsLastError } : {}),
     });
   },
 });

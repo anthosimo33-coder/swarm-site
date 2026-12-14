@@ -103,8 +103,10 @@ import {
   allowanceParts,
   cleanText,
   keepSignal,
+  lsUsdOn,
   monthLeftUnits,
   needsBalanceProbe,
+  posteAlive,
   ratioOf,
   addSnapshot,
   tierDefers,
@@ -116,6 +118,7 @@ import {
 } from "./radarSignalsMath";
 import {
   FREE_LANE_MAX_MS,
+  FREE_REGION_PAGES,
   PASS_MAX_MS,
   FREE_READS_PER_RUN,
   FREE_RETRY_MS,
@@ -177,6 +180,10 @@ import {
   deadlineAfter,
   jobBudget,
   fallbackClaimer,
+  litescrapeJobs,
+  lsDayCapUsd,
+  lsPassLimit,
+  makeLsLane,
   makeRouter,
   passGate,
   passLimit,
@@ -191,6 +198,7 @@ import {
   type Spend,
 } from "./radarProviders";
 import { TH_ROUTES, hashtagKey, thHashtagId, thHashtagPage, thKeywordPage, thProfilePage } from "./tikhubApi";
+import { lsProfilePage, lsRelocate, lsVideoRegion } from "./litescrapeApi";
 
 const DAY = 86_400_000;
 /** La tâche réseau tourne 4 fois par jour, celle des comptes 24 fois. */
@@ -225,12 +233,15 @@ const dueApp = (a: Doc<"radarApps">): DueApp => ({
   rule: { strong: a.strong, weak: a.weak, context: a.context, ...(a.not ? { not: a.not } : {}) },
   tagCounts: a.tagCounts ?? [],
 });
-/** `located` : on connaît déjà le pays d'où le compte publie. `first` : il n'a encore jamais été relevé. */
+/**
+ * `located` : on connaît déjà le pays d'où le compte publie (`country`, l'indice de langue des relevés Litescrape, cf
+ * radarFreeMath.webItemVideo). `first` : il n'a encore jamais été relevé.
+ */
 /**
  * Un compte dû : `dueAt` (son `nextReadAt`) et `lastPostAt` disent à la voie gratuite s'il peut attendre
  * (radarFreeMath.overflowToPay) ; `freeMissAt`, le passage où son relevé gratuit a échoué sans repli payant (holdMisses).
  */
-type DueAccount = { id: Id<"radarTracked">; handle: string; located: boolean; first: boolean; dueAt: number; lastPostAt?: number; freeMissAt?: number };
+type DueAccount = { id: Id<"radarTracked">; handle: string; located: boolean; country?: string; first: boolean; dueAt: number; lastPostAt?: number; freeMissAt?: number };
 
 export const dueApps = internalQuery({
   args: { now: v.number() },
@@ -412,6 +423,7 @@ export const dueAccounts = internalQuery({
           id: r._id,
           handle: r.handle,
           located: r.country !== undefined,
+          ...(r.country !== undefined ? { country: r.country } : {}),
           first: r.readAt === undefined,
           dueAt: r.nextReadAt,
           ...(r.lastPostAt !== undefined ? { lastPostAt: r.lastPostAt } : {}),
@@ -1693,8 +1705,17 @@ async function accountReadsPass(ctx: ActionCtx, now: number): Promise<{ calls: n
   const b = await router.open();
   const provider = posteProvider(jobs, "tiktok");
   const gate = passGate(allowanceParts(st.budget, b, "tiktok", todayCredits(st, "tiktok"), ACCOUNT_RUNS_PER_DAY));
-  // Les relevés payants du passage, en unités : sa part chez son fournisseur (et, TikHub à sec, de quoi passer la porte de repli).
-  const n = passLimit(gate, provider, router);
+  // Litescrape DEVANT l'aiguilleur (14/12/2026, radarProviders.litescrapeJobs) : son solde est lu (gratuit), et sa part du
+  // passage — le poste ouvert, sa part au passage, le plafond Litescrape du jour, le solde. Sans réglage : 0, aucun appel.
+  const ls = makeLsLane({ on: litescrapeJobs().has("tiktok"), book: usage.book, start: now, deadlineMs: deadlineAfter(ACCOUNT_READ_MAX_MS) });
+  const lsRemaining = await ls.open();
+  const lsLimit = ls.on ? lsPassLimit(gate.parts, posteAlive(st.budget, b, "tiktok"), { remaining: lsRemaining, dayLeftUsd: lsDayCapUsd() - lsUsdOn(st.usage, st.day) }) : 0;
+  /** Un relevé de plus peut-il partir chez Litescrape (sa part, le budget du poste, pas en panne) ? */
+  const lsCan = () => lsLimit > 0 && ls.down() === null && gate.takeLs(lsLimit);
+  // Les relevés payants du passage, en unités : sa part chez son fournisseur (et, TikHub à sec, de quoi passer la porte de
+  // repli) ; avec Litescrape, la plus grande des deux parts — chaque appel reste jugé chez celui qui le sert.
+  const routerN = passLimit(gate, provider, router);
+  const n = ls.on ? Math.max(lsLimit, routerN) : routerN;
   // Les motifs des apps, lus une fois pour tout le passage et passés à chaque relevé (cf `appLiteValidator`).
   const rules: AppLite[] = await ctx.runQuery(internal.radar.radarNetworks.appRules, {});
   const apps = rules.length <= APP_RULES_MAX ? rules : undefined;
@@ -1727,6 +1748,35 @@ async function accountReadsPass(ctx: ActionCtx, now: number): Promise<{ calls: n
     console.error(`[radar] relevé d'un compte : ${lastError}`);
   };
   const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+  /**
+   * Un relevé de plus peut-il partir par l'aiguilleur (Litescrape réglé, cf `readPaid`) : TikHub pas en panne, et le
+   * budget du passage chez son fournisseur — ScrapeCreators n'a pas d'autre borne que lui.
+   */
+  const routerCan = () => !halted && (router.on ? canCall(gate, provider, router) : gate.take("sc"));
+  /**
+   * Une page chez Litescrape (radarProviders.makeLsLane), sa dépense comptée ; `null` : il ne l'a pas servie. Un compte
+   * dont on ignore le pays (un premier relevé) : celui de ses FREE_REGION_PAGES dernières vidéos, lu sur leur route (la
+   * liste ne le porte jamais), comme la voie gratuite (radarFreeMath.freePlan) ; il sert aussi d'indice de langue.
+   */
+  const lsPage = async (acc: DueAccount, cursor: string | undefined, reason: PaidReason): Promise<PaidPage | null> => {
+    const t = await ls.call((opts) => lsProfilePage(acc.handle, cursor, opts, acc.country));
+    gate.spendLs(t.calls);
+    usage.book.because(reason, t.calls);
+    if (t.r) usage.book.calls++;
+    if (!t.r?.ok) return null;
+    const page = t.r.value;
+    if (acc.located || cursor !== undefined || page.videos.length === 0) return { ok: true, videos: page.videos, next: page.next };
+    const regions = new Map<string, string>();
+    for (const v of [...page.videos].sort((x, y) => y.publishedAt - x.publishedAt).slice(0, FREE_REGION_PAGES)) {
+      if (!lsCan()) break;
+      const g = await ls.call((opts) => lsVideoRegion(v.videoId, opts));
+      gate.spendLs(g.calls);
+      usage.book.because(reason, g.calls);
+      if (g.r) usage.book.calls++;
+      if (g.r?.ok && g.r.value) regions.set(v.videoId, g.r.value);
+    }
+    return { ok: true, videos: lsRelocate(page.items, acc.handle, regions, page.videos), next: page.next };
+  };
   // Une page à la fois, une pause avant chacune (le rythme des contrôles des classements, que TikTok sert à nos
   // serveurs) ; une page refusée est redemandée une fois.
   const freePage = retrying(
@@ -1747,14 +1797,30 @@ async function accountReadsPass(ctx: ActionCtx, now: number): Promise<{ calls: n
    * fournisseur qui a servi le relevé. `forceSc` : chez ScrapeCreators quel que soit le réglage (la sonde de son solde).
    */
   const readPaid = async (acc: DueAccount, reason: PaidReason, o: { more: () => boolean; forceSc?: boolean }, gap?: NewestKnown, seen?: GapSeen): Promise<"stop" | void> => {
-    // TikHub en panne n'empêche pas la sonde, qui part chez ScrapeCreators.
-    if ((halted && !o.forceSc) || !o.more()) return;
+    // TikHub en panne n'empêche pas la sonde, qui part chez ScrapeCreators, ni Litescrape, qui passe devant.
+    if ((halted && !o.forceSc && !lsCan()) || !o.more()) return;
     // Un échec isolé de TikHub sur une page de ce compte (cf `isolatedMisses`).
     let isolated = false;
+    // Qui sert ce relevé : Litescrape (une pagination commencée chez lui y reste) ou l'aiguilleur (comme avant).
+    let via: "ls" | "router" | undefined = o.forceSc ? "router" : undefined;
     try {
       const read = await paidRead(
         async (cursor): Promise<PaidPage> => {
           paidCalls++;
+          if (via !== "router") {
+            // Chaque page sous la part Litescrape du passage, celles d'une pagination commencée chez lui comprises.
+            const page = lsCan() ? await lsPage(acc, cursor, reason) : null;
+            if (page) {
+              via = "ls";
+              return page;
+            }
+            // Une page suivante qu'il ne sert pas : ce qui est lu est rangé (radarFreeMath.paidRead).
+            if (via === "ls") return { ok: false, noCredits: false };
+          }
+          via = "router";
+          // Litescrape n'a pas servi la première page : l'aiguilleur, sous son budget à lui (sans Litescrape, `more` le
+          // jugeait) ; sinon le compte reste dû, sans erreur de relevé.
+          if (ls.on && !o.forceSc && !routerCan()) return { ok: false, noCredits: false, transient: true };
           const sc = () => {
             scPaidCalls++;
             return scProfileVideosPage(acc.handle, cursor);
@@ -1809,14 +1875,17 @@ async function accountReadsPass(ctx: ActionCtx, now: number): Promise<{ calls: n
   // solde remonte.
   // Le palier qui compte est celui du fournisseur qui sert les relevés : TikHub s'il le peut, sinon ScrapeCreators.
   const served = provider === "tikhub" && router.on && gate.limit("tikhub") > 0 ? "tikhub" : "sc";
-  const waitFirst = tierDefers(tierOf(b, served)).firstReads;
+  // Litescrape a une part au passage : ni le palier ni la réserve des autres fournisseurs ne retiennent ses relevés.
+  const lsServes = lsLimit > 0 && ls.down() === null;
+  const waitFirst = !lsServes && tierDefers(tierOf(b, served)).firstReads;
   // La réserve qui compte (brique 8) est celle du fournisseur qui sert les relevés payants : la réserve de
   // ScrapeCreators ne retient jamais un relevé que TikHub sert (radarProviders.reserveFor).
-  const reserveReached = reserveFor(b, provider, router, gate);
+  const reserveReached = !lsServes && reserveFor(b, provider, router, gate);
   // La part payante du passage, moins celle des ratés retenus (radarFreeMath.missPlan) : elle reste à eux.
   let limit = n;
   // Basculé : un relevé ne part que s'il reste du budget chez TikHub, ou une place à la porte de repli (sinon il reste dû).
-  const more = () => paidCalls < limit && (!router.on || canCall(gate, provider, router));
+  // Avec Litescrape : chez lui s'il le peut, sinon par l'aiguilleur s'il le peut (cf `routerCan`).
+  const more = () => paidCalls < limit && (ls.on ? lsCan() || routerCan() : !router.on || canCall(gate, provider, router));
   // Basculé, l'échéance tombe avec ACCOUNT_READ_MAX_MS : un relevé TikHub part jusqu'à 8 minutes, comme sur main.
   const alive = () => Date.now() - now < ACCOUNT_READ_MAX_MS && !router.expired();
   const paid = (list: readonly DueAccount[], reason: PaidReason): Promise<number> => pooled(list, ACCOUNT_READ_POOL, (acc) => readPaid(acc, reason, { more }), alive);
