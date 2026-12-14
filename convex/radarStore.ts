@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { AI_WAIT_MAX_MS, AI_WAIT_MS } from "./background";
 
 /**
  * Les images déjà recopiées, page par page : [clé, URL servie par Swarm].
@@ -38,6 +39,17 @@ async function fileState(ctx: QueryCtx, row: { storageId: Id<"_storage"> } | nul
   return file && RASTER.test(type) ? "ok" : "bad";
 }
 const usable = async (ctx: QueryCtx, row: { storageId: Id<"_storage"> } | null) => (await fileState(ctx, row)) === "ok";
+/**
+ * Le fichier d'une image rangée et servable (comme `usable`), null sinon. La lecture IA (convex/radarAi.ts) n'envoie plus
+ * l'image elle-même à Claude mais son adresse (14/12/2026) : sa taille et son type se lisent ici, dans _storage, au lieu
+ * de la télécharger.
+ */
+async function servedFile(ctx: QueryCtx, row: { storageId: Id<"_storage"> } | null) {
+  if (!row) return null;
+  const file = await ctx.db.system.get(row.storageId);
+  const type = (file?.contentType ?? "").split(";")[0].trim();
+  return file && RASTER.test(type) ? { size: file.size, type } : null;
+}
 
 /** Une image rangée (ou son dernier échec). */
 export const mediaGet = internalQuery({
@@ -88,22 +100,29 @@ export const avatarLookup = internalQuery({
   args: { handle: v.string() },
   handler: async (ctx, { handle }) => {
     const row = await ctx.db.query("media").withIndex("by_key", (q) => q.eq("key", `a:${handle}`)).first();
-    if (row && (await usable(ctx, row))) return { known: true, url: row.url };
+    const file = await servedFile(ctx, row);
+    if (row && file) return { known: true, url: row.url, size: file.size, type: file.type };
     const page = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", `creator:${handle}`)).first();
     const miss = await ctx.db.query("mediaMiss").withIndex("by_key", (q) => q.eq("key", `a:${handle}`)).first();
     return { known: !!page || !!miss, url: null };
   },
 });
 
-/** Pour /cover/<id> : la miniature déjà rangée, sinon le compte de la vidéo (si l'app la connaît). */
+/**
+ * Pour /cover/<id> et la lecture IA : la miniature déjà rangée (avec la taille et le type de son fichier), sinon le compte
+ * de la vidéo (si l'app la connaît) et, pour la lecture IA, si sa copie a échoué pour de bon (mediaMiss : TikTok l'a dite
+ * disparue, ou sans miniature) ou si elle n'est simplement pas encore rangée.
+ */
 export const coverLookup = internalQuery({
   args: { id: v.string() },
   handler: async (ctx, { id }) => {
     const row = await ctx.db.query("media").withIndex("by_key", (q) => q.eq("key", `v:${id}`)).first();
-    if (row && (await usable(ctx, row))) return { url: row.url, handle: null };
+    const file = await servedFile(ctx, row);
+    if (row && file) return { url: row.url, handle: null, size: file.size, type: file.type };
     const page = await ctx.db.query("boards").withIndex("by_key", (q) => q.eq("key", `video:${id}`)).first();
     const handle = (page?.data as { handle?: string } | undefined)?.handle;
-    return { url: null, handle: handle || null };
+    const miss = handle ? (await ctx.db.query("mediaMiss").withIndex("by_key", (q) => q.eq("key", `v:${id}`)).first()) !== null : false;
+    return { url: null, handle: handle || null, miss };
   },
 });
 
@@ -692,13 +711,14 @@ export const claimGender = internalMutation({
     if (!take) return [];
     const rows = await pendingRows(take, (tries) => ctx.db.query("accountAi").withIndex("by_done_tries_at", (q) => q.eq("done", false).eq("tries", tries).lt("at", now - RETRY_MS)));
     for (const r of rows) await ctx.db.patch(r._id, { at: now });
-    return rows.map((r) => ({ handle: r.handle, ids: r.ids }));
+    // since : entrée dans la file (attente d'une miniature pas encore rangée, AI_WAIT_MAX_MS au plus).
+    return rows.map((r) => ({ handle: r.handle, ids: r.ids, since: r._creationTime }));
   },
 });
 
 export const saveVideoAi = internalMutation({
   args: {
-    items: v.array(v.object({ videoId: v.string(), ok: v.boolean(), type: v.optional(v.string()), text: v.optional(v.string()), retry: v.optional(v.boolean()), gone: v.optional(v.boolean()), unshown: v.optional(v.boolean()) })),
+    items: v.array(v.object({ videoId: v.string(), ok: v.boolean(), type: v.optional(v.string()), text: v.optional(v.string()), retry: v.optional(v.boolean()), gone: v.optional(v.boolean()), unshown: v.optional(v.boolean()), wait: v.optional(v.boolean()) })),
     now: v.number(),
   },
   handler: async (ctx, { items, now }) => {
@@ -708,9 +728,11 @@ export const saveVideoAi = internalMutation({
       // Plus montrée (plus de page) : retirée de la file ; la synchro la remet si la vidéo revient dans un écran.
       if (it.unshown) await ctx.db.delete(row._id);
       else if (it.ok) await ctx.db.patch(row._id, { done: true, type: it.type, text: it.text, tries: row.tries + 1, at: now });
-      // Sans réponse de TikTok : reprise dans 6 h, sans compter d'essai — sauf au 6e silence (36 h), qui en compte un ;
-      // disparue : abandonnée (3 essais).
-      else if (it.retry) {
+      // Miniature pas encore rangée : reprise au passage suivant, sans essai ni silence compté (AI_WAIT_MS).
+      else if (it.wait && now - row._creationTime < AI_WAIT_MAX_MS) await ctx.db.patch(row._id, { at: now - RETRY_MS + AI_WAIT_MS });
+      // Sans réponse de TikTok (ou miniature toujours pas rangée au-delà de AI_WAIT_MAX_MS) : reprise dans 6 h, sans
+      // compter d'essai — sauf au 6e silence (36 h), qui en compte un ; disparue : abandonnée (3 essais).
+      else if (it.retry || it.wait) {
         const quiet = (row.quiet ?? 0) + 1;
         await ctx.db.patch(row._id, quiet >= 6 ? { quiet: 0, tries: row.tries + 1, at: now } : { quiet, at: now });
       }
@@ -722,7 +744,7 @@ export const saveVideoAi = internalMutation({
 
 export const saveGender = internalMutation({
   args: {
-    items: v.array(v.object({ handle: v.string(), ok: v.boolean(), gender: v.optional(v.string()), self: v.optional(v.number()), covers: v.optional(v.number()), retry: v.optional(v.boolean()), gone: v.optional(v.boolean()), unshown: v.optional(v.boolean()) })),
+    items: v.array(v.object({ handle: v.string(), ok: v.boolean(), gender: v.optional(v.string()), self: v.optional(v.number()), covers: v.optional(v.number()), retry: v.optional(v.boolean()), gone: v.optional(v.boolean()), unshown: v.optional(v.boolean()), wait: v.optional(v.boolean()) })),
     now: v.number(),
   },
   handler: async (ctx, { items, now }) => {
@@ -731,8 +753,11 @@ export const saveGender = internalMutation({
       if (!row) continue;
       if (it.unshown) await ctx.db.delete(row._id); // plus montré : retiré, comme les vidéos
       else if (it.ok) await ctx.db.patch(row._id, { done: true, gender: it.gender, self: it.self, covers: it.covers, v: GENDER_V, tries: row.tries + 1, at: now });
-      // Comme les vidéos : sans réponse de TikTok, reprise sans essai (un au 6e silence) ; compte disparu, abandonné.
-      else if (it.retry) {
+      // Comme les vidéos : une miniature pas encore rangée, reprise au passage suivant sans essai (l'action ne l'envoie
+      // qu'avant AI_WAIT_MAX_MS, puis lit le compte sur les miniatures rangées) ; sans réponse de TikTok, reprise sans
+      // essai (un au 6e silence) ; compte disparu, abandonné.
+      else if (it.wait && now - row._creationTime < AI_WAIT_MAX_MS) await ctx.db.patch(row._id, { at: now - RETRY_MS + AI_WAIT_MS });
+      else if (it.retry || it.wait) {
         const quiet = (row.quiet ?? 0) + 1;
         await ctx.db.patch(row._id, quiet >= 6 ? { quiet: 0, tries: row.tries + 1, at: now } : { quiet, at: now });
       }

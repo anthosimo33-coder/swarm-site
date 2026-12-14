@@ -38,7 +38,7 @@ const TABLES = ["apps", "tracked", "trackedVideos", "formats", "signals"] as con
 const MEDIA_PER_DAY = 30_000;
 // 14/11 : 1 min (au lieu de 5) — copier 546 miniatures en 4 min faisait passer la synchro de 387 à 502 Mo (mémoire de
 // sharp non rendue), et elle mourait à l'écriture des pages (limite 512 Mo). Les miniatures non copiées le sont à la
-// première demande de /cover (la lecture IA les demande toutes) ; les icônes passent d'abord.
+// première demande de /cover (la lecture IA ne les demande plus, 14/12/2026 : elle attend la copie) ; les icônes passent d'abord.
 const MEDIA_BUDGET_MS = 4 * 60_000; // copie dans sa propre action (copyMedia), après la synchro
 /**
  * Une action Convex est coupée à 10 min, sans rien noter. Le passage s'arrête de lui-même à 9 min,
@@ -378,6 +378,11 @@ export const copyMedia = internalAction({
     } else {
       if (args.file) await ctx.storage.delete(args.file);
       await ctx.runMutation(internal.radarStore.dropLease, { name: TIKTOK_LEASE, token });
+      // Le dernier maillon : les miniatures de la synchro sont rangées, la lecture IA part maintenant (14/12/2026 : à
+      // +10 min de la fin de synchro, elle allait chercher chez TikTok, action dans l'action, chaque miniature pas encore
+      // copiée). Si la chaîne meurt en route, les tâches du quart d'heure (convex/crons.ts) la lancent quand même.
+      await ctx.scheduler.runAfter(0, internal.radarAi.fillVideos, {});
+      await ctx.scheduler.runAfter(0, internal.radarAi.fillGender, {});
     }
     console.log(`[copie] ${copied} images copiées, ${nfail} introuvables, ${skipped} sans réponse de TikTok (réessayées au prochain passage ou à la première vue), ${left ? `${left} pour l'action suivante` : "liste finie"}`);
     return { copied, failed: nfail };
@@ -1421,16 +1426,18 @@ export const runFinish = internalAction({
       for (let j = 0; j < t.newSlides.length; j += 500) await ctx.runMutation(internal.radarStore.saveSlideTodo, { ids: t.newSlides.slice(j, j + 500) });
       for (let j = 0; j < t.newAi.length; j += 500) await ctx.runMutation(internal.radarStore.saveVideoAiTodo, { ids: t.newAi.slice(j, j + 500) });
       // Lectures de fond, départs étalés (audit F24) : la copie des miniatures d'abord, qui tient le bail des pages TikTok ;
-      // pays et carrousels le prennent quand elle a fini (tâche du quart d'heure) ; la lecture IA (qui ne lit TikTok que
-      // pour une miniature pas encore copiée) 10 min après.
+      // pays et carrousels le prennent quand elle a fini (tâche du quart d'heure) ; la lecture IA, qui ne lit que les
+      // miniatures rangées (14/12/2026), est lancée par le dernier maillon de la copie (copyMedia) ; sans rien à copier,
+      // 10 min après, comme avant.
       if (copyTodo.length) {
         const file = await ctx.storage.store(new Blob([JSON.stringify(copyTodo.map(([key, src]) => ({ key, src })))], { type: "application/json" }));
         await ctx.scheduler.runAfter(0, internal.radarSync.copyMedia, { file });
+      } else {
+        await ctx.scheduler.runAfter(10 * 60_000, internal.radarAi.fillVideos, {});
+        await ctx.scheduler.runAfter(10 * 60_000, internal.radarAi.fillGender, {});
       }
       await ctx.scheduler.runAfter(5 * 60_000, internal.radarRegions.fill, {});
       await ctx.scheduler.runAfter(5 * 60_000, internal.radarSlides.fill, {});
-      await ctx.scheduler.runAfter(10 * 60_000, internal.radarAi.fillVideos, {});
-      await ctx.scheduler.runAfter(10 * 60_000, internal.radarAi.fillGender, {});
       // Ménage des tables de suivi et relevé du stockage (audit Q56, F30), une fois le passage fini.
       await ctx.scheduler.runAfter(15 * 60_000, internal.radarStore.purgeTracking, { runId: id });
     } catch (e) {
