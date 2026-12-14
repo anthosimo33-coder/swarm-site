@@ -543,6 +543,7 @@ describe("Radar — courbe : le passage de la voie écrit ce qu'il a relevé, é
     month: "2026-11",
     balance: null,
     creditAlerted: {},
+    lsAlerted: {},
     recentUsage: [],
     ...o,
   });

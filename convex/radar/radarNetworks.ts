@@ -161,6 +161,7 @@ import {
   curveInLane,
   ensureSettings,
   ensureSeedApps,
+  maybeLsAlert,
   moveAccount,
   refreshAppNet,
   noteCandidates,
@@ -1987,6 +1988,9 @@ async function accountReadsPass(ctx: ActionCtx, now: number): Promise<{ calls: n
     usage.book.calls += free.ok;
     await router.close().catch(failed);
     await usage.flush(lastError);
+    // Le solde Litescrape lu en tête de passage, moins ce que le passage a payé : sous LS_LOW_CALLS (ou épuisé),
+    // Telegram prévient, une fois par jour (radarSignals.maybeLsAlert).
+    if (lsRemaining !== null) await maybeLsAlert(ctx, Math.max(0, lsRemaining - usage.book.lsCalls), st).catch(failed);
     const calls = free.ok + paidCalls;
     return { calls, credits: usage.book.units(), errors: usage.book.errors };
   } finally {

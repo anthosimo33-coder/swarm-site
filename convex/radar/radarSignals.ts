@@ -57,6 +57,9 @@ import {
   normalizeBudget,
   ratioOf,
   creditAlert,
+  lsAlert,
+  lsAlertText,
+  lsLastDayCalls,
   CREDIT_RESERVE,
   TH_PRICE_USD,
   scPerDay,
@@ -71,6 +74,7 @@ import {
   type Balance,
   type BudgetState,
   type CreditAlertKind,
+  type LsAlertKind,
   type BudgetSettings,
   type PosteKey,
   type Provider,
@@ -80,6 +84,7 @@ import { CURVE_FREE, curveSaved, curveTally, noFansMatch, readCurvePages, scRefu
 import { keptFirst } from "./radarCreatorsMath";
 import { scKeyPresent, scSearchKeyword, scVideoInfo } from "./scrapeCreatorsApi";
 import { TH_ROUTES, thKeyPresent, thSearchKeyword, thVideoInfo, type ThPrices } from "./tikhubApi";
+import { sendTelegram, telegramReady } from "./telegramApi";
 import { FALLBACK_SC_PER_DAY, PassBook, canCall, fallbackClaimer, makeRouter, passGate, passLimit, pausedPostes, posteProvider, posteProviders, spendUnits, thDayCapUsd, tikhubJobs, type ThJob } from "./radarProviders";
 
 const DAY = 86_400_000;
@@ -633,6 +638,8 @@ export type JobState = {
   balance: Balance | null;
   /** Jours (Paris) où l'alerte de solde de chaque genre est déjà partie. */
   creditAlerted: Partial<Record<CreditAlertKind, string>>;
+  /** Jours (Paris) où l'alerte Litescrape de chaque genre est déjà partie (radarSignalsMath.lsAlert). */
+  lsAlerted: Partial<Record<LsAlertKind, string>>;
   /** La dépense des 4 derniers jours, mois précédent compris : le rythme qui dit combien de jours le solde tient. */
   recentUsage: JobUsage[];
   /** Le solde TikHub rangé (`null` : jamais lu), ses tarifs lus (`null` : jamais lus) et l'heure de leur lecture. */
@@ -707,6 +714,53 @@ export const claimFallback = internalMutation({
   },
 });
 
+const LS_ALERT_FIELD = { low: "lsLowAlertDay", dry: "lsDryAlertDay" } as const;
+const lsAlertKindArg = v.union(v.literal("low"), v.literal("dry"));
+
+/**
+ * Prend l'alerte Litescrape `kind` du jour `day` : `false` si elle est déjà partie (ou prise) ce jour-là. Une mutation :
+ * deux passages qui se suivent de près n'envoient pas deux fois le même message.
+ */
+export const claimLsAlert = internalMutation({
+  args: { kind: lsAlertKindArg, day: v.string() },
+  handler: async (ctx, { kind, day }): Promise<boolean> => {
+    const settings = await ensureSettings(ctx);
+    const field = LS_ALERT_FIELD[kind];
+    if (settings[field] === day) return false;
+    await ctx.db.patch(settings._id, { [field]: day });
+    return true;
+  },
+});
+
+/** Rend l'alerte prise par `claimLsAlert` quand Telegram l'a refusée : le passage suivant la renvoie. */
+export const releaseLsAlert = internalMutation({
+  args: { kind: lsAlertKindArg, day: v.string() },
+  handler: async (ctx, { kind, day }): Promise<void> => {
+    const settings = await readSettings(ctx);
+    const field = LS_ALERT_FIELD[kind];
+    if (settings && settings[field] === day) await ctx.db.patch(settings._id, { [field]: undefined });
+  },
+});
+
+/**
+ * L'alerte Telegram du solde Litescrape (14/12/2026), en fin de passage des relevés : `remaining`, le solde lu en tête
+ * du passage moins ce qu'il a payé. Une par jour et par genre (radarSignalsMath.lsAlert) ; sans canal réglé
+ * (telegramApi.telegramReady), rien n'est pris et un avertissement le dit ; Telegram refuse : l'alerte est rendue.
+ */
+export async function maybeLsAlert(ctx: ActionCtx, remaining: number, st: Pick<JobState, "day" | "usage" | "lsAlerted">): Promise<void> {
+  const kind = lsAlert(remaining, st.lsAlerted, st.day);
+  if (!kind) return;
+  if (!telegramReady()) {
+    console.warn(`[radar] alerte Litescrape « ${kind} » non envoyée : Telegram non réglé (TELEGRAM_BOT_TOKEN, RADAR_TELEGRAM_CHAT_ID)`);
+    return;
+  }
+  if (!(await ctx.runMutation(internal.radar.radarSignals.claimLsAlert, { kind, day: st.day }))) return;
+  const sent = await sendTelegram(lsAlertText(kind, remaining, lsLastDayCalls(st.usage, st.day)));
+  if (sent.ok) return;
+  console.error(`[radar] alerte Litescrape « ${kind} » : ${sent.error}`);
+  await ctx.runMutation(internal.radar.radarSignals.releaseLsAlert, { kind, day: st.day });
+}
+
 const pricesOf = (settings: Doc<"radarSettings"> | null): ThPrices | null =>
   settings?.thPrices ? Object.fromEntries(settings.thPrices.map((p) => [p.route, { usd: p.usd, free: p.free }])) : null;
 type DueCheck = { id: Id<"radarSignals">; url: string; videoId: string; handle: string };
@@ -737,6 +791,10 @@ export const jobState = internalQuery({
         ...(settings?.economieAlertDay ? { economie: settings.economieAlertDay } : {}),
         ...(settings?.survieAlertDay ? { survie: settings.survieAlertDay } : {}),
         ...(settings?.reserveAlertDay ? { reserve: settings.reserveAlertDay } : {}),
+      },
+      lsAlerted: {
+        ...(settings?.lsLowAlertDay ? { low: settings.lsLowAlertDay } : {}),
+        ...(settings?.lsDryAlertDay ? { dry: settings.lsDryAlertDay } : {}),
       },
       recentUsage,
       th: thStored(settings, recentUsage, day, posteProviders(jobs)),

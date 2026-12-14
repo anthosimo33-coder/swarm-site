@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LS_PAGE_COUNT, LS_ROUTES, lsGet, lsProfilePage, lsRelocate, lsStatus, lsVideoRegion } from "../../convex/radar/litescrapeApi";
 import { webItemVideo, parseFreeVideo } from "../../convex/radar/radarFreeMath";
 import { LS_CONCURRENCY, PassBook, litescrapeJobs, lsDayCapUsd, lsPassLimit, makeLsLane, passGate } from "../../convex/radar/radarProviders";
-import { DEFAULT_BUDGET, LS_DAY_CAP_USD, LS_PRICE_USD, budgetState, lsUsdOn, usageUnits } from "../../convex/radar/radarSignalsMath";
+import { DEFAULT_BUDGET, LS_DAY_CAP_USD, LS_LOW_CALLS, LS_PRICE_USD, budgetState, lsAlert, lsAlertText, lsLastDayCalls, lsUsdOn, usageUnits } from "../../convex/radar/radarSignalsMath";
+import { sendTelegram, telegramReady } from "../../convex/radar/telegramApi";
 import { fetchLog } from "./action-ctx";
 
 /**
@@ -301,5 +302,85 @@ describe("la voie Litescrape d'un passage", () => {
     advance(9 * 60_000 - 59_000);
     expect((await l.call(ok(1))).r).toBeNull();
     expect(l.down()).toBeNull();
+  });
+});
+
+describe("l'alerte de solde Litescrape", () => {
+  const TODAY = "2026-12-15";
+  it("sous 5 000 appels : « low », une fois par jour ; à zéro : « dry », une fois par jour aussi ; jamais lu : rien", () => {
+    expect(LS_LOW_CALLS).toBe(5_000);
+    expect(lsAlert(null, {}, TODAY)).toBeNull();
+    expect(lsAlert(5_000, {}, TODAY)).toBeNull();
+    expect(lsAlert(4_999, {}, TODAY)).toBe("low");
+    expect(lsAlert(4_999, { low: TODAY }, TODAY)).toBeNull();
+    expect(lsAlert(4_999, { low: "2026-12-14" }, TODAY)).toBe("low");
+    expect(lsAlert(0, { low: TODAY }, TODAY)).toBe("dry");
+    expect(lsAlert(-3, {}, TODAY)).toBe("dry");
+    expect(lsAlert(0, { dry: TODAY }, TODAY)).toBeNull();
+  });
+
+  it("le rythme du message : le dernier jour complet où Litescrape a servi (tous postes), jamais aujourd'hui", () => {
+    expect(lsLastDayCalls([], TODAY)).toBeNull();
+    expect(lsLastDayCalls([{ day: TODAY, lsCalls: 900 }, { day: "2026-12-13", credits: 40 }], TODAY)).toBeNull();
+    const rows = [
+      { day: TODAY, lsCalls: 900 },
+      { day: "2026-12-14", lsCalls: 1_100, poste: "tiktok" },
+      { day: "2026-12-14", lsCalls: 100, poste: "network" },
+      { day: "2026-12-13", lsCalls: 50 },
+    ];
+    expect(lsLastDayCalls(rows, TODAY)).toBe(1_200);
+  });
+
+  it("les messages : le solde, une durée au rythme d'hier quand il est connu, où recharger, et le repli ; rien d'autre", () => {
+    expect(lsAlertText("low", 2_220, null)).toBe(
+      "⛽ Radar : plus que 2 220 appels Litescrape. Recharge sur litescrape.com ; sans recharge, les relevés TikTok repassent par TikHub et ScrapeCreators.",
+    );
+    expect(lsAlertText("low", 2_220, 1_200)).toContain("plus que 2 220 appels Litescrape, environ 44 h au rythme d'hier.");
+    expect(lsAlertText("low", 4_800, 1_200)).toContain(", environ 4 jours au rythme d'hier.");
+    expect(lsAlertText("low", 10, 1_200)).toContain(", environ 1 h au rythme d'hier.");
+    expect(lsAlertText("dry", 0, 1_200)).toBe("🛑 Radar : solde Litescrape épuisé, les relevés TikTok repassent par TikHub et ScrapeCreators jusqu'à la recharge (litescrape.com).");
+    for (const t of [lsAlertText("low", 2_220, 1_200), lsAlertText("dry", 0, null)]) expect(t).not.toMatch(/[<>&]|https?:/);
+  });
+
+  describe("l'envoi Telegram", () => {
+    afterEach(() => {
+      delete process.env.TELEGRAM_BOT_TOKEN;
+      delete process.env.RADAR_TELEGRAM_CHAT_ID;
+    });
+    const ready = () => {
+      process.env.TELEGRAM_BOT_TOKEN = "jeton-tg-de-test";
+      process.env.RADAR_TELEGRAM_CHAT_ID = "-1000000000001";
+    };
+
+    it("réglé seulement avec le jeton ET le groupe ; sinon rien ne part", async () => {
+      expect(telegramReady({})).toBe(false);
+      expect(telegramReady({ TELEGRAM_BOT_TOKEN: "j" })).toBe(false);
+      expect(telegramReady({ RADAR_TELEGRAM_CHAT_ID: "-1" })).toBe(false);
+      expect(telegramReady({ TELEGRAM_BOT_TOKEN: "j", RADAR_TELEGRAM_CHAT_ID: " " })).toBe(false);
+      expect(telegramReady({ TELEGRAM_BOT_TOKEN: "j", RADAR_TELEGRAM_CHAT_ID: "-1" })).toBe(true);
+      const net = fetchLog(() => [200, { ok: true }]);
+      process.env.TELEGRAM_BOT_TOKEN = "jeton-tg-de-test";
+      expect(await sendTelegram("x", { fetchImpl: net.impl })).toMatchObject({ ok: false });
+      expect(net.calls).toHaveLength(0);
+    });
+
+    it("un message au groupe réglé, en HTML, sans aperçu de lien", async () => {
+      ready();
+      const net = fetchLog(() => [200, { ok: true }]);
+      expect(await sendTelegram("⛽ Radar : test", { fetchImpl: net.impl })).toEqual({ ok: true });
+      expect(net.calls.map((c) => c.url)).toEqual(["https://api.telegram.org/botjeton-tg-de-test/sendMessage"]);
+      expect(JSON.parse(net.calls[0].body ?? "{}")).toEqual({ chat_id: "-1000000000001", text: "⛽ Radar : test", parse_mode: "HTML", disable_web_page_preview: true });
+    });
+
+    it("un refus ou une panne : `ok: false`, le jeton masqué", async () => {
+      ready();
+      const refused = await sendTelegram("x", { fetchImpl: fetchLog(() => [400, { ok: false, description: "chat not found" }]).impl });
+      expect(refused).toMatchObject({ ok: false });
+      expect(!refused.ok && refused.error).toContain("Telegram 400");
+      const down = await sendTelegram("x", { fetchImpl: fetchLog(() => new Error("fetch failed https://api.telegram.org/botjeton-tg-de-test/sendMessage")).impl });
+      expect(!down.ok && down.error).toContain("Telegram injoignable");
+      expect(!down.ok && down.error).not.toContain("jeton-tg-de-test");
+      expect(!down.ok && down.error).toContain("***");
+    });
   });
 });

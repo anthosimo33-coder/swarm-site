@@ -109,14 +109,14 @@ export async function drive<T>(p: Promise<T>): Promise<T> {
 }
 
 type FetchAnswer = [number, unknown] | Error;
-export type FetchCall = { url: string; key: string | null; auth: string | null };
+export type FetchCall = { url: string; key: string | null; auth: string | null; body?: string };
 /** Un faux `fetch` qui répond selon l'adresse et note chaque appel (adresse, clé ScrapeCreators, en-tête TikHub). */
 export function fetchLog(answer: (url: string) => FetchAnswer) {
   const calls: FetchCall[] = [];
   const impl = async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     const h = (init?.headers ?? {}) as Record<string, string>;
-    calls.push({ url, key: h["x-api-key"] ?? null, auth: h.Authorization ?? null });
+    calls.push({ url, key: h["x-api-key"] ?? null, auth: h.Authorization ?? null, ...(typeof init?.body === "string" ? { body: init.body } : {}) });
     const a = answer(url);
     if (a instanceof Error) throw a;
     return new Response(typeof a[1] === "string" ? a[1] : JSON.stringify(a[1]), { status: a[0] });

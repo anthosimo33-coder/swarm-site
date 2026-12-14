@@ -134,6 +134,10 @@ export const radarTables = {
     lsRemaining: v.optional(v.number()),
     lsSeenAt: v.optional(v.number()),
     lsLastError: v.optional(v.string()),
+    // Jours (Paris) des dernières alertes Telegram du solde Litescrape (radarSignalsMath.lsAlert) : « moins de
+    // LS_LOW_CALLS appels », « épuisé ».
+    lsLowAlertDay: v.optional(v.string()),
+    lsDryAlertDay: v.optional(v.string()),
     // Le solde TikHub (bascule du 20/11/2026), lu gratuitement (`get_user_info`) : payé et crédit gratuit en dollars,
     // l'heure de la lecture, et ce que le Radar a dépensé chez TikHub depuis (le solde estimé en est une borne basse).
     thBalanceUsd: v.optional(v.number()),

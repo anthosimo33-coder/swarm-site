@@ -20,7 +20,7 @@ import type { MemoryDoc } from "./convex-memory-db";
  */
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
-const ENV_KEYS = ["TIKHUB_API_KEY", "RADAR_TIKHUB", "SCRAPECREATORS_API_KEY", "RADAR_TIKHUB_USD_PER_DAY", "LITESCRAPE_API_KEY", "RADAR_LITESCRAPE", "RADAR_LITESCRAPE_USD_PER_DAY"] as const;
+const ENV_KEYS = ["TIKHUB_API_KEY", "RADAR_TIKHUB", "SCRAPECREATORS_API_KEY", "RADAR_TIKHUB_USD_PER_DAY", "LITESCRAPE_API_KEY", "RADAR_LITESCRAPE", "RADAR_LITESCRAPE_USD_PER_DAY", "TELEGRAM_BOT_TOKEN", "RADAR_TELEGRAM_CHAT_ID"] as const;
 let savedEnv: Record<string, string | undefined>;
 beforeEach(() => {
   savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
@@ -427,6 +427,7 @@ function jobStateFor(over: Partial<JobState> = {}): JobState {
     month: "2026-11",
     balance: { remaining: 40_000, seenAt: NOW - 60_000, now: NOW, perDay: 1_000 },
     creditAlerted: {},
+    lsAlerted: {},
     recentUsage: [],
     th: freshTh(),
     thPrices: null,
@@ -2134,6 +2135,106 @@ describe("runAccountReads chez TikHub (tiktok)", () => {
       expect(f.named("radar/radarNetworks:deferAccounts")).toHaveLength(0);
       expect(scProfile(net)).toHaveLength(0);
       expect(sum(f, "thFallbacks")).toBe(0);
+    });
+
+    // L'alerte Telegram du solde Litescrape (radarSignals.maybeLsAlert) : le solde lu en tête de passage, moins ce
+    // que le passage a payé.
+    describe("l'alerte de solde Litescrape", () => {
+      const TG = "/botjeton-tg-de-test/sendMessage";
+      const tgOn = () => {
+        process.env.TELEGRAM_BOT_TOKEN = "jeton-tg-de-test";
+        process.env.RADAR_TELEGRAM_CHAT_ID = "-1000000000001";
+      };
+      const sent = (net: ReturnType<typeof thAndSc>) =>
+        net.calls.filter((c) => c.url.startsWith("https://api.telegram.org/")).map((c) => JSON.parse(c.body ?? "{}") as { chat_id: string; text: string });
+      const two = () => ["a1", "a2"].map((h) => located(h));
+      const claims = (f: ReturnType<typeof fakeActionCtx>) => f.named("radar/radarSignals:claimLsAlert").map((c) => c.args);
+      const run = (remaining: number, o: { tg?: [number, unknown]; claim?: boolean; st?: Parameters<typeof jobStateFor>[0] } = {}) =>
+        reads(jobStateFor(o.st), two(), lsNet({ [LS.status]: [200, { remaining_calls: remaining }], [TG]: o.tg ?? [200, { ok: true }] }), {
+          ctx: { "radar/radarSignals:claimLsAlert": () => o.claim ?? true },
+        });
+      const DAY = jobStateFor().day;
+
+      it("5 001 lus, 2 payés : 4 999, sous le seuil — un message au groupe, l'alerte du jour prise", async () => {
+        setEnv("tiktok");
+        lsOn();
+        tgOn();
+        const { net, f, done } = run(5_001);
+        await done;
+        expect(at(net, LS.profile)).toHaveLength(2);
+        expect(claims(f)).toEqual([{ kind: "low", day: DAY }]);
+        expect(sent(net)).toEqual([expect.objectContaining({ chat_id: "-1000000000001", text: expect.stringContaining("plus que 4 999 appels Litescrape") })]);
+        expect(f.named("radar/radarSignals:releaseLsAlert")).toHaveLength(0);
+      });
+
+      it("5 002 lus, 2 payés : 5 000, au seuil — rien", async () => {
+        setEnv("tiktok");
+        lsOn();
+        tgOn();
+        const { net, f, done } = run(5_002);
+        await done;
+        expect(claims(f)).toEqual([]);
+        expect(sent(net)).toEqual([]);
+      });
+
+      it("déjà partie aujourd'hui : rien n'est repris ni envoyé ; prise par un autre passage entre-temps : rien n'est envoyé", async () => {
+        setEnv("tiktok");
+        lsOn();
+        tgOn();
+        const a = run(1_000, { st: { lsAlerted: { low: DAY } } });
+        await a.done;
+        expect(claims(a.f)).toEqual([]);
+        expect(sent(a.net)).toEqual([]);
+        const b = run(1_000, { claim: false });
+        await b.done;
+        expect(claims(b.f)).toHaveLength(1);
+        expect(sent(b.net)).toEqual([]);
+      });
+
+      it("solde à zéro : aucun relevé chez Litescrape, et le message « épuisé »", async () => {
+        setEnv("tiktok");
+        lsOn();
+        tgOn();
+        const { net, f, done } = run(0);
+        await done;
+        expect(at(net, LS.profile)).toHaveLength(0);
+        expect(claims(f)).toEqual([{ kind: "dry", day: DAY }]);
+        expect(sent(net).map((m) => m.text)).toEqual([expect.stringContaining("solde Litescrape épuisé")]);
+      });
+
+      it("Telegram non réglé : rien n'est pris (l'alerte partira une fois réglé), rien n'est envoyé", async () => {
+        setEnv("tiktok");
+        lsOn();
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const { net, f, done } = run(1_000);
+        await done;
+        expect(claims(f)).toEqual([]);
+        expect(sent(net)).toEqual([]);
+        expect(warn.mock.calls.some((c) => String(c[0]).includes("Telegram non réglé"))).toBe(true);
+      });
+
+      it("Telegram refuse : l'alerte est rendue (le passage suivant la renvoie), le passage finit normalement", async () => {
+        setEnv("tiktok");
+        lsOn();
+        tgOn();
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const { net, f, done } = run(1_000, { tg: [400, { ok: false, description: "chat not found" }] });
+        await done;
+        expect(sent(net)).toHaveLength(1);
+        expect(f.named("radar/radarSignals:releaseLsAlert").map((c) => c.args)).toEqual([{ kind: "low", day: DAY }]);
+        expect(f.named("radar/radarNetworks:applyAccountRead")).toHaveLength(2);
+      });
+
+      it("Litescrape non réglé : son solde n'est pas lu, aucune alerte", async () => {
+        setEnv("tiktok");
+        process.env.LITESCRAPE_API_KEY = "cle-ls-de-test";
+        tgOn();
+        const { net, f, done } = run(0);
+        await done;
+        expect(at(net, LS.status)).toHaveLength(0);
+        expect(claims(f)).toEqual([]);
+        expect(sent(net)).toEqual([]);
+      });
     });
 
     // Une liste trouée se lit page après page (radarFreeMath.paidRead), comme chez TikHub plus haut.
