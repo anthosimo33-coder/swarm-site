@@ -17,7 +17,7 @@ import { APP_STORE_ID, appsListPage, buildBoards, coverKey, creatorListPages, fo
 const STORE_RULE = 6; // 6 : à plusieurs candidates, titre exact ou nette avance en avis ; 5 : fiche exacte par l'identifiant du Radar ; sinon recherche France puis États-Unis, refusée si le nom est ambigu ; icône gardée
 
 /**
- * Synchronisation du Radar, une nuit sur deux depuis le 21/11 (convex/syncCadence.ts ; cron, convex/crons.ts, et lui seul : les lectures de fond ne la relancent plus
+ * Synchronisation du Radar, une nuit sur trois depuis le 14/12 (une sur deux depuis le 21/11 ; convex/syncCadence.ts ; cron, convex/crons.ts, et lui seul : les lectures de fond ne la relancent plus
  * depuis le 20/11), en étapes (voir « Synchro par groupes d'apps » plus bas) :
  *  1. `run` lit l'export du Radar (ses tables, RADAR_LOCAL=1 ; sinon celui de Jarvia, clé JARVIA_EXPORT_SECRET) : apps, comptes,
  *     formats, signaux, et les fiches App Store ;
@@ -887,7 +887,7 @@ export const run = internalAction({
 async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Record<string, number>> {
   // Le dev (SWARM_SYNC_OFF=1) ne fait pas tourner la synchro planifiée : seulement celle lancée à la main.
   if (backgroundOff() && !manual) return { skipped: 1 };
-  // Une nuit sur deux (21/11, convex/syncCadence.ts) : la nuit sautée ne lit ni n'écrit rien.
+  // Une nuit sur trois (14/12, convex/syncCadence.ts) : une nuit sautée ne lit ni n'écrit rien.
   if (!manual && !nuitDeSynchro(Date.now(), await ctx.runQuery(internal.radarStore.lastOkStart, {}))) return { skipped: 2 };
   const runId = await ctx.runMutation(internal.radarStore.startRun, {});
   if (runId === null) return { skipped: 1 }; // un passage tourne déjà
