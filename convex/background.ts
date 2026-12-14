@@ -14,3 +14,15 @@ export const backgroundOff = (): boolean => process.env.SWARM_SYNC_OFF === "1";
  * et tournait pendant les synchros.
  */
 export const TIKTOK_LEASE = "tiktok-pages";
+
+/**
+ * Miniature pas encore rangée (14/12/2026) : la lecture IA ne la fait plus copier chez TikTok (covers.ensure, appelé par
+ * l'action : attente payée deux fois, et la même image recopiée ensuite par copyMedia). La vidéo, ou le compte, est
+ * reprise au passage suivant sans compter d'essai (convex/radarStore.ts saveVideoAi, saveGender) : remise en file
+ * AI_WAIT_MS plus tard (sous le quart d'heure des tâches de fond, convex/crons.ts), pas 6 h ; la chaîne en cours ne la
+ * reprend pas aussitôt (aiLeft ne la voit pas d'ici là).
+ * Rien n'attend pour toujours : au-delà de AI_WAIT_MAX_MS dans la file (la copie de la synchro suivante, une nuit sur
+ * deux, a eu lieu), une miniature toujours absente compte comme un silence de TikTok (reprise dans 6 h, un essai au 6e).
+ */
+export const AI_WAIT_MS = 10 * 60_000;
+export const AI_WAIT_MAX_MS = 3 * 86_400_000;

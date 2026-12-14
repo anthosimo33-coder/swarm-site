@@ -5,7 +5,7 @@ import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { internalAction, type ActionCtx } from "./_generated/server";
-import { backgroundOff } from "./background";
+import { AI_WAIT_MAX_MS, backgroundOff } from "./background";
 
 /**
  * Lecture des images par Claude Haiku 5.5 (clé ANTHROPIC_API_KEY, recopiée de celle du Radar, jamais affichée).
@@ -56,20 +56,20 @@ const genderSchema = {
   properties: { covers: { type: "array", items: { type: "boolean" } }, gender: { type: "string", enum: ["femme", "homme", "sans_visage", "incertain"] } },
 } as const;
 
-type Img = { type: "image"; source: { type: "base64"; media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; data: string } };
+type Img = { type: "image"; source: Anthropic.URLImageSource };
 
-/** Une image servie par Swarm (miniature rangée, ou lue sur la page publique), en base64 ; null si absente. */
-async function image(url: string): Promise<Img | null> {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim();
-    if (!res.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 500) return null;
-    return { type: "image", source: { type: "base64", media_type: type as Img["source"]["media_type"], data: buf.toString("base64") } };
-  } catch {
-    return null;
-  }
+/**
+ * Une image rangée chez Swarm, envoyée à Claude par son adresse publique (le stockage Convex, ctx.storage.getUrl à la
+ * copie, convex/imageCopy.ts) : Anthropic la télécharge lui-même. 14/12/2026 : l'action la téléchargeait puis la
+ * renvoyait en base64 (~1,6 Gio de sortie par jour pour fillVideos, 0,44 pour fillGender). Comme avant, une image
+ * minuscule (< 500 octets) ou dans un format que Claude ne lit pas n'est pas envoyée : taille et type sont ceux du
+ * fichier rangé (_storage, lus par coverLookup / avatarLookup), rien n'est téléchargé pour les connaître.
+ */
+const MIN_BYTES = 500;
+const AI_TYPES = /^image\/(jpeg|png|webp|gif)$/;
+function image(found: { url: string | null; size?: number; type?: string }): Img | null {
+  if (!found.url || (found.size ?? MIN_BYTES) < MIN_BYTES || (found.type !== undefined && !AI_TYPES.test(found.type))) return null;
+  return { type: "image", source: { type: "url", url: found.url } };
 }
 
 const limit = () => { const n = Number(process.env.SWARM_KINDS_LIMIT); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -110,11 +110,19 @@ const newClient = () => new Anthropic({ timeout: 60_000, maxRetries: 1 });
  */
 const transient = (e: unknown) => e instanceof Anthropic.RateLimitError || e instanceof Anthropic.APIConnectionError
   || (e instanceof Anthropic.APIError && ((e.status ?? 0) >= 500 || e.status === 429));
+/**
+ * Anthropic n'a pas pu télécharger l'image par son adresse (400, error_code media_download_failed ; ou la lecture par
+ * adresse coupée pour l'organisation) : reprise plus tard comme une erreur passagère, jamais un échec définitif (le
+ * fichier a pu être remplacé ou effacé entre la recherche et l'appel ; le passage suivant relit son adresse).
+ */
+const unfetched = (e: unknown) => e instanceof Anthropic.APIError && e.status === 400
+  && (e.errorCode === "media_download_failed" || e.errorCode === "organization_url_fetch_disabled");
 
 const LEASE_MS = 6 * 60_000;
 /**
- * Lectures de pages TikTok à la fois, pour les miniatures pas encore rangées. 16/11 : 6 à la fois, ~900 en 6 min depuis les
- * serveurs de Convex, et TikTok ne répondait plus à la moitié du dernier lot (vidéos pourtant vivantes, lues une à une).
+ * Lectures de pages TikTok à la fois, pour les photos de profil pas encore rangées (les miniatures ne sont plus lues
+ * d'ici depuis le 14/12/2026). 16/11 : 6 à la fois, ~900 en 6 min depuis les serveurs de Convex, et TikTok ne répondait
+ * plus à la moitié du dernier lot (vidéos pourtant vivantes, lues une à une).
  */
 const TIKTOK_AT_ONCE = 2;
 /** Miniatures montrées à l'IA pour le genre d'un compte : ses vidéos les plus vues, tous types confondus (18/11). */
@@ -132,36 +140,39 @@ function pacer() {
 }
 type Slot = ReturnType<typeof pacer>;
 /**
- * Une image pour la lecture IA (miniature ou photo de profil) : rangée chez Swarm, sinon lue chez TikTok par le goulot.
- * Sans image, la raison : « disparue » (TikTok le dit : abandon), « sans réponse » (refus passager : reprise sans compter
- * d'essai), « sans miniature » / « sans photo », « image illisible » (un essai). Sans page chez Swarm (ni miniature
- * rangée) : la vidéo ou le compte n'est plus montré (sa page est partie au ménage d'une synchro), sa lecture est retirée
- * de la file — 16/11 : 93 « inconnue » sur un lot de 98, comptées comme des échecs ; la synchro la remet si elle revient.
+ * Une image pour la lecture IA. Sans image, la raison : « disparue » (TikTok le dit : abandon), « sans réponse » (refus
+ * passager : reprise sans compter d'essai), « sans miniature » / « sans photo », « image illisible » (un essai). Sans page
+ * chez Swarm (ni miniature rangée) : la vidéo ou le compte n'est plus montré (sa page est partie au ménage d'une
+ * synchro), sa lecture est retirée de la file — 16/11 : 93 « inconnue » sur un lot de 98, comptées comme des échecs ; la
+ * synchro la remet si elle revient.
  */
-type Fetched = { img: Img | null; why?: string; retry?: boolean; gone?: boolean; unshown?: boolean };
-async function coverFor(ctx: ActionCtx, slot: Slot, videoId: string): Promise<Fetched> {
-  const found: { url: string | null; handle: string | null } = await ctx.runQuery(internal.radarStore.coverLookup, { id: videoId });
-  let url = found.url;
-  if (!url && found.handle) {
-    const handle = found.handle;
-    const r: { url: string | null; gone: boolean; blank?: boolean } = await slot(() => ctx.runAction(internal.covers.ensure, { id: videoId, handle }));
-    url = r.url;
-    if (!url) return r.gone ? { img: null, gone: true, why: "disparue" } : r.blank ? { img: null, why: "sans miniature chez TikTok" } : { img: null, retry: true, why: "sans réponse" };
-  }
-  if (!url) return { img: null, unshown: true };
-  const img = await image(url);
+type Fetched = { img: Img | null; why?: string; retry?: boolean; gone?: boolean; unshown?: boolean; wait?: boolean };
+type Stored = { url: string | null; size?: number; type?: string };
+/**
+ * La miniature d'une vidéo : seulement celle que la copie de la synchro a rangée (copyMedia, convex/radarSync.ts). 14/12 :
+ * elle n'est plus copiée d'ici chez TikTok (covers.ensure, action dans l'action : l'attente des pages TikTok payée deux
+ * fois, et la même image recopiée ensuite par copyMedia, qui la jetait). Pas encore rangée : `wait`, reprise au passage
+ * suivant sans essai (radarStore, AI_WAIT_MS) ; copie notée en échec (mediaMiss : TikTok l'a dite disparue, ou sans
+ * miniature) : un essai, comme quand covers.ensure rendait « sans miniature » pendant sa pause de 6 h.
+ */
+async function coverFor(ctx: ActionCtx, videoId: string): Promise<Fetched> {
+  const found: Stored & { handle: string | null; miss?: boolean } = await ctx.runQuery(internal.radarStore.coverLookup, { id: videoId });
+  if (!found.url) return !found.handle ? { img: null, unshown: true } : found.miss ? { img: null, why: "miniature introuvable" } : { img: null, wait: true };
+  const img = image(found);
   return img ? { img } : { img: null, why: "image illisible" }; // rangée mais vide ou minuscule : réessayer n'y change rien
 }
+/** La photo de profil : rangée chez Swarm, sinon copiée chez TikTok par le goulot (covers.ensureAvatar, inchangé). */
 async function avatarFor(ctx: ActionCtx, slot: Slot, handle: string): Promise<Fetched> {
-  const found: { known: boolean; url: string | null } = await ctx.runQuery(internal.radarStore.avatarLookup, { handle });
-  let url = found.url;
-  if (!url) {
+  let found: Stored & { known: boolean } = await ctx.runQuery(internal.radarStore.avatarLookup, { handle });
+  if (!found.url) {
     if (!found.known) return { img: null, unshown: true };
     const r: { url: string | null; gone: boolean; blank?: boolean } = await slot(() => ctx.runAction(internal.covers.ensureAvatar, { handle }));
-    url = r.url;
-    if (!url) return r.gone ? { img: null, gone: true, why: "compte disparu" } : r.blank ? { img: null, why: "sans photo" } : { img: null, retry: true, why: "sans réponse" };
+    if (!r.url) return r.gone ? { img: null, gone: true, why: "compte disparu" } : r.blank ? { img: null, why: "sans photo" } : { img: null, retry: true, why: "sans réponse" };
+    // Copiée à l'instant : sa taille et son type se lisent dans _storage, comme pour une photo déjà rangée ; rangée mais
+    // pas dans un format d'image servi (avatarLookup ne la rend pas) : illisible, comme quand elle était téléchargée.
+    found = await ctx.runQuery(internal.radarStore.avatarLookup, { handle });
   }
-  const img = await image(url);
+  const img = image(found);
   return img ? { img } : { img: null, why: "image illisible" };
 }
 /** Réponse coupée par la limite de jetons : le JSON structuré ne se lit plus (« Unterminated string in JSON »). */
@@ -188,12 +199,11 @@ export const fillVideos = internalAction({
     }
     const client = newClient();
     let tin = 0, tout = 0;
-    const slot = pacer();
-    type Out = { videoId: string; ok: boolean; type?: string; text?: string; retry?: boolean; gone?: boolean; unshown?: boolean; why?: string };
+    type Out = { videoId: string; ok: boolean; type?: string; text?: string; retry?: boolean; gone?: boolean; unshown?: boolean; wait?: boolean; why?: string };
     const saveVideos = async (rs: Out[]) => { await ctx.runMutation(internal.radarStore.saveVideoAi, { items: rs.map(({ why: _w, ...x }) => x), now: Date.now() }); };
     const out: Out[] = await pool(ids, start, async (videoId): Promise<Out> => {
-      const { img, why, retry, gone, unshown } = await coverFor(ctx, slot, videoId);
-      if (!img) return { videoId, ok: false, why, retry, gone, unshown };
+      const { img, why, retry, gone, unshown, wait } = await coverFor(ctx, videoId);
+      if (!img) return { videoId, ok: false, why, retry, gone, unshown, wait };
       try {
         // 4 000 jetons : un long texte à l'écran en écriture non latine dépassait 1 500 (16/11, JSON coupé) ;
         // on ne paie que les jetons écrits.
@@ -209,17 +219,18 @@ export const fillVideos = internalAction({
       } catch (e) {
         console.error(`[ia vidéos] ${videoId} : ${e instanceof Error ? e.message : String(e)}`);
         if (transient(e)) return { videoId, ok: false, retry: true, why: "API indisponible" };
+        if (unfetched(e)) return { videoId, ok: false, retry: true, why: "image non téléchargée par l'API" };
         return { videoId, ok: false, why: cut(e) ? "réponse coupée" : "erreur" };
       }
     }, saveVideos);
     const whys = tally(out.map((x) => x.why));
-    const unshown = out.filter((x) => x.unshown).length;
+    const unshown = out.filter((x) => x.unshown).length, waiting = out.filter((x) => x.wait).length;
     const cost = tin * PRICE_IN + tout * PRICE_OUT;
     const left = await ctx.runQuery(internal.radarStore.aiLeft, { table: "videoAi", now: Date.now() });
     const capped = limit() !== null && out.length < ids.length;
     if (left && !capped && out.length === ids.length) await ctx.scheduler.runAfter(5_000, internal.radarAi.fillVideos, { token });
     else await ctx.runMutation(internal.radarStore.dropLease, { name: "ai-videos", token });
-    console.log(`[ia vidéos] ${out.length} lues, ${out.filter((x) => x.ok).length} réussies${unshown ? `, ${unshown} retirées (plus montrées)` : ""}${whys ? ` (échecs : ${whys})` : ""}, ${tin}+${tout} tokens, ${cost.toFixed(4)} $, ${left ? "il en reste" : "plus rien à lire"}`);
+    console.log(`[ia vidéos] ${out.length} lues, ${out.filter((x) => x.ok).length} réussies${unshown ? `, ${unshown} retirées (plus montrées)` : ""}${waiting ? `, ${waiting} miniatures pas encore rangées (passage suivant)` : ""}${whys ? ` (échecs : ${whys})` : ""}, ${tin}+${tout} tokens, ${cost.toFixed(4)} $, ${left ? "il en reste" : "plus rien à lire"}`);
     return { read: out.length, cost };
   },
 });
@@ -236,20 +247,25 @@ export const fillGender = internalAction({
     if (!rows.length) { await ctx.runMutation(internal.radarStore.dropLease, { name: "ai-gender", token }); return { read: 0, cost: 0 }; }
     const client = newClient();
     let tin = 0, tout = 0;
-    // Photo de profil et 3 miniatures, par le goulot (16/11 : 6 comptes × 4 images à la fois, par /avatar et /cover).
+    // Photo de profil par le goulot (16/11 : 6 comptes × 4 images à la fois, par /avatar et /cover), miniatures rangées.
     // Sans aucune image : reprise sans essai si TikTok n'a pas répondu, abandon si le compte a disparu, un essai sinon.
     const slot = pacer();
-    type Out = { handle: string; ok: boolean; gender?: string; self?: number; covers?: number; retry?: boolean; gone?: boolean; unshown?: boolean; why?: string };
+    type Out = { handle: string; ok: boolean; gender?: string; self?: number; covers?: number; retry?: boolean; gone?: boolean; unshown?: boolean; wait?: boolean; why?: string };
     const saveGenders = async (rs: Out[]) => { await ctx.runMutation(internal.radarStore.saveGender, { items: rs.map(({ why: _w, ...x }) => x), now: Date.now() }); };
-    const out: Out[] = await pool(rows, start, async ({ handle, ids }): Promise<Out> => {
-      const got = await Promise.all([avatarFor(ctx, slot, handle), ...ids.slice(0, GENDER_COVERS).map((id) => coverFor(ctx, slot, id))]);
+    const out: Out[] = await pool(rows, start, async ({ handle, ids, since }): Promise<Out> => {
+      const shots = await Promise.all(ids.slice(0, GENDER_COVERS).map((id) => coverFor(ctx, id)));
+      // Une miniature pas encore rangée (la copie de la synchro tourne) : le compte attend le passage suivant, sans essai
+      // ni photo de profil demandée, pour être lu sur les mêmes images. Entré dans la file depuis plus de AI_WAIT_MAX_MS :
+      // lu sur les miniatures rangées, celles qui manquent comptant comme un silence de TikTok.
+      if (shots.some((g) => g.wait) && start - (since ?? 0) < AI_WAIT_MAX_MS) return { handle, ok: false, wait: true };
+      const got = [await avatarFor(ctx, slot, handle), ...shots];
       const imgs = got.map((g) => g.img).filter((x): x is Img => x !== null);
       const covers = got.slice(1).map((g) => g.img).filter((x): x is Img => x !== null);
       // Sans miniature lisible, le contenu ne peut pas trancher : la photo de profil seule ne suffit plus (18/11).
       if (!covers.length) {
         if (got[0].gone) return { handle, ok: false, gone: true, why: "compte disparu" };
         if (got.every((g) => g.unshown)) return { handle, ok: false, unshown: true };
-        if (got.slice(1).some((g) => g.retry)) return { handle, ok: false, retry: true, why: "sans réponse" };
+        if (got.slice(1).some((g) => g.retry || g.wait)) return { handle, ok: false, retry: true, why: "sans réponse" };
         return { handle, ok: false, why: imgs.length ? "aucune miniature" : "aucune image" };
       }
       try {
@@ -274,16 +290,17 @@ export const fillGender = internalAction({
       } catch (e) {
         console.error(`[ia genre] @${handle} : ${e instanceof Error ? e.message : String(e)}`);
         if (transient(e)) return { handle, ok: false, retry: true, why: "API indisponible" };
+        if (unfetched(e)) return { handle, ok: false, retry: true, why: "image non téléchargée par l'API" };
         return { handle, ok: false, why: cut(e) ? "réponse coupée" : "erreur" };
       }
     }, saveGenders);
     const whys = tally(out.map((x) => x.why));
-    const unshown = out.filter((x) => x.unshown).length;
+    const unshown = out.filter((x) => x.unshown).length, waiting = out.filter((x) => x.wait).length;
     const cost = tin * PRICE_IN + tout * PRICE_OUT;
     const left = await ctx.runQuery(internal.radarStore.aiLeft, { table: "accountAi", now: Date.now() });
     if (left && out.length === rows.length) await ctx.scheduler.runAfter(5_000, internal.radarAi.fillGender, { token });
     else await ctx.runMutation(internal.radarStore.dropLease, { name: "ai-gender", token });
-    console.log(`[ia genre] ${out.length} comptes lus, ${out.filter((x) => x.ok).length} réussis${unshown ? `, ${unshown} retirés (plus montrés)` : ""}${whys ? ` (échecs : ${whys})` : ""}, ${tin}+${tout} tokens, ${cost.toFixed(4)} $, ${left ? "il en reste" : "plus rien à lire"}`);
+    console.log(`[ia genre] ${out.length} comptes lus, ${out.filter((x) => x.ok).length} réussis${unshown ? `, ${unshown} retirés (plus montrés)` : ""}${waiting ? `, ${waiting} en attente de miniatures pas encore rangées` : ""}${whys ? ` (échecs : ${whys})` : ""}, ${tin}+${tout} tokens, ${cost.toFixed(4)} $, ${left ? "il en reste" : "plus rien à lire"}`);
     return { read: out.length, cost };
   },
 });
