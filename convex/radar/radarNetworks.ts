@@ -582,6 +582,9 @@ export const attachFromSearch = internalMutation({
     step: v.optional(v.number()),
     fansUnknown: v.optional(v.array(v.string())),
     keepText: v.optional(v.boolean()),
+    // Le résumé du réseau de l'app est refait une fois, à la fin de sa recherche (finishNetworkSearch `refreshNet`), et
+    // non après chaque page qui rattache un compte : il relit tous ses comptes (24 en moyenne, 361 au plus le 14/12).
+    netAtEnd: v.optional(v.boolean()),
   },
   handler: (ctx, args): Promise<{ attached: number; signals: number; updated: number }> => attachFromSearchCore(ctx, args),
 });
@@ -597,7 +600,8 @@ async function attachFromSearchCore(
     step,
     fansUnknown,
     keepText,
-  }: { appId: Id<"radarApps">; videos: Infer<typeof signalInput>[]; foundBy: string; now: number; step?: number; fansUnknown?: string[]; keepText?: boolean },
+    netAtEnd,
+  }: { appId: Id<"radarApps">; videos: Infer<typeof signalInput>[]; foundBy: string; now: number; step?: number; fansUnknown?: string[]; keepText?: boolean; netAtEnd?: boolean },
 ): Promise<{ attached: number; signals: number; updated: number }> {
   const app = await ctx.db.get(appId);
   if (!app) return { attached: 0, signals: 0, updated: 0 };
@@ -623,7 +627,7 @@ async function attachFromSearchCore(
     if (r === "inserted") signals++;
     else if (r === "updated") updated++;
   }
-  if (attached) await refreshAppNet(ctx, appId, now);
+  if (attached && !netAtEnd) await refreshAppNet(ctx, appId, now);
   // La progression que l'écran affiche pendant la recherche.
   const ns = app.networkSearch;
   if (ns && ns.finishedAt === undefined) {
@@ -690,6 +694,8 @@ export const finishNetworkSearch = internalMutation({
     error: v.optional(v.string()),
     searched: v.boolean(),
     deep: v.optional(v.boolean()),
+    // Sa recherche a rattaché des comptes (pages passées avec `netAtEnd`) : le résumé de son réseau est refait ici, une fois.
+    refreshNet: v.optional(v.boolean()),
     // Ses hashtags payés avec succès : leur compteur lu juste avant, les vidéos rendues (radarNetworkMath.paidTags).
     tags: v.optional(
       v.array(
@@ -708,7 +714,8 @@ export const finishNetworkSearch = internalMutation({
       ),
     ),
   },
-  handler: async (ctx, { appId, now, outcome, error, searched, deep, tags }): Promise<void> => {
+  handler: async (ctx, { appId, now, outcome, error, searched, deep, refreshNet, tags }): Promise<void> => {
+    if (refreshNet) await refreshAppNet(ctx, appId, now);
     const app = await ctx.db.get(appId);
     if (!app) return;
     const p = app.networkSearch ?? { requestedAt: now, step: 0, steps: 0, attached: 0, signals: 0 };
@@ -1548,7 +1555,8 @@ async function networkSearchRun(ctx: ActionCtx, appId: Id<"radarApps"> | undefin
             // Une passe évitée, quel que soit le fournisseur qui l'aurait servie (radarUsage.saved.hashtag).
             usage.book.spare("hashtag", 1);
             // Lues sur leur page : un signal déjà rangé garde son texte à l'écran (son ordre diffère du payant, radarFreeMath).
-            if (skip.length) appAttached += (await ctx.runMutation(internal.radar.radarNetworks.attachFromSearch, { appId: app.id, videos: skip, foundBy: networkFoundBy(app.name, region), now, step: i + 1, keepText: true })).attached;
+            if (skip.length)
+              appAttached += (await ctx.runMutation(internal.radar.radarNetworks.attachFromSearch, { appId: app.id, videos: skip, foundBy: networkFoundBy(app.name, region), now, step: i + 1, keepText: true, netAtEnd: true })).attached;
             continue;
           }
           const failuresBefore = appFailures;
@@ -1656,6 +1664,7 @@ async function networkSearchRun(ctx: ActionCtx, appId: Id<"radarApps"> | undefin
                 now,
                 step: i + 1,
                 ...(unknown.length ? { fansUnknown: unknown } : {}),
+                netAtEnd: true,
               });
               appAttached += found.attached;
               // Ce que la page payée d'un hashtag a rapporté, servie par l'un ou l'autre fournisseur (mesure des règles du tri).
@@ -1698,6 +1707,7 @@ async function networkSearchRun(ctx: ActionCtx, appId: Id<"radarApps"> | undefin
         outcome,
         searched: complete,
         deep: app.deep && !truncated,
+        ...(appAttached > 0 ? { refreshNet: true } : {}),
         ...(paid.length ? { tags: paid } : {}),
         ...(outcome !== "done" && outcome !== "budget" && appError ? { error: appError } : {}),
       });
