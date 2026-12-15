@@ -56,6 +56,24 @@ export function writableDb(tables: Record<string, MemoryDoc[]>) {
 }
 
 export type CtxCall = { kind: "query" | "mutation" | "schedule"; name: string; args: Record<string, unknown> };
+
+/**
+ * L'écart voulu depuis les enregistrements de référence sur la recherche du réseau (15/12/2026, facture Convex) : le
+ * résumé du réseau d'une app est refait une fois, à la fin de sa recherche (`refreshNet` de finishNetworkSearch), et non
+ * après chaque page qui rattache un compte (`netAtEnd` de attachFromSearch). Ces deux arguments sont retirés des appels
+ * comparés ; le résumé final, le même, est prouvé à part (tests/radar/radar-recherches-bornees.test.ts).
+ */
+export function withoutNetAtEnd(c: CtxCall): CtxCall {
+  if (c.name === "radar/radarNetworks:attachFromSearch" && "netAtEnd" in c.args) {
+    const { netAtEnd: _n, ...args } = c.args;
+    return { ...c, args };
+  }
+  if (c.name === "radar/radarNetworks:finishNetworkSearch" && "refreshNet" in c.args) {
+    const { refreshNet: _r, ...args } = c.args;
+    return { ...c, args };
+  }
+  return c;
+}
 type Answer = (args: Record<string, unknown>) => unknown;
 
 /**

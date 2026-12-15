@@ -268,6 +268,9 @@ describe("miroir des apps : appRules et trackedCounts (L3)", () => {
     const w2 = JSON.parse(snapshot) as Record<string, MemoryDoc[]>;
     await reconcileAll(ctxOf(w2).ctx);
     shuffleRows(w2);
+    // Le calcul complet sur les lignes du miroir : la réconciliation a posé le compte des places (radarPlaces), retiré
+    // ici. Le compte des places a ses preuves à lui (tests/radar/radar-recherches-bornees.test.ts).
+    delete w2.radarPlaces;
     const after = await measure(w2, async (ctx) => counts(await trackedCounts(withAppMirror(ctx as never) as never)));
     expect(after.out).toEqual(before.out);
     // Les mêmes compteurs posés, dans le même ordre (les lignes du miroir suivent).

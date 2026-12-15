@@ -6,7 +6,7 @@ import { runNaming } from "../../convex/radar/radarNaming";
 import { runAccountReads, runNetworkSearch } from "../../convex/radar/radarNetworks";
 import { DEFAULT_BUDGET, nextQueries } from "../../convex/radar/radarSignalsMath";
 import { DISCOVERY_ROTATION } from "../../convex/radar/radarDiscoveryQueries";
-import { fakeActionCtx, handlerOf, type CtxCall } from "./action-ctx";
+import { fakeActionCtx, handlerOf, withoutNetAtEnd, type CtxCall } from "./action-ctx";
 
 /**
  * BASCULE ABSENTE = LE RADAR DE MAIN (20/11/2026). Les cinq tâches qui peuvent passer chez TikHub (découverte, courbe,
@@ -305,7 +305,8 @@ const comparable = (runs: Run[]) =>
     name: r.name,
     result: r.result,
     fetches: r.fetches.map(canon).sort(),
-    ctx: withoutL6(r).map(canon).sort(),
+    // Le résumé du réseau refait une fois par app (15/12/2026) : cf action-ctx.withoutNetAtEnd.
+    ctx: withoutL6(r).map(withoutNetAtEnd).map(canon).sort(),
   }));
 
 let savedEnv: Record<string, string | undefined>;
