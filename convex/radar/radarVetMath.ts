@@ -249,19 +249,43 @@ export function linkKey(appId: string, app: AppRule & { name: string }): number 
   return hash53(JSON.stringify([LINK_VERSION, appId, app.strong, app.weak ?? null, app.context ?? null, app.not ?? null, app.name]));
 }
 
-/** Le résumé tel que le compte le range (radarTracked.videoLink) : les drapeaux à faux et une date absente sont omis. */
-export type StoredLink = { key: number; citeAt?: number; quiet?: boolean; proven?: boolean };
+/**
+ * Les relevés du compte que le résumé a vus : `readAt` (relevé TikTok) et `igReadAt` (relevé Instagram) du compte tels
+ * que le relevé qui range le résumé les écrit. Seuls ces deux relevés insèrent des vidéos rangées et ils écrivent chacun
+ * le sien : un relevé qui ne refait pas le résumé (celui du code d'avant le 15/12/2026, après un retour arrière) le
+ * change, et le résumé ne vaut plus (`linkStillHolds`).
+ */
+export type LinkStamp = { readAt?: number; igReadAt?: number };
 
-export function storedLink(key: number, f: LinkFacts): StoredLink {
-  if (f.citeAt === null) return { key };
-  return { key, citeAt: f.citeAt, ...(f.quiet ? { quiet: true } : {}), ...(f.proven ? { proven: true } : {}) };
+/** Le résumé tel que le compte le range (radarTracked.videoLink) : les drapeaux à faux et une date absente sont omis. */
+export type StoredLink = LinkStamp & { key: number; citeAt?: number; quiet?: boolean; proven?: boolean };
+
+export function storedLink(key: number, stamp: LinkStamp, f: LinkFacts): StoredLink {
+  const at = { ...(stamp.readAt !== undefined ? { readAt: stamp.readAt } : {}), ...(stamp.igReadAt !== undefined ? { igReadAt: stamp.igReadAt } : {}) };
+  if (f.citeAt === null) return { key, ...at };
+  return { key, ...at, citeAt: f.citeAt, ...(f.quiet ? { quiet: true } : {}), ...(f.proven ? { proven: true } : {}) };
 }
 
 export const factsOfStored = (s: StoredLink): LinkFacts => ({ citeAt: s.citeAt ?? null, quiet: s.quiet === true, proven: s.proven === true });
 
-/** Le résumé à ranger sur un compte, de ses vidéos rangées (les plus récentes d'abord) et de son app ; sans app, aucun. */
-export function linkOfAccount(app: (AppRule & { _id: string; name: string }) | null, recent: readonly LinkVideo[]): StoredLink | undefined {
-  return app ? storedLink(linkKey(app._id, app), linkFacts(recent, app, app.name)) : undefined;
+/**
+ * Le résumé rangé sur ce compte vaut-il encore pour cette app ? Même app, mêmes motifs, même nom, même règle (`linkKey`),
+ * et aucun relevé du compte depuis le sien (`readAt`, `igReadAt`).
+ */
+export function linkStillHolds(
+  s: StoredLink | undefined,
+  account: LinkStamp,
+  app: AppRule & { _id: string; name: string },
+): s is StoredLink {
+  return !!s && s.key === linkKey(app._id, app) && s.readAt === account.readAt && s.igReadAt === account.igReadAt;
+}
+
+/**
+ * Le résumé à ranger sur un compte, de ses vidéos rangées (les plus récentes d'abord), de son app et de ses relevés
+ * tels que ce relevé les écrit ; sans app, aucun.
+ */
+export function linkOfAccount(app: (AppRule & { _id: string; name: string }) | null, recent: readonly LinkVideo[], stamp: LinkStamp): StoredLink | undefined {
+  return app ? storedLink(linkKey(app._id, app), stamp, linkFacts(recent, app, app.name)) : undefined;
 }
 
 // ─── Un passage du filtre ────────────────────────────────────────────────────

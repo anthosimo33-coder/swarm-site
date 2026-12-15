@@ -50,6 +50,10 @@ export async function fillStep(ctx: MutationCtx, step: Step): Promise<Step> {
 /**
  * Le remplissage, de bout en bout : à lancer une fois après le déploiement (`npx convex run radar/radarIdeaLabels:fill
  * '{}'`), relançable pour vérifier (rend `fixed` : 0 attendu). Chaque pas planifie le suivant tout de suite.
+ *
+ * À RELANCER aussi après un retour arrière suivi d'un nouveau déploiement : le code d'avant écrit les idées sans tenir
+ * leurs libellés, et le miroir reste déclaré complet. Tant qu'il n'est pas relancé, l'appel au modèle peut voir des
+ * libellés d'avant le retour arrière (et pas les idées nées pendant) ; relancé, il les corrige et en rend le nombre.
  */
 export const fill = internalMutation({
   args: { phase: v.optional(v.union(v.literal("ideas"), v.literal("rows"))), cursor: v.optional(v.union(v.string(), v.null())), fixed: v.optional(v.number()) },

@@ -971,8 +971,9 @@ export const applyAccountRead = internalMutation({
       best7d: best,
       // Sa vidéo la plus récente, pour le contrôle de la liste au prochain relevé gratuit (`newestOf`, levier L4).
       newest: newestOf(recent),
-      // Ce que ses vidéos disent de son lien à son app (son app d'après ce relevé), pour l'export (radarVetMath.linkFacts).
-      videoLink: linkOfAccount(app, recent),
+      // Ce que ses vidéos disent de son lien à son app (son app d'après ce relevé), pour l'export (radarVetMath.linkFacts),
+      // avec les relevés du compte tels que ce patch les laisse.
+      videoLink: linkOfAccount(app, recent, { readAt: now, igReadAt: acc.igReadAt }),
       ...(offTopic ? { status: "paused" as const, pausedReason: "offTopic" as const } : acc.proofAt === undefined && acc.readAt === undefined ? { proofAt: now } : {}),
     });
     if (own && (offTopic || verdict.kind === "move")) {

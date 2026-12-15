@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { MARKET_CURRENCY } from "./radarMarketMath";
 import { videoCitesApp } from "./radarNetworkMath";
 import { storeUrl } from "./radarStoreMath";
-import { factsOfStored, linkKey, linkScanner, linkVerdict, proofDetail } from "./radarVetMath";
+import { factsOfStored, linkScanner, linkStillHolds, linkVerdict, proofDetail } from "./radarVetMath";
 
 /**
  * Les pages de l'export vers Swarm (convex/swarmExport) : ce qui part de chaque table, réduit et filtré. À part des
@@ -219,13 +219,14 @@ const provenWithoutVideos = (t: Doc<"radarTracked">, app: Doc<"radarApps">): boo
  * radarVetMath.staleVideoProof), ou rien. La règle : radarVetMath.linkScanner.
  *
  * Son relevé en range le résumé sur le compte (`videoLink`, 15/12/2026) : quand il vaut encore pour son app (même app,
- * mêmes motifs, même nom, même version de la règle : radarVetMath.linkKey), le verdict s'en tire sans rien lire. Sinon
- * (compte pas encore relevé depuis, app ou motifs changés), ses vidéos sont relues comme avant, au plus court (15/11/2026 :
+ * mêmes motifs, même nom, même version de la règle, aucun relevé du compte depuis : radarVetMath.linkStillHolds), le
+ * verdict s'en tire sans rien lire. Sinon (compte pas encore relevé depuis, app ou motifs changés, relevé par le code
+ * d'avant après un retour arrière), ses vidéos sont relues comme avant, au plus court (15/11/2026 :
  * les 88 pages de `tracked` prenaient 69 s en prod) : des plus récentes aux plus anciennes, l'âge se décide à la première
  * qui cite l'app, la preuve à la deuxième (`VET_MIN_VIDEOS`) ; le reste, sur les 30.
  */
 async function videoLink(ctx: QueryCtx, t: Doc<"radarTracked">, app: Doc<"radarApps">, now: number): Promise<"proven" | "stale" | "none"> {
-  if (t.videoLink && t.videoLink.key === linkKey(app._id, app)) return linkVerdict(factsOfStored(t.videoLink), now);
+  if (linkStillHolds(t.videoLink, t, app)) return linkVerdict(factsOfStored(t.videoLink), now);
   const scan = linkScanner(app, app.name);
   for await (const x of ctx.db.query("radarTrackedVideos").withIndex("by_account_published", (q) => q.eq("accountId", t._id)).order("desc")) {
     if (scan.full()) break;

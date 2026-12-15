@@ -427,8 +427,19 @@ export const radarTables = {
     addedAt: v.number(),
     // Ce que ses 30 dernières vidéos rangées disent de son lien à son app, sans l'heure (radarVetMath.linkFacts), posé par
     // chaque relevé (TikTok et Instagram, 15/12/2026) : l'export vers Kopycat en tire son verdict au lieu de relire ses
-    // vidéos. `key` : l'app et ses motifs d'alors (radarVetMath.linkKey) ; elle ne vaut plus, ou absent : vidéos relues.
-    videoLink: v.optional(v.object({ key: v.number(), citeAt: v.optional(v.number()), quiet: v.optional(v.boolean()), proven: v.optional(v.boolean()) })),
+    // vidéos. `key` : l'app et ses motifs d'alors (radarVetMath.linkKey) ; `readAt`, `igReadAt` : ceux du compte au même
+    // relevé (un relevé qui ne range pas de résumé, celui du code d'avant, les change). L'un ou l'autre ne vaut plus, ou
+    // absent : vidéos relues.
+    videoLink: v.optional(
+      v.object({
+        key: v.number(),
+        readAt: v.optional(v.number()),
+        igReadAt: v.optional(v.number()),
+        citeAt: v.optional(v.number()),
+        quiet: v.optional(v.boolean()),
+        proven: v.optional(v.boolean()),
+      }),
+    ),
   })
     .index("by_handle", ["platform", "handle"])
     .index("by_app", ["appId"])

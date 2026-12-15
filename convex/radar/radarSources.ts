@@ -145,7 +145,7 @@ export const applyIgRead = internalMutation({
       newest: newestOf(latest),
       // Ses Reels comptent aussi dans les 30 dernières vidéos que l'export lit pour son lien à son app : le résumé est refait
       // sur elles (radarVetMath.linkFacts ; un Reel ne cite rien, il repousse une vidéo TikTok hors des 30).
-      videoLink: linkOfAccount(app, latest),
+      videoLink: linkOfAccount(app, latest, { readAt: acc.readAt, igReadAt: now }),
     });
 
     let promoted = 0;

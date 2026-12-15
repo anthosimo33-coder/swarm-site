@@ -223,6 +223,9 @@ const withoutLink = (ws: MemoryWrite[]) =>
 const tablesWithoutLink = (t: Record<string, MemoryDoc[]>) =>
   Object.fromEntries(Object.entries(t).map(([k, docs]) => [k, k === "radarTracked" ? docs.map((d) => Object.fromEntries(Object.entries(d).filter(([f]) => f !== "videoLink"))) : docs]));
 
+/** Les relevés d'un compte tels qu'il les porte (ceux que son résumé doit avoir vus). */
+const stampOf = (t: MemoryDoc) => ({ readAt: t.readAt as number | undefined, igReadAt: t.igReadAt as number | undefined });
+
 /** Les 30 dernières vidéos d'un compte, relues en base (l'ordre de l'index : publication, puis création). */
 const dbWindow = (tables: Record<string, MemoryDoc[]>, accountId: string) =>
   tables.radarTrackedVideos
@@ -281,7 +284,7 @@ describe("A1 : le relevé lit ses 30 dernières vidéos d'abord, tout en mémoir
         const { b } = await sideBySide(seed, mode);
         const acc = b.tables.radarTracked.find((x) => x._id === b.accountId)!;
         const app = b.tables.radarApps.find((x) => x._id === acc.appId)!;
-        expect(acc.videoLink, `${mode} ${seed}`).toEqual(linkOfAccount(app as never, dbWindow(b.tables, b.accountId) as never));
+        expect(acc.videoLink, `${mode} ${seed}`).toEqual(linkOfAccount(app as never, dbWindow(b.tables, b.accountId) as never, stampOf(acc)));
       }
     }
   });
@@ -413,7 +416,7 @@ function exportWorld(seed: number) {
 function storeLinks(tables: Record<string, MemoryDoc[]>) {
   for (const t of tables.radarTracked) {
     const app = tables.radarApps.find((a) => a._id === t.appId) ?? null;
-    const link = linkOfAccount(app as never, dbWindow(tables, t._id) as never);
+    const link = linkOfAccount(app as never, dbWindow(tables, t._id) as never, stampOf(t));
     if (link) t.videoLink = link;
   }
 }
@@ -518,16 +521,54 @@ describe("E1 : l'export tire le lien d'un compte du résumé rangé par son rele
     const tables = w.tables;
     await run(applyAccountRead, ctxOf(tables).ctx, { accountId: acc._id, videos: [], light: [{ videoId: "75000", views: 10 }], now: NOW });
     const after = () => tables.radarTracked.find((x) => x._id === acc._id)!;
-    expect(after().videoLink).toEqual(linkOfAccount(apps[0] as never, dbWindow(tables, acc._id) as never));
+    expect(after().videoLink).toEqual(linkOfAccount(apps[0] as never, dbWindow(tables, acc._id) as never, stampOf(after())));
     expect((after().videoLink as { proven?: boolean }).proven).toBe(true);
     const reels = Array.from({ length: 30 }, (_, k) => ({ code: `RE${k}`, url: `https://www.instagram.com/reel/RE${k}/`, publishedAt: NOW - k * 60_000, views: 100, likes: 1, comments: 0 }));
     await run(applyIgRead, ctxOf(tables).ctx, { accountId: acc._id, reels, now: NOW });
-    expect(after().videoLink).toEqual(linkOfAccount(apps[0] as never, dbWindow(tables, acc._id) as never));
+    expect(after().videoLink).toEqual(linkOfAccount(apps[0] as never, dbWindow(tables, acc._id) as never, stampOf(after())));
     expect((after().videoLink as { citeAt?: number }).citeAt).toBeUndefined();
     // Et l'export d'avant, sur cette base, dit la même chose.
     const plain = clone(tables);
     for (const t of plain.radarTracked) delete t.videoLink;
     expect((await trackedRows(exportPage, tables, NOW)).rows).toEqual((await trackedRows(oldExportPage as never, plain, NOW)).rows);
+  });
+
+  it("retour arrière : un relevé par le code d'avant (sans résumé) change ses vidéos — le résumé resté sur le compte ne vaut plus", async () => {
+    let changed = 0;
+    for (const seed of [3_101, 3_102, 3_103, 3_104, 3_105, 3_106, 3_107, 3_108]) {
+      for (const mode of ["free", "paid"] as const) {
+        // Le compte relevé par le code d'aujourd'hui : son résumé est rangé.
+        const a = readWorld(seed, mode);
+        await run(applyAccountRead, ctxOf(a.tables).ctx, clone(a.args));
+        const acc = () => a.tables.radarTracked.find((x) => x._id === a.accountId)!;
+        if (!acc().videoLink) continue;
+        const before = (await trackedRows(exportPage, a.tables, NOW)).rows.find((x) => x.id === a.accountId)?.status;
+        // Retour arrière : le relevé d'avant (figé) insère des vidéos qui citent l'app, ou pas, et ne refait pas le résumé.
+        const w = world(seed + 50);
+        const handle = acc().handle as string;
+        const later = NOW + DAY;
+        const cites = w.r() < 0.5;
+        const videos = Array.from({ length: 3 }, (_, k) =>
+          scraped(handle, `79${seed}${k}`, later - k * HOUR, 1_000, w.r, { caption: cites ? "ownapp encore" : "rien a voir", hook: undefined }),
+        );
+        vi.setSystemTime(later);
+        await oldApplyAccountRead(withAppMirror(ctxOf(a.tables).ctx) as never, { accountId: a.accountId as Id<"radarTracked">, videos, now: later });
+        vi.setSystemTime(NOW);
+        expect(acc().videoLink).toBeDefined();
+        // L'export d'aujourd'hui rend ce que rend l'export d'avant sur la même base.
+        const plain = clone(a.tables);
+        for (const t of plain.radarTracked) delete t.videoLink;
+        for (const now of [later, later + 30 * DAY, later + 60 * DAY]) {
+          const neu = await trackedRows(exportPage, a.tables, now);
+          const old = await trackedRows(oldExportPage as never, plain, now);
+          expect(neu.rows).toEqual(old.rows);
+        }
+        const after = (await trackedRows(oldExportPage as never, a.tables, later + 60 * DAY)).rows.find((x) => x.id === a.accountId)?.status;
+        if (after !== undefined && after !== before) changed++;
+      }
+    }
+    // Des comptes dont le verdict a changé avec ces vidéos : le résumé d'avant, s'il valait, aurait menti.
+    expect(changed).toBeGreaterThan(0);
   });
 
   it("garde : seuls les deux relevés et la graine e2e écrivent les vidéos d'un compte de façon à changer ce que dit le lien", () => {
