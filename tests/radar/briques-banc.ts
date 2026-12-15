@@ -5,7 +5,7 @@ import { runAccountReads, runNetworkSearch } from "../../convex/radar/radarNetwo
 import * as radarSignals from "../../convex/radar/radarSignals";
 import { runTranscripts } from "../../convex/radar/radarSources";
 import { DEFAULT_BUDGET } from "../../convex/radar/radarSignalsMath";
-import { drive, fakeActionCtx, handlerOf, writableDb, type CtxCall } from "./action-ctx";
+import { drive, fakeActionCtx, handlerOf, withoutNetAtEnd, writableDb, type CtxCall } from "./action-ctx";
 
 /**
  * LE BANC DES BRIQUES GRATUITES (20/11/2026), écrit pour tourner TEL QUEL sur main et sur la bascule TikHub : il
@@ -373,4 +373,5 @@ export const canon = (x: unknown): string =>
   JSON.stringify(x, (_k, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))) : v));
 
 /** La forme comparée : appels triés (les relevés payants partent 8 de front : leur ordre dépend des réponses, pas du code). */
-export const comparable = (r: Run) => ({ name: r.name, result: r.result, fetches: r.fetches.map(canon).sort(), ctx: r.ctx.map(canon).sort() });
+// Le résumé du réseau refait une fois par app (15/12/2026) : cf `withoutNetAtEnd`.
+export const comparable = (r: Run) => ({ name: r.name, result: r.result, fetches: r.fetches.map(canon).sort(), ctx: r.ctx.map(withoutNetAtEnd).map(canon).sort() });

@@ -15,13 +15,13 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalMutation } from "./functions";
-import { mirrorReady, upsertRow } from "./radarAppRulesSync";
+import { mirrorReady, notePlaces, otherPlaceOf, placeOf, setPlaces, upsertRow } from "./radarAppRulesSync";
 import type { AppLite } from "./radarSignals";
 
 export { mirrorReady };
 
 /** Les lignes, dans l'ordre de leurs apps (création ; la première citée l'emporte, cf radarNetworkMath.findApp). */
-const byAppOrder = (a: Doc<"radarAppRules">, b: Doc<"radarAppRules">) => a.appAt - b.appAt || (a.appId < b.appId ? -1 : a.appId > b.appId ? 1 : 0);
+export const byAppOrder = (a: Doc<"radarAppRules">, b: Doc<"radarAppRules">) => a.appAt - b.appAt || (a.appId < b.appId ? -1 : a.appId > b.appId ? 1 : 0);
 
 /** Une ligne, telle que `appLite` rend son app. */
 export const liteOfRow = (r: Doc<"radarAppRules">): AppLite => ({
@@ -79,6 +79,7 @@ export async function reconcileStep(ctx: MutationCtx, step: Step): Promise<Step>
     for (const row of page.page) {
       if (await db.get(row.appId)) continue;
       await db.delete(row._id);
+      await notePlaces(db, row, null);
       fixed++;
     }
     if (!page.isDone) return { ...step, cursor: page.continueCursor, fixed };
@@ -87,6 +88,12 @@ export async function reconcileStep(ctx: MutationCtx, step: Step): Promise<Step>
     for (const app of late) fixed += await upsertRow(db, app._id, app);
     const s = await db.query("radarSettings").withIndex("by_key", (q) => q.eq("key", "global")).first();
     if (s) await db.patch(s._id, { appRulesReady: true, appRulesCheckedAt: Date.now(), appRulesFixed: fixed });
+    // Le compte des places refait sur les lignes, dans cette transaction (une fois par jour, ~0,4 Mo) : son écart avec
+    // le compte tenu ligne à ligne est rangé (radarPlaces.fixed), il doit rester à 0.
+    if (s) {
+      const rows = await countedRows(ctx);
+      await setPlaces(db, rows.reduce((n, r) => n + placeOf(r), 0), rows.reduce((n, r) => n + otherPlaceOf(r), 0), Date.now());
+    }
     return { phase: "done", cursor: null, fixed, startedAt: step.startedAt };
   }
   return step;

@@ -353,6 +353,19 @@ export const radarTables = {
   })
     .index("by_app", ["appId"])
     .index("by_tracked_count", ["trackedCount"]),
+  // LE COMPTE DES PLACES (15/12/2026, facture Convex) : la somme, sur les lignes du miroir radarAppRules, des places que
+  // les apps prennent (comptes moins comptes « hors sujet », cf radarSignals.trackedCounts), et celle des apps qui ne
+  // sont concurrentes d'aucun projet. Une seule ligne (`key` « global »), tenue dans la même transaction que chaque
+  // ligne du miroir (convex/radar/radarAppRulesSync, notePlaces), recalculée par la réconciliation de chaque jour.
+  // Sans elle, le compteur des places relit les ~1 600 lignes des apps qui ont des comptes (0,4 Mo) à chaque page de
+  // recherche qui croise un auteur pas encore suivi.
+  radarPlaces: defineTable({
+    key: v.literal("global"),
+    total: v.number(),
+    others: v.number(),
+    at: v.number(), // posé (premier calcul complet), ou corrigé par une réconciliation
+    fixed: v.optional(v.number()), // écart corrigé par la dernière réconciliation qui en a trouvé un : il doit rester à 0
+  }).index("by_key", ["key"]),
   radarTracked: defineTable({
     platform: v.literal("tiktok"),
     handle: v.string(),
