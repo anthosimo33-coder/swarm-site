@@ -291,6 +291,11 @@ describe("compte des places : une page de recherche ne relit plus les lignes du 
     const apps = p.w.tables.radarApps;
     const other = apps.find((a) => a.slug !== "cible" && (a.trackedCount as number) > 5 && (a.rivalOf as string[]).length === 0)!;
     const rival = apps.find((a) => (a.rivalOf as string[]).length > 0 && (a.trackedCount as number) > 0)!;
+    // Une app qui prend des places, effacée : le compte les rend.
+    const gone = apps.find((a) => a._id !== other._id && a._id !== rival._id && a.slug !== "cible" && (a.trackedCount as number) > 3 && !(a.net as { offTopic?: number } | undefined)?.offTopic)!;
+    const goneRow = () => p.w.tables.radarAppRules.find((r) => r.appId === gone._id) as Parameters<typeof placeOf>[0];
+    const goneTakes = placeOf(goneRow());
+    expect(goneTakes).toBeGreaterThan(0);
     const steps: [string, () => Promise<unknown>][] = [
       ["page qui rattache des comptes", () => run(attachFromSearch, ctx, { appId: p.target._id, videos: p.videos, foundBy: "réseau Cible", now: NOW, step: 2 })],
       [
@@ -306,6 +311,14 @@ describe("compte des places : une page de recherche ne relit plus les lignes du 
       ["l'app devient concurrente", () => mctx.db.patch(other._id, { rivalOf: ["projet-a"] })],
       ["création avec des comptes", () => mctx.db.insert("radarApps", { slug: "neuve", name: "Neuve", rivalOf: [], strong: ["neuve"], weak: [], context: [], searches: [], status: "active", source: "manual", createdAt: NOW, trackedCount: 6 })],
       ["effacement", () => mctx.db.delete(other._id)],
+      [
+        "effacement d'une app qui prend des places",
+        async () => {
+          const before = placesDoc(p.w.tables)!.total;
+          await mctx.db.delete(gone._id);
+          expect(placesDoc(p.w.tables)!.total).toBe(before - goneTakes);
+        },
+      ],
       ["recompte de l'app sans compteur", () => trackedCounts(mctx as never)],
     ];
     expect(placesDoc(p.w.tables)).toEqual(placesOfRows(p.w.tables));
