@@ -1,8 +1,9 @@
 /**
- * RADAR — IDÉES D'ACCROCHES d'une app (règles et validation : convex/radar/radarIdeasMath). Toutes les 15 min, les
- * vidéos en file (entrées au relevé de leur compte, ou rattrapées sur les 45 derniers jours au premier passage) partent
- * chez Claude Haiku, une app par appel, avec les idées déjà connues de cette app ; chacune rejoint une idée ou en ouvre
- * une. Une idée reprise par deux comptes au moins tient son format dans radarFormats (clé `idee:<id>`) : il part vers
+ * RADAR — IDÉES D'ACCROCHES d'une app (règles et validation : convex/radar/radarIdeasMath). Les vidéos en file (entrées
+ * au relevé de leur compte, ou rattrapées sur les 45 derniers jours au premier passage) partent chez Claude Haiku, une
+ * app par appel, avec les idées déjà connues de cette app ; chacune rejoint une idée ou en ouvre une. Depuis le
+ * 15/12/2026, une fois par semaine : pendant les 24 h qui précèdent chaque synchro de Kopycat (le regroupement,
+ * radarIdeasMath.ideaWindowOpen), toutes les 15 min ; hors de là, la tâche ne fait rien. Une idée reprise par deux comptes au moins tient son format dans radarFormats (clé `idee:<id>`) : il part vers
  * Kopycat comme les autres formats (export, synchro), qui écarte les formats de gabarit qu'elle couvre.
  * Payé sur le poste « Analyse IA » du budget du Radar, coupé le premier ; sans ANTHROPIC_API_KEY, rien ne part.
  */
@@ -28,7 +29,10 @@ import {
   knownForPrompt,
   placeIdeas,
   sharedSince,
-  IDEA_AI_WAIT_MS,
+  ideaDueAt,
+  ideaFailAt,
+  ideaWindowOpen,
+  nextIdeaWindow,
   IDEA_BATCH,
   IDEA_GATHER_MS,
   IDEA_KNOWN_WINDOW_MS,
@@ -45,9 +49,15 @@ import {
 
 /** Sous ce reste d'enveloppe, on n'appelle pas (un appel coûte moins d'un cent). */
 const MIN_ALLOWANCE_USD = 0.01;
-/** Appels au modèle par passage, une app chacun (IDEA_BATCH accroches au plus), dans BUDGET_MS. */
-export const IDEA_CALLS_PER_RUN = 12;
-const BUDGET_MS = 4 * 60_000;
+/**
+ * Appels au modèle par passage, une app chacun (IDEA_BATCH accroches au plus), dans BUDGET_MS. 15/12/2026 : 40 et 7 min
+ * (12 et 4 min avant). Une semaine de vidéos part désormais en 96 passages (24 h de regroupement) au lieu de 672 :
+ * ~1 200 à 1 600 appels par semaine estimés (prod, 14/12 : 122 000 vidéos par semaine sur ~1 000 apps), quand 96 × 12
+ * n'en laissait que 1 152. 96 × 40 = 3 840 au plus. Un passage dure au plus 7 min plus un appel (60 s, un essai de
+ * plus : ~9 min), sous les 10 min d'une action et avant le passage suivant.
+ */
+export const IDEA_CALLS_PER_RUN = 40;
+const BUDGET_MS = 7 * 60_000;
 export const IDEA_MAX_TOKENS = 16_000;
 /** Rattrapage : vidéos lues par page de l'index by_published, pages par passage. */
 export const IDEA_BACKFILL_PAGE = 400;
@@ -76,12 +86,13 @@ const memberValidator = v.object({
 type Member = Doc<"radarIdeas">["members"][number];
 
 /**
- * Met une vidéo neuve en file (relevé TikTok ou Instagram) : elle part avec les autres vidéos de son app, IDEA_GATHER_MS
- * plus tard (sans texte TikTok, sa miniature aura en général été lue par l'IA d'ici là, videoAi).
+ * Met une vidéo neuve en file (relevé TikTok ou Instagram) : elle part avec les autres vidéos de son app au prochain
+ * regroupement, la veille de la synchro (sans texte TikTok, à celui d'après : sa miniature est lue par l'IA après la
+ * synchro qui l'exporte, videoAi) — radarIdeasMath.ideaDueAt.
  */
 export async function queueIdea(ctx: MutationCtx, x: { videoId: string; appId: Id<"radarApps">; publishedAt: number; hook?: string }, now: number) {
   if (now - x.publishedAt > IDEA_WINDOW_MS) return;
-  await ctx.db.insert("radarIdeaQueue", { videoId: x.videoId, appId: x.appId, dueAt: now + (hookKey(x.hook) ? IDEA_GATHER_MS : Math.max(IDEA_GATHER_MS, IDEA_AI_WAIT_MS)), tries: 0 });
+  await ctx.db.insert("radarIdeaQueue", { videoId: x.videoId, appId: x.appId, dueAt: ideaDueAt(now, !!hookKey(x.hook)), tries: 0 });
 }
 
 const stateOf = (i: Doc<"radarIdeas">): IdeaState => ({
@@ -268,7 +279,8 @@ export const applyIdeas = internalMutation({
     place: v.array(v.id("radarIdeaQueue")),
     retry: v.array(v.object({ id: v.id("radarIdeaQueue"), tries: v.number() })),
     drop: v.array(v.id("radarIdeaQueue")),
-    // Lignes d'un appel raté : reprises un jour plus tard, retirées au bout de IDEA_MAX_TRIES essais.
+    // Lignes d'un appel raté : reprises une heure plus tard ou au regroupement suivant (radarIdeasMath.ideaFailAt),
+    // retirées au bout de IDEA_MAX_TRIES essais.
     fail: v.optional(v.array(v.id("radarIdeaQueue"))),
   },
   handler: async (ctx, { now, appId, groups, newIdeas, place, retry, drop, fail }) => {
@@ -305,12 +317,13 @@ export const applyIdeas = internalMutation({
       await syncIdeaFormat(ctx, doc, now);
     }
     for (const id of [...place, ...drop]) if (await ctx.db.get(id)) await ctx.db.delete(id);
-    for (const r of retry) if (await ctx.db.get(r.id)) await ctx.db.patch(r.id, { tries: r.tries, dueAt: now + IDEA_AI_WAIT_MS });
+    // Sans texte encore (ou app en pause) : au regroupement suivant, la semaine d'après (15/12/2026 ; un jour avant).
+    for (const r of retry) if (await ctx.db.get(r.id)) await ctx.db.patch(r.id, { tries: r.tries, dueAt: nextIdeaWindow(now) });
     for (const id of fail ?? []) {
       const r = await ctx.db.get(id);
       if (!r) continue;
       if (r.tries + 1 >= IDEA_MAX_TRIES) await ctx.db.delete(id);
-      else await ctx.db.patch(id, { tries: r.tries + 1, dueAt: now + IDEA_AI_WAIT_MS });
+      else await ctx.db.patch(id, { tries: r.tries + 1, dueAt: ideaFailAt(now, r.tries) });
     }
     return { placed, ideas: created.size };
   },
@@ -330,9 +343,11 @@ export function groupsOf(work: Pick<IdeaWork, "candidates" | "known">, answer: u
 
 export const runIdeas = internalAction({
   args: {},
-  handler: async (ctx): Promise<{ skipped: "no-key" | "budget" } | { placed: number; calls: number; usd: number }> => {
+  handler: async (ctx): Promise<{ skipped: "no-key" | "budget" | "closed" } | { placed: number; calls: number; usd: number }> => {
     if (!process.env.ANTHROPIC_API_KEY) return { skipped: "no-key" };
     const start = Date.now();
+    // Hors du regroupement de la veille de synchro (15/12/2026) : rien, pas même une lecture.
+    if (!ideaWindowOpen(start)) return { skipped: "closed" };
     for (let i = 0; i < IDEA_BACKFILL_PAGES; i++) {
       const r: { done: boolean } = await ctx.runMutation(internal.radar.radarIdeas.ideaBackfillPage, { now: start });
       if (r.done) break;
@@ -357,7 +372,7 @@ export const runIdeas = internalAction({
         await ctx.runMutation(internal.radar.radarIdeas.applyIdeas, { now, appId: work.appId, groups: [], newIdeas: [], ...queueOnly });
         continue;
       }
-      // Un appel raté : ses vidéos sont reprises un jour plus tard (IDEA_MAX_TRIES fois), jamais en boucle à chaque passage.
+      // Un appel raté : ses vidéos sont reprises plus tard (ideaFailAt, IDEA_MAX_TRIES fois), jamais en boucle à chaque passage.
       const failed = async (why: string) => {
         errors++;
         lastError = why;

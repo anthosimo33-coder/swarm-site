@@ -7,17 +7,17 @@ import type { DataModel, Doc, Id } from "../_generated/dataModel";
  * radarApps n'a à y penser. Ce module n'importe rien du Radar (pas de cycle avec functions.ts).
  *
  * Une ligne recopie de son app : son ordre (`appAt`, sa date de création), ses motifs (radarSignals.appLite), son
- * compteur de comptes (`trackedCount`) et ses comptes « hors sujet » (`net.offTopic`). Rien d'autre : c'est ce qui la
- * rend 5 fois plus légère que l'app.
+ * compteur de comptes (`trackedCount`), ses comptes « hors sujet » (`net.offTopic`) et, depuis le 15/12/2026, si elle
+ * est un doublon fondu (`merged`, de `mergedInto`). Rien d'autre : c'est ce qui la rend 5 fois plus légère que l'app.
  */
 
 type Db = GenericDatabaseWriter<DataModel>;
 export type RuleRow = Omit<Doc<"radarAppRules">, "_id" | "_creationTime">;
 
 /** Les champs d'une app qui changent sa ligne : une écriture qui n'en touche aucun ne lit même pas le miroir. */
-export const MIRRORED_FIELDS = ["status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount", "net"] as const;
+export const MIRRORED_FIELDS = ["status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount", "net", "mergedInto"] as const;
 /** Les champs de la ligne, dans l'ordre (comparaison et écriture). */
-const ROW_FIELDS = ["appAt", "status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount", "offTopic"] as const;
+const ROW_FIELDS = ["appAt", "status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount", "offTopic", "merged"] as const;
 type RowField = (typeof ROW_FIELDS)[number];
 
 /** La ligne d'une app. */
@@ -34,6 +34,8 @@ export function ruleRowOf(app: Doc<"radarApps">): RuleRow {
     ...(app.not !== undefined ? { not: app.not } : {}),
     ...(app.trackedCount !== undefined ? { trackedCount: app.trackedCount } : {}),
     ...(app.net?.offTopic !== undefined ? { offTopic: app.net.offTopic } : {}),
+    // Version 2 (15/12/2026) : le doublon fondu, pour les lecteurs qui écartent les renvois (radarStore.dueStoreApps).
+    ...(app.mergedInto !== undefined ? { merged: true as const } : {}),
   };
 }
 
@@ -42,6 +44,7 @@ export function rowPatchOf(value: Record<string, unknown>): Partial<Record<RowFi
   const out: Partial<Record<RowField, unknown>> = {};
   for (const k of ["status", "name", "rivalOf", "strong", "weak", "context", "not", "trackedCount"] as const) if (k in value) out[k] = value[k];
   if ("net" in value) out.offTopic = (value.net as { offTopic?: number } | undefined)?.offTopic;
+  if ("mergedInto" in value) out.merged = value.mergedInto !== undefined ? true : undefined;
   return out;
 }
 
@@ -113,10 +116,20 @@ export async function setPlaces(db: Db, total: number, others: number, now: numb
   return fixed;
 }
 
-/** Le miroir est-il déclaré complet (radarSettings.appRulesReady, posé par la première réconciliation finie) ? */
-export async function mirrorReady(db: GenericDatabaseReader<DataModel>): Promise<boolean> {
+/**
+ * La version des lignes (15/12/2026) : 1, les motifs, le compteur et les comptes « hors sujet » ; 2, le doublon fondu
+ * (`merged`) en plus. Une réconciliation finie la range (radarSettings.appRulesV) : toutes les lignes la tiennent alors.
+ */
+export const MIRROR_VERSION = 2;
+
+/**
+ * Le miroir est-il déclaré complet (radarSettings.appRulesReady, posé par la première réconciliation finie) ? `version` :
+ * un lecteur d'un champ de la version 2 (`merged`) attend qu'une réconciliation de cette version soit passée — avant,
+ * les lignes d'avant n'ont pas ce champ, et il relit radarApps comme avant.
+ */
+export async function mirrorReady(db: GenericDatabaseReader<DataModel>, version = 1): Promise<boolean> {
   const s = await db.query("radarSettings").withIndex("by_key", (q) => q.eq("key", "global")).first();
-  return s?.appRulesReady === true;
+  return s?.appRulesReady === true && (s.appRulesV ?? 1) >= version;
 }
 
 /**

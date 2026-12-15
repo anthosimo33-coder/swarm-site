@@ -376,7 +376,7 @@ export const startRun = internalMutation({
   },
 });
 
-/** Début du dernier passage réussi (null : aucun) : la cadence d'une nuit sur trois en dépend (convex/syncCadence.ts). */
+/** Début du dernier passage réussi (null : aucun) : la cadence d'une nuit sur sept en dépend (convex/syncCadence.ts). */
 export const lastOkStart = internalQuery({
   args: {},
   handler: async (ctx): Promise<number | null> => {

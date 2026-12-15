@@ -79,9 +79,13 @@ export const CURVE_MIN_VIEWS_PER_HOUR = 1_000;
 /** Les abonnés comptent au moins pour 100 : un compte neuf ne fait pas un ratio infini. */
 export const RATIO_FLOOR_FANS = 100;
 
-/** Deux relevés d'une même vidéo sont espacés d'au moins 2 h ; 12 au plus. */
+/**
+ * Deux relevés d'une même vidéo sont espacés d'au moins 2 h ; 8 au plus (12 jusqu'au 15/12/2026, décision du fondateur :
+ * des documents plus légers à chaque relevé). Le premier est toujours gardé (`addSnapshot`) : la page vidéo de Kopycat
+ * en tire « +p % entre H+a et H+b » (a : le premier, b : le dernier) et le départ de sa courbe.
+ */
 export const SNAPSHOT_MIN_GAP_MS = 2 * 3_600_000;
-export const SNAPSHOTS_MAX = 12;
+export const SNAPSHOTS_MAX = 8;
 
 /** La découverte tourne 4 fois par jour (cron toutes les 6 h). */
 export const DISCOVERY_RUNS_PER_DAY = 4;
@@ -348,7 +352,17 @@ export function nextCheckpointAt(publishedAt: number, now: number): number | und
   return undefined;
 }
 
-/** Ajoute un relevé s'il est assez loin du précédent ; garde les 12 derniers. */
+/**
+ * Les relevés gardés : SNAPSHOTS_MAX au plus, le PREMIER et les plus récents. Le premier dit d'où la vidéo est partie
+ * (« +p % entre H+a et H+b », départ de la courbe) : le jeter ferait glisser H+a de relevé en relevé. Une suite déjà
+ * plus longue (12 relevés, rangée avant le 15/12/2026) y est ramenée à sa prochaine écriture.
+ */
+export function keepSnapshots<T extends { at: number; views: number }>(snapshots: readonly T[]): T[] {
+  if (snapshots.length <= SNAPSHOTS_MAX) return [...snapshots];
+  return [snapshots[0], ...snapshots.slice(-(SNAPSHOTS_MAX - 1))];
+}
+
+/** Ajoute un relevé s'il est assez loin du précédent ; garde le premier et les plus récents (SNAPSHOTS_MAX en tout). */
 export function addSnapshot(
   snapshots: readonly { at: number; views: number }[],
   at: number,
@@ -358,9 +372,9 @@ export function addSnapshot(
   const last = snapshots[snapshots.length - 1];
   if (!force && last && at - last.at < SNAPSHOT_MIN_GAP_MS) {
     // Trop proche : on rafraîchit le dernier plutôt que d'en empiler un.
-    return [...snapshots.slice(0, -1), { at: last.at, views: Math.max(last.views, views) }];
+    return keepSnapshots([...snapshots.slice(0, -1), { at: last.at, views: Math.max(last.views, views) }]);
   }
-  return [...snapshots, { at, views }].slice(-SNAPSHOTS_MAX);
+  return keepSnapshots([...snapshots, { at, views }]);
 }
 
 // ─── Budget ──────────────────────────────────────────────────────────────────

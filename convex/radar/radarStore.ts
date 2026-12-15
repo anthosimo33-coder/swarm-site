@@ -19,9 +19,10 @@
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalQuery, type MutationCtx } from "../_generated/server";
-import type { Id } from "../_generated/dataModel";
+import { internalAction, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, e2eMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
+import { unmergedStrong } from "./radarAppRules";
 import { ensureSettings, readSettings } from "./radarSignals";
 import { cleanText } from "./radarSignalsMath";
 import {
@@ -38,6 +39,7 @@ import {
   runStoreQueue,
   siblingEntries,
   siblingsDue,
+  SIBLINGS_REFRESH_MS,
   storeBrand,
   storeCandidateKey,
   storeFeedUrl,
@@ -48,7 +50,6 @@ import {
 } from "./radarStoreMath";
 import { scKeyPresent } from "./scrapeCreatorsApi";
 
-const DAY = 86_400_000;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // ─── Les classements ─────────────────────────────────────────────────────────
@@ -63,9 +64,10 @@ export async function upsertStoreAppsCore(ctx: MutationCtx, country: string, ent
     if (!got) {
       await ctx.db.insert("radarStoreApps", { ...e, countries: [country], firstSeenAt: now, lastSeenAt: now, nextCheckAt: firstCheckAt(e.released, now, e.genre) });
       created++;
-    } else if (!got.countries.includes(country) || now - got.lastSeenAt > DAY) {
-      // Une écriture par jour au plus pour une app déjà là : les listes sont relues plusieurs fois par jour.
-      await ctx.db.patch(got._id, { lastSeenAt: now, ...(got.countries.includes(country) ? {} : { countries: [...got.countries, country] }) });
+    } else if (!got.countries.includes(country)) {
+      // Un pays de plus pour une app déjà là. Plus de réécriture quotidienne de chaque app vue pour rafraîchir
+      // `lastSeenAt` (15/12/2026, facture Convex) : rien ne le lit (tests/radar/radar-leviers-simples.test.ts).
+      await ctx.db.patch(got._id, { lastSeenAt: now, countries: [...got.countries, country] });
     }
   }
   return created;
@@ -139,8 +141,9 @@ export const dueStoreApps = internalQuery({
     // File vide (la plupart des passages de 5 min, 20/11/2026 : ~2 000 contrôles par jour pour 288 passages) : rien à
     // comparer aux apps suivies, la table (2 187 apps, 1,84 Mo) n'est pas relue.
     if (rows.length === 0) return { due: [], followed: [] };
-    const apps = (await ctx.db.query("radarApps").collect()).filter((a) => a.mergedInto === undefined);
-    return { due: rows.map((r) => ({ id: r._id, name: r.name, artist: r.artist })), followed: apps.map((a) => ({ strong: a.strong })) };
+    // Les motifs des apps qui ne sont pas des doublons fondus, lus dans le miroir (15/12/2026, facture Convex : ~0,5 Mo au
+    // lieu de 2,8 Mo par appel) dès qu'il porte `merged` ; avant, dans radarApps comme avant.
+    return { due: rows.map((r) => ({ id: r._id, name: r.name, artist: r.artist })), followed: await unmergedStrong(ctx) };
   },
 });
 
@@ -263,10 +266,31 @@ const LOOKUP_PAUSE_MS = 3_200;
 
 type SiblingsWork = { id: Id<"radarApps">; storeId: string }[];
 
+/**
+ * Les apps actives que `siblingsDue` peut retenir avec leur fiche App Store, lues par leur index (15/12/2026, facture
+ * Convex) au lieu de toutes les actives (~1 300 apps, 1,7 Mo par appel) : jamais regardées qui ont un identifiant App
+ * Store (non vide : `!!storeId`), et regardées il y a SIBLINGS_REFRESH_MS ou plus. `siblingsAt` est une date : la borne
+ * basse, la plus petite des nombres, n'écarte que les apps qui n'en ont pas. Dans l'ordre de la table, comme quand les
+ * actives étaient lues entières : les égalités du tri qui suit restent départagées pareil.
+ */
+export async function siblingsCandidates(ctx: QueryCtx, now: number): Promise<Doc<"radarApps">[]> {
+  const [never, stale] = await Promise.all([
+    ctx.db
+      .query("radarApps")
+      .withIndex("by_status_siblings", (q) => q.eq("status", "active").eq("siblingsAt", undefined).gt("store.storeId", ""))
+      .collect(),
+    ctx.db
+      .query("radarApps")
+      .withIndex("by_status_siblings", (q) => q.eq("status", "active").gte("siblingsAt", -Number.MAX_VALUE).lte("siblingsAt", now - SIBLINGS_REFRESH_MS))
+      .collect(),
+  ]);
+  return [...never, ...stale].sort((a, b) => a._creationTime - b._creationTime);
+}
+
 export const siblingsWork = internalQuery({
   args: { now: v.number() },
   handler: async (ctx, { now }): Promise<SiblingsWork> =>
-    (await ctx.db.query("radarApps").withIndex("by_status", (q) => q.eq("status", "active")).collect())
+    (await siblingsCandidates(ctx, now))
       .filter((a) => a.mergedInto === undefined && !!a.store?.storeId && siblingsDue(a, now))
       .sort((a, b) => (a.siblingsAt ?? 0) - (b.siblingsAt ?? 0))
       .slice(0, SIBLINGS_PER_RUN)

@@ -88,7 +88,10 @@ export const radarTables = {
     .index("by_author", ["authorHandle"])
     .index("by_unavailable", ["unavailable.reason"])
     // Les vidéos d'un compte suivi (fiche d'un créateur) : son pseudo peut avoir changé, pas ce lien.
-    .index("by_tracked", ["trackedAccountId"]),
+    .index("by_tracked", ["trackedAccountId"])
+    // Les vidéos jamais contrôlées de la fenêtre du contrôle de visibilité (radarAvailability.dueChecks, 15/12/2026) :
+    // elles passent avant toutes les autres, et remplissent seules un passage tant qu'il en reste assez.
+    .index("by_checked_published", ["checkedAt", "publishedAt"]),
   radarSettings: defineTable({
     key: v.literal("global"),
     capUsd: v.number(),
@@ -174,6 +177,9 @@ export const radarTables = {
     appRulesReady: v.optional(v.boolean()),
     appRulesCheckedAt: v.optional(v.number()), // fin de la dernière réconciliation
     appRulesFixed: v.optional(v.number()), // lignes corrigées par elle (un écrivain oublié s'y verrait)
+    // La version des lignes que la dernière réconciliation finie a tenue (radarAppRules.MIRROR_VERSION) : absente, la 1
+    // (sans `merged`). Un lecteur d'un champ d'une version plus récente relit radarApps tant qu'elle n'est pas passée.
+    appRulesV: v.optional(v.number()),
     judgeCursor: v.optional(v.string()), // où reprend le jugement IA des comptes à preuve faible (convex/radarJudge)
     judgeCursorV: v.optional(v.number()), // la version du parcours en cours ; une autre version repart du début
     judgeApplyOn: v.optional(v.boolean()), // ancien interrupteur (#519) : plus lu, seuls les verdicts relus agissent
@@ -331,7 +337,15 @@ export const radarTables = {
     // Les apps dont la fiche est à demander (radarFiche.ficheWork, 14/12/2026) : jamais demandée (`nicheAt` absent),
     // ou sans phrase et demandée il y a plus de 7 jours — au lieu de toute la table.
     .index("by_niche_at", ["nicheAt"])
-    .index("by_pitch_niche", ["pitch", "nicheAt"]),
+    .index("by_pitch_niche", ["pitch", "nicheAt"])
+    // Leviers neutres de la facture Convex (15/12/2026) : chaque tâche ne lit plus que les apps qu'elle peut retenir.
+    // Les apps actives à l'essai (radarAuto.settleTrials : ~50 apps sur ~2 500).
+    .index("by_status_trial", ["status", "trialSince"])
+    // Les apps actives dont la nature est à juger (radarJudge.natureWork) : par version du jugement, puis par date.
+    .index("by_status_nature", ["status", "natureV", "natureAt"])
+    // Les apps actives dont les apps sœurs sont à demander (radarStore.siblingsWork) : jamais regardées et qui ont une
+    // fiche App Store, ou regardées il y a longtemps.
+    .index("by_status_siblings", ["status", "siblingsAt", "store.storeId"]),
   // MIROIR de radarApps (14/12/2026, facture Convex) : de chaque app, ce que lisent les relevés de comptes et le compteur
   // des places — ses motifs (radarSignals.appLite), son compteur de comptes et ses comptes « hors sujet ». Une ligne
   // pèse ~0,2 Ko, l'app entière ~1 Ko (fiche, réseau, recherches, hashtags) : `appRules` relisait 2,3 Mo par appel pour
@@ -350,9 +364,14 @@ export const radarTables = {
     not: v.optional(v.array(v.string())),
     trackedCount: v.optional(v.number()), // radarApps.trackedCount
     offTopic: v.optional(v.number()), // radarApps.net.offTopic
+    // L'app est un doublon fondu dans une autre (radarApps.mergedInto posé) : version 2 du miroir (15/12/2026), lue
+    // seulement une fois une réconciliation de cette version finie (radarSettings.appRulesV).
+    merged: v.optional(v.literal(true)),
   })
     .index("by_app", ["appId"])
-    .index("by_tracked_count", ["trackedCount"]),
+    .index("by_tracked_count", ["trackedCount"])
+    // Les lignes des apps actives (radarAppRules.rulesFromMirror, 15/12/2026) : les ~1 300 actives sans les ~1 200 en pause.
+    .index("by_status", ["status"]),
   // LE COMPTE DES PLACES (15/12/2026, facture Convex) : la somme, sur les lignes du miroir radarAppRules, des places que
   // les apps prennent (comptes moins comptes « hors sujet », cf radarSignals.trackedCounts), et celle des apps qui ne
   // sont concurrentes d'aucun projet. Une seule ligne (`key` « global »), tenue dans la même transaction que chaque
@@ -672,6 +691,8 @@ export const radarTables = {
     released: v.string(), // « 2025-08-14 », vide si le classement ne la donne pas
     countries: v.array(v.string()),
     firstSeenAt: v.number(),
+    // Sa dernière écriture par les classements : son arrivée, ou un pays de plus. Plus rafraîchi chaque jour depuis le
+    // 15/12/2026 (radarStore.upsertStoreAppsCore) : rien ne le lit.
     lastSeenAt: v.number(),
     nextCheckAt: v.number(),
     checkedAt: v.optional(v.number()),

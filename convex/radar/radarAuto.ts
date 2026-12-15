@@ -657,10 +657,27 @@ async function hasRoom(ctx: MutationCtx): Promise<boolean> {
   return c.total < MAX_TRACKED && c.others < MAX_OTHER_TOTAL;
 }
 
+/**
+ * Les apps actives à l'essai, lues par leur index (15/12/2026, facture Convex : ~50 apps au lieu des ~2 500 de la
+ * table, 3,6 Mo par passage). `trialSince` est une date : la borne basse, la plus petite des nombres, n'écarte que les
+ * apps qui n'en ont pas. Rangées dans l'ordre de la table, comme quand elle était lue entière : `settleOrder` départage
+ * ses égalités par cet ordre (tests/radar/radar-leviers-simples.test.ts).
+ */
+export async function trialApps(ctx: QueryCtx, only?: (slug: string) => boolean): Promise<Doc<"radarApps">[]> {
+  return (
+    await ctx.db
+      .query("radarApps")
+      .withIndex("by_status_trial", (q) => q.eq("status", "active").gte("trialSince", -Number.MAX_VALUE))
+      .collect()
+  )
+    .filter((a) => !only || only(a.slug))
+    .sort((a, b) => a._creationTime - b._creationTime);
+}
+
 async function settleTrialsCore(ctx: MutationCtx, now: number, only?: (slug: string) => boolean): Promise<{ kept: number; paused: number; waiting: number; relaunched: number }> {
   const out = { kept: 0, paused: 0, waiting: 0, relaunched: 0 };
   let room: boolean | undefined;
-  const trials = (await ctx.db.query("radarApps").collect()).filter((a) => a.trialSince !== undefined && a.status === "active" && (!only || only(a.slug)));
+  const trials = await trialApps(ctx, only);
   // Pas encore cherchée : elle attend sa recherche, sans relire ses comptes. Les autres dans l'ordre de settleOrder (les
   // prêtes, puis celles qu'on peut trancher, puis celles qui attendraient), `TRIAL_SETTLE_BATCH` au plus par passage
   // (chacune relit ses comptes).

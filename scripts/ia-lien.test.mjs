@@ -247,6 +247,16 @@ function memDb(files = {}, clock = () => Date.now()) {
   }
   const orow = o.tables.videoAi[0];
   ok(orow.tries === 3 && passes === 18, `miniature jamais rangée : comptée comme un silence au-delà de ${Math.round(WAIT_MAX / 86_400_000)} j, abandonnée après ${passes} reprises (tries ${orow.tries})`);
+  // 15/12/2026, une synchro par semaine : une miniature que la copie d'un passage n'a pas rangée l'est à celle du passage
+  // suivant, sept nuits plus tard, après ~18 h de copie. Entrée en file à la fin d'une copie, elle attend toujours,
+  // sans essai compté, 7 j 18 h plus tard : rien ne se perd entre deux synchros.
+  const { NUITS_PAR_SYNCHRO } = await load("syncCadence");
+  const w = memDb();
+  await w.ctx.db.insert("videoAi", { videoId: V1, done: false, tries: 0, at: now, _creationTime: now - 7 * 86_400_000 - 18 * 3_600_000 });
+  await store.saveVideoAi.handler(w.ctx, { items: [{ videoId: V1, ok: false, wait: true }], now });
+  const wrow = w.tables.videoAi[0];
+  ok(WAIT_MAX >= (NUITS_PAR_SYNCHRO + 1) * 86_400_000 && wrow.tries === 0 && !wrow.quiet,
+    `une nuit sur ${NUITS_PAR_SYNCHRO} : attente des miniatures ${Math.round(WAIT_MAX / 86_400_000)} j, une vidéo en file depuis 7 j 18 h attend encore la copie (tries ${wrow.tries}, silences ${wrow.quiet ?? 0})`);
 }
 
 // ─── 5. Genre : un compte attend ses miniatures pas encore rangées, sans essai ni photo de profil demandée ───────────

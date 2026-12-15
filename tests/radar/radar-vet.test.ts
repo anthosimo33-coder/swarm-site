@@ -116,8 +116,8 @@ describe("Radar — filtre d'entrée : ce que dit la page publique d'un compte",
 describe("Radar — relevés : un compte endormi est relevé une fois par mois", () => {
   it("chaque semaine jusqu'à 30 jours sans publier, chaque mois au-delà", () => {
     expect([DORMANT_AFTER_MS, DORMANT_EVERY_MS]).toEqual([30 * DAY, 30 * DAY]);
-    expect(nextReadAt(NOW - 2 * DAY, NOW) - NOW).toBe(DAY);
-    expect(nextReadAt(NOW - 10 * DAY, NOW) - NOW).toBe(3 * DAY);
+    expect(nextReadAt(NOW - 2 * DAY, NOW) - NOW).toBe(2 * DAY);
+    expect(nextReadAt(NOW - 10 * DAY, NOW) - NOW).toBe(5 * DAY);
     expect(nextReadAt(NOW - 20 * DAY, NOW) - NOW).toBe(7 * DAY);
     expect(nextReadAt(NOW - 30 * DAY, NOW) - NOW).toBe(7 * DAY);
     expect(nextReadAt(NOW - 30 * DAY - 1, NOW) - NOW).toBe(30 * DAY);

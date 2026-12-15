@@ -154,15 +154,17 @@ describe("tri à la découverte et courbe", () => {
     expect(nextCheckpointAt(t, t + 47.6 * HOUR)).toBeUndefined();
   });
 
-  it("espace les relevés de 2 h et n'en garde que 12", () => {
+  it("espace les relevés de 2 h et n'en garde que 8 (15/12/2026) : le premier et les plus récents", () => {
     const s0 = [{ at: NOW, views: 168_850 }];
     expect(addSnapshot(s0, NOW + HOUR, 169_400)).toEqual([{ at: NOW, views: 169_400 }]);
     expect(addSnapshot(s0, NOW + HOUR, 169_400, true)).toHaveLength(2);
-    const many = Array.from({ length: 12 }, (_, i) => ({ at: NOW + i * 3 * HOUR, views: 1_000 + i }));
+    const many = Array.from({ length: 8 }, (_, i) => ({ at: NOW + i * 3 * HOUR, views: 1_000 + i }));
     const next = addSnapshot(many, NOW + 40 * HOUR, 9_999);
-    expect(next).toHaveLength(12);
-    expect(next[0].views).toBe(1_001);
-    expect(next[11].views).toBe(9_999);
+    expect(next).toHaveLength(8);
+    // Le premier reste (H+a du « +p % entre H+a et H+b ») ; le deuxième part.
+    expect(next[0].views).toBe(1_000);
+    expect(next[1].views).toBe(1_002);
+    expect(next[7].views).toBe(9_999);
   });
 
   it("une trouvaille « app pour couple » se reconnaît à la recherche qui l'a ramenée (10/11/2026)", () => {

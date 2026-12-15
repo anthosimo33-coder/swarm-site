@@ -704,40 +704,49 @@ export function shouldPromote(views: number, multiplier: number | undefined, rat
 }
 
 /**
- * Prochain relevé d'un compte : chaque jour s'il a publié ces 3 derniers jours,
- * tous les 3 jours s'il est calme, chaque semaine s'il dort depuis plus de 14 jours,
+ * Prochain relevé d'un compte : tous les 2 jours s'il a publié ces 3 derniers jours (ACTIVE_EVERY_MS),
+ * tous les 5 jours s'il est calme (CALM_EVERY_MS), chaque semaine s'il dort depuis plus de 14 jours,
  * chaque mois s'il n'a rien publié depuis plus de 30 jours (13/11/2026 : 794 des 2 356 comptes
  * actifs en étaient là, relevés chaque semaine pour rien — 113 relevés par jour).
  * Un compte relevé sans aucune vidéo repasse dans 3 jours (le premier relevé d'un
  * compte ajouté, lui, est immédiat : c'est son `nextReadAt` d'insertion).
+ * 15/12/2026 (décision du fondateur, facture Convex) : actifs tous les 2 jours au lieu de chaque jour, calmes tous les
+ * 5 jours au lieu de 3 ; Kopycat ne se synchronise plus qu'une nuit sur sept. Le second regard à H+18 d'une vidéo vue
+ * à moins de 12 h (nextReadAtFor) ne change pas.
  */
 export const DORMANT_AFTER_MS = 30 * DAY;
 export const DORMANT_EVERY_MS = 30 * DAY;
+export const ACTIVE_EVERY_MS = 2 * DAY;
+export const CALM_EVERY_MS = 5 * DAY;
 
 export function nextReadAt(lastPostAt: number | undefined, now: number): number {
   if (lastPostAt === undefined) return now + 3 * DAY;
   const idle = now - lastPostAt;
-  if (idle <= 3 * DAY) return now + DAY;
-  if (idle <= 14 * DAY) return now + 3 * DAY;
+  if (idle <= 3 * DAY) return now + ACTIVE_EVERY_MS;
+  if (idle <= 14 * DAY) return now + CALM_EVERY_MS;
   if (idle <= DORMANT_AFTER_MS) return now + 7 * DAY;
   return now + DORMANT_EVERY_MS;
 }
 
 /**
  * Le prochain relevé d'un compte ACTIF (une publication ces 3 derniers jours) est
- * CALÉ sur sa dernière publication : à publication + 18 h, puis toutes les 24 h,
- * jamais à moins de 6 h du relevé qu'on vient de faire.
+ * CALÉ sur sa dernière publication : à publication + 18 h, puis toutes les 48 h
+ * (ACTIVE_EVERY_MS, 24 h jusqu'au 15/12/2026), jamais à moins de 6 h du relevé qu'on vient de faire.
  *  - une vidéo vue à moins de 12 h a ainsi un SECOND REGARD à H+18, quand on sait
  *    si elle part (« en train de partir » : moins de 24 h, 10× sa normale) ;
- *  - un compte qui publie à heure fixe est relevé chaque jour ~18 h après, au
- *    lieu de l'être à l'heure où il publie (avant : relevé + 24 h, soit 25,5 h en
- *    vrai avec la tâche horaire — la vidéo du jour était vue trop tôt pour être jugée).
+ *  - un compte qui publie à heure fixe est relevé ~18 h après (tous les 2 jours depuis
+ *    le 15/12/2026, chaque jour avant), au lieu de l'être à l'heure où il publie (avant :
+ *    relevé + 24 h, soit 25,5 h en vrai avec la tâche horaire — la vidéo du jour était vue
+ *    trop tôt pour être jugée).
  * Remplace le relevé toutes les 6 h des concurrentes actives du 09/11/2026
  * (#481), qui doublait la dépense des relevés. Rejoué avec cette fonction sur 7
  * jours de publications réelles des 466 comptes actifs : 71 % des vidéos ont un
  * regard entre H+12 et H+24 (35 % en relevé quotidien simple, 52 % avec le 6 h),
  * soit toutes celles vues avant H+24, pour 0,93 relevé par compte et par jour
  * (0,75 en quotidien, 1,55 avec le 6 h). Les comptes calmes gardent leur rythme.
+ * À 48 h (simulation du 15/12/2026, publications tirées au hasard) : 0,51 relevé par jour pour un compte qui publie à
+ * heure fixe (0,99 avant), 0,74 à une vidéo par jour au hasard (1,17), 0,97 à deux (1,47) — le second regard garde
+ * les relevés d'un compte qui publie souvent, il n'est pas touché.
  */
 export const SECOND_LOOK_MS = 18 * HOUR;
 export const MIN_READ_GAP_MS = 6 * HOUR;
@@ -753,7 +762,7 @@ export function nextReadAtFor(lastPostAt: number | undefined, now: number, fresh
   const earliest = now + MIN_READ_GAP_MS;
   if (freshOldestAt !== undefined && now - freshOldestAt < FRESH_VIDEO_MS) return Math.max(earliest, freshOldestAt + SECOND_LOOK_MS);
   const first = lastPostAt + SECOND_LOOK_MS;
-  return first >= earliest ? first : first + Math.ceil((earliest - first) / DAY) * DAY;
+  return first >= earliest ? first : first + Math.ceil((earliest - first) / ACTIVE_EVERY_MS) * ACTIVE_EVERY_MS;
 }
 
 /** Un compte relevé sans aucune vidéo depuis son entrée, plus de 3 jours après : en pause (rien à montrer, lot 4 du dig, A6). */

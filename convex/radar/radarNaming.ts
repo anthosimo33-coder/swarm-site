@@ -14,7 +14,8 @@ import { internalAction, type MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, e2eMutation } from "./functions";
 import { dayKeyParis } from "./dateFr";
-import { activeApps, attachAccount, noteCandidates, refreshAppNet, signalInput, todayCredits, type JobState, type RunResult, type TrackedCounter } from "./radarSignals";
+import { attachAccount, noteCandidates, refreshAppNet, signalInput, todayCredits, type JobState, type RunResult, type TrackedCounter } from "./radarSignals";
+import { appRulesOf } from "./radarAppRules";
 import { allowance } from "./radarSignalsMath";
 import { findApp } from "./radarNetworkMath";
 import { isSmallAccount, mergeKnown, NAMING_PER_RUN, NAMING_QUERIES, namingText } from "./radarNamingMath";
@@ -30,7 +31,19 @@ type Video = Infer<typeof signalInput>;
  * repérées. Le témoin du jour est tenu.
  */
 async function applyNamedCore(ctx: MutationCtx, videos: readonly Video[], now: number): Promise<{ attached: number; small: number; known: number }> {
-  const apps = await activeApps(ctx);
+  // Les motifs des apps actives, dans l'ordre de leur création (la première citée l'emporte) : lus dans le miroir dès
+  // qu'il est complet (15/12/2026, facture Convex : ~0,3 Mo au lieu de 1,9 Mo par appel), dans la même transaction.
+  // Le témoin du jour range une app par son slug, que le miroir n'a pas : relu pour les seules apps retrouvées.
+  const apps = await appRulesOf(ctx, true);
+  const slugs = new Map<Id<"radarApps">, string>();
+  const slugOf = async (id: Id<"radarApps">): Promise<string> => {
+    let slug = slugs.get(id);
+    if (slug === undefined) {
+      slug = (await ctx.db.get(id))!.slug;
+      slugs.set(id, slug);
+    }
+    return slug;
+  };
   const counter: TrackedCounter = {};
   let attached = 0;
   let small = 0;
@@ -40,7 +53,7 @@ async function applyNamedCore(ctx: MutationCtx, videos: readonly Video[], now: n
     const text = namingText(s);
     const app = findApp(text, s.authorHandle, apps);
     if (app) {
-      hits.push({ slug: app.slug, author: s.authorHandle });
+      hits.push({ slug: await slugOf(app._id), author: s.authorHandle });
       if ((await attachAccount(ctx, app, s.authorHandle, s.authorFans, "caption", now, counter, s.lang, true)) === "added") {
         attached++;
         grown.add(app._id);
