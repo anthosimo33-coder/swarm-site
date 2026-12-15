@@ -5,8 +5,8 @@ const crons = cronJobs();
 
 // Le Radar relève ses comptes jusque tard le soir (heure de Paris) : Swarm se
 // synchronise ensuite, à 1 h 30 UTC (2 h 30 ou 3 h 30 à Paris selon la saison).
-// Une nuit sur trois depuis le 14/12 (une sur deux depuis le 21/11) : le cron reste
-// quotidien, `run` saute les autres nuits (convex/syncCadence.ts).
+// Une nuit sur sept depuis le 15/12/2026 (une sur trois depuis le 14/12, une sur deux depuis le 21/11) : le cron reste
+// quotidien, `run` saute les autres nuits (convex/syncCadence.ts, dont HEURE_SYNCHRO_MS reprend cette heure).
 crons.daily("synchronisation du Radar", { hourUTC: 1, minuteUTC: 30 }, internal.radarSync.run, {});
 // Les fiches App Store des apps, cherchées à part (01/12/2026) : ~56 par passage (limite de l'App Store). Toutes les 4 h
 // depuis le 14/12 (toutes les 30 min avant) : chaque passage relit toutes les apps (~0,1 Gio/j à 48 passages), alors

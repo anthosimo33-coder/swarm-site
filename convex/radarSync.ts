@@ -10,7 +10,7 @@ import { internalAction, type ActionCtx } from "./_generated/server";
 import { appStoreHit, appStoreLookup, copyImage } from "./imageCopy";
 import { COVER_ID, signedPage } from "./coverSign";
 import { backgroundOff, TIKTOK_LEASE } from "./background";
-import { nuitDeSynchro } from "./syncCadence";
+import { NUITS_PAR_SYNCHRO, nuitDeSynchro } from "./syncCadence";
 import { isLiveKey, liveKeyOf, splitsPage, splitVideoPage } from "./videoLive";
 import { APP_STORE_ID, appsListPage, buildBoards, coverKey, creatorListPages, formatChoice, isShownFormat, HOME_CREATORS, homeCreatorCandidate, homeCreatorOrder, iconKey, prepareFormats, slimFormat, siteOf, type GroupOut, type PagesPlan, type Part, type RApp, type Raw, type RFormat, type RSignal, type RTracked, type RVideo } from "./radarModels";
 
@@ -18,7 +18,7 @@ import { APP_STORE_ID, appsListPage, buildBoards, coverKey, creatorListPages, fo
 const STORE_RULE = 6; // 6 : à plusieurs candidates, titre exact ou nette avance en avis ; 5 : fiche exacte par l'identifiant du Radar ; sinon recherche France puis États-Unis, refusée si le nom est ambigu ; icône gardée
 
 /**
- * Synchronisation du Radar, une nuit sur trois depuis le 14/12 (une sur deux depuis le 21/11 ; convex/syncCadence.ts ; cron, convex/crons.ts, et lui seul : les lectures de fond ne la relancent plus
+ * Synchronisation du Radar, une nuit sur sept depuis le 15/12/2026 (une sur trois depuis le 14/12, une sur deux depuis le 21/11 ; convex/syncCadence.ts ; cron, convex/crons.ts, et lui seul : les lectures de fond ne la relancent plus
  * depuis le 20/11), en étapes (voir « Synchro par groupes d'apps » plus bas) :
  *  1. `run` lit l'export du Radar (ses tables, RADAR_LOCAL=1 ; sinon celui de Jarvia, clé JARVIA_EXPORT_SECRET) : apps, comptes,
  *     formats, signaux, et les fiches App Store ;
@@ -32,11 +32,19 @@ const STORE_RULE = 6; // 6 : à plusieurs candidates, titre exact ou nette avanc
 const DEFAULT_EXPORT_URL = "https://giddy-bass-969.eu-west-1.convex.site";
 const TABLES = ["apps", "tracked", "trackedVideos", "formats", "signals"] as const;
 /**
- * Images à copier par jour, au plus (F19, 20/11) : toute la liste de la synchro, ~9 000 nouvelles miniatures par jour.
- * Avant, 400 par passage seulement, et c'étaient les ~23 passages par jour qui suivaient l'afflux. La copie a désormais
- * son propre rythme : copyMedia copie ce que ses 4 min permettent (~400), puis se relance sur la suite.
+ * Images à copier par passage, au plus (F19, 20/11) : toute la liste de la synchro. Avant, 400 par passage seulement, et
+ * c'étaient les ~23 passages par jour qui suivaient l'afflux. La copie a son propre rythme : copyMedia copie ce que ses
+ * 4 min permettent (~400), puis se relance sur la suite.
+ * 15/12/2026 (une synchro par semaine) : le plafond d'un passage suit le nombre de nuits qu'il couvre. Les 30 000 d'avant
+ * étaient déjà atteints à une nuit sur deux (12 et 14/12 : 30 115 et 30 799 images à copier, 30 000 copiées), soit
+ * ~15 000 par nuit ; à 30 000 par semaine, les deux tiers des miniatures d'une semaine ne seraient jamais copiées par la
+ * synchro, et leur lecture IA, qui n'attend qu'elle (convex/background.ts), serait abandonnée. 105 000 par passage :
+ * ~18 h de copie après la synchro, en fichiers de MEDIA_FILE_ITEMS (copyMedia relit son fichier à chaque maillon : un
+ * seul fichier de 105 000 serait relu ~260 fois).
  */
-const MEDIA_PER_DAY = 30_000;
+const MEDIA_PER_NIGHT = 15_000;
+export const MEDIA_PER_PASS = NUITS_PAR_SYNCHRO * MEDIA_PER_NIGHT;
+export const MEDIA_FILE_ITEMS = 30_000;
 // 14/11 : 1 min (au lieu de 5) — copier 546 miniatures en 4 min faisait passer la synchro de 387 à 502 Mo (mémoire de
 // sharp non rendue), et elle mourait à l'écriture des pages (limite 512 Mo). Les miniatures non copiées le sont à la
 // première demande de /cover (la lecture IA ne les demande plus, 14/12/2026 : elle attend la copie) ; les icônes passent d'abord.
@@ -68,8 +76,13 @@ const selfMin = (covers: number) => (covers >= 3 ? 2 : 1);
 const WRITE_RATE = 3_000_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const PARALLEL = 4; // 20, 10, 6 : pics à 740, 568, 514 Mo de tas (pages TikTok lues à la fois) pour une limite de 512 Mo, passages coupés le 14/11
-/** Une miniature introuvable depuis moins de 3 jours : la vidéo est retirée des listes (au-delà, on réessaie). */
-const MISS_HIDE_MS = 3 * 86_400_000;
+/**
+ * Une miniature introuvable depuis moins de MISS_HIDE_MS : la vidéo est retirée des listes (au-delà, on réessaie). L'échec
+ * est noté par la copie, dans les heures qui SUIVENT un passage : la vidéo est cachée au passage suivant, puis réessayée à
+ * celui d'après. 3 jours à une nuit sur trois ; à une nuit sur sept (15/12/2026), NUITS_PAR_SYNCHRO + 1 jours (8) : à 3,
+ * l'échec aurait déjà plus de 3 jours au passage suivant, et la vidéo ne serait jamais cachée.
+ */
+const MISS_HIDE_MS = (NUITS_PAR_SYNCHRO + 1) * 86_400_000;
 /** Taille d'un lot d'écriture : arguments bornés, et chaque document est relu (4 096 lectures au plus par mutation). */
 const BATCH_BYTES = 1_500_000;
 /**
@@ -308,7 +321,8 @@ export const repairMedia = internalAction({
  */
 type CopyItem = { key: string; src: string };
 export const copyMedia = internalAction({
-  args: { items: v.optional(v.array(v.object({ key: v.string(), src: v.string() }))), file: v.optional(v.id("_storage")), from: v.optional(v.number()), token: v.optional(v.string()) },
+  // `rest` : les fichiers suivants de la liste (MEDIA_FILE_ITEMS chacun), copiés à la suite de `file` par la même chaîne.
+  args: { items: v.optional(v.array(v.object({ key: v.string(), src: v.string() }))), file: v.optional(v.id("_storage")), from: v.optional(v.number()), token: v.optional(v.string()), rest: v.optional(v.array(v.id("_storage"))) },
   handler: async (ctx, args): Promise<{ copied: number; failed: number }> => {
     const start = Date.now();
     // Le bail des lectures de pages TikTok (audit F24), pris en priorité : pays et carrousels attendent la fin de la copie.
@@ -322,7 +336,11 @@ export const copyMedia = internalAction({
     const from = args.from ?? 0;
     if (args.file) {
       const b = await ctx.storage.get(args.file);
-      if (!b) { console.log("[copie] liste introuvable (déjà copiée ?)"); return { copied: 0, failed: 0 }; }
+      if (!b) {
+        console.log("[copie] liste introuvable (déjà copiée ?)");
+        if (args.rest?.length) await ctx.scheduler.runAfter(0, internal.radarSync.copyMedia, { file: args.rest[0], token, ...(args.rest.length > 1 ? { rest: args.rest.slice(1) } : {}) });
+        return { copied: 0, failed: 0 };
+      }
       items = (JSON.parse(await b.text()) as CopyItem[]).slice(from);
     }
     const got: { key: string; storageId: Id<"_storage">; url: string }[] = [];
@@ -350,7 +368,7 @@ export const copyMedia = internalAction({
     // Audit S33 (19/11) : l'icône d'un site tiers qui fait tomber l'action (flux sans fin, réponse qui pend) n'était
     // jamais notée, et repassait en tête de file à chaque passage. Elle est notée « en échec » AVANT d'être lue ; une
     // copie réussie efface la note (saveMedia). Si l'action meurt, la note reste : la synchro ne la redemande pas avant
-    // 3 jours (radarModels, missing). Les icônes de l'App Store, sûres, ne sont pas concernées.
+    // MISS_HIDE_MS (radarModels, missing). Les icônes de l'App Store, sûres, ne sont pas concernées.
     const thirdParty = items.filter((x) => x.key.startsWith("icon:") && (x.src.startsWith("site:") || (/^https:\/\//.test(x.src) && !/\.mzstatic\.com\//.test(x.src)))).map((x) => x.key);
     if (thirdParty.length) {
       const e = await retried(() => ctx.runMutation(internal.radarStore.markMisses, { keys: thirdParty }));
@@ -374,8 +392,12 @@ export const copyMedia = internalAction({
     const left = items.length - next;
     if (left > 0) {
       // La suite tout de suite, dans une action neuve (sharp garde sa mémoire d'une image à l'autre), avec le bail.
-      if (args.file) await ctx.scheduler.runAfter(5_000, internal.radarSync.copyMedia, { file: args.file, from: from + next, token });
+      if (args.file) await ctx.scheduler.runAfter(5_000, internal.radarSync.copyMedia, { file: args.file, from: from + next, token, ...(args.rest?.length ? { rest: args.rest } : {}) });
       else await ctx.scheduler.runAfter(5_000, internal.radarSync.copyMedia, { items: items.slice(next), token });
+    } else if (args.file && args.rest?.length) {
+      // Ce fichier fini, le suivant de la liste, par la même chaîne et sous le même bail.
+      await ctx.storage.delete(args.file);
+      await ctx.scheduler.runAfter(5_000, internal.radarSync.copyMedia, { file: args.rest[0], token, ...(args.rest.length > 1 ? { rest: args.rest.slice(1) } : {}) });
     } else {
       if (args.file) await ctx.storage.delete(args.file);
       await ctx.runMutation(internal.radarStore.dropLease, { name: TIKTOK_LEASE, token });
@@ -522,9 +544,12 @@ async function readPages<T>(ctx: ActionCtx, query: FunctionReference<"query", "i
 /**
  * La langue d'un compte est-elle connue ? Audit Q60 (19/11) : une langue « inconnue » (moins de 2 textes sûrs, souvent
  * un compte à 1 ou 2 vidéos à son arrivée) était figée pour toujours, même après 30 vidéos (18,6 % des comptes en prod).
- * Inconnue depuis plus de LANG_RETRY_MS : à recalculer (radarModels la remet dans langTodo).
+ * Inconnue depuis plus de LANG_RETRY_MS : à recalculer (radarModels la remet dans langTodo). 15/12/2026, une synchro par
+ * semaine : 7 jours moins 6 h (comme FULL_PURGE_MS). La langue est rangée quelques minutes APRÈS le départ d'un passage
+ * (radarLang.detect) ; à 7 jours pile, le passage suivant, 7 jours après ce départ, la trouvait encore « récente » et ne la
+ * reprenait qu'une semaine plus tard (14 jours).
  */
-export const LANG_RETRY_MS = 7 * 86_400_000;
+export const LANG_RETRY_MS = 7 * 86_400_000 - 6 * 3_600_000;
 export const langKnown = ([, lang, at]: [string, string, number?], now: number) => !!lang || (at ?? now) > now - LANG_RETRY_MS;
 
 /**
@@ -603,7 +628,7 @@ export async function loadStore(ctx: ActionCtx, f: { // exportée pour scripts/s
 type Store = Awaited<ReturnType<typeof loadStore>>;
 
 /** Une image introuvable depuis moins de MISS_HIDE_MS : l'écran ne la montre pas (radarModels, missing). */
-const missingOf = (misses: ReadonlyMap<string, number>, now: number) => (k: string) => (misses.get(k) ?? 0) > now - MISS_HIDE_MS;
+export const missingOf = (misses: ReadonlyMap<string, number>, now: number) => (k: string) => (misses.get(k) ?? 0) > now - MISS_HIDE_MS;
 /** L'adresse qui copie une miniature à la première vue. La forme d'un id de vidéo : celle de convex/coverSign.ts, la seule (audit Q50). */
 const coverUrlOf = (id: string) => {
   const site = process.env.CONVEX_SITE_URL ?? null;
@@ -918,7 +943,7 @@ export const run = internalAction({
 async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Record<string, number>> {
   // Le dev (SWARM_SYNC_OFF=1) ne fait pas tourner la synchro planifiée : seulement celle lancée à la main.
   if (backgroundOff() && !manual) return { skipped: 1 };
-  // Une nuit sur trois (14/12, convex/syncCadence.ts) : une nuit sautée ne lit ni n'écrit rien.
+  // Une nuit sur sept (15/12/2026, convex/syncCadence.ts) : une nuit sautée ne lit ni n'écrit rien.
   if (!manual && !nuitDeSynchro(Date.now(), await ctx.runQuery(internal.radarStore.lastOkStart, {}))) return { skipped: 2 };
   const runId = await ctx.runMutation(internal.radarStore.startRun, {});
   if (runId === null) return { skipped: 1 }; // un passage tourne déjà
@@ -1349,8 +1374,10 @@ export const runPages = internalAction({
 
 /**
  * Balayage complet des tables de suivi (radarStore.purgeTracking) : quand le dernier date d'au moins 7 jours, à 6 h près
- * (l'heure de départ d'un passage varie). À une nuit sur trois, un passage sur trois. Entre deux, la fin du passage
- * efface les lignes des pages qu'elle efface (radarStore.purgeGone).
+ * (l'heure de départ d'un passage varie). À une nuit sur sept (15/12/2026), chaque passage du cron : toujours une fois
+ * par semaine ; une synchro lancée à la main entre deux n'en fait pas. Entre deux, la fin du passage efface les lignes
+ * des pages qu'elle efface (radarStore.purgeGone). Rien ne se perd à ce rythme : une lecture (videoAi, videoSlides) n'est
+ * effacée que si sa page n'existe plus ET qu'elle a plus de 7 jours, un échec de copie plus de 30 (radarStore.purgePage).
  */
 export const FULL_PURGE_MS = 7 * 86_400_000 - 6 * 3_600_000;
 /** Les pages dont les tables de suivi gardent des lignes (radarStore.pageOf : vidéo, créateur, app). */
@@ -1402,7 +1429,7 @@ export const runFinish = internalAction({
       const globalNeed = new Set(t.need.map(([k]) => k));
       let needCount = globalNeed.size;
       const icons: [string, string][] = [], others: [string, string][] = [];
-      const wantCopy = (k: string, src: string) => { if (k.startsWith("icon:")) icons.push([k, src]); else if (others.length < MEDIA_PER_DAY) others.push([k, src]); };
+      const wantCopy = (k: string, src: string) => { if (k.startsWith("icon:")) icons.push([k, src]); else if (others.length < MEDIA_PER_PASS) others.push([k, src]); };
       for (const [k, src] of t.need) wantCopy(k, src);
       for (const tailId of st.tails ?? []) {
         const b = tailId ? await ctx.storage.get(tailId) : null;
@@ -1448,8 +1475,8 @@ export const runFinish = internalAction({
       }
       const lastFull: number | null = await ctx.runQuery(internal.radarStore.lastFullPurge, {});
       const purgeFull = lastFull === null || st.now - lastFull >= FULL_PURGE_MS;
-      // Les images à copier : icônes d'abord, toute la liste (MEDIA_PER_DAY au plus), copiée par une chaîne d'actions.
-      const copyTodo = [...icons, ...others].slice(0, MEDIA_PER_DAY);
+      // Les images à copier : icônes d'abord, toute la liste (MEDIA_PER_PASS au plus), copiée par une chaîne d'actions.
+      const copyTodo = [...icons, ...others].slice(0, MEDIA_PER_PASS);
       // Pages refusées par Convex (écartées, notées) : une page refusée garde sa version d'avant, jamais effacée.
       const refusedAll = [...t.refused, ...pt.refused, ...t.files.flatMap((f) => f.refused)];
       const counts = {
@@ -1486,8 +1513,12 @@ export const runFinish = internalAction({
       // miniatures rangées (14/12/2026), est lancée par le dernier maillon de la copie (copyMedia) ; sans rien à copier,
       // 10 min après, comme avant.
       if (copyTodo.length) {
-        const file = await ctx.storage.store(new Blob([JSON.stringify(copyTodo.map(([key, src]) => ({ key, src })))], { type: "application/json" }));
-        await ctx.scheduler.runAfter(0, internal.radarSync.copyMedia, { file });
+        // En fichiers de MEDIA_FILE_ITEMS images (une semaine d'images : ~105 000, cf MEDIA_PER_PASS), copiés à la suite.
+        const files: Id<"_storage">[] = [];
+        for (let j = 0; j < copyTodo.length; j += MEDIA_FILE_ITEMS) {
+          files.push(await ctx.storage.store(new Blob([JSON.stringify(copyTodo.slice(j, j + MEDIA_FILE_ITEMS).map(([key, src]) => ({ key, src })))], { type: "application/json" })));
+        }
+        await ctx.scheduler.runAfter(0, internal.radarSync.copyMedia, { file: files[0], ...(files.length > 1 ? { rest: files.slice(1) } : {}) });
       } else {
         await ctx.scheduler.runAfter(10 * 60_000, internal.radarAi.fillVideos, {});
         await ctx.scheduler.runAfter(10 * 60_000, internal.radarAi.fillGender, {});

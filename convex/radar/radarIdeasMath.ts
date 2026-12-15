@@ -19,6 +19,7 @@
  */
 import { FAMILY_MODEL } from "./radarFamiliesMath";
 import { hookKey, hookTemplate } from "./radarNetworkMath";
+import { prochaineSynchro } from "../syncCadence";
 
 const DAY = 86_400_000;
 
@@ -36,15 +37,62 @@ export const IDEA_EXAMPLES = 2;
 export const IDEA_MEMBERS = 40;
 /** Vidéos et comptes retenus par idée pour la compter et dire quelles accroches elle couvre (radarModels). */
 export const IDEA_VIDEOS_MAX = 400;
-/** Une vidéo sans texte TikTok attend la lecture de sa miniature par l'IA (après la synchro) : un jour, quatre fois. */
+/**
+ * Une vidéo sans texte TikTok attendait la lecture de sa miniature par l'IA un jour, quatre fois. Plus lu par la file
+ * depuis le 15/12/2026 (regroupement de la veille de synchro, ci-dessous) : gardé pour mémoire et pour les tests.
+ */
 export const IDEA_AI_WAIT_MS = DAY;
 /**
- * Les vidéos neuves d'une app attendent 20 h en file, puis partent ensemble, en un appel : ~5 500 accroches par jour sur
- * ~340 apps (prod, semaine du 17/11/2026), un appel par app et par jour au lieu d'un à chaque passage de 15 min. Kopycat
- * ne se synchronise qu'une nuit sur trois : l'attente ne se voit pas.
+ * Horizon d'un appel (radarIdeas.ideaWork) : il prend aussi les lignes de son app dues dans les IDEA_GATHER_MS qui
+ * viennent. Jusqu'au 15/12/2026, c'était l'attente d'une vidéo neuve en file (20 h, un appel par app et par jour). Depuis,
+ * toutes les lignes d'un regroupement sont dues à son ouverture (ideaDueAt) : l'horizon reste plus court que l'écart
+ * entre deux regroupements (6 jours), pour ne jamais tirer dans un appel les lignes du regroupement suivant.
  */
 export const IDEA_GATHER_MS = 20 * 3_600_000;
 export const IDEA_MAX_TRIES = 4;
+
+/**
+ * REGROUPEMENT DE LA VEILLE DE SYNCHRO (15/12/2026, décision du fondateur : facture Convex). Kopycat ne voit les idées
+ * qu'à sa synchro, une nuit sur sept (convex/syncCadence.ts) : un regroupement quotidien en milieu de semaine ne se
+ * voyait pas. Les vidéos neuves d'une semaine attendent donc en file et partent pendant les IDEA_LEAD_MS qui précèdent
+ * chaque synchro prévue (le regroupement est « ouvert ») ; hors de là, la tâche du quart d'heure ne fait rien
+ * (radarIdeas.runIdeas). Toutes les lignes d'un regroupement ont la même échéance, son ouverture : la file reste dans
+ * l'ordre d'arrivée, les apps mêlées, et un passage prend une app après l'autre (radarIdeas.ideaWork, inchangé).
+ */
+export const IDEA_LEAD_MS = DAY;
+/** Un appel raté pendant le regroupement : repris une fois, une heure plus tard s'il reste ouvert. */
+export const IDEA_FAIL_RETRY_MS = 3_600_000;
+
+/** Le regroupement est ouvert : la prochaine synchro prévue part dans IDEA_LEAD_MS ou moins. */
+export function ideaWindowOpen(now: number): boolean {
+  return prochaineSynchro(now) - now <= IDEA_LEAD_MS;
+}
+
+/** L'ouverture du prochain regroupement pas encore ouvert (celui de la semaine suivante si le regroupement est ouvert). */
+export function nextIdeaWindow(now: number): number {
+  const sync = prochaineSynchro(now);
+  return sync - IDEA_LEAD_MS > now ? sync - IDEA_LEAD_MS : prochaineSynchro(sync) - IDEA_LEAD_MS;
+}
+
+/**
+ * L'échéance d'une vidéo mise en file. Avec un texte TikTok : le prochain regroupement pas encore ouvert (une vidéo
+ * relevée pendant le regroupement attend celui de la semaine suivante : sinon son app aurait un appel de plus, pour
+ * quelques vidéos). Sans texte TikTok : son texte est celui que l'IA lit sur sa miniature, copiée par la synchro qui
+ * l'exporte (la prochaine), puis lue ; elle part au regroupement qui précède la synchro d'après.
+ */
+export function ideaDueAt(now: number, hasText: boolean): number {
+  return hasText ? nextIdeaWindow(now) : prochaineSynchro(prochaineSynchro(now)) - IDEA_LEAD_MS;
+}
+
+/**
+ * La reprise des lignes d'un appel raté (`tries` : leurs essais avant celui-ci) : au premier échec, une heure plus tard
+ * si le regroupement est encore ouvert ; sinon au regroupement suivant (IDEA_MAX_TRIES essais en tout, comme avant).
+ * Une panne de l'API de quelques heures ne fait donc rien perdre : les lignes attendent la semaine suivante.
+ */
+export function ideaFailAt(now: number, tries: number): number {
+  const retry = now + IDEA_FAIL_RETRY_MS;
+  return tries === 0 && ideaWindowOpen(now) && retry < prochaineSynchro(now) ? retry : nextIdeaWindow(now);
+}
 /** Une idée devient un format à partir de deux comptes (comme radarNetworks.shareFormat). */
 export const IDEA_FORMAT_ACCOUNTS = 2;
 /**
