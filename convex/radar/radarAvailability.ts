@@ -8,9 +8,11 @@
  *    un compte passé en privé vaut pour toutes ses vidéos.
  *  - À L'OUVERTURE dans « Regarder une par une » : un contrôle tout de suite, pour
  *    ne jamais montrer le lecteur cassé de TikTok entre deux passages.
- *  - ALERTE : 5 comptes privés ou plus dans le réseau d'une concurrente, et les
- *    projets dont elle est concurrente sont prévenus sur Telegram, une fois, quand
- *    le nombre ne bouge plus d'un passage à l'autre.
+ *  - ALERTE (chez Jarvia) : 5 comptes privés ou plus dans le réseau d'une
+ *    concurrente, et les projets dont elle est concurrente étaient prévenus sur
+ *    Telegram. Plus rien ne partait depuis le déménagement dans Kopycat ; le
+ *    décompte qui restait (`noteDarkCore`) ne tourne plus au passage depuis le
+ *    15/12/2026 (facture Convex), seulement à la demande d'un test (`e2eApplyCheck`).
  *
  * Sans SCRAPECREATORS_API_KEY (tests, poste local), rien ne part sur le réseau :
  * même garde que les autres tâches du Radar.
@@ -63,29 +65,41 @@ async function windowSignals(ctx: { db: MutationCtx["db"] }, now: number): Promi
   return rows.filter((r) => r.platform === "tiktok");
 }
 
+/** Les signaux d'une lecture, dans la forme du choix (`pickDue`), dans le même ordre. */
+const checkables = (rows: readonly Doc<"radarSignals">[]) =>
+  rows.filter((r) => isTikTokVideoId(r.videoId)).map((r) => ({
+    id: r._id,
+    url: r.url,
+    videoId: r.videoId,
+    handle: r.authorHandle,
+    platform: r.platform,
+    publishedAt: r.publishedAt,
+    checkedAt: r.checkedAt,
+    unavailable: r.unavailable,
+    score: r.multiplier ?? r.ratio,
+  }));
+
 export const dueChecks = internalQuery({
   args: { now: v.number(), limit: v.number() },
   handler: async (ctx, { now, limit }): Promise<DueCheck[]> => {
     if (limit <= 0) return [];
-    const rows = await ctx.db
+    // D'abord les seules vidéos jamais contrôlées de la fenêtre (15/12/2026, facture Convex : toute la fenêtre, ~5 000
+    // signaux et 6,9 Mo, était relue 12 fois par jour). `pickDue` les fait passer avant toutes les autres, dans le même
+    // ordre (celui de la publication, puis de la création, que leur index garde) : quand elles remplissent le passage,
+    // les vidéos déjà contrôlées n'y auraient pas eu de place, et le choix est celui qu'aurait donné la fenêtre entière
+    // (tests/radar/radar-leviers-simples.test.ts). Sinon, la fenêtre entière, comme avant.
+    const never = await ctx.db
       .query("radarSignals")
-      .withIndex("by_published", (q) => q.gte("publishedAt", now - CHECK_WINDOW_MS))
+      .withIndex("by_checked_published", (q) => q.eq("checkedAt", undefined).gte("publishedAt", now - CHECK_WINDOW_MS))
       .collect();
-    const due = pickDue(
-      rows.filter((r) => isTikTokVideoId(r.videoId)).map((r) => ({
-        id: r._id,
-        url: r.url,
-        videoId: r.videoId,
-        handle: r.authorHandle,
-        platform: r.platform,
-        publishedAt: r.publishedAt,
-        checkedAt: r.checkedAt,
-        unavailable: r.unavailable,
-        score: r.multiplier ?? r.ratio,
-      })),
-      now,
-      limit,
-    );
+    let due = pickDue(checkables(never), now, limit);
+    if (due.length < limit) {
+      const rows = await ctx.db
+        .query("radarSignals")
+        .withIndex("by_published", (q) => q.gte("publishedAt", now - CHECK_WINDOW_MS))
+        .collect();
+      due = pickDue(checkables(rows), now, limit);
+    }
     return due.map((r) => ({ id: r.id, url: r.url, videoId: r.videoId }));
   },
 });
@@ -172,11 +186,6 @@ export async function noteDarkCore(ctx: MutationCtx, now: number): Promise<numbe
   return alerts;
 }
 
-export const noteDarkNetworks = internalMutation({
-  args: { now: v.number() },
-  handler: (ctx, { now }): Promise<number> => noteDarkCore(ctx, now),
-});
-
 /**
  * E2E — range un constat comme le ferait le contrôle (et, avec `note`, compte les
  * réseaux passés en privé), puis rend l'état des vidéos du marqueur et de l'app.
@@ -203,7 +212,7 @@ export const e2eApplyCheck = e2eMutation({
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-type CheckRun = { skipped: "no-key" | "quiet" } | { checked: number; unavailable: number; unknown: number; stopped: string | null; alerts: number };
+type CheckRun = { skipped: "no-key" | "quiet" } | { checked: number; unavailable: number; unknown: number; stopped: string | null };
 
 /** Le passage (toutes les 2 heures) : les vidéos dues, une page à la fois, avec la pause et le coupe-circuit du relevé de vues. */
 export const runChecks = internalAction({
@@ -229,8 +238,10 @@ export const runChecks = internalAction({
       // TikTok ne répond plus à cette IP : on s'arrête, le passage suivant réessaiera.
       if (breaker.trippedReason !== null) break;
     }
-    const alerts: number = await ctx.runMutation(internal.radar.radarAvailability.noteDarkNetworks, { now: Date.now() });
-    return { checked, unavailable, unknown, stopped: breaker.trippedReason, alerts };
+    // Plus de décompte des réseaux passés en privé à chaque passage (15/12/2026, facture Convex : 2,6 Mo lus 12 fois par
+    // jour) : il ne prévenait plus personne depuis le déménagement de Jarvia (aucun Telegram), et ses deux compteurs
+    // (radarApps.darkSeen, darkAlerted) ne sont lus que par lui (tests/radar/radar-leviers-simples.test.ts).
+    return { checked, unavailable, unknown, stopped: breaker.trippedReason };
   },
 });
 

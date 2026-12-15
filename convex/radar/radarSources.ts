@@ -38,6 +38,7 @@ import {
 import { FREE_RETRY_MS, paced, retrying, type FreePage } from "./radarFreeMath";
 import { fetchEmbedPage, storePauseMs } from "./radarStoreMath";
 import { appRef, todayCredits, writeSignal, type JobState, type RunResult } from "./radarSignals";
+import { appRulesOf } from "./radarAppRules";
 import { dropCover, newestOf, shareFormat } from "./radarNetworks";
 import { queueIdea } from "./radarIdeas";
 import { scIgFollowers, scIgReels, scKeyPresent, scTranscript } from "./scrapeCreatorsApi";
@@ -272,7 +273,9 @@ export const dueTranscripts = internalQuery({
   handler: async (ctx, { now, limit, freeLimit = 0 }): Promise<DueTranscript[]> => {
     if (limit <= 0 && freeLimit <= 0) return [];
     const rows = await ctx.db.query("radarSignals").withIndex("by_published", (q) => q.gte("publishedAt", now - 7 * DAY)).order("desc").take(800);
-    const apps = await ctx.db.query("radarApps").collect();
+    // `rankTranscripts` ne lit d'une app que ses motifs, son statut et ses projets concurrents : lus dans le miroir dès
+    // qu'il est complet (15/12/2026, facture Convex : ~0,5 Mo au lieu de 2,8 Mo par appel), sinon dans radarApps.
+    const apps = await appRulesOf(ctx);
     // Voie fermée, le payant reprend la tête de la file comme avant : elle doit tenir dans ce que la requête rend.
     return transcriptQueue(rankTranscripts(rows, apps), Math.max(freeLimit, limit), limit).map(({ row, checked }) => ({ id: row._id, url: row.url, checked }));
   },

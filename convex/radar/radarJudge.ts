@@ -28,6 +28,7 @@ import {
   JUDGE_VERSION,
   NATURE_VERSION,
   NATURE_BATCH,
+  NATURE_REFRESH_MS,
   NATURE_SCHEMA,
   NATURE_SYSTEM,
   PRODUCT_KINDS,
@@ -99,8 +100,33 @@ async function natureEvidence(ctx: QueryCtx, app: Doc<"radarApps">): Promise<Nat
   };
 }
 
+/**
+ * Les apps actives que `natureDue` peut retenir, lues par leur index (15/12/2026, facture Convex) au lieu de toutes les
+ * actives (1,7 Mo par appel, 48 appels par jour, pour ~20 apps à juger) : celles sans version de jugement (jamais
+ * jugées, ou jugées avant les versions), d'une version plus ancienne, de la version en cours sans date ou jugées il y
+ * a NATURE_REFRESH_MS ou plus, et d'une version plus récente (aucune : lues en entier, par prudence). Les autres,
+ * `natureDue` les écarte quoi qu'il arrive. `natureAt` et `natureV` sont des nombres : la borne basse, la plus petite
+ * des nombres, n'écarte que les apps qui n'en ont pas (déjà lues par l'égalité à `undefined`).
+ */
+export async function natureCandidates(ctx: QueryCtx, now: number): Promise<Doc<"radarApps">[]> {
+  const idx = "by_status_nature" as const;
+  const parts = await Promise.all([
+    ctx.db.query("radarApps").withIndex(idx, (q) => q.eq("status", "active").eq("natureV", undefined)).collect(),
+    ctx.db.query("radarApps").withIndex(idx, (q) => q.eq("status", "active").gte("natureV", -Number.MAX_VALUE).lt("natureV", NATURE_VERSION)).collect(),
+    ctx.db.query("radarApps").withIndex(idx, (q) => q.eq("status", "active").eq("natureV", NATURE_VERSION).eq("natureAt", undefined)).collect(),
+    ctx.db
+      .query("radarApps")
+      .withIndex(idx, (q) => q.eq("status", "active").eq("natureV", NATURE_VERSION).gte("natureAt", -Number.MAX_VALUE).lte("natureAt", now - NATURE_REFRESH_MS))
+      .collect(),
+    ctx.db.query("radarApps").withIndex(idx, (q) => q.eq("status", "active").gt("natureV", NATURE_VERSION)).collect(),
+  ]);
+  // Dans l'ordre de la table, comme quand les actives étaient lues entières : les égalités du tri qui suit restent
+  // départagées pareil.
+  return parts.flat().sort((a, b) => a._creationTime - b._creationTime);
+}
+
 async function natureWorkCore(ctx: QueryCtx, now: number, limit: number, only?: (slug: string) => boolean): Promise<NatureToJudge[]> {
-  const apps = (await ctx.db.query("radarApps").withIndex("by_status", (q) => q.eq("status", "active")).collect())
+  const apps = (await natureCandidates(ctx, now))
     .filter((a) => a.mergedInto === undefined && (!only || only(a.slug)) && natureDue(a, now))
     .sort((a, b) => (a.natureAt ?? 0) - (b.natureAt ?? 0) || a.createdAt - b.createdAt)
     .slice(0, limit);
