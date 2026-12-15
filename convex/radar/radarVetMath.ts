@@ -20,7 +20,7 @@
  *  - apps dont le nom est un mot courant (« equals », « aisance », « arkose ») : 27 %.
  * Un compte non prouvé n'est pas rattaché, donc jamais relevé : c'est aussi la première économie de crédits.
  */
-import { bioNamesApp, citesNormalized, normalize, type AppRule } from "./radarNetworkMath";
+import { bioNamesApp, citesNormalized, MEDIAN_WINDOW, normalize, type AppRule } from "./radarNetworkMath";
 import { parseFreeProfile } from "./radarFreeMath";
 
 const HOUR = 3_600_000;
@@ -132,6 +132,160 @@ export function staleLink(
   if (proofDetail(acc.handle, acc.bio, [], app, acc.matchedBy).by !== null) return false;
   const texts = recent.filter((r) => !r.platform).map((r) => ({ text: `${r.caption ?? ""} ${r.hook ?? ""}`, at: r.publishedAt }));
   return staleVideoProof(texts, app, app.name, now);
+}
+
+// ─── Le lien d'un compte à son app par ses vidéos rangées (export vers Kopycat) ─
+
+/**
+ * Ce que l'export vers Kopycat (swarmExportPage.videoLink) lit des dernières vidéos rangées d'un compte que rien d'autre
+ * ne relie à son app : prouvé (la règle des vidéos d'accountProof), périmé (staleVideoProof), ou rien. Jusqu'au
+ * 15/12/2026, chaque synchro relisait jusqu'à 30 vidéos de chacun de ces comptes. Le relevé, qui a ces vidéos en main, en
+ * range le résumé sur le compte (radarTracked.videoLink) : ce qui ne dépend pas de l'heure. L'export en tire le même
+ * verdict à son heure (`linkVerdict`), et relit les vidéos comme avant quand le résumé manque ou ne vaut plus pour son
+ * app (`linkKey`). Une seule règle pour les deux chemins : `linkScanner`.
+ */
+
+/** Une vidéo rangée, telle que la lecture du lien la voit. */
+export type LinkVideo = { platform?: string; caption?: string | null; hook?: string | null; publishedAt: number };
+
+/** Le résumé, sans l'heure. */
+export type LinkFacts = {
+  /** La date de publication de la plus récente vidéo TikTok qui cite l'app ; null : aucune. */
+  citeAt: number | null;
+  /** Plus récentes qu'elle : au moins VET_MIN_VIDEOS vidéos avec du texte, dont aucune ne nomme l'app (staleVideoProof). */
+  quiet: boolean;
+  /** La règle des vidéos d'accountProof, sur toutes les vidéos lues. */
+  proven: boolean;
+};
+
+/** Vidéos rangées lues pour le lien : les MEDIAN_WINDOW dernières (Reels compris, qui ne disent rien). */
+export const LINK_WINDOW = MEDIAN_WINDOW;
+
+/**
+ * La lecture des vidéos d'un compte, des plus récentes aux plus anciennes, une à une. `settled(now)` : le verdict est
+ * déjà sûr, quoi que disent les suivantes (l'export s'arrête là, comme il l'a toujours fait) ; `facts()` : le résumé.
+ * Ce que staleVideoProof regarde (la plus récente qui cite, et ce qui a été publié depuis) est fixé dès la première
+ * vidéo qui cite l'app ; la preuve, dès la deuxième.
+ */
+export function linkScanner(rule: AppRule, name: string) {
+  let read = 0;
+  let texts = 0;
+  let cites = 0;
+  let citeAt: number | null = null;
+  let since = 0;
+  let named = false;
+  const quiet = () => since >= VET_MIN_VIDEOS && !named;
+  const stale = (now: number) => citeAt !== null && now - citeAt > PROOF_FRESH_MS && quiet();
+  return {
+    /** Les LINK_WINDOW vidéos sont lues : les suivantes ne comptent pas. */
+    full: () => read >= LINK_WINDOW,
+    add(v: LinkVideo): void {
+      read++;
+      if (v.platform) return;
+      const text = `${v.caption ?? ""} ${v.hook ?? ""}`;
+      texts++;
+      if (citesNormalized(normalize(text), rule)) {
+        if (++cites === 1) citeAt = v.publishedAt;
+      } else if (cites === 0 && text.trim().length > 0) {
+        since++;
+        if (namesApp(text, rule, name)) named = true;
+      }
+    },
+    settled(now: number): "proven" | "stale" | null {
+      if (stale(now)) return "stale";
+      return cites >= VET_MIN_VIDEOS ? "proven" : null;
+    },
+    facts: (): LinkFacts => ({ citeAt, quiet: quiet(), proven: cites >= VET_MIN_VIDEOS || (cites >= 1 && cites >= texts * VET_MIN_SHARE) }),
+  };
+}
+
+/** Le résumé des vidéos d'un compte (les plus récentes d'abord ; au-delà de LINK_WINDOW, ignorées). */
+export function linkFacts(videos: readonly LinkVideo[], rule: AppRule, name: string): LinkFacts {
+  const scan = linkScanner(rule, name);
+  for (const v of videos) {
+    if (scan.full()) break;
+    scan.add(v);
+  }
+  return scan.facts();
+}
+
+/**
+ * Le verdict à l'heure `now`, d'un compte que ni son pseudo ni sa bio ne relient à son app (c'est le cas de tout compte
+ * dont l'export lit les vidéos) : périmé, prouvé par ses vidéos, ou rien.
+ */
+export function linkVerdict(f: LinkFacts, now: number): "proven" | "stale" | "none" {
+  if (f.citeAt === null) return "none";
+  if (now - f.citeAt > PROOF_FRESH_MS && f.quiet) return "stale";
+  return f.proven ? "proven" : "none";
+}
+
+/**
+ * La version de la règle du lien. À MONTER dès que ce qu'elle lit change de sens (citesNormalized, normalize, namesApp,
+ * accountProof, staleVideoProof, PROOF_FRESH_MS, VET_MIN_VIDEOS, VET_MIN_SHARE, NAME_MIN, LINK_WINDOW) : chaque résumé
+ * rangé avant ne vaut plus, l'export relit les vidéos jusqu'au relevé suivant du compte. Un test garde l'empreinte du
+ * code de ces règles (tests/radar/radar-leviers-moyens.test.ts).
+ */
+export const LINK_VERSION = 1;
+
+/** Empreinte de 53 bits d'un texte (cyrb53). */
+function hash53(s: string): number {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+/**
+ * Pour qui vaut un résumé : l'app du compte (son id), ses motifs et son nom tels qu'ils étaient au relevé, et la version
+ * de la règle. Le compte change d'app, ses motifs ou son nom changent : la clé change, l'export relit ses vidéos.
+ */
+export function linkKey(appId: string, app: AppRule & { name: string }): number {
+  return hash53(JSON.stringify([LINK_VERSION, appId, app.strong, app.weak ?? null, app.context ?? null, app.not ?? null, app.name]));
+}
+
+/**
+ * Les relevés du compte que le résumé a vus : `readAt` (relevé TikTok) et `igReadAt` (relevé Instagram) du compte tels
+ * que le relevé qui range le résumé les écrit. Seuls ces deux relevés insèrent des vidéos rangées et ils écrivent chacun
+ * le sien : un relevé qui ne refait pas le résumé (celui du code d'avant le 15/12/2026, après un retour arrière) le
+ * change, et le résumé ne vaut plus (`linkStillHolds`).
+ */
+export type LinkStamp = { readAt?: number; igReadAt?: number };
+
+/** Le résumé tel que le compte le range (radarTracked.videoLink) : les drapeaux à faux et une date absente sont omis. */
+export type StoredLink = LinkStamp & { key: number; citeAt?: number; quiet?: boolean; proven?: boolean };
+
+export function storedLink(key: number, stamp: LinkStamp, f: LinkFacts): StoredLink {
+  const at = { ...(stamp.readAt !== undefined ? { readAt: stamp.readAt } : {}), ...(stamp.igReadAt !== undefined ? { igReadAt: stamp.igReadAt } : {}) };
+  if (f.citeAt === null) return { key, ...at };
+  return { key, ...at, citeAt: f.citeAt, ...(f.quiet ? { quiet: true } : {}), ...(f.proven ? { proven: true } : {}) };
+}
+
+export const factsOfStored = (s: StoredLink): LinkFacts => ({ citeAt: s.citeAt ?? null, quiet: s.quiet === true, proven: s.proven === true });
+
+/**
+ * Le résumé rangé sur ce compte vaut-il encore pour cette app ? Même app, mêmes motifs, même nom, même règle (`linkKey`),
+ * et aucun relevé du compte depuis le sien (`readAt`, `igReadAt`).
+ */
+export function linkStillHolds(
+  s: StoredLink | undefined,
+  account: LinkStamp,
+  app: AppRule & { _id: string; name: string },
+): s is StoredLink {
+  return !!s && s.key === linkKey(app._id, app) && s.readAt === account.readAt && s.igReadAt === account.igReadAt;
+}
+
+/**
+ * Le résumé à ranger sur un compte, de ses vidéos rangées (les plus récentes d'abord), de son app et de ses relevés
+ * tels que ce relevé les écrit ; sans app, aucun.
+ */
+export function linkOfAccount(app: (AppRule & { _id: string; name: string }) | null, recent: readonly LinkVideo[], stamp: LinkStamp): StoredLink | undefined {
+  return app ? storedLink(linkKey(app._id, app), stamp, linkFacts(recent, app, app.name)) : undefined;
 }
 
 // ─── Un passage du filtre ────────────────────────────────────────────────────

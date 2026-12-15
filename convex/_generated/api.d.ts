@@ -57,6 +57,8 @@ import type * as radar_radarFiche from "../radar/radarFiche.js";
 import type * as radar_radarFicheMath from "../radar/radarFicheMath.js";
 import type * as radar_radarFreeMath from "../radar/radarFreeMath.js";
 import type * as radar_radarHandles from "../radar/radarHandles.js";
+import type * as radar_radarIdeaLabels from "../radar/radarIdeaLabels.js";
+import type * as radar_radarIdeaLabelsSync from "../radar/radarIdeaLabelsSync.js";
 import type * as radar_radarIdeas from "../radar/radarIdeas.js";
 import type * as radar_radarIdeasMath from "../radar/radarIdeasMath.js";
 import type * as radar_radarJudge from "../radar/radarJudge.js";
@@ -70,6 +72,7 @@ import type * as radar_radarNetworkMath from "../radar/radarNetworkMath.js";
 import type * as radar_radarNetworkSearch from "../radar/radarNetworkSearch.js";
 import type * as radar_radarNetworks from "../radar/radarNetworks.js";
 import type * as radar_radarProviders from "../radar/radarProviders.js";
+import type * as radar_radarReadWindow from "../radar/radarReadWindow.js";
 import type * as radar_radarSeedAccounts from "../radar/radarSeedAccounts.js";
 import type * as radar_radarSignalFilters from "../radar/radarSignalFilters.js";
 import type * as radar_radarSignals from "../radar/radarSignals.js";
@@ -106,6 +109,7 @@ import type * as syncCadence from "../syncCadence.js";
 import type * as textLang from "../textLang.js";
 import type * as tiktokPage from "../tiktokPage.js";
 import type * as users from "../users.js";
+import type * as videoLive from "../videoLive.js";
 import type * as whop from "../whop.js";
 
 import type {
@@ -164,6 +168,8 @@ declare const fullApi: ApiFromModules<{
   "radar/radarFicheMath": typeof radar_radarFicheMath;
   "radar/radarFreeMath": typeof radar_radarFreeMath;
   "radar/radarHandles": typeof radar_radarHandles;
+  "radar/radarIdeaLabels": typeof radar_radarIdeaLabels;
+  "radar/radarIdeaLabelsSync": typeof radar_radarIdeaLabelsSync;
   "radar/radarIdeas": typeof radar_radarIdeas;
   "radar/radarIdeasMath": typeof radar_radarIdeasMath;
   "radar/radarJudge": typeof radar_radarJudge;
@@ -177,6 +183,7 @@ declare const fullApi: ApiFromModules<{
   "radar/radarNetworkSearch": typeof radar_radarNetworkSearch;
   "radar/radarNetworks": typeof radar_radarNetworks;
   "radar/radarProviders": typeof radar_radarProviders;
+  "radar/radarReadWindow": typeof radar_radarReadWindow;
   "radar/radarSeedAccounts": typeof radar_radarSeedAccounts;
   "radar/radarSignalFilters": typeof radar_radarSignalFilters;
   "radar/radarSignals": typeof radar_radarSignals;
@@ -213,6 +220,7 @@ declare const fullApi: ApiFromModules<{
   textLang: typeof textLang;
   tiktokPage: typeof tiktokPage;
   users: typeof users;
+  videoLive: typeof videoLive;
   whop: typeof whop;
 }>;
 

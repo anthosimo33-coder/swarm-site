@@ -1,9 +1,9 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MARKET_CURRENCY } from "./radarMarketMath";
-import { citesNormalized, MEDIAN_WINDOW, normalize, videoCitesApp } from "./radarNetworkMath";
+import { videoCitesApp } from "./radarNetworkMath";
 import { storeUrl } from "./radarStoreMath";
-import { accountProof, proofDetail, staleVideoProof, VET_MIN_VIDEOS, type DatedText } from "./radarVetMath";
+import { factsOfStored, linkScanner, linkStillHolds, linkVerdict, proofDetail } from "./radarVetMath";
 
 /**
  * Les pages de l'export vers Swarm (convex/swarmExport) : ce qui part de chaque table, réduit et filtré. À part des
@@ -213,26 +213,28 @@ export async function appShown(apps: AppsById, id: Id<"radarApps"> | undefined):
 const provenWithoutVideos = (t: Doc<"radarTracked">, app: Doc<"radarApps">): boolean => proofDetail(t.handle, t.bio, [], app, t.matchedBy).by !== null;
 
 /**
- * Ce que ses vidéos disent du lien d'un compte à son app : prouvé (le même verdict que `accountProof` sur ses 30
- * dernières vidéos), périmé (sa dernière vidéo qui cite l'app a plus de 42 jours et il a publié depuis sans la nommer,
- * radarVetMath.staleVideoProof), ou rien. Lu au plus court (15/11/2026 : les 88 pages de `tracked` prenaient 69 s en
- * prod) : des plus récentes aux plus anciennes, l'âge se décide à la première qui cite l'app (elle et celles d'après
- * sont lues), la preuve à la deuxième (`VET_MIN_VIDEOS`) ; le reste, comme avant, sur les 30.
+ * Ce que ses vidéos disent du lien d'un compte à son app, pour un compte que ni son pseudo, ni sa bio, ni son entrée ne
+ * relient à elle (`provenWithoutVideos`) : prouvé (la règle des vidéos d'`accountProof` sur ses 30 dernières vidéos),
+ * périmé (sa dernière vidéo qui cite l'app a plus de 42 jours et il a publié depuis sans la nommer,
+ * radarVetMath.staleVideoProof), ou rien. La règle : radarVetMath.linkScanner.
+ *
+ * Son relevé en range le résumé sur le compte (`videoLink`, 15/12/2026) : quand il vaut encore pour son app (même app,
+ * mêmes motifs, même nom, même version de la règle, aucun relevé du compte depuis : radarVetMath.linkStillHolds), le
+ * verdict s'en tire sans rien lire. Sinon (compte pas encore relevé depuis, app ou motifs changés, relevé par le code
+ * d'avant après un retour arrière), ses vidéos sont relues comme avant, au plus court (15/11/2026 :
+ * les 88 pages de `tracked` prenaient 69 s en prod) : des plus récentes aux plus anciennes, l'âge se décide à la première
+ * qui cite l'app, la preuve à la deuxième (`VET_MIN_VIDEOS`) ; le reste, sur les 30.
  */
 async function videoLink(ctx: QueryCtx, t: Doc<"radarTracked">, app: Doc<"radarApps">, now: number): Promise<"proven" | "stale" | "none"> {
-  const texts: DatedText[] = [];
-  let read = 0;
-  let cites = 0;
+  if (linkStillHolds(t.videoLink, t, app)) return linkVerdict(factsOfStored(t.videoLink), now);
+  const scan = linkScanner(app, app.name);
   for await (const x of ctx.db.query("radarTrackedVideos").withIndex("by_account_published", (q) => q.eq("accountId", t._id)).order("desc")) {
-    if (read++ >= MEDIAN_WINDOW) break;
-    if (x.platform) continue;
-    const text = `${x.caption ?? ""} ${x.hook ?? ""}`;
-    texts.push({ text, at: x.publishedAt });
-    if (!citesNormalized(normalize(text), app)) continue;
-    if (++cites === 1 && staleVideoProof(texts, app, app.name, now)) return "stale";
-    if (cites >= VET_MIN_VIDEOS) return "proven";
+    if (scan.full()) break;
+    scan.add(x);
+    const settled = scan.settled(now);
+    if (settled) return settled;
   }
-  return accountProof(t.handle, t.bio, texts.map((x) => x.text), app) !== null ? "proven" : "none";
+  return linkVerdict(scan.facts(), now);
 }
 
 /** Apps par appel de l'export filtré (`apps`). */

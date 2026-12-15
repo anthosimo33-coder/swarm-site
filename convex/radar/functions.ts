@@ -3,6 +3,7 @@ import { internalMutation as rawInternalMutation, mutation, query, type Mutation
 import type { Id } from "../_generated/dataModel";
 import { liveUserId } from "../session";
 import { afterAppDelete, afterAppInsert, afterAppPatch, afterAppReplace } from "./radarAppRulesSync";
+import { afterIdeaDelete, afterIdeaInsert, afterIdeaPatch, afterIdeaReplace } from "./radarIdeaLabelsSync";
 
 /**
  * Les gardes du Radar dans Kopycat (déménagé de Jarvia le 20/11/2026). Dans Jarvia, ses écrans étaient gardés par la
@@ -55,11 +56,15 @@ export function permissionMutation(_permission: string) {
  * convex/radar passent par ici (`internalMutation`, `e2eMutation`, `permissionMutation`) ; un test refuse un
  * constructeur brut (tests/radar/radar-miroir-apps.test.ts). Une base sans `normalizeId` (contexte bricolé d'un
  * test) n'a pas de miroir.
+ *
+ * Il tient de même les libellés des idées d'accroches (radarIdeaLabels, convex/radar/radarIdeaLabelsSync, 15/12/2026) :
+ * chaque écriture d'une idée y est reportée.
  */
 export function withAppMirror<C extends { db: MutationCtx["db"] }>(ctx: C): C {
   const db = ctx.db;
   if (typeof db?.normalizeId !== "function") return ctx;
   const isApp = (id: unknown): id is Id<"radarApps"> => typeof id === "string" && db.normalizeId("radarApps", id) !== null;
+  const isIdea = (id: unknown): id is Id<"radarIdeas"> => typeof id === "string" && db.normalizeId("radarIdeas", id) !== null;
   /** `(id, valeur)` ou `(table, id, valeur)` : les deux formes de Convex. */
   const split = (a: unknown[]): { id: unknown; value: unknown } => (a.length >= 3 ? { id: a[1], value: a[2] } : { id: a[0], value: a[1] });
   type Fn = (...a: unknown[]) => Promise<unknown>;
@@ -68,22 +73,26 @@ export function withAppMirror<C extends { db: MutationCtx["db"] }>(ctx: C): C {
     insert: async (...a) => {
       const id = await call("insert", a);
       if (a[0] === "radarApps") await afterAppInsert(db, id as Id<"radarApps">);
+      if (a[0] === "radarIdeas") await afterIdeaInsert(db, id as Id<"radarIdeas">);
       return id;
     },
     patch: async (...a) => {
       await call("patch", a);
       const { id, value } = split(a);
       if (isApp(id)) await afterAppPatch(db, id, value as Record<string, unknown>);
+      else if (isIdea(id)) await afterIdeaPatch(db, id, value as Record<string, unknown>);
     },
     replace: async (...a) => {
       await call("replace", a);
       const { id } = split(a);
       if (isApp(id)) await afterAppReplace(db, id);
+      else if (isIdea(id)) await afterIdeaReplace(db, id);
     },
     delete: async (...a) => {
       await call("delete", a);
       const id = a.length >= 2 ? a[1] : a[0];
       if (isApp(id)) await afterAppDelete(db, id);
+      else if (isIdea(id)) await afterIdeaDelete(db, id);
     },
   };
   const wrapped = new Proxy(db, {

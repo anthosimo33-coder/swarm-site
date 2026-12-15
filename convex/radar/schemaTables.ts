@@ -444,6 +444,21 @@ export const radarTables = {
       v.object({ videoId: v.string(), url: v.string(), views: v.number(), multiplier: v.number(), publishedAt: v.number(), hook: v.optional(v.string()) }),
     ),
     addedAt: v.number(),
+    // Ce que ses 30 dernières vidéos rangées disent de son lien à son app, sans l'heure (radarVetMath.linkFacts), posé par
+    // chaque relevé (TikTok et Instagram, 15/12/2026) : l'export vers Kopycat en tire son verdict au lieu de relire ses
+    // vidéos. `key` : l'app et ses motifs d'alors (radarVetMath.linkKey) ; `readAt`, `igReadAt` : ceux du compte au même
+    // relevé (un relevé qui ne range pas de résumé, celui du code d'avant, les change). L'un ou l'autre ne vaut plus, ou
+    // absent : vidéos relues.
+    videoLink: v.optional(
+      v.object({
+        key: v.number(),
+        readAt: v.optional(v.number()),
+        igReadAt: v.optional(v.number()),
+        citeAt: v.optional(v.number()),
+        quiet: v.optional(v.boolean()),
+        proven: v.optional(v.boolean()),
+      }),
+    ),
   })
     .index("by_handle", ["platform", "handle"])
     .index("by_app", ["appId"])
@@ -732,6 +747,25 @@ export const radarTables = {
     name: v.optional(v.string()),
     at: v.number(),
   }).index("by_tag", ["tag"]),
+
+  // Les LIBELLÉS des idées d'accroches (15/12/2026, facture Convex) : ce que l'appel au modèle lit des idées connues d'une
+  // app (radarIdeas.ideaWork) — libellé, exemples, et de quoi les ranger — sans leurs reprises ni leurs vidéos (une idée
+  // pèse 0,6 à 2,6 Ko, sa ligne ~0,35). Une ligne par idée, tenue par chaque mutation du Radar (convex/radar/functions.ts,
+  // radarIdeaLabels.ts) ; lue seulement une fois le miroir déclaré complet (radarMirrors « ideaLabels »).
+  radarIdeaLabels: defineTable({
+    ideaId: v.id("radarIdeas"),
+    appId: v.id("radarApps"),
+    ideaAt: v.number(), // `_creationTime` de l'idée : l'ordre de radarIdeas à date égale
+    lastSeenAt: v.number(),
+    accountCount: v.number(),
+    label: v.string(),
+    examples: v.array(v.string()),
+  })
+    .index("by_app_last", ["appId", "lastSeenAt", "ideaAt"])
+    .index("by_idea", ["ideaId"]),
+  // L'état des miroirs du Radar (15/12/2026) : un miroir n'est lu qu'une fois rempli (`ready`, posé par son remplissage) ;
+  // `fixed` : les lignes que son dernier passage a dû corriger (hors du premier remplissage, 0).
+  radarMirrors: defineTable({ key: v.string(), ready: v.boolean(), at: v.number(), fixed: v.optional(v.number()) }).index("by_key", ["key"]),
 
   // ─── Garde-fou ANTI-FLOOD des notifications ────────────────────────────────
   // Une fenêtre de groupage OUVERTE, par (projet, type d'événement). Table de
