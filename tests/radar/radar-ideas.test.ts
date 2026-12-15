@@ -17,9 +17,7 @@ import {
   pickMembers,
   placeIdeas,
   sharedSince,
-  IDEA_AI_WAIT_MS,
   IDEA_BATCH,
-  IDEA_GATHER_MS,
   IDEA_MAX_TRIES,
   IDEA_MEMBERS,
   IDEA_WINDOW_MS,
@@ -38,6 +36,12 @@ import { memoryDb, type MemoryDoc } from "./convex-memory-db";
 
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-11-24T00:00:00Z");
+/**
+ * Le regroupement de la veille de synchro (15/12/2026) : la synchro du jeudi 26/11/2026 à 1 h 30 UTC (jour 20783, une nuit
+ * sur sept), le regroupement ouvert 24 h avant. NOW (mardi 24/11, minuit) tombe hors du regroupement.
+ */
+const OUVERT = Date.parse("2026-11-25T01:30:00Z");
+const SEMAINE_SUIVANTE = Date.parse("2026-12-02T01:30:00Z");
 
 const member = (accountId: string, videoId: string, views: number, hook: string, publishedAt = NOW - DAY): IdeaMember => ({
   accountId,
@@ -272,28 +276,29 @@ const rows = (mem: ReturnType<typeof memoryDb>, t: string) => (mem.db.query(t) a
 type Work = NonNullable<Awaited<ReturnType<typeof ideaWork._handler>>>;
 
 describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () => {
-  it("une vidéo neuve entre en file : elle attend 20 h les autres vidéos de son app (un jour sans texte TikTok, lecture IA d'abord), jamais au-delà de 45 jours", async () => {
+  it("une vidéo neuve entre en file pour le regroupement de la veille de synchro (sans texte TikTok, celui d'après : lecture IA d'abord), jamais au-delà de 45 jours", async () => {
     const w = monde();
     const { mem, ctx } = ctxOf(w.tables);
     await queueIdea(ctx as never, { videoId: "n1", appId: w.revisio._id as never, publishedAt: NOW - DAY, hook: "Une accroche qui dit quelque chose" }, NOW);
     await queueIdea(ctx as never, { videoId: "n2", appId: w.revisio._id as never, publishedAt: NOW - DAY }, NOW);
     await queueIdea(ctx as never, { videoId: "n3", appId: w.revisio._id as never, publishedAt: NOW - IDEA_WINDOW_MS - DAY, hook: "Trop vieille pour être rangée" }, NOW);
+    // Relevée pendant le regroupement : la semaine suivante (pas d'appel de plus pour son app).
+    await queueIdea(ctx as never, { videoId: "n4", appId: w.revisio._id as never, publishedAt: NOW, hook: "Une accroche relevée pendant le regroupement" }, OUVERT + 3_600_000);
     const q = await rows(mem, "radarIdeaQueue");
-    expect(q.map((r) => [r.videoId, r.dueAt])).toEqual([["n1", NOW + IDEA_GATHER_MS], ["n2", NOW + IDEA_AI_WAIT_MS]]);
+    expect(q.map((r) => [r.videoId, r.dueAt])).toEqual([["n1", OUVERT], ["n2", SEMAINE_SUIVANTE], ["n4", SEMAINE_SUIVANTE]]);
   });
 
-  it("un appel prend toutes les vidéos en file de son app, même pas encore dues : un appel par app et par jour, pas un par passage", async () => {
+  it("toutes les vidéos d'une semaine partent ensemble au regroupement : un appel par app et par semaine, rien avant", async () => {
     const w = monde();
     const { ctx } = ctxOf(w.tables);
     const later = (videoId: string, at: number) => queueIdea(ctx as never, { videoId, appId: w.revisio._id as never, publishedAt: at, hook: "POV : une accroche en file" }, at + DAY);
-    await later("v1", NOW - 2 * DAY); // due
-    await later("v2", NOW - DAY - 2 * 3_600_000); // pas encore due
-    const work = (await handler(ideaWork)(ctx, { now: NOW, skip: [] })) as Work;
+    await later("v1", NOW - 5 * DAY); // relevée le vendredi 20/11, au lendemain de la synchro
+    await later("v2", NOW - DAY - 2 * 3_600_000); // relevée le lundi 23/11 au soir
+    // Pas encore ouvert (mardi, mercredi 1 h 29) : aucun appel, même si l'app a des vidéos en file.
+    expect(await handler(ideaWork)(ctx, { now: NOW, skip: [] })).toBeNull();
+    expect(await handler(ideaWork)(ctx, { now: OUVERT - 60_000, skip: [] })).toBeNull();
+    const work = (await handler(ideaWork)(ctx, { now: OUVERT, skip: [] })) as Work;
     expect(work.candidates.flatMap((c) => c.videos.map((v) => v.videoId)).sort()).toEqual(["v1", "v2"]);
-    // Aucune ligne due : aucun appel, même si l'app a des vidéos en file.
-    const { ctx: ctx2 } = ctxOf(monde().tables);
-    await queueIdea(ctx2 as never, { videoId: "v1", appId: w.revisio._id as never, publishedAt: NOW - DAY, hook: "POV : une accroche en file" }, NOW);
-    expect(await handler(ideaWork)(ctx2, { now: NOW, skip: [] })).toBeNull();
   });
 
   it("le rattrapage met en file les vidéos des 45 derniers jours pas encore rangées, une page à la fois, puis s'arrête", async () => {
@@ -357,9 +362,9 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
   it("le rangement : idées créées, vidéos reliées, format dès deux comptes, file avancée ; rejoué, rien ne compte deux fois", async () => {
     const w = monde();
     const { mem, ctx } = ctxOf(w.tables);
-    await queueIdea(ctx as never, { videoId: "v1", appId: w.revisio._id as never, publishedAt: NOW - 40 * DAY, hook: "POV : une accroche en file" }, NOW - IDEA_GATHER_MS);
-    await queueIdea(ctx as never, { videoId: "v2", appId: w.revisio._id as never, publishedAt: NOW - 2 * DAY, hook: "POV : une accroche en file" }, NOW - IDEA_GATHER_MS);
-    const work = (await handler(ideaWork)(ctx, { now: NOW, skip: [] })) as Work;
+    await queueIdea(ctx as never, { videoId: "v1", appId: w.revisio._id as never, publishedAt: NOW - 40 * DAY, hook: "POV : une accroche en file" }, NOW);
+    await queueIdea(ctx as never, { videoId: "v2", appId: w.revisio._id as never, publishedAt: NOW - 2 * DAY, hook: "POV : une accroche en file" }, NOW);
+    const work = (await handler(ideaWork)(ctx, { now: OUVERT, skip: [] })) as Work;
     // v1 et v2 ont le même texte : une accroche ; le modèle ouvre une idée.
     expect(work.candidates).toHaveLength(1);
     const answer = { placements: [{ hook: "H1", idea: "N1" }], newIdeas: [{ id: "N1", label: "Finir de réviser en avance" }] };
@@ -379,22 +384,26 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
     expect(await rows(mem, "radarFormats")).toHaveLength(1);
   });
 
-  it("une idée d'un seul compte n'a pas de format ; un appel raté reprend ses vidéos un jour plus tard, puis les lâche", async () => {
+  it("une idée d'un seul compte n'a pas de format ; un appel raté reprend ses vidéos une heure plus tard, puis au regroupement suivant, puis les lâche", async () => {
     const w = monde();
     const { mem, ctx } = ctxOf(w.tables);
-    await queueIdea(ctx as never, { videoId: "v1", appId: w.revisio._id as never, publishedAt: NOW - 40 * DAY, hook: "POV : une accroche en file" }, NOW - IDEA_GATHER_MS);
-    const work = (await handler(ideaWork)(ctx, { now: NOW, skip: [] })) as Work;
+    await queueIdea(ctx as never, { videoId: "v1", appId: w.revisio._id as never, publishedAt: NOW - 40 * DAY, hook: "POV : une accroche en file" }, NOW);
+    const work = (await handler(ideaWork)(ctx, { now: OUVERT, skip: [] })) as Work;
     await handler(applyIdeas)(ctx, { now: NOW, appId: work.appId, ...groupsOf(work, null), place: work.place, retry: [], drop: [] });
     expect((await rows(mem, "radarIdeas"))[0]).toMatchObject({ accountCount: 1 });
     expect(await rows(mem, "radarFormats")).toEqual([]);
 
-    await queueIdea(ctx as never, { videoId: "v2", appId: w.revisio._id as never, publishedAt: NOW - DAY, hook: "POV : une accroche en file" }, NOW - IDEA_GATHER_MS);
+    await queueIdea(ctx as never, { videoId: "v2", appId: w.revisio._id as never, publishedAt: NOW - DAY, hook: "POV : une accroche en file" }, NOW);
+    // Échecs pendant le regroupement (2 h après son ouverture) : le premier repris une heure plus tard ; les suivants au
+    // regroupement d'après (une panne de l'API ne fait rien perdre) ; au IDEA_MAX_TRIES-ième, lâché.
+    const at = OUVERT + 2 * 3_600_000;
+    const want = [at + 3_600_000, SEMAINE_SUIVANTE, SEMAINE_SUIVANTE];
     for (let i = 1; i <= IDEA_MAX_TRIES; i++) {
       const due = (await rows(mem, "radarIdeaQueue")).map((r) => r._id);
       if (!due.length) break;
-      await handler(applyIdeas)(ctx, { now: NOW, appId: w.revisio._id, groups: [], newIdeas: [], place: [], retry: [], drop: [], fail: due });
+      await handler(applyIdeas)(ctx, { now: at, appId: w.revisio._id, groups: [], newIdeas: [], place: [], retry: [], drop: [], fail: due });
       const left = await rows(mem, "radarIdeaQueue");
-      if (i < IDEA_MAX_TRIES) expect(left.map((r) => [r.tries, r.dueAt])).toEqual([[i, NOW + IDEA_AI_WAIT_MS]]);
+      if (i < IDEA_MAX_TRIES) expect(left.map((r) => [r.tries, r.dueAt])).toEqual([[i, want[i - 1]]]);
       else expect(left).toEqual([]);
     }
   });
@@ -403,8 +412,8 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
     const w = monde();
     const { mem, ctx } = ctxOf(w.tables);
     // v2 (eleve.deux) et v1 (eleve.un) rangées dans une idée à deux comptes.
-    for (const [videoId, at] of [["v1", NOW - 40 * DAY], ["v2", NOW - 2 * DAY]] as const) await queueIdea(ctx as never, { videoId, appId: w.revisio._id as never, publishedAt: at, hook: "POV : une accroche en file" }, NOW - IDEA_GATHER_MS);
-    const work = (await handler(ideaWork)(ctx, { now: NOW, skip: [] })) as Work;
+    for (const [videoId, at] of [["v1", NOW - 40 * DAY], ["v2", NOW - 2 * DAY]] as const) await queueIdea(ctx as never, { videoId, appId: w.revisio._id as never, publishedAt: at, hook: "POV : une accroche en file" }, NOW);
+    const work = (await handler(ideaWork)(ctx, { now: OUVERT, skip: [] })) as Work;
     await handler(applyIdeas)(ctx, { now: NOW, appId: work.appId, ...groupsOf(work, { placements: [{ hook: "H1", idea: "N1" }], newIdeas: [{ id: "N1", label: "Idée" }] }), place: work.place, retry: [], drop: [] });
     const input = (videoId: string, views: number, extra: Record<string, unknown> = {}) => ({
       videoId, url: `https://www.tiktok.com/@eleve.deux/video/${videoId}`, authorId: "auteur2", authorHandle: "eleve.deux", authorFans: 1_000, caption: "révisio", lang: "fr",
@@ -420,7 +429,7 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
     expect((idea.members as IdeaMember[]).find((m) => m.videoId === "v2")).toMatchObject({ views: 250_000, hook: "pov: t'as fini de réviser 3h plus tôt grâce à la fille à 17" });
     const format = (await rows(mem, "radarFormats")).find((f) => f.key === `idee:${idea._id}`)!;
     expect(format.maxViews).toBe(250_000);
-    expect((await rows(mem, "radarIdeaQueue")).map((r) => [r.videoId, r.dueAt])).toEqual([["neuve", NOW + 1 + IDEA_GATHER_MS]]);
+    expect((await rows(mem, "radarIdeaQueue")).map((r) => [r.videoId, r.dueAt])).toEqual([["neuve", OUVERT]]);
   });
 
   it("l'export vers Kopycat : le format d'une idée part avec ses vidéos et sa dernière reprise, même hors de ses reprises montrées", async () => {
