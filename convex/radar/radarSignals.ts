@@ -21,7 +21,8 @@ import { internalAction, internalQuery, type ActionCtx, type MutationCtx, type Q
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, e2eMutation, permissionMutation, permissionQuery, type ProjectQueryCtx } from "./functions";
 import { dayKeyParis, monthKeyParis } from "./dateFr";
-import { countedRows, mirrorReady } from "./radarAppRules";
+import { byAppOrder, countedRows, mirrorReady } from "./radarAppRules";
+import { placeOf, placesDoc, rowsOf, setPlaces } from "./radarAppRulesSync";
 import { DISCOVERY_ROTATION, isRelationFind, isWebFind, signalThemes } from "./radarDiscoveryQueries";
 import { SEED_APPS, appNet, candidatesOf, hashtagCandidates, canAttach, effectiveRivalOf, findApp, handPause, needsDeclaredLang, rivalElsewhere, sameAppNet, seedRemoval, seedRulesChanged, seedSync, videoApp, videoCitesApp, type AppRule, type SeedApp, type SeedSync } from "./radarNetworkMath";
 import { REJECTED_KEEP_MS } from "./radarVetMath";
@@ -383,26 +384,44 @@ export const e2eSyncSeedApp = e2eMutation({
  * de lectures par jour. Une app sans compteur (créée avant lui) est comptée une
  * fois par son index, puis le garde.
  */
-export type TrackedCounter = { counts?: { total: number; byApp: Map<string, number>; rows: Map<string, number>; others: number } };
+export type TrackedCounter = { counts?: TrackedCounts };
 
 /**
  * `byApp`, `total`, `others` : la place prise (lignes moins comptes en pause « hors sujet »), que le plafond lit ;
- * `rows` : les lignes de chaque app, le compteur `radarApps.trackedCount` tel qu'il est rangé.
- *
+ * `rows` : les lignes de chaque app, le compteur `radarApps.trackedCount` tel qu'il est rangé. `partial` : lu dans le
+ * compte des places (radarPlaces) — `byApp` et `rows` n'ont que les apps déjà demandées, les autres se lisent dans leur
+ * ligne du miroir (`appCounts`) ; sinon, toutes les apps qui ont des comptes y sont (absente : 0).
+ */
+export type TrackedCounts = { total: number; byApp: Map<string, number>; rows: Map<string, number>; others: number; partial?: true };
+
+/**
+ * Le compteur des places. Trois chemins, le même résultat (tests/radar/radar-recherches-bornees.test.ts) :
+ *  - le COMPTE DES PLACES (radarPlaces, 15/12/2026), dès qu'il est posé : une ligne lue, plus les apps sans compteur.
+ *    Jusque-là, chaque page de la recherche du réseau qui croisait un auteur pas encore suivi relisait ~1 600 lignes
+ *    du miroir (0,4 Mo ; 2,4 Mo avant le miroir), le plus souvent pour lui répondre « plein » : la première ligne de
+ *    la facture de `attachFromSearch` le 15/12/2026 (1,35 Mo lus par appel, 0,83 Gio par jour) ;
+ *  - les lignes du miroir (radarAppRules), complet mais sans compte posé : il est posé sur ce calcul, dans la même
+ *    transaction ;
+ *  - radarApps, sans miroir complet (comme avant le 14/12/2026).
  * Seules les apps qui ont des comptes, ou pas encore de compteur, sont lues (index `by_tracked_count`) : une app à 0
  * compte ne prend aucune place (max(0, 0 − hors sujet) = 0) et n'entre dans aucune somme ; absente des tables, elle y
  * vaut 0, comme chez ses lecteurs (`?? 0`). Corrigé le 20/11/2026 : toute la table était relue (2 187 apps, 1,84 Mo),
  * à chaque page de la recherche du réseau qui ramenait un auteur pas encore suivi ; 801 apps (0,92 Mo) ont des comptes.
  * Même résultat, dans la même transaction (tests/radar/radar-lectures-recherches.test.ts, L5).
  */
-export async function trackedCounts(ctx: MutationCtx) {
+export async function trackedCounts(ctx: MutationCtx): Promise<TrackedCounts> {
+  const mirror = await mirrorReady(ctx.db);
+  if (mirror) {
+    const p = await placesDoc(ctx.db);
+    if (p) return countsFromPlaces(ctx, p);
+  }
   const byApp = new Map<string, number>();
   const rowsByApp = new Map<string, number>();
   let total = 0;
   let others = 0;
   // Lues dans le miroir des motifs (radarAppRules, 14/12/2026) dès qu'il est complet : il porte le compteur, les comptes
   // « hors sujet » et les concurrences de chaque app (~0,2 Ko la ligne, ~1,1 Ko l'app).
-  const apps: { _id: Id<"radarApps">; trackedCount?: number; offTopic?: number; rivalOf: string[] }[] = (await mirrorReady(ctx.db))
+  const apps: { _id: Id<"radarApps">; trackedCount?: number; offTopic?: number; rivalOf: string[] }[] = mirror
     ? (await countedRows(ctx)).map((r) => ({ _id: r.appId, trackedCount: r.trackedCount, offTopic: r.offTopic, rivalOf: r.rivalOf }))
     : [
         ...(await ctx.db.query("radarApps").withIndex("by_tracked_count", (q) => q.eq("trackedCount", undefined)).collect()),
@@ -422,7 +441,37 @@ export async function trackedCounts(ctx: MutationCtx) {
     total += n;
     if (a.rivalOf.length === 0) others += n;
   }
+  // Le miroir complet, sans compte des places : il est posé sur ce calcul ; les écritures des lignes le tiennent ensuite.
+  if (mirror) await setPlaces(ctx.db, total, others, Date.now());
   return { total, byApp, rows: rowsByApp, others };
+}
+
+/**
+ * Le compteur des places, lu dans le compte des places (radarPlaces). Les apps sans compteur sont comptées par leur
+ * index puis le gardent, dans le même ordre que le calcul complet : chaque `patch` de leur compteur fait suivre leur
+ * ligne du miroir et le compte des places (convex/radar/functions.ts, withAppMirror), relu ensuite.
+ */
+async function countsFromPlaces(ctx: MutationCtx, read: { total: number; others: number }): Promise<TrackedCounts> {
+  const byApp = new Map<string, number>();
+  const rowsByApp = new Map<string, number>();
+  const none = (await ctx.db.query("radarAppRules").withIndex("by_tracked_count", (q) => q.eq("trackedCount", undefined)).collect()).sort(byAppOrder);
+  for (const r of none) {
+    const rows = (await ctx.db.query("radarTracked").withIndex("by_app", (q) => q.eq("appId", r.appId)).collect()).length;
+    await ctx.db.patch(r.appId, { trackedCount: rows });
+    rowsByApp.set(r.appId, rows);
+    byApp.set(r.appId, Math.max(0, rows - (r.offTopic ?? 0)));
+  }
+  // Relu seulement si un recompte vient de le faire bouger.
+  const p = none.length > 0 ? await placesDoc(ctx.db) : read;
+  return { total: p?.total ?? 0, others: p?.others ?? 0, byApp, rows: rowsByApp, partial: true };
+}
+
+/** La place et les lignes d'une app, lues dans sa ligne du miroir quand le compte est partiel (`partial`). */
+async function appCounts(ctx: MutationCtx, c: TrackedCounts, appId: Id<"radarApps">): Promise<void> {
+  if (!c.partial || c.byApp.has(appId)) return;
+  const [row] = await rowsOf(ctx.db, appId);
+  c.rows.set(appId, row?.trackedCount ?? 0);
+  c.byApp.set(appId, placeOf(row));
 }
 
 /**
@@ -452,6 +501,7 @@ export async function attachAccount(
   }
   counter.counts ??= await trackedCounts(ctx);
   const c = counter.counts;
+  await appCounts(ctx, c, app._id);
   const rival = app.rivalOf.length > 0;
   if (!canAttach({ total: c.total, ofApp: c.byApp.get(app._id) ?? 0, others: c.others }, rival, matchedBy, lang)) return "full";
   c.total++;

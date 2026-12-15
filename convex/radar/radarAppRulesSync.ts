@@ -68,6 +68,51 @@ export async function rowsOf(db: Db, appId: Id<"radarApps">): Promise<Doc<"radar
   return db.query("radarAppRules").withIndex("by_app", (q) => q.eq("appId", appId)).collect();
 }
 
+// ─── Le compte des places (radarPlaces, 15/12/2026), tenu avec les lignes ─────
+
+type PlaceRow = { trackedCount?: number; offTopic?: number; rivalOf?: readonly string[] };
+
+/**
+ * La place qu'une ligne prend : ses comptes moins ses comptes « hors sujet » (comme radarSignals.trackedCounts). Une
+ * ligne sans compteur n'en prend aucune ici : le compteur des places compte ses comptes, puis le lui pose (et ce
+ * `patch` passe par `notePlaces`).
+ */
+export const placeOf = (r: PlaceRow | null | undefined): number => (r && r.trackedCount !== undefined ? Math.max(0, r.trackedCount - (r.offTopic ?? 0)) : 0);
+/** La même place, si l'app n'est concurrente d'aucun projet (le plafond des « autres »). */
+export const otherPlaceOf = (r: PlaceRow | null | undefined): number => (r && (r.rivalOf ?? []).length === 0 ? placeOf(r) : 0);
+
+export async function placesDoc(db: GenericDatabaseReader<DataModel>): Promise<Doc<"radarPlaces"> | null> {
+  return db.query("radarPlaces").withIndex("by_key", (q) => q.eq("key", "global")).first();
+}
+
+/**
+ * Une ligne du miroir passe de `before` à `after` (null : absente) : le compte des places suit, dans la même
+ * transaction. Sans compte posé (premier calcul pas encore fait), rien : le premier calcul partira des lignes.
+ */
+export async function notePlaces(db: Db, before: PlaceRow | null, after: PlaceRow | null): Promise<void> {
+  const dTotal = placeOf(after) - placeOf(before);
+  const dOthers = otherPlaceOf(after) - otherPlaceOf(before);
+  if (dTotal === 0 && dOthers === 0) return;
+  const p = await placesDoc(db);
+  if (p) await db.patch(p._id, { total: p.total + dTotal, others: p.others + dOthers });
+}
+
+/**
+ * Pose le compte des places sur un calcul complet des lignes (fait dans la même transaction). Rend l'écart avec le
+ * compte tenu jusque-là (0 : il était juste ; sans compte, 0). Juste, et juste à la fois d'avant : rien n'est écrit.
+ */
+export async function setPlaces(db: Db, total: number, others: number, now: number): Promise<number> {
+  const p = await placesDoc(db);
+  if (!p) {
+    await db.insert("radarPlaces", { key: "global", total, others, at: now });
+    return 0;
+  }
+  const fixed = Math.abs(p.total - total) + Math.abs(p.others - others);
+  if (fixed === 0 && (p.fixed ?? 0) === 0) return 0;
+  await db.patch(p._id, { total, others, at: now, fixed });
+  return fixed;
+}
+
 /** Le miroir est-il déclaré complet (radarSettings.appRulesReady, posé par la première réconciliation finie) ? */
 export async function mirrorReady(db: GenericDatabaseReader<DataModel>): Promise<boolean> {
   const s = await db.query("radarSettings").withIndex("by_key", (q) => q.eq("key", "global")).first();
@@ -84,17 +129,20 @@ export async function upsertRow(db: Db, appId: Id<"radarApps">, app?: Doc<"radar
   let wrote = 0;
   for (const extra of a ? rows.slice(1) : rows) {
     await db.delete(extra._id);
+    await notePlaces(db, extra, null);
     wrote++;
   }
   if (!a) return wrote;
   const want = ruleRowOf(a);
   if (!rows[0]) {
     await db.insert("radarAppRules", want);
+    await notePlaces(db, null, want);
     return wrote + 1;
   }
   const diff = fullDiff(rows[0], want);
   if (Object.keys(diff).length) {
     await db.patch(rows[0]._id, diff as Partial<RuleRow>);
+    await notePlaces(db, rows[0], { ...rows[0], ...diff } as PlaceRow);
     wrote++;
   }
   return wrote;
@@ -111,7 +159,9 @@ export async function afterAppPatch(db: Db, appId: Id<"radarApps">, value: Recor
   const [row] = await rowsOf(db, appId);
   if (!row) return;
   const diff = rowDiff(row, rowPatchOf(value));
-  if (Object.keys(diff).length) await db.patch(row._id, diff as Partial<RuleRow>);
+  if (!Object.keys(diff).length) return;
+  await db.patch(row._id, diff as Partial<RuleRow>);
+  await notePlaces(db, row, { ...row, ...diff } as PlaceRow);
 }
 
 /** Après la création d'une app : sa ligne, si le miroir est déjà complet (sinon la réconciliation en cours la prendra). */
@@ -126,5 +176,8 @@ export async function afterAppReplace(db: Db, appId: Id<"radarApps">): Promise<v
 
 /** Après l'effacement d'une app : sa ligne part avec elle. */
 export async function afterAppDelete(db: Db, appId: Id<"radarApps">): Promise<void> {
-  for (const row of await rowsOf(db, appId)) await db.delete(row._id);
+  for (const row of await rowsOf(db, appId)) {
+    await db.delete(row._id);
+    await notePlaces(db, row, null);
+  }
 }
