@@ -65,6 +65,11 @@ crons.interval("radar familles de hooks", { hours: 6 }, ...radar("radarFamilies:
 // Idées d'accroches de chaque app, quelle que soit leur tournure (Claude Haiku) ; leurs vieilles idées purgées.
 crons.interval("radar idees des accroches", { minutes: 15 }, ...radar("radarIdeas:runIdeas"));
 crons.daily("radar purge des idees", { hourUTC: 4, minuteUTC: 20 }, ...radar("radarIdeas:purgeIdeas"));
+// Les libellés des idées (radarIdeaLabels, levier I1 de la facture Convex, 15/12/2026) remplis puis revérifiés chaque
+// mercredi à 0 h 40 UTC, avant l'ouverture du regroupement des idées (la veille de la synchro du jeudi, radarIdeasMath) :
+// le premier passage remplit et déclare le miroir complet, les suivants corrigent ce qui différerait (0 attendu ; un
+// retour arrière suivi d'un nouveau déploiement est ainsi rattrapé avant le regroupement suivant).
+crons.cron("radar libelles des idees", "40 0 * * 3", ...radar("radarIdeaLabels:fill"));
 // Vidéos devenues invisibles : pages publiques, aucun crédit.
 crons.interval("radar visibilite des videos", { hours: 2 }, ...radar("radarAvailability:runChecks"));
 // Classements App Store, contrôle de leurs hashtags sur TikTok, apps sœurs.

@@ -323,9 +323,10 @@ describe("A1 : le relevé lit ses 30 dernières vidéos d'abord, tout en mémoir
     const n = ctxOf(t2);
     await run(applyAccountRead, n.ctx, clone(args));
     const saved = o.mem.readBytes() - n.mem.readBytes();
-    // Les 10 vidéos relues ne sont plus cherchées par by_video : ~10 documents de ~0,8 Ko.
+    // Les 10 vidéos relues ne sont plus cherchées par by_video : ~10 documents de ~0,6 Ko (~0,8 Ko avant la courbe à
+    // 8 points, #146, 15/12/2026).
     expect(o.mem.readsOf("radarTrackedVideos") - n.mem.readsOf("radarTrackedVideos")).toBe(10);
-    expect(saved).toBeGreaterThan(10 * 700);
+    expect(saved).toBeGreaterThan(10 * 550);
     // 13 469 relevés par jour le 15/12 (usage par fonction du tableau de bord).
     console.log(
       `[A1 applyAccountRead] ${out.join(" ; ")} ; relevé type ${kib(o.mem.readBytes())} → ${kib(n.mem.readBytes())} lus (−${kib(saved)}) ; ` +
