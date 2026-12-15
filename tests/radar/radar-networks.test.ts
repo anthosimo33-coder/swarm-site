@@ -444,10 +444,10 @@ describe("médiane et multiplicateur", () => {
 });
 
 describe("rythme des relevés", () => {
-  it("chaque jour si actif, tous les 3 jours si calme, chaque semaine s'il dort", () => {
-    expect(nextReadAt(NOW - 1 * DAY, NOW)).toBe(NOW + DAY);
-    expect(nextReadAt(NOW - 3 * DAY, NOW)).toBe(NOW + DAY);
-    expect(nextReadAt(NOW - 5 * DAY, NOW)).toBe(NOW + 3 * DAY);
+  it("tous les 2 jours si actif, tous les 5 jours si calme (15/12/2026), chaque semaine s'il dort", () => {
+    expect(nextReadAt(NOW - 1 * DAY, NOW)).toBe(NOW + 2 * DAY);
+    expect(nextReadAt(NOW - 3 * DAY, NOW)).toBe(NOW + 2 * DAY);
+    expect(nextReadAt(NOW - 5 * DAY, NOW)).toBe(NOW + 5 * DAY);
     expect(nextReadAt(NOW - 20 * DAY, NOW)).toBe(NOW + 7 * DAY);
     expect(nextReadAt(undefined, NOW)).toBe(NOW + 3 * DAY);
   });
@@ -659,16 +659,16 @@ describe("relevé calé sur la dernière publication + 18 h (09/11/2026)", () =>
     expect(nextReadAtFor(NOW - 12 * H, NOW)).toBe(NOW + MIN_READ_GAP_MS);
   });
 
-  it("au-delà, le relevé suivant tombe 18 h après l'heure où le compte publie, jamais à moins de 6 h", () => {
-    // Dernière vidéo il y a 13 h : H+18 serait dans 5 h, trop près → le lendemain à la même heure.
-    expect(nextReadAtFor(NOW - 13 * H, NOW)).toBe(NOW + 29 * H);
-    // Il y a 20 h : relevé dans 22 h, quand la vidéo du lendemain (même heure) aura 18 h.
-    expect(nextReadAtFor(NOW - 20 * H, NOW)).toBe(NOW + 22 * H);
-    // Il y a 2,9 jours : toujours calé, dans moins de 30 h.
+  it("au-delà, le relevé suivant tombe 18 h après l'heure où le compte publie, tous les 2 jours (15/12/2026), jamais à moins de 6 h", () => {
+    // Dernière vidéo il y a 13 h : H+18 serait dans 5 h, trop près → deux jours plus tard à la même heure.
+    expect(nextReadAtFor(NOW - 13 * H, NOW)).toBe(NOW + 53 * H);
+    // Il y a 20 h : relevé dans 46 h, quand une vidéo du surlendemain (même heure) aura 18 h.
+    expect(nextReadAtFor(NOW - 20 * H, NOW)).toBe(NOW + 46 * H);
+    // Il y a 2,9 jours : toujours calé, dans moins de 54 h.
     const next = nextReadAtFor(NOW - 69.6 * H, NOW);
-    expect((next - (NOW - 69.6 * H) - SECOND_LOOK_MS) % DAY).toBe(0);
+    expect((next - (NOW - 69.6 * H) - SECOND_LOOK_MS) % (2 * DAY)).toBe(0);
     expect(next - NOW).toBeGreaterThanOrEqual(MIN_READ_GAP_MS);
-    expect(next - NOW).toBeLessThan(30 * H);
+    expect(next - NOW).toBeLessThan(54 * H);
   });
 
   it("un compte qui publie deux fois par jour : chaque vidéo a son second regard, la plus ancienne des neuves d'abord", () => {
@@ -677,7 +677,7 @@ describe("relevé calé sur la dernière publication + 18 h (09/11/2026)", () =>
     // Une vidéo de 11,9 h : son H+18 tombe dans 6,1 h.
     expect(nextReadAtFor(NOW - 11.9 * H, NOW, NOW - 11.9 * H)).toBe(NOW + 6.1 * H);
     // Plus de vidéo neuve à suivre (12 h ou plus) : retour au calage sur la dernière publication.
-    expect(nextReadAtFor(NOW - 13 * H, NOW, NOW - 13 * H)).toBe(NOW + 29 * H);
+    expect(nextReadAtFor(NOW - 13 * H, NOW, NOW - 13 * H)).toBe(NOW + 53 * H);
   });
 
   it("un compte calme, dormant ou jamais vu garde son rythme : plus de relevé toutes les 6 h", () => {
