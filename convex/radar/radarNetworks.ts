@@ -148,7 +148,8 @@ import {
 } from "./radarFreeMath";
 import { fetchEmbedPage, storePauseMs, storeUrl } from "./radarStoreMath";
 import { linkCandidate } from "./radarFiche";
-import { REJECTED_KEEP_MS, accountProof, staleLink } from "./radarVetMath";
+import { REJECTED_KEEP_MS, accountProof, linkOfAccount, staleLink } from "./radarVetMath";
+import { openReadWindow } from "./radarReadWindow";
 import { fromStoredCursor } from "./radarCursorMath";
 import { MARKET_CURRENCY } from "./radarMarketMath";
 import {
@@ -831,6 +832,8 @@ export const applyAccountRead = internalMutation({
     const acc = await ctx.db.get(accountId);
     if (!acc) return { promoted: 0 };
     let app = await ctx.db.get(acc.appId);
+    // Ses dernières vidéos rangées, lues d'abord et tenues à jour en mémoire (levier A1, convex/radar/radarReadWindow).
+    const held = await openReadWindow(ctx, accountId);
     const fresh: typeof videos = [];
     // Les vidéos déjà rangées dans une idée d'accroche (convex/radar/radarIdeas) : leur reprise y est tenue à jour.
     const ideaOf = new Map<string, Id<"radarIdeas">>();
@@ -843,12 +846,12 @@ export const applyAccountRead = internalMutation({
         ...(s.musicId ? { musicId: s.musicId } : {}),
         ...(s.musicTitle ? { musicTitle: s.musicTitle } : {}),
       };
-      const known = await ctx.db.query("radarTrackedVideos").withIndex("by_video", (q) => q.eq("videoId", s.videoId)).first();
+      const known = await held.find(s.videoId);
       // Le pays de création de la vidéo, tel que TikTok le donne : c'est lui qui situe le compte.
       const region = s.region && /^[A-Za-z]{2}$/.test(s.region.trim()) ? { region: s.region.trim().toUpperCase() } : {};
       if (known) {
         if (known.ideaId) ideaOf.set(s.videoId, known.ideaId);
-        await ctx.db.patch(known._id, {
+        const patch = {
           views: Math.max(known.views, s.views),
           snapshots: addSnapshot(known.snapshots, now, s.views),
           lastSeenAt: now,
@@ -856,9 +859,11 @@ export const applyAccountRead = internalMutation({
           ...(known.region === undefined ? region : {}),
           // Vidéo relevée avant qu'on lise hook et son, ou avant les gabarits : on complète.
           ...(known.caption === undefined || known.hookKey !== extra.hookKey ? extra : {}),
-        });
+        };
+        await ctx.db.patch(known._id, patch);
+        held.patch(known._id, patch);
       } else {
-        await ctx.db.insert("radarTrackedVideos", {
+        const doc = {
           accountId,
           appId: acc.appId,
           videoId: s.videoId,
@@ -868,7 +873,8 @@ export const applyAccountRead = internalMutation({
           lastSeenAt: now,
           ...extra,
           ...region,
-        });
+        };
+        held.insert(await ctx.db.insert("radarTrackedVideos", doc), doc);
         fresh.push(s);
         // Son accroche attend d'être rangée dans une idée de son app.
         await queueIdea(ctx, { videoId: s.videoId, appId: acc.appId, publishedAt: s.publishedAt, ...(s.hook ? { hook: s.hook } : {}) }, now);
@@ -877,11 +883,13 @@ export const applyAccountRead = internalMutation({
     // Les vidéos dont seules les vues ont été relues : leur compteur et leur relevé avancent, là où elles sont
     // rangées et dans Signaux si elles y sont. Rien d'autre ne change pour elles.
     for (const l of light ?? []) {
-      const known = await ctx.db.query("radarTrackedVideos").withIndex("by_video", (q) => q.eq("videoId", l.videoId)).first();
+      const known = await held.find(l.videoId);
       if (!known || known.accountId !== accountId) continue;
       // La miniature va au signal seulement (Swarm lit la sienne) ; la vidéo rangée n'en garde plus (cf `dropCover`).
       const cover = l.coverUrl ? { coverUrl: l.coverUrl } : {};
-      await ctx.db.patch(known._id, { views: Math.max(known.views, l.views), snapshots: addSnapshot(known.snapshots, now, l.views), lastSeenAt: now, ...dropCover(known) });
+      const patch = { views: Math.max(known.views, l.views), snapshots: addSnapshot(known.snapshots, now, l.views), lastSeenAt: now, ...dropCover(known) };
+      await ctx.db.patch(known._id, patch);
+      held.patch(known._id, patch);
       const sig = await ctx.db
         .query("radarSignals")
         .withIndex("by_video", (q) => q.eq("platform", "tiktok").eq("videoId", l.videoId))
@@ -892,11 +900,8 @@ export const applyAccountRead = internalMutation({
         await ctx.db.patch(sig._id, { views, authorFans: sigFans, ratio: ratioOf(views, sigFans), snapshots: addSnapshot(sig.snapshots, now, l.views), lastSeenAt: now, ...cover });
       }
     }
-    const recent = await ctx.db
-      .query("radarTrackedVideos")
-      .withIndex("by_account_published", (q) => q.eq("accountId", accountId))
-      .order("desc")
-      .take(MEDIAN_WINDOW);
+    // Ses MEDIAN_WINDOW dernières vidéos après ces écritures, sans les relire (cf radarReadWindow) : les insérées comprises.
+    const recent = held.recent();
     const median = medianViews(recent.map((r) => r.views));
     // Le compte va dans le réseau de l'app qu'il cite le plus ; s'il n'en cite
     // aucune (sur ses dernières vidéos lues), il n'est plus relevé.
@@ -966,6 +971,8 @@ export const applyAccountRead = internalMutation({
       best7d: best,
       // Sa vidéo la plus récente, pour le contrôle de la liste au prochain relevé gratuit (`newestOf`, levier L4).
       newest: newestOf(recent),
+      // Ce que ses vidéos disent de son lien à son app (son app d'après ce relevé), pour l'export (radarVetMath.linkFacts).
+      videoLink: linkOfAccount(app, recent),
       ...(offTopic ? { status: "paused" as const, pausedReason: "offTopic" as const } : acc.proofAt === undefined && acc.readAt === undefined ? { proofAt: now } : {}),
     });
     if (own && (offTopic || verdict.kind === "move")) {

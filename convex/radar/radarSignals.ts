@@ -269,7 +269,8 @@ export async function moveAccount(
   // Les ids seuls : les deux apps sont relues ici (un relevé de compte n'a que leurs motifs, cf radarNetworks.appRules).
   from: Pick<Doc<"radarApps">, "_id">,
   to: Pick<Doc<"radarApps">, "_id">,
-  recent: readonly Doc<"radarTrackedVideos">[],
+  // Ses vidéos récentes : leur id et leur app suffisent (le relevé les tient en mémoire, cf radarReadWindow).
+  recent: readonly Pick<Doc<"radarTrackedVideos">, "_id" | "appId">[],
 ): Promise<void> {
   await ctx.db.patch(acc._id, { appId: to._id });
   for (const vid of recent) if (vid.appId !== to._id) await ctx.db.patch(vid._id, { appId: to._id });

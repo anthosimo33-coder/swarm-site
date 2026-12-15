@@ -17,6 +17,7 @@ import { jobBudget } from "./radarProviders";
 import { ensureSettings } from "./radarSignals";
 import { haikuCostUsd } from "./radarFamiliesMath";
 import { fromStoredCursor } from "./radarCursorMath";
+import { labelsReady } from "./radarIdeaLabelsSync";
 import { hookKey, multiplierOf } from "./radarNetworkMath";
 import {
   addToIdea,
@@ -121,7 +122,10 @@ export async function refreshIdeaMember(ctx: MutationCtx, ideaId: Id<"radarIdeas
     : member;
   const next = addToIdea(stateOf(idea), [m]);
   if (JSON.stringify(next.members) === JSON.stringify(idea.members)) return;
-  await ctx.db.patch(idea._id, { members: next.members as Member[], examples: next.examples });
+  // Ses exemples, seulement s'ils changent : sa ligne de libellé (radarIdeaLabels) n'est relue qu'alors. L'idée rangée est
+  // la même.
+  const examples = JSON.stringify(next.examples) === JSON.stringify(idea.examples) ? {} : { examples: next.examples };
+  await ctx.db.patch(idea._id, { members: next.members as Member[], ...examples });
   await syncIdeaFormat(ctx, { ...idea, members: next.members as Member[], examples: next.examples }, now);
 }
 
@@ -238,11 +242,14 @@ export const ideaWork = internalQuery({
     members.sort((p, q) => p.publishedAt - q.publishedAt);
     work.candidates = ideaCandidates(members);
     for (const c of work.candidates) for (const m of c.videos) work.place.push(...rowOf.get(m.videoId)!);
-    const known = await ctx.db
-      .query("radarIdeas")
-      .withIndex("by_app_last", (q) => q.eq("appId", work.appId).gte("lastSeenAt", now - IDEA_KNOWN_WINDOW_MS))
-      .order("desc")
-      .take(KNOWN_READ);
+    // Lues dans leurs libellés (radarIdeaLabels, 15/12/2026 : ~0,35 Ko par idée au lieu de 0,6 à 2,6) dès que le miroir est
+    // complet : les mêmes, dans le même ordre (index de même forme, date de création de l'idée comprise). Avant, l'idée entière.
+    const since = now - IDEA_KNOWN_WINDOW_MS;
+    const known = (await labelsReady(ctx.db))
+      ? (await ctx.db.query("radarIdeaLabels").withIndex("by_app_last", (q) => q.eq("appId", work.appId).gte("lastSeenAt", since)).order("desc").take(KNOWN_READ)).map(
+          (r) => ({ _id: r.ideaId, label: r.label, examples: r.examples, accountCount: r.accountCount, lastSeenAt: r.lastSeenAt }),
+        )
+      : await ctx.db.query("radarIdeas").withIndex("by_app_last", (q) => q.eq("appId", work.appId).gte("lastSeenAt", since)).order("desc").take(KNOWN_READ);
     work.known = knownForPrompt(known).map((k) => ({ id: k._id, label: k.label, examples: k.examples }));
     return work;
   },
