@@ -159,6 +159,32 @@ const relaunched = (s) => s.some(([p]) => p === "radarSync.run");
     if (n[1].file !== "liste" || from !== done) break;
   }
   ok(done === 9000 && deleted === "liste", `liste de 9 000 en fichier : copiée en entier en ${step + 1} actions, fichier effacé à la fin (${done} copiées)`);
+  // 15/12/2026, une synchro par semaine : la liste d'un passage (jusqu'à MEDIA_PER_PASS, ~105 000) part en plusieurs
+  // fichiers, copiés à la suite par la même chaîne ; la lecture IA ne part qu'à la fin du dernier.
+  ok(sync.MEDIA_FILE_ITEMS === 30_000 && sync.MEDIA_PER_PASS === 105_000,
+    `une semaine d'images par passage (${sync.MEDIA_PER_PASS} : ~15 000 par nuit, les 30 000 d'avant étaient atteints à une nuit sur deux), en fichiers de ${sync.MEDIA_FILE_ITEMS}`);
+  // La langue d'une vidéo est rangée quelques minutes après le départ d'un passage : inconnue, elle est recalculée au
+  // passage suivant, sept jours après ce départ, pas une semaine plus tard.
+  ok(sync.LANG_RETRY_MS < 7 * 86_400_000 - 30 * 60_000 && sync.LANG_RETRY_MS > 6 * 86_400_000, `langue inconnue recalculée au passage suivant (${sync.LANG_RETRY_MS / 3_600_000} h)`);
+  const parts = { a: big.slice(0, 4000), b: big.slice(4000, 7000), c: big.slice(7000) };
+  const gone = new Set(), seen = [];
+  let at = { file: "a", rest: ["b", "c"] }, copied = 0, ai = false, dropped = false;
+  for (step = 0; step < 200 && at; step++) {
+    clock = 1_800_000_000_000;
+    Date.now = () => clock;
+    const f = actionCtx({ takeLease: true, dropLease: () => { dropped = true; return null; } });
+    f.ctx.storage.get = async (id) => (parts[id] && !gone.has(id) ? new Blob([JSON.stringify(parts[id])]) : null);
+    f.ctx.storage.delete = async (id) => { gone.add(id); };
+    const res = await quiet(() => sync.copyMedia.handler(f.ctx, at));
+    Date.now = realNow;
+    copied += res.copied;
+    if (!seen.includes(at.file)) seen.push(at.file);
+    ai ||= f.scheduled.some(([p]) => p === "radarAi.fillVideos");
+    if (ai && at.rest?.length) break;
+    at = f.scheduled.find(([p]) => p === "radarSync.copyMedia")?.[1] ?? null;
+  }
+  ok(copied === 9000 && seen.join() === "a,b,c" && [...gone].join() === "a,b,c" && ai && dropped,
+    `liste en trois fichiers : copiée en entier, fichier après fichier (${seen.join(", ")}), chacun effacé, bail rendu et lecture IA lancée au dernier (${copied} copiées en ${step} actions)`);
 }
 
 // ─── 4. Empreintes et clés des pages sans relire les pages ──────────────────────────────────────────────────────
@@ -400,6 +426,18 @@ function memDb() {
   const raw = { apps: [{ id: "a1", slug: "theick", name: "The Ick", status: "active", trackedCount: 0, mergedInto: null, createdAt: 0 }], tracked: [], trackedVideos: [], formats: [], signals: [] };
   const needWith = (missing) => [...models.buildBoards(raw, 1_800_000_000_000, () => null, () => null, { missing }).need.keys()];
   ok(needWith(() => false).includes("icon:theick") && !needWith((k) => k === "icon:theick").includes("icon:theick"), "S33 : une icône en échec récent n'est pas redemandée par la synchro");
+  // 15/12/2026, une synchro par semaine : l'échec est noté par la copie, dans les heures qui suivent un passage. Le
+  // passage suivant (7 jours après son départ) le trouve encore récent : la vidéo est cachée, l'image pas redemandée ;
+  // celui d'après (14 jours) la redemande. Avec les 3 jours d'avant, l'échec n'était plus « récent » à aucun passage.
+  {
+    const passage = Date.parse("2026-12-17T01:30:00Z"), DAY = 86_400_000;
+    for (const copieH of [1, 18]) {
+      const misses = new Map([["v:7000000000000000077", passage + copieH * 3_600_000]]);
+      const hidden = (at) => sync.missingOf(misses, at)("v:7000000000000000077");
+      ok(hidden(passage + 7 * DAY) && !hidden(passage + 14 * DAY),
+        `miniature introuvable notée ${copieH} h après un passage : cachée au passage suivant, redemandée à celui d'après (${hidden(passage + 7 * DAY)}, ${hidden(passage + 14 * DAY)})`);
+    }
+  }
   // Q62 : un lot que saveMedia refuse : fichiers effacés, rien compté « copié », l'échec noté.
   globalThis.__copyImage = async (_c, key) => ({ key, storageId: "f-" + key, url: "https://x/" + key });
   const q = actionCtx({ takeLease: true, saveMedia: () => { throw new Error("conflit"); } });
@@ -1089,7 +1127,7 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   ok(pcalls.includes("pagesDone") && p.scheduled.some(([q]) => q === "radarSync.runFinish"), "étape des pages : son fichier noté, la fin du passage lancée");
 }
 
-// ─── 14/12 : une nuit sur trois (convex/syncCadence.ts ; une sur deux du 21/11 au 14/12) ──────────────────────────
+// ─── 15/12 : une nuit sur sept (convex/syncCadence.ts ; une sur trois du 14 au 15/12, une sur deux du 21/11 au 14/12) ─
 {
   const H = 3_600_000;
   const D = 86_400_000;
@@ -1102,37 +1140,44 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
     try { return { r: await quiet(() => sync.run.handler(t.ctx, args)), calls: t.calls }; } finally { Date.now = realNow; }
   };
   const lance = (x) => x.calls.includes("startRun");
-  ok(lance(await nuit("2026-12-14", 48)), "nuit du 14/12 (jour 20801) : la synchro passe");
-  ok(lance(await nuit("2026-12-17", 72)), "nuit du 17/12, trois nuits après : la synchro passe");
-  const saute1 = await nuit("2026-12-15", 24);
-  ok(!lance(saute1) && saute1.r?.skipped === 2 && saute1.calls.join() === "lastOkStart", `nuit du 15/12, passage réussi la veille : rien n'est lu ni écrit (${saute1.calls.join(", ")})`);
-  const saute2 = await nuit("2026-12-16", 48);
-  ok(!lance(saute2) && saute2.r?.skipped === 2, "nuit du 16/12, passage réussi l'avant-veille : rien n'est lu ni écrit");
-  ok(lance(await nuit("2026-12-15", 72)), "nuit du 15/12, celle du 14/12 a échoué (dernier passage réussi il y a 72 h) : rattrapage");
-  ok(!lance(await nuit("2026-12-16", 12)), "nuit du 16/12 après une synchro lancée à la main le 15/12 à 13 h 30 : rien");
-  ok(lance(await nuit("2026-12-15", null)), "nuit hors cadence sans aucun passage réussi connu : la synchro passe");
-  ok(lance(await nuit("2026-12-15", 24, { manual: true })), "lancée à la main hors cadence : la synchro passe");
-  // 400 nuits de suite, toutes réussies, à travers les fins de mois et d'année : exactement une nuit sur trois.
-  const { nuitDeSynchro } = await load("syncCadence");
+  ok(lance(await nuit("2026-12-17", 72)), "nuit du 16 au 17/12 (jeudi, jour 20804) : la synchro passe");
+  ok(lance(await nuit("2026-12-24", 168)), "nuit du 24/12, sept nuits après : la synchro passe");
+  const saute1 = await nuit("2026-12-18", 24);
+  ok(!lance(saute1) && saute1.r?.skipped === 2 && saute1.calls.join() === "lastOkStart", `nuit du 18/12, passage réussi la veille : rien n'est lu ni écrit (${saute1.calls.join(", ")})`);
+  const saute6 = await nuit("2026-12-23", 144);
+  ok(!lance(saute6) && saute6.r?.skipped === 2, "nuit du 23/12, dernier passage réussi il y a 144 h (six nuits) : rien n'est lu ni écrit");
+  ok(lance(await nuit("2026-12-25", 168)), "nuit du 25/12, celle du 24/12 a échoué (dernier passage réussi il y a 168 h) : rattrapage");
+  ok(!lance(await nuit("2026-12-22", 12)), "nuit du 22/12 après une synchro lancée à la main le 21/12 à 13 h 30 : rien");
+  ok(lance(await nuit("2026-12-18", null)), "nuit hors cadence sans aucun passage réussi connu : la synchro passe");
+  ok(lance(await nuit("2026-12-18", 24, { manual: true })), "lancée à la main hors cadence : la synchro passe");
+  // 400 nuits de suite, toutes réussies, à travers les fins de mois et d'année : exactement une nuit sur sept.
+  const { nuitDeSynchro, prochaineSynchro, NUITS_PAR_SYNCHRO, RATTRAPAGE_MS } = await load("syncCadence");
+  ok(NUITS_PAR_SYNCHRO === 7 && RATTRAPAGE_MS > 144 * H && RATTRAPAGE_MS < 168 * H, `une nuit sur sept ; rattrapage entre 144 h et 168 h (${RATTRAPAGE_MS / H} h)`);
   let dernier = null;
   const nuits = [];
   for (let i = 0; i < 400; i++) {
-    const at = Date.parse("2026-12-14T01:30:00Z") + i * D;
+    const at = Date.parse("2026-12-17T01:30:00Z") + i * D;
     if (nuitDeSynchro(at, dernier)) { nuits.push(i); dernier = at; }
   }
   const ecarts = nuits.slice(1).map((n, i) => n - nuits[i]);
-  ok(nuits[0] === 0 && ecarts.every((e) => e === 3), `400 nuits réussies : une synchro toutes les 3 nuits, sans à-coup aux changements de mois ou d'année (écarts ${[...new Set(ecarts)].join(", ")})`);
+  ok(nuits[0] === 0 && ecarts.every((e) => e === 7), `400 nuits réussies : une synchro toutes les 7 nuits, sans à-coup aux changements de mois ou d'année (écarts ${[...new Set(ecarts)].join(", ")})`);
   // Une nuit prévue qui échoue : rattrapage dès la nuit suivante, puis la cadence reprend.
-  dernier = Date.parse("2026-12-14T01:30:00Z");
+  dernier = Date.parse("2026-12-17T01:30:00Z");
   const passes = [];
-  for (let i = 1; i <= 9; i++) {
-    const at = Date.parse("2026-12-14T01:30:00Z") + i * D;
+  for (let i = 1; i <= 21; i++) {
+    const at = Date.parse("2026-12-17T01:30:00Z") + i * D;
     if (!nuitDeSynchro(at, dernier)) continue;
-    if (i === 3) continue; // la nuit du 17/12 échoue
+    if (i === 7) continue; // la nuit du 24/12 échoue
     passes.push(i);
     dernier = at;
   }
-  ok(passes.join() === "4,6,9", `nuit du 17/12 en échec : rattrapage le 18/12, puis 20/12 et 23/12 (${passes.join(", ")})`);
+  ok(passes.join() === "8,14,21", `nuit du 24/12 en échec : rattrapage le 25/12, puis 31/12 et 07/01 (${passes.join(", ")})`);
+  // La prochaine synchro prévue (le regroupement des idées s'y cale) : 1 h 30 UTC d'une nuit de synchro, strictement après.
+  const at = (x) => Date.parse(x);
+  const suite = [["2026-12-15T12:00:00Z", "2026-12-17T01:30:00Z"], ["2026-12-17T01:29:59Z", "2026-12-17T01:30:00Z"], ["2026-12-17T01:30:00Z", "2026-12-24T01:30:00Z"],
+    ["2026-12-30T23:00:00Z", "2026-12-31T01:30:00Z"], ["2026-12-31T02:00:00Z", "2027-01-07T01:30:00Z"]];
+  const faux = suite.filter(([n, s]) => prochaineSynchro(at(n)) !== at(s));
+  ok(!faux.length, `prochaine synchro prévue : jeudi 1 h 30 UTC, strictement après (${faux.map(([n]) => `${n} → ${new Date(prochaineSynchro(at(n))).toISOString()}`).join(" ; ") || "toutes justes"})`);
 }
 
 // ─── 24/11 : les apps de départ alignées une fois par heure, plus à chaque passage de relevés ────────────────────────
