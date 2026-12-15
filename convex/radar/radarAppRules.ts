@@ -15,10 +15,10 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalMutation } from "./functions";
-import { mirrorReady, upsertRow } from "./radarAppRulesSync";
+import { MIRROR_VERSION, mirrorReady, ruleRowOf, upsertRow } from "./radarAppRulesSync";
 import type { AppLite } from "./radarSignals";
 
-export { mirrorReady };
+export { MIRROR_VERSION, mirrorReady };
 
 /** Les lignes, dans l'ordre de leurs apps (création ; la première citée l'emporte, cf radarNetworkMath.findApp). */
 const byAppOrder = (a: Doc<"radarAppRules">, b: Doc<"radarAppRules">) => a.appAt - b.appAt || (a.appId < b.appId ? -1 : a.appId > b.appId ? 1 : 0);
@@ -35,10 +35,45 @@ export const liteOfRow = (r: Doc<"radarAppRules">): AppLite => ({
   ...(r.not ? { not: r.not } : {}),
 });
 
-/** Les motifs de toutes les apps (ou des actives), lus dans le miroir : ce que rendait `appRules` en relisant radarApps. */
+/** Une app, telle que `appLite` la rend (radarSignals), par sa ligne : ce module n'importe rien de radarSignals. */
+export const liteOfApp = (a: Doc<"radarApps">): AppLite => liteOfRow(ruleRowOf(a) as Doc<"radarAppRules">);
+
+/**
+ * Les motifs de toutes les apps (ou des actives), lus dans le miroir : ce que rendait `appRules` en relisant radarApps.
+ * Les actives par leur index (15/12/2026) : ~1 300 lignes sur ~2 500.
+ */
 export async function rulesFromMirror(ctx: QueryCtx, active?: boolean): Promise<AppLite[]> {
-  const rows = (await ctx.db.query("radarAppRules").collect()).sort(byAppOrder);
-  return (active ? rows.filter((r) => r.status === "active") : rows).map(liteOfRow);
+  const rows = active
+    ? await ctx.db.query("radarAppRules").withIndex("by_status", (q) => q.eq("status", "active")).collect()
+    : await ctx.db.query("radarAppRules").collect();
+  return rows.sort(byAppOrder).map(liteOfRow);
+}
+
+/**
+ * Les motifs des apps (toutes, ou les actives), dans l'ordre de leur création : lus dans le miroir dès qu'il est
+ * complet, sinon dans radarApps comme avant (radarNetworks.appRules fait de même). Pour les lecteurs qui n'ont besoin
+ * que des motifs, du nom, du statut et des projets concurrents d'une app (radarSources.dueTranscripts,
+ * radarNaming.applyNamed, 15/12/2026).
+ */
+export async function appRulesOf(ctx: QueryCtx, active?: boolean): Promise<AppLite[]> {
+  if (await mirrorReady(ctx.db)) return rulesFromMirror(ctx, active);
+  const apps = active
+    ? await ctx.db.query("radarApps").withIndex("by_status", (q) => q.eq("status", "active")).collect()
+    : await ctx.db.query("radarApps").collect();
+  return apps.map(liteOfApp);
+}
+
+/**
+ * Les motifs (`strong`) des apps qui ne sont pas des doublons fondus, dans l'ordre de leur création : ce que le
+ * contrôle des classements compare aux apps à contrôler (radarStore.dueStoreApps). Dans le miroir dès qu'une
+ * réconciliation de sa version 2 est passée (il porte alors `merged`), sinon dans radarApps comme avant.
+ */
+export async function unmergedStrong(ctx: QueryCtx): Promise<{ strong: string[] }[]> {
+  if (await mirrorReady(ctx.db, 2)) {
+    const rows = (await ctx.db.query("radarAppRules").collect()).filter((r) => r.merged !== true).sort(byAppOrder);
+    return rows.map((r) => ({ strong: r.strong }));
+  }
+  return (await ctx.db.query("radarApps").collect()).filter((a) => a.mergedInto === undefined).map((a) => ({ strong: a.strong }));
 }
 
 /**
@@ -57,7 +92,12 @@ export async function countedRows(ctx: QueryCtx): Promise<Doc<"radarAppRules">[]
 const RECONCILE_APPS = 100;
 const RECONCILE_ROWS = 200;
 
-type Step = { phase: "apps" | "rows" | "done"; cursor: string | null; fixed: number; startedAt: number };
+/**
+ * `v` : la version des lignes que ce parcours tient de bout en bout (MIRROR_VERSION s'il a commencé sous ce code). Un
+ * parcours commencé sous le code d'avant (déployé en route) n'en a pas : il finit en version 1, sans déclarer `merged`
+ * tenu pour les apps qu'il a vues avant le déploiement.
+ */
+type Step = { phase: "apps" | "rows" | "done"; cursor: string | null; fixed: number; startedAt: number; v?: number };
 
 /**
  * Un pas de la réconciliation : une page d'apps (chaque ligne refaite si elle diffère), puis une page de lignes (celles
@@ -71,7 +111,7 @@ export async function reconcileStep(ctx: MutationCtx, step: Step): Promise<Step>
     const page = await db.query("radarApps").paginate({ cursor: step.cursor, numItems: RECONCILE_APPS });
     let fixed = step.fixed;
     for (const app of page.page) fixed += await upsertRow(db, app._id, app);
-    return page.isDone ? { phase: "rows", cursor: null, fixed, startedAt: step.startedAt } : { ...step, cursor: page.continueCursor, fixed };
+    return page.isDone ? { ...step, phase: "rows", cursor: null, fixed } : { ...step, cursor: page.continueCursor, fixed };
   }
   if (step.phase === "rows") {
     const page = await db.query("radarAppRules").paginate({ cursor: step.cursor, numItems: RECONCILE_ROWS });
@@ -86,8 +126,8 @@ export async function reconcileStep(ctx: MutationCtx, step: Step): Promise<Step>
     const late = await db.query("radarApps").withIndex("by_creation_time", (q) => q.gte("_creationTime", step.startedAt)).collect();
     for (const app of late) fixed += await upsertRow(db, app._id, app);
     const s = await db.query("radarSettings").withIndex("by_key", (q) => q.eq("key", "global")).first();
-    if (s) await db.patch(s._id, { appRulesReady: true, appRulesCheckedAt: Date.now(), appRulesFixed: fixed });
-    return { phase: "done", cursor: null, fixed, startedAt: step.startedAt };
+    if (s) await db.patch(s._id, { appRulesReady: true, appRulesCheckedAt: Date.now(), appRulesFixed: fixed, appRulesV: step.v ?? 1 });
+    return { ...step, phase: "done", cursor: null, fixed };
   }
   return step;
 }
@@ -102,11 +142,13 @@ export const reconcile = internalMutation({
     cursor: v.optional(v.union(v.string(), v.null())),
     fixed: v.optional(v.number()),
     startedAt: v.optional(v.number()),
+    v: v.optional(v.number()),
   },
   handler: async (ctx, a): Promise<{ phase: Step["phase"]; fixed: number }> => {
-    const step: Step = { phase: a.phase ?? "apps", cursor: a.cursor ?? null, fixed: a.fixed ?? 0, startedAt: a.startedAt ?? Date.now() };
+    // Un parcours neuf (sans `phase`) tient la version de ce code ; une suite sans `v` vient d'un parcours d'avant.
+    const step: Step = { phase: a.phase ?? "apps", cursor: a.cursor ?? null, fixed: a.fixed ?? 0, startedAt: a.startedAt ?? Date.now(), v: a.v ?? (a.phase === undefined ? MIRROR_VERSION : 1) };
     const next = await reconcileStep(ctx, step);
-    if (next.phase !== "done") await ctx.scheduler.runAfter(0, internal.radar.radarAppRules.reconcile, { phase: next.phase, cursor: next.cursor, fixed: next.fixed, startedAt: next.startedAt });
+    if (next.phase !== "done") await ctx.scheduler.runAfter(0, internal.radar.radarAppRules.reconcile, { phase: next.phase, cursor: next.cursor, fixed: next.fixed, startedAt: next.startedAt, v: next.v });
     return { phase: next.phase, fixed: next.fixed };
   },
 });
