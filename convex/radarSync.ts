@@ -531,6 +531,12 @@ async function stageDrop(ctx: ActionCtx, ids: Id<"_storage">[]) {
 }
 const stageFiles = (st: Stage) => [...new Set([...Object.values(st.globals).flat(), ...[...st.outs, ...(st.tails ?? []), ...(st.extra ?? [])].filter((x): x is Id<"_storage"> => !!x)])];
 
+/** `f`, sa durée notée sous `key` (phases menées en même temps : chacune la sienne). */
+async function timed<T>(timings: Record<string, number>, key: string, f: () => Promise<T>): Promise<T> {
+  const from = Date.now();
+  try { return await f(); } finally { timings[key] = Date.now() - from; }
+}
+
 /** Toutes les pages d'une requête paginée de radarStore. */
 async function readPages<T>(ctx: ActionCtx, query: FunctionReference<"query", "internal", { cursor: string | null }, { items: T[]; cursor: string; done: boolean }>, each: (x: T) => void) {
   for (let cursor: string | null = null, done = false; !done; ) {
@@ -977,21 +983,19 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     // passages suivants (staleStages). Avant l'export depuis le 02/12/2026 : les signaux sont rangés pendant leur lecture.
     await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: { now, groups: [], fetch: [], outs: [], sizes: {}, extra: [], globals: { apps: [], tracked: [], formats: [], signals: [], stores: [] } } });
     const note = async (id: Id<"_storage">) => { written.push(id); await ctx.runMutation(internal.radarStore.stageAdd, { id: runId, files: [id] }); };
-    // Les apps d'abord (leurs ids découpent la lecture des comptes) ; puis comptes, formats et signaux en même temps
-    // (01/12/2026). Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant. Les signaux
-    // vont droit dans leurs fichiers d'étape (fetchTableToStage), sans partager les chaînes des autres tables.
+    // Les apps d'abord (leurs ids découpent la lecture des comptes) ; puis comptes et formats en même temps (01/12/2026).
+    // Sur l'export de Jarvia (sans RADAR_LOCAL), les comptes se lisent d'un bloc, comme avant. Les signaux et les clés des
+    // images : dans la suite de la préparation (runPrep, 17/12/2026).
     let t0 = lap("menage", runStart);
     raw.apps = (await fetchTable(src, "apps", slim)) as Raw["apps"];
     t0 = lap("exportApps", t0);
     const local = process.env.RADAR_LOCAL === "1";
-    const signalFiles: Id<"_storage">[] = [];
-    const [tracked, formats, signalCount] = await Promise.all([
-      local ? fetchTrackedByApps(src, slim, raw.apps.map((a) => a.id)) : fetchTable(src, "tracked", slim),
-      fetchTable(src, "formats", slim),
-      fetchTableToStage(ctx, src, "signals", { intern: (x) => x, now }, SIGNALS_PER_FILE, note, signalFiles),
+    const [tracked, formats] = await Promise.all([
+      timed(timings, "exportComptes", () => (local ? fetchTrackedByApps(src, slim, raw.apps.map((a) => a.id)) : fetchTable(src, "tracked", slim))),
+      timed(timings, "exportFormats", () => fetchTable(src, "formats", slim)),
     ]);
     Object.assign(raw, { tracked, formats, signals: [] });
-    t0 = lap("exportComptesFormatsSignaux", t0);
+    t0 = Date.now();
     gc(); MEMLOG('export'); deadline("export");
     pool.clear();
     // Les formats tels que toutes les étapes les liront (radarModels.prepareFormats) : sans les accroches qu'une idée
@@ -1028,53 +1032,20 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     t0 = lap("groupes", t0);
 
     deadline("groupes");
-    const sizes = { apps: raw.apps.length, tracked: raw.tracked.length, formats: raw.formats.length, signals: signalCount, groups: groups.length };
-    // Les clés des images rangées (21/11), une fois pour tous les groupes (cf loadStore) : un fichier par page lue, sans
-    // garder toute la liste en mémoire. Après l'effacement des icônes changées, juste au-dessus.
-    const mediaKeys: Id<"_storage">[] = [];
-    // Les miniatures des reprises des formats montrables : rangées ou introuvables, elles décident des formats qui ont leur
-    // page (formatChoice, plus bas). Ce sont aussi celles que l'étape globale citait en calculant tous les formats : rangées
-    // dans un fichier d'étape pour la fin du passage (StageIds.formatCovers).
-    const coverWanted = new Set<string>();
-    for (const f of raw.formats) if (isShownFormat(f, now)) for (const m of f.members) coverWanted.add(coverKey(m.videoId));
-    const coverStored = new Set<string>();
-    for (let cursor: string | null = null, done = false; !done; ) {
-      const page: { items: [string, string][]; cursor: string; done: boolean } = await ctx.runQuery(internal.radarStore.mediaPage, { cursor });
-      for (const [k] of page.items) if (coverWanted.has(k)) coverStored.add(k);
-      mediaKeys.push(...(await stageWrite(ctx, page.items.map(([k]) => k), 4000, note)));
-      cursor = page.cursor;
-      done = page.done;
-    }
-    t0 = lap("clesImages", t0);
-    // Les formats qui ont leur page, une fois pour tous les groupes (02/12/2026) : chacun ne lira que les formats de ses
-    // apps (runGroup). Le choix de buildBoards (`shown`) : une reprise a une image si elle est rangée, ou si elle n'est
-    // pas introuvable et que son id donne une adresse (radarModels.cover).
-    const coverMisses = new Map<string, number>();
-    await readPages<[string, number]>(ctx, internal.radarStore.missPage, ([k, at]) => { if (coverWanted.has(k)) coverMisses.set(k, at); });
-    const coverMissing = missingOf(coverMisses, now);
-    const medianOf = new Map(raw.tracked.map((t) => [t.id, t.medianViews]));
-    const { pages: formatPages, global: globalFormats } = formatChoice(raw.formats, now, (id) => medianOf.get(id), (m) => {
-      const k = coverKey(m.videoId);
-      return coverStored.has(k) || (!coverMissing(k) && coverUrlOf(m.videoId) !== null);
-    });
-    medianOf.clear(); coverStored.clear();
-    gc(); // ce calcul ne laisse rien aux fichiers d'étape qui suivent (banc ×4 : +39 Mo de tas sans ce ramasse-miettes)
-    // Rangées après le ramasse-miettes : avant, les restes du choix des formats s'y ajoutaient (banc ×4 : +28 Mo de tas).
-    const formatCovers = await stageWrite(ctx, [...coverWanted], 20_000, note);
-    coverWanted.clear();
-    t0 = lap("pagesFormats", t0);
-    const globals = {
+    const sizes: Record<string, number> = { apps: raw.apps.length, tracked: raw.tracked.length, formats: raw.formats.length, groups: groups.length };
+    // Les fichiers d'étape de cette moitié ; les signaux, les clés des images et les miniatures : dans la suite (runPrep).
+    const globals: StageIds = {
       apps: await stageWrite(ctx, raw.apps, 4000, note), tracked: await stageWrite(ctx, raw.tracked, 4000, note), formats: await stageWrite(ctx, raw.formats, 1000, note),
-      signals: signalFiles, stores: await stageWrite(ctx, [stores], 4000, note), mediaKeys, formatCovers,
+      signals: [], stores: await stageWrite(ctx, [stores], 4000, note),
     };
     lap("fichiersEtape", t0);
-    st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings, formatPages, globalFormats };
+    st = { now, groups, fetch: fetchIds, outs: groups.map(() => null), sizes, globals, timings };
     MEMLOG(`préparation : ${groups.length} groupes`);
     st.heapPrep = heapPeak;
     st.rssPrep = rssPeak;
     deadline("fichiers d'étape");
     await ctx.runMutation(internal.radarStore.setStage, { id: runId, stage: st });
-    await ctx.scheduler.runAfter(0, internal.radarSync.runGroup, { id: runId, i: 0 });
+    await ctx.scheduler.runAfter(0, internal.radarSync.runPrep, { id: runId });
     return sizes;
   } catch (e) {
     await failRun(ctx, runId, e, st);
@@ -1082,6 +1053,113 @@ async function runSync(ctx: ActionCtx, manual: boolean | undefined): Promise<Rec
     throw e;
   }
 }
+
+/**
+ * La suite de la préparation (17/12/2026), dans sa propre action et ses propres STEP_DEADLINE_MS. D'un bloc, la
+ * préparation a dépassé ses 7 min le 17/12 (456 s, dont 269 s d'export et 156 s de clés des images ; 237 s le 02/12) :
+ * les tables qu'elle parcourt grossissent chaque semaine. Ici, les signaux (rangés pendant leur lecture) EN MÊME TEMPS
+ * que les clés des images, puis le choix des formats qui ont leur page ; l'étape complète, elle lance le premier groupe.
+ * Comme la première moitié, pas de reprise sur temps écoulé : le passage échoue proprement (Q68). Une erreur passagère
+ * de Convex la reprend, comme les autres étapes.
+ */
+export const runPrep = internalAction({
+  args: { id: v.id("syncRuns") },
+  handler: async (ctx, { id }): Promise<void> => {
+    const runStart = Date.now();
+    const st: Stage | null = await ctx.runQuery(internal.radarStore.getStage, { id });
+    if (!st) return; // passage fini ou abandonné entre-temps
+    if (st.globals.mediaKeys) return; // déjà faite : reprise après une erreur passagère tombée une fois l'étape notée
+    await ctx.runMutation(internal.radarStore.beat, { id });
+    resetPeaks();
+    const mine: Id<"_storage">[] = []; // fichiers rangés ici, pas encore dans l'étape (audit Q55)
+    const timings: Record<string, number> = { ...(st.timings ?? {}) };
+    const lap = (key: string, from: number) => { timings[key] = Date.now() - from; return Date.now(); };
+    const spent = () => Object.entries(timings).map(([k, ms]) => `${k} ${Math.round(ms / 1000)} s`).join(", ");
+    const deadline = (where: string) => { if (Date.now() - runStart > STEP_DEADLINE_MS) throw new Error(`préparation, suite : temps écoulé (${where}) — ${spent()}`); };
+    let notes: Promise<unknown> = Promise.resolve();
+    try {
+      const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6); // la mémoire de la première moitié, rendue
+      MEMLOG("préparation, suite : départ");
+      if (await leaveUsedProcess(ctx, id, "preparation suite", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runPrep, { id }))) return;
+      const src = exportSource(ctx);
+      const now = st.now;
+      // Chaque fichier noté dès qu'il est rangé, une note à la fois : signaux et clés des images sont rangés en même temps.
+      const note = (f: Id<"_storage">): Promise<void> => {
+        mine.push(f);
+        const n = notes.then(() => ctx.runMutation(internal.radarStore.stageAdd, { id, files: [f] }));
+        notes = n;
+        return n.then(() => undefined);
+      };
+      let t0 = runStart;
+      const formats = await stageRead<RFormat>(ctx, st.globals.formats);
+      const medianOf = new Map((await stageRead<RTracked>(ctx, st.globals.tracked)).map((t) => [t.id, t.medianViews]));
+      t0 = lap("lectureEtape", t0);
+      // Les miniatures des reprises des formats montrables : rangées ou introuvables, elles décident des formats qui ont leur
+      // page (formatChoice, plus bas). Ce sont aussi celles que l'étape globale citait en calculant tous les formats : rangées
+      // dans un fichier d'étape pour la fin du passage (StageIds.formatCovers).
+      const coverWanted = new Set<string>();
+      for (const f of formats) if (isShownFormat(f, now)) for (const m of f.members) coverWanted.add(coverKey(m.videoId));
+      const coverStored = new Set<string>();
+      // Les clés des images rangées (21/11), une fois pour tous les groupes (cf loadStore) : un fichier par page lue, sans
+      // garder toute la liste en mémoire. La page suivante est demandée pendant que celle-ci est rangée : mêmes pages, mêmes
+      // fichiers, dans le même ordre. Les signaux vont droit dans leurs fichiers d'étape (fetchTableToStage).
+      const signalFiles: Id<"_storage">[] = [];
+      const mediaKeys: Id<"_storage">[] = [];
+      type MediaPage = { items: [string, string][]; cursor: string; done: boolean };
+      // Les deux finissent avant la suite, même si l'une échoue : rien n'est plus rangé une fois l'erreur traitée.
+      const [signals, keys] = await Promise.allSettled([
+        timed(timings, "exportSignaux", () => fetchTableToStage(ctx, src, "signals", { intern: (x) => x, now }, SIGNALS_PER_FILE, note, signalFiles)),
+        timed(timings, "clesImages", async () => {
+          let next: Promise<MediaPage> = ctx.runQuery(internal.radarStore.mediaPage, { cursor: null });
+          for (;;) {
+            const page: MediaPage = await next;
+            if (!page.done) { next = ctx.runQuery(internal.radarStore.mediaPage, { cursor: page.cursor }); next.catch(() => {}); }
+            for (const [k] of page.items) if (coverWanted.has(k)) coverStored.add(k);
+            mediaKeys.push(...(await stageWrite(ctx, page.items.map(([k]) => k), 4000, note)));
+            if (page.done) break;
+          }
+        }),
+      ]);
+      if (signals.status === "rejected") throw signals.reason;
+      if (keys.status === "rejected") throw keys.reason;
+      gc(); MEMLOG("préparation, suite : signaux et clés des images"); deadline("signaux et clés des images");
+      t0 = Date.now();
+      // Les formats qui ont leur page, une fois pour tous les groupes (02/12/2026) : chacun ne lira que les formats de ses
+      // apps (runGroup). Le choix de buildBoards (`shown`) : une reprise a une image si elle est rangée, ou si elle n'est
+      // pas introuvable et que son id donne une adresse (radarModels.cover).
+      const coverMisses = new Map<string, number>();
+      await readPages<[string, number]>(ctx, internal.radarStore.missPage, ([k, at]) => { if (coverWanted.has(k)) coverMisses.set(k, at); });
+      const coverMissing = missingOf(coverMisses, now);
+      const { pages: formatPages, global: globalFormats } = formatChoice(formats, now, (id) => medianOf.get(id), (m) => {
+        const k = coverKey(m.videoId);
+        return coverStored.has(k) || (!coverMissing(k) && coverUrlOf(m.videoId) !== null);
+      });
+      medianOf.clear(); coverStored.clear(); formats.length = 0;
+      gc(); // ce calcul ne laisse rien aux fichiers d'étape qui suivent (banc ×4 : +39 Mo de tas sans ce ramasse-miettes)
+      // Rangées après le ramasse-miettes : avant, les restes du choix des formats s'y ajoutaient (banc ×4 : +28 Mo de tas).
+      const formatCovers = await stageWrite(ctx, [...coverWanted], 20_000, note);
+      coverWanted.clear();
+      lap("pagesFormats", t0);
+      MEMLOG(`préparation, suite : ${formatPages.length} formats avec leur page`);
+      deadline("formats");
+      const done: Stage = {
+        ...st, timings, formatPages, globalFormats,
+        globals: { ...st.globals, signals: signalFiles, mediaKeys, formatCovers },
+        sizes: { ...st.sizes, signals: signals.value },
+        heapPrep: Math.max(st.heapPrep ?? 0, heapPeak), rssPrep: Math.max(st.rssPrep ?? 0, rssPeak),
+      };
+      await ctx.runMutation(internal.radarStore.setStage, { id, stage: done });
+      mine.length = 0;
+      await ctx.scheduler.runAfter(0, internal.radarSync.runGroup, { id, i: 0 });
+    } catch (e) {
+      await notes.catch(() => {}); // plus aucune note en route
+      await stageDrop(ctx, mine); // rangés avant que l'étape soit complète (audit Q55)
+      if (await retryTransient(ctx, id, "preparation suite", e, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runPrep, { id }))) return;
+      await failRun(ctx, id, e, st);
+      throw e;
+    }
+  },
+});
 
 /** Ce dont une étape a besoin des données rangées par la préparation. */
 async function loadGlobals(ctx: ActionCtx, st: Stage, keepSignal?: (s: RSignal) => boolean, read?: { apps: RApp[]; tracked?: RTracked[]; formats: RFormat[] }) {

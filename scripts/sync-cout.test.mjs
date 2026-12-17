@@ -76,6 +76,23 @@ const store = await load("radarStore");
 // Toutes les questions « faut-il une synchro ? » répondent oui : avant le 20/11, c'est ce qui relançait la synchro.
 const yes = { aiNeedSync: true, slidesNeedSync: true, regionsNeedSync: true, takeLease: true };
 const relaunched = (s) => s.some(([p]) => p === "radarSync.run");
+/**
+ * La préparation entière (17/12/2026 : run, puis sa suite runPrep, chacune ses 7 min) : les fichiers rangés relisibles,
+ * l'étape relue comme en base (getStage : la dernière enregistrée, rien une fois le passage clos).
+ */
+async function runPrepared(t, id = "run1") {
+  const files = new Map(), store = t.ctx.storage.store, mut = t.ctx.runMutation, query = t.ctx.runQuery;
+  let last = null, ended = false;
+  // Un identifiant par fichier, même quand le contexte en rend toujours un seul (actionCtx : « s1 »).
+  t.ctx.storage.store = async (b) => { let f = await store(b); if (files.has(f)) f = `${f}-${files.size}`; files.set(f, b); return f; };
+  t.ctx.storage.get = async (f) => files.get(f) ?? null;
+  t.ctx.runMutation = async (r, a) => { const fn = r.__path.split(".").pop(); if (fn === "setStage") last = a.stage; if (fn === "endRun") ended = true; return mut(r, a); };
+  t.ctx.runQuery = async (r, a) => (r.__path.endsWith(".getStage") ? (ended ? null : last) : query(r, a));
+  try { await quiet(() => sync.run.handler(t.ctx, {})); } catch { /* l'erreur remonte, comme en vrai */ }
+  if (t.scheduled.some(([p]) => p === "radarSync.runPrep")) {
+    try { await quiet(() => sync.runPrep.handler(t.ctx, { id })); } catch { /* idem */ }
+  }
+}
 
 // ─── 1. Aucune relance de la synchro par les lectures de fond ─────────────────────────────────────────────────────
 {
@@ -453,19 +470,20 @@ function memDb() {
   const realFetch = globalThis.fetch, realNow = Date.now, realMem = process.memoryUsage;
   const exportPage = async () => new Response(JSON.stringify({ rows: [], cursor: "", done: true }), { status: 200, headers: { "content-type": "application/json" } });
   /** La préparation (run) sur un export vide : ce qu'elle range, efface, note et termine. */
-  const prep = async ({ storeFails = 0, minutesPerExport = 0, heapMo = 100 } = {}) => {
+  const prep = async ({ storeFails = 0, minutesPerExport = 0, heapMo = 100, mediaMinutes = 0 } = {}) => {
     let clock = 1_800_000_000_000, stored = 0;
     Date.now = () => clock;
     globalThis.fetch = async () => { clock += minutesPerExport * 60_000; return exportPage(); };
     process.memoryUsage = () => ({ rss: (heapMo + 80) * 1e6, heapUsed: heapMo * 1e6, external: 0, arrayBuffers: 0, heapTotal: 0 });
-    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, mediaPage: { items: [], cursor: "", done: true } });
+    const mediaPage = () => { clock += mediaMinutes * 60_000; return { items: [], cursor: "", done: true }; };
+    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, mediaPage });
     t.args = [];
     const mut = t.ctx.runMutation;
     t.ctx.runMutation = async (r, a) => { t.args.push([r.__path.split(".").pop(), a]); return mut(r, a); };
     const deleted = [];
     t.ctx.storage.store = async () => { stored++; if (storeFails && stored === storeFails) throw new Error("stockage indisponible"); return "f" + stored; };
     t.ctx.storage.delete = async (id) => { deleted.push(id); };
-    try { await quiet(() => sync.run.handler(t.ctx, {})); } catch { /* l'erreur remonte, comme en vrai */ }
+    await runPrepared(t);
     Date.now = realNow; globalThis.fetch = realFetch; process.memoryUsage = realMem;
     const stages = t.args.filter(([fn]) => fn === "setStage").map(([, a]) => a.stage);
     const end = t.args.find(([fn]) => fn === "endRun")?.[1];
@@ -477,6 +495,25 @@ function memDb() {
   ok(ok55.noted.length >= 5 && ok55.stages.length >= 2 && ok55.stages[0].globals && ok55.stages.at(-1).groups, `Q55 : l'étape est enregistrée avant les fichiers, chacun noté dès qu'il est rangé (${ok55.noted.length} notés, ${ok55.stages.length} enregistrements)`);
   const q68 = await prep({ minutesPerExport: 3 });
   ok(q68.end?.ok === false && /temps/.test(q68.end?.error ?? "") && !q68.stages.some((x) => x.groups && Array.isArray(x.groups) && x.outs && x.globals?.apps?.length), `Q68 : une préparation trop lente échoue proprement avant la coupure (${q68.end ? `${q68.end.ok} ${q68.end.error}` : "pas de fin notée"})`);
+  // 17/12/2026 : la préparation d'un bloc a dépassé ses 7 min (export 269 s + clés des images 156 s, 456 s en tout). Ici
+  // 2 min par lecture de l'export (apps, comptes, formats, signaux) et 3 min pour les clés des images : 11 min d'un bloc,
+  // 6 puis 5 min en deux étapes.
+  const q1712 = await prep({ minutesPerExport: 2, mediaMinutes: 3 });
+  const suite = q1712.t.scheduled.map(([p, a]) => p.split(".").pop() + (a.i === undefined ? "" : a.i)).join();
+  const fin1712 = q1712.stages.at(-1);
+  ok(!q1712.end && suite === "runPrep,runGroup0" && fin1712?.globals?.mediaKeys?.length && fin1712.globals.formatCovers?.length && Array.isArray(fin1712.formatPages) && fin1712.groups,
+    `17/12 : préparation en deux étapes, chacune sous ses 7 min ; la suite range clés des images et formats, puis lance le 1er groupe (${q1712.end ? q1712.end.error : "pas d'échec"} ; planifié : ${suite || "rien"})`);
+  // (L'horloge du banc est commune : une phase y compte aussi le temps de celle menée en même temps.)
+  const phases = ["exportComptes", "exportFormats", "lectureEtape", "exportSignaux", "clesImages", "pagesFormats"];
+  ok(phases.every((k) => typeof fin1712?.timings?.[k] === "number") && fin1712.timings.clesImages >= 3 * 60_000 && fin1712.timings.exportSignaux >= 2 * 60_000,
+    `17/12 : la durée de chaque phase, même menées en même temps (${JSON.stringify(fin1712?.timings ?? {})})`);
+  // La suite a sa propre échéance : trop lente, elle échoue proprement, comme la première moitié (Q68).
+  const lente = await prep({ mediaMinutes: 8 });
+  ok(lente.end?.ok === false && /suite : temps écoulé/.test(lente.end?.error ?? "") && !lente.stages.some((x) => x.globals?.mediaKeys), `17/12 : suite trop lente : passage noté raté, rien de plus rangé dans l'étape (${lente.end ? lente.end.error : "pas de fin notée"})`);
+  // Les durées de la préparation restent sur le passage allégé (17/12/2026) : la marge d'un passage réussi se lit.
+  let leger = null;
+  await store.stageCleaned.handler({ db: { get: async () => ({ stage: fin1712 }), patch: async (_id, x) => { leger = x.stage; } } }, { id: "run1" });
+  ok(leger?.timings?.clesImages === fin1712?.timings?.clesImages && leger.groups === fin1712?.groups?.length && !leger.globals, `17/12 : passage allégé : durées de la préparation gardées, fichiers oubliés (${JSON.stringify(leger?.timings ?? null)})`);
   const first = await prep({ heapMo: 300 }), second = await prep({ heapMo: 50 });
   const heapOf = (r) => r.stages.at(-1)?.heapPrep;
   ok(heapOf(first) === 300 && heapOf(second) === 50 && second.stages.at(-1)?.rssPrep === 130, `Q70 : pic de tas remis à zéro à chaque étape, RSS noté (1er ${heapOf(first)}, 2e ${heapOf(second)} Mo, RSS ${second.stages.at(-1)?.rssPrep})`);
@@ -701,8 +738,8 @@ export const jsonSchemaOutputFormat = (x) => x;`;
     if (local) process.env.RADAR_LOCAL = "1"; else delete process.env.RADAR_LOCAL;
     exportCalls = 0;
     const pages = [];
-    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, page: (a) => { pages.push(a.table + (a.apps ? `[${a.apps.join("|")}]` : "")); return { rows: a.table === "apps" ? [{ id: "a1", slug: "une", name: "Une", status: "active" }] : [], cursor: "", done: true }; } });
-    try { await quiet(() => sync.run.handler(t.ctx, {})); } catch { /* étapes suivantes hors banc */ }
+    const t = actionCtx({ startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, mediaPage: { items: [], cursor: "", done: true }, page: (a) => { pages.push(a.table + (a.apps ? `[${a.apps.join("|")}]` : "")); return { rows: a.table === "apps" ? [{ id: "a1", slug: "une", name: "Une", status: "active" }] : [], cursor: "", done: true }; } });
+    await runPrepared(t);
     return { exportCalls, pages };
   };
   const local = await read(true), remote = await read(false);
@@ -722,7 +759,7 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   const answers = { startRun: "run1", staleStages: [], appStorePage: { items: [], cursor: "", done: true }, missPage: { items: [], cursor: "", done: true }, page: (a) => ({ rows: a.table === "apps" ? [app] : [], cursor: "", done: true }) };
   const stages = [];
   const prep = actionCtx({ ...answers, mediaPage: { items: [["k1", "u1"]], cursor: "", done: true }, setStage: (a) => { stages.push(a.stage); return null; } });
-  try { await quiet(() => sync.run.handler(prep.ctx, {})); } catch { /* étapes suivantes hors banc */ }
+  await runPrepared(prep);
   // Ce que la préparation range dans syncRuns : des noms de champ Convex (ASCII seulement ; le 01/12, « clés des
   // images » dans les temps de la préparation a fait tomber la synchro en prod, la base de test ne le voyait pas).
   const badKeys = [];
@@ -893,8 +930,8 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   const nonAscii = [...cles, ...litterales].filter((k) => !/^[\x20-\x7e]*$/.test(k));
   ok(cles.length > 0 && litterales.length >= 1 && !nonAscii.length, `clés de reprise en ASCII (${[...new Set([...cles, ...litterales])].join(" | ")})${nonAscii.length ? " ; refusées par Convex : " + nonAscii.join(", ") : ""}`);
   const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
-  const etapes = ["export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"].map((k) => { const i = src.indexOf(k); return src.slice(i, i + 1600); });
-  ok(etapes.every((e) => /leaveUsedProcess\(ctx, id,/.test(e) && /\)\) return;/.test(e)), "les quatre étapes (groupes, globale, pages, fin) se replanifient au départ dans un processus usé");
+  const etapes = ["export const runPrep", "export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"].map((k) => { const i = src.indexOf(k); return i < 0 ? "" : src.slice(i, i + 1600); });
+  ok(etapes.every((e) => /leaveUsedProcess\(ctx, id,/.test(e) && /\)\) return;/.test(e)), "les cinq étapes (suite de la préparation, groupes, globale, pages, fin) se replanifient au départ dans un processus usé");
 }
 
 // ─── 02/12 : une erreur passagère de Convex ne fait plus tomber le passage (retryTransient) ─────────────────────────
@@ -921,10 +958,13 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   for (const [h, x, a] of [[sync.runGroup, fait, { id: "run1", i: 0 }], [sync.runGlobal, glob, { id: "run1" }], [sync.runPages, pag, { id: "run1" }]])
     await quiet(async () => { try { await h.handler(x.ctx, a); } catch { /* refaite : elle échoue plus loin, vu ci-dessous */ } });
   ok([fait, glob, pag].every((x) => !x.scheduled.length && !x.calls.includes("beat")), "une étape déjà notée (groupe, globale, pages) ne refait rien");
+  const suite = actionCtx({ getStage: { now: 1, groups: [["a1"]], outs: [null], globals: { mediaKeys: ["m1"] } } });
+  if (sync.runPrep) await quiet(async () => { try { await sync.runPrep.handler(suite.ctx, { id: "run1" }); } catch { /* vu ci-dessous */ } });
+  ok(typeof sync.runPrep?.handler === "function" && !suite.scheduled.length && !suite.calls.includes("beat"), "suite de la préparation déjà notée : elle ne refait rien et ne relance pas le 1er groupe");
   const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
-  const bornes = ["export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"];
-  const etapes = bornes.map((k) => { const i = src.indexOf(k); return src.slice(i, src.indexOf("\nexport ", i + k.length)); });
-  ok(etapes.every((e) => /retryTransient\(ctx, id, [^\n]*\)\) return;\n\s*await failRun\(ctx, id, e, st\);/.test(e)), "les quatre étapes reprennent sur erreur passagère avant de noter le passage raté");
+  const bornes = ["export const runPrep", "export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"];
+  const etapes = bornes.map((k) => { const i = src.indexOf(k); return i < 0 ? "" : src.slice(i, src.indexOf("\nexport ", i + k.length)); });
+  ok(etapes.every((e) => /retryTransient\(ctx, id, [^\n]*\)\) return;\n\s*await failRun\(ctx, id, e, st\);/.test(e)), "les cinq étapes reprennent sur erreur passagère avant de noter le passage raté");
 }
 
 // ─── 01/12 : « mémoire pleine » jugée sur la mémoire rendue (Node la rend par un fil de fond, après le ramasse-miettes) ─
