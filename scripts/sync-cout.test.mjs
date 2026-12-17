@@ -811,7 +811,7 @@ export const jsonSchemaOutputFormat = (x) => x;`;
   // à 509 Mo sur 512 avec 4 à la fois), rendus dans l'ordre des lignes ; une note à la fois.
   let notesInFlight = 0, notesMax = 0, writing = 0, writingMax = 0;
   const noted = [];
-  const ctx = { storage: { store: async (blob) => { writing++; writingMax = Math.max(writingMax, writing); const first = JSON.parse(await blob.text())[0]; await new Promise((r) => setTimeout(r, 10 - (first % 10))); writing--; return `f${first}`; } } };
+  const ctx = { storage: { store: async (blob) => { writing++; writingMax = Math.max(writingMax, writing); const first = (await sync.storedJson(blob))[0]; await new Promise((r) => setTimeout(r, 10 - (first % 10))); writing--; return `f${first}`; } } };
   const rows = Array.from({ length: 95 }, (_, i) => i);
   const ids = await sync.stageWrite(ctx, rows, 10, async (id) => { notesInFlight++; notesMax = Math.max(notesMax, notesInFlight); await tick(); noted.push(id); notesInFlight--; });
   ok(ids.join() === Array.from({ length: 10 }, (_, i) => `f${i * 10}`).join() && writingMax === 1,
@@ -844,7 +844,7 @@ export const jsonSchemaOutputFormat = (x) => x;`;
 {
   const filesOf = async (n, pageSizes, per) => {
     const files = [];
-    const ctx = { storage: { store: async (blob) => { files.push(await blob.text()); return `f${files.length}`; } } };
+    const ctx = { storage: { store: async (blob) => { files.push(JSON.stringify(await sync.storedJson(blob))); return `f${files.length}`; } } };
     const rows = Array.from({ length: n }, (_, i) => ({ videoId: `v${i}`, views: i }));
     let at = 0, p = 0;
     const src = async (table) => {
@@ -856,7 +856,7 @@ export const jsonSchemaOutputFormat = (x) => x;`;
     const ids = [];
     const count = await sync.fetchTableToStage(ctx, src, "signals", { intern: (x) => x, now: 0 }, per, async () => {}, ids);
     const whole = [];
-    const ref = { storage: { store: async (blob) => { whole.push(await blob.text()); return `r${whole.length}`; } } };
+    const ref = { storage: { store: async (blob) => { whole.push(JSON.stringify(await sync.storedJson(blob))); return `r${whole.length}`; } } };
     await sync.stageWrite(ref, rows, per);
     return { same: files.length === whole.length && files.every((f, i) => f === whole[i]), count, ids: ids.length, files: files.length, whole: whole.length };
   };
