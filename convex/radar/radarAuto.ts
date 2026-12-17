@@ -53,11 +53,13 @@ import {
   NOT_FIXES_2011,
   storeTwin,
   storeTwinKey,
+  appNameKey,
   withNot,
   holdsForNow,
   listRanks,
   settleOrder,
 } from "./radarAutoMath";
+import { byAppOrder, mirrorReady } from "./radarAppRules";
 import { ficheApp } from "./radarFicheMath";
 import { ensureSettings, mergeApp, refreshAppNet, trackedCounts, type TrackedCounter } from "./radarSignals";
 import { MAX_OTHER_TOTAL, MAX_TRACKED } from "./radarNetworkMath";
@@ -80,7 +82,7 @@ type AutoRun = { followed: number; kept: number; attached: number };
  * (`autoAt` absent) : avant le 15/11/2026, les 300 plus prouvées étaient lues puis filtrées, et une app classée
  * au-delà n'était jamais regardée une fois les 300 premières vues.
  */
-async function pickCandidates(ctx: QueryCtx, only?: (key: string) => boolean): Promise<Doc<"radarAppCandidates">[]> {
+export async function pickCandidates(ctx: QueryCtx, only?: (key: string) => boolean): Promise<Doc<"radarAppCandidates">[]> {
   const pick = async (kind: "store" | "market" | "ia" | "liste") =>
     (
       await ctx.db
@@ -152,6 +154,60 @@ export const autoToJudge = internalQuery({
 });
 
 /**
+ * Une app suivie telle que le suivi d'office la regarde : son nom et ses motifs (déjà suivie, motif pris, cf
+ * radarAutoMath.shadowNot, radarNetworkMath.shadowingApp), son statut (app des classements, cf `twinAmong`).
+ */
+type FollowedApp = Pick<Doc<"radarApps">, "_id" | "name" | "strong" | "status">;
+
+/**
+ * Les apps suivies (pas les doublons fondus), dans l'ordre de leur création, lues UNE fois par passage ; le compteur des
+ * comptes, partagé de même (cf radarNetworks.CreateOpts) ; `full` : les apps entières déjà lues dans le passage, telles
+ * qu'à leur première lecture.
+ */
+type Followed = { apps: FollowedApp[]; counter: TrackedCounter; full: Map<Id<"radarApps">, Doc<"radarApps">> };
+
+/**
+ * Les apps suivies du passage. Dans le miroir des motifs (radarAppRules) dès qu'une réconciliation de sa version 2 est
+ * passée (il porte alors le doublon fondu, `merged`) : il a le nom, les motifs et le statut de chaque app, en trois à
+ * quatre fois moins d'octets que la table (17/12/2026, facture Convex : ce passage relisait toute la table radarApps,
+ * ~0,2 Gio par jour ; tests/radar/radar-suivi-miroir.test.ts). Sinon dans radarApps, comme avant.
+ */
+async function followedApps(ctx: MutationCtx): Promise<Followed> {
+  if (await mirrorReady(ctx.db, 2)) {
+    const rows = (await ctx.db.query("radarAppRules").collect()).filter((r) => r.merged !== true).sort(byAppOrder);
+    return { apps: rows.map((r) => ({ _id: r.appId, name: r.name, strong: r.strong, status: r.status })), counter: {}, full: new Map() };
+  }
+  const apps = (await ctx.db.query("radarApps").collect()).filter((a) => a.mergedInto === undefined);
+  return { apps, counter: {}, full: new Map(apps.map((a) => [a._id, a])) };
+}
+
+/**
+ * L'app suivie qu'une app des classements EST déjà (radarAutoMath.storeTwin), cherchée parmi les apps entières de même
+ * nom (`appNameKey`) et actives — storeTwin écarte toutes les autres, et lit aussi leurs recherches et leur fiche, que
+ * le miroir n'a pas. Chacune est lue une fois par passage et gardée telle qu'à cette lecture, comme l'instantané de la
+ * table d'avant : pendant le passage, rien ne change le nom, le statut ni les recherches d'une app déjà là, et seule
+ * `adoptStoreTwin` change une fiche, celle de la jumelle, lue juste avant (une seconde app des classements homonyme la
+ * juge donc sans cette fiche, comme avant).
+ */
+async function twinAmong(ctx: MutationCtx, c: Doc<"radarAppCandidates">, s: Followed): Promise<Doc<"radarApps"> | null> {
+  const k = storeTwinKey(c);
+  if (!k) return null;
+  const docs: Doc<"radarApps">[] = [];
+  for (const a of s.apps) {
+    if (a.status !== "active" || appNameKey(a.name) !== k.key) continue;
+    let doc = s.full.get(a._id);
+    if (!doc) {
+      const got = await ctx.db.get(a._id);
+      if (!got) continue;
+      s.full.set(a._id, got);
+      doc = got;
+    }
+    docs.push(doc);
+  }
+  return storeTwin(c, docs);
+}
+
+/**
  * Un passage. `verdicts` : ce que l'IA a dit du motif de chaque app qui entrerait — sans verdict, l'app n'est pas
  * regardée à ce passage (elle le sera au suivant) ; « nom courant », elle reste proposée.
  */
@@ -165,8 +221,8 @@ async function autoFollowCore(ctx: MutationCtx, now: number, verdicts: ReadonlyM
   // regarder (file vide, ou que des « preuve insuffisante » hors classements) relisait les ~2 200 apps (1,96 Mo, 144
   // passages par jour) pour rien. Avant cette première lecture, le passage n'écrit que dans radarAppCandidates : elle
   // voit la table telle qu'au début du passage, comme avant (tests/radar/radar-lectures-leviers.test.ts).
-  let shared: { followed: Doc<"radarApps">[]; counter: TrackedCounter } | null = null;
-  const load = async () => ({ followed: (await ctx.db.query("radarApps").collect()).filter((a) => a.mergedInto === undefined), counter: {} });
+  let shared: Followed | null = null;
+  const load = () => followedApps(ctx);
   for (const c of await pickCandidates(ctx, only)) {
     if (followed >= AUTO_MAX_FOLLOWS) break;
     // Une app des classements qui EST une app déjà suivie (même nom, son hashtag dans les recherches) : ses comptes
@@ -175,7 +231,7 @@ async function autoFollowCore(ctx: MutationCtx, now: number, verdicts: ReadonlyM
     // Sans hashtag ou sans nom, storeTwin ne rend rien quelles que soient les apps : elles ne sont pas lues pour elle.
     if (storeTwinKey(c)) {
       shared ??= await load();
-      const twin = storeTwin(c, shared.followed);
+      const twin = await twinAmong(ctx, c, shared);
       if (twin) {
         attached += await adoptStoreTwin(ctx, c, twin, now, shared.counter);
         await ctx.db.patch(c._id, { autoAt: now, autoNote: `même app que ${twin.name} : ses comptes l'ont rejointe` });
@@ -189,7 +245,7 @@ async function autoFollowCore(ctx: MutationCtx, now: number, verdicts: ReadonlyM
       continue;
     }
     shared ??= await load();
-    const apps = shared.followed;
+    const apps = shared.apps;
     // Déjà suivie sous ce motif (liste de départ, ou suivie à l'écran entre-temps) : plus à proposer.
     if (alreadyFollowed(plan.patterns, apps)) {
       await ctx.db.patch(c._id, { status: "followed", autoAt: now, autoNote: "déjà suivie" });
@@ -209,16 +265,20 @@ async function autoFollowCore(ctx: MutationCtx, now: number, verdicts: ReadonlyM
     const unshadow = c.kind === "liste" ? (shadowNot(fallback ? fallback.patterns : plan.patterns, apps) ?? []) : [];
     try {
       // Une mention ou un site trié : le nom du produit dit par l'IA, ses motifs marqués (@, #), ses propres recherches.
+      const base = { followed: apps, counter: shared.counter };
       const r = c.triage
-        ? await followCandidateCore(ctx, c, c.triage.name, [], plan.patterns, now, true, { ...shared, marks: true, searches: triageSearches(c, c.triage.name) })
+        ? await followCandidateCore(ctx, c, c.triage.name, [], plan.patterns, now, true, { ...base, marks: true, searches: triageSearches(c, c.triage.name) })
         : fallback
-          ? await followCandidateCore(ctx, c, c.label, [], fallback.patterns, now, true, { ...shared, searches: fallback.searches, not: [...fallback.not, ...unshadow] })
+          ? await followCandidateCore(ctx, c, c.label, [], fallback.patterns, now, true, { ...base, searches: fallback.searches, not: [...fallback.not, ...unshadow] })
           : c.kind === "liste"
-            ? await followCandidateCore(ctx, c, c.label, [], plan.patterns, now, true, { ...shared, searches: listSearches(c.label), ...(unshadow.length ? { not: unshadow } : {}) })
-            : await followCandidateCore(ctx, c, c.label, [], plan.patterns, now, true, shared);
-      // La nouvelle app compte pour les suivantes du passage (motif déjà pris, déjà suivie).
+            ? await followCandidateCore(ctx, c, c.label, [], plan.patterns, now, true, { ...base, searches: listSearches(c.label), ...(unshadow.length ? { not: unshadow } : {}) })
+            : await followCandidateCore(ctx, c, c.label, [], plan.patterns, now, true, base);
+      // La nouvelle app compte pour les suivantes du passage (motif déjà pris, déjà suivie, app des classements).
       const created = await ctx.db.get(r.appId);
-      if (created) apps.push(created);
+      if (created) {
+        apps.push(created);
+        shared.full.set(created._id, created);
+      }
       if (plan.trial) await ctx.db.patch(r.appId, { trialSince: now });
       await ctx.db.patch(c._id, { autoAt: now, autoNote: plan.trial ? (fallback ? `${TRIAL_NOTE} (nom courant : sous « ${fallback.patterns[0]} »)` : TRIAL_NOTE) : "suivie d'office" });
       followed++;
