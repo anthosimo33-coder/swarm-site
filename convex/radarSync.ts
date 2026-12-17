@@ -2,6 +2,7 @@
 
 import v8 from "node:v8";
 import vm from "node:vm";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -341,7 +342,7 @@ export const copyMedia = internalAction({
         if (args.rest?.length) await ctx.scheduler.runAfter(0, internal.radarSync.copyMedia, { file: args.rest[0], token, ...(args.rest.length > 1 ? { rest: args.rest.slice(1) } : {}) });
         return { copied: 0, failed: 0 };
       }
-      items = (JSON.parse(await b.text()) as CopyItem[]).slice(from);
+      items = (await storedJson<CopyItem[]>(b)).slice(from);
     }
     const got: { key: string; storageId: Id<"_storage">; url: string }[] = [];
     const failed: string[] = [];
@@ -495,6 +496,21 @@ export const buffersHeavy = (m: { arrayBuffers: number; external: number }) => m
  * à un, ils prennent ~40 s de plus (14 s à 4), loin de STEP_DEADLINE_MS (préparation de 11 h 06 : 3 min).
  */
 const STAGE_WRITE_PARALLEL = 1;
+
+/**
+ * Les fichiers rangés par la synchro (fichiers d'étape, fichiers des groupes, de l'étape globale, des pages, listes de
+ * copie) sont compressés (gzip) depuis le 17/12/2026. Chaque octet relu d'un fichier rangé est facturé (sortie de données
+ * de Convex, au-delà du forfait de l'équipe), et une action Node relit un fichier en le téléchargeant : chaque groupe relit
+ * tous les fichiers de la préparation, deux fois quand il est coupé. JSON en clair avant : ~4 fois plus d'octets (fichiers
+ * d'étape du banc ×4). Le texte compressé est le JSON d'avant, au caractère près : les pages ne changent pas d'un octet.
+ */
+export const packJson = (value: unknown): Blob => new Blob([gzipSync(JSON.stringify(value))], { type: "application/gzip" });
+/** Le JSON d'un fichier rangé : compressé, ou en clair (rangé avant le 17/12/2026 ; un JSON ne commence jamais par 1f 8b). */
+export async function storedJson<T>(b: Blob): Promise<T> {
+  const bytes = new Uint8Array(await b.arrayBuffer());
+  return JSON.parse(bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes).toString("utf8") : new TextDecoder().decode(bytes)) as T;
+}
+
 export async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, noted?: (id: Id<"_storage">) => Promise<void>): Promise<Id<"_storage">[]> {
   // Au moins un fichier (une liste vide en est un), dans l'ordre des lignes, quel que soit l'ordre de fin des écritures.
   const n = Math.max(1, Math.ceil(rows.length / per));
@@ -504,7 +520,7 @@ export async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, no
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < n; i = next++) {
-      const id = await ctx.storage.store(new Blob([JSON.stringify(rows.slice(i * per, i * per + per))], { type: "application/json" }));
+      const id = await ctx.storage.store(packJson(rows.slice(i * per, i * per + per)));
       // Le texte et sa copie (Blob) sont jetables une fois rangés ; sans ramasse-miettes, ils s'accumulent hors du tas
       // (préparation du 01/12 : 57 Mo de copies en attente, 510 Mo au total sur 512). Seulement quand elles pèsent
       // (02/12 : après chaque fichier, la préparation passait de 3 à 6 min, clés des images 137 s au lieu de 30).
@@ -517,12 +533,12 @@ export async function stageWrite(ctx: ActionCtx, rows: unknown[], per = 4000, no
   await notes;
   return ids;
 }
-async function stageRead<T>(ctx: ActionCtx, ids: Id<"_storage">[], keep?: (r: T) => boolean): Promise<T[]> {
+export async function stageRead<T>(ctx: ActionCtx, ids: Id<"_storage">[], keep?: (r: T) => boolean): Promise<T[]> {
   const out: T[] = [];
   for (const id of ids) {
     const b = await ctx.storage.get(id);
     if (!b) throw new Error("étape : fichier rangé introuvable");
-    for (const r of JSON.parse(await b.text()) as T[]) if (!keep || keep(r)) out.push(r);
+    for (const r of await storedJson<T[]>(b)) if (!keep || keep(r)) out.push(r);
   }
   return out;
 }
@@ -1245,10 +1261,10 @@ export const runGroup = internalAction({
       const ownSlugs = new Set(apps.filter((a) => set.has(canon(a.id))).map((a) => a.slug));
       const ownKey = (k: string) => (k.startsWith("v:") && own.has(k.slice(2))) || (k.startsWith("a:") && ownHandles.has(k.slice(2))) || (k.startsWith("icon:") && ownSlugs.has(k.slice(5)));
       const tail: GroupTail = { used: [...res.used].filter(ownKey), need: [...res.need].filter(([k]) => ownKey(k) && !k.startsWith("icon:")), keys: w.keys };
-      const outId = await ctx.storage.store(new Blob([JSON.stringify(file)], { type: "application/json" }));
+      const outId = await ctx.storage.store(packJson(file));
       mine.push(outId);
       await ctx.runMutation(internal.radarStore.stageAdd, { id, files: [outId] });
-      const tailId = await ctx.storage.store(new Blob([JSON.stringify(tail)], { type: "application/json" }));
+      const tailId = await ctx.storage.store(packJson(tail));
       mine.push(tailId);
       await ctx.runMutation(internal.radarStore.stageAdd, { id, files: [tailId] });
       await ctx.runMutation(internal.radarStore.groupDone, { id, i, out: outId, tail: tailId, written: w.written });
@@ -1295,7 +1311,7 @@ export const runGlobal = internalAction({
       for (const outId of st.outs) {
         const b = outId ? await ctx.storage.get(outId) : null;
         if (!b) throw new Error("étape globale : un groupe n'a pas rangé son fichier");
-        const f = JSON.parse(await b.text()) as GroupFile;
+        const f = await storedJson<GroupFile>(b);
         creatorAt = lightenOut(f.out, st.now, creatorAt);
         files.push(f);
       }
@@ -1334,8 +1350,8 @@ export const runGlobal = internalAction({
         files: files.map((f) => ({ videos: f.videos, written: f.written, refused: f.refused ?? [], heap: f.heap ?? 0, rss: f.rss ?? 0, biggest: f.biggest ?? [0, ""], inParts: f.inParts ?? 0 })),
       };
       if (!plan) throw new Error("étape globale : pas de plan des pages");
-      const tailId = await ctx.storage.store(new Blob([JSON.stringify(tail)], { type: "application/json" }));
-      const planId = await ctx.storage.store(new Blob([JSON.stringify(plan)], { type: "application/json" }));
+      const tailId = await ctx.storage.store(packJson(tail));
+      const planId = await ctx.storage.store(packJson(plan));
       await ctx.runMutation(internal.radarStore.globalDone, { id, tail: tailId, plan: planId });
       await ctx.scheduler.runAfter(0, internal.radarSync.runPages, { id });
     } catch (e) {
@@ -1390,11 +1406,11 @@ export const runPages = internalAction({
       if (await leaveUsedProcess(ctx, id, "pages", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runPages, { id }))) return;
       const pb = st.globalPlan ? await ctx.storage.get(st.globalPlan) : null;
       if (!pb) throw new Error("étape des pages : l'étape globale n'a pas rangé son plan");
-      const plan = JSON.parse(await pb.text()) as PagesPlan;
+      const plan = await storedJson<PagesPlan>(pb);
       const groupFile = async (outId: Id<"_storage"> | null) => {
         const b = outId ? await ctx.storage.get(outId) : null;
         if (!b) throw new Error("étape des pages : un groupe n'a pas rangé son fichier");
-        return JSON.parse(await b.text()) as GroupFile;
+        return storedJson<GroupFile>(b);
       };
       // La liste des créateurs : leurs lignes complètes, dans la suite des groupes, remises dans l'ordre du plan.
       let all: { market?: string | null; posts7d?: number | null }[] = [];
@@ -1439,7 +1455,7 @@ export const runPages = internalAction({
         keys: [...w1.keys, ...w2.keys], written: w1.written + w2.written, refused: [...w1.refused, ...w2.refused],
         biggest: w1.biggest[0] >= w2.biggest[0] ? w1.biggest : w2.biggest, inParts: w1.inParts + w2.inParts, heap: heapPeak, rss: rssPeak,
       };
-      const tailId = await ctx.storage.store(new Blob([JSON.stringify(tail)], { type: "application/json" }));
+      const tailId = await ctx.storage.store(packJson(tail));
       await ctx.runMutation(internal.radarStore.pagesDone, { id, tail: tailId });
       await ctx.scheduler.runAfter(0, internal.radarSync.runFinish, { id });
     } catch (e) {
@@ -1487,10 +1503,10 @@ export const runFinish = internalAction({
       if (await leaveUsedProcess(ctx, id, "fin", rssStart, (ms) => ctx.scheduler.runAfter(ms, internal.radarSync.runFinish, { id }))) return;
       const tb = st.globalTail ? await ctx.storage.get(st.globalTail) : null;
       if (!tb) throw new Error("fin du passage : l'étape globale n'a pas rangé son fichier");
-      const t = JSON.parse(await tb.text()) as GlobalTail;
+      const t = await storedJson<GlobalTail>(tb);
       const pb = st.pagesTail ? await ctx.storage.get(st.pagesTail) : null;
       if (!pb) throw new Error("fin du passage : l'étape des pages n'a pas rangé son fichier");
-      const pt = JSON.parse(await pb.text()) as PagesTail;
+      const pt = await storedJson<PagesTail>(pb);
       // Les images rangées : le relevé de la préparation (14/12/2026 ; toute la table relue avant, la troisième lecture
       // du passage). Une image copiée depuis (à la première vue) n'y est pas : si plus rien ne la cite, le passage
       // suivant l'efface. Aucune n'est effacée pendant un passage, hors icônes (fillAppStores : dropMedia ne trouve
@@ -1512,7 +1528,7 @@ export const runFinish = internalAction({
       for (const tailId of st.tails ?? []) {
         const b = tailId ? await ctx.storage.get(tailId) : null;
         if (!b) throw new Error("fin du passage : un groupe n'a pas rangé ses listes");
-        const gt = JSON.parse(await b.text()) as GroupTail;
+        const gt = await storedJson<GroupTail>(b);
         for (const k of gt.keys) produced.add(k);
         for (const k of gt.used) if (stored.has(k)) usedStored.add(k);
         for (const [k, src] of gt.need) if (!globalNeed.has(k)) { needCount++; wantCopy(k, src); }
@@ -1594,7 +1610,7 @@ export const runFinish = internalAction({
         // En fichiers de MEDIA_FILE_ITEMS images (une semaine d'images : ~105 000, cf MEDIA_PER_PASS), copiés à la suite.
         const files: Id<"_storage">[] = [];
         for (let j = 0; j < copyTodo.length; j += MEDIA_FILE_ITEMS) {
-          files.push(await ctx.storage.store(new Blob([JSON.stringify(copyTodo.slice(j, j + MEDIA_FILE_ITEMS).map(([key, src]) => ({ key, src })))], { type: "application/json" })));
+          files.push(await ctx.storage.store(packJson(copyTodo.slice(j, j + MEDIA_FILE_ITEMS).map(([key, src]) => ({ key, src })))));
         }
         await ctx.scheduler.runAfter(0, internal.radarSync.copyMedia, { file: files[0], ...(files.length > 1 ? { rest: files.slice(1) } : {}) });
       } else {

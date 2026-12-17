@@ -1074,7 +1074,8 @@ export const purgeTracking = internalAction({
       const p: { files: [string, number, string, number][]; cursor: string; done: boolean } = await ctx.runQuery(internal.radarStore.storagePage, { cursor: c });
       for (const [id, size, type, created] of p.files) {
         storage.files++; bytes += size;
-        if (type === "application/json") { storage.stageFiles++; stageBytes += size; continue; }
+        // Fichiers d'étape de la synchro : JSON en clair jusqu'au 17/12/2026, compressés (gzip) depuis (radarSync:packJson).
+        if (type === "application/json" || type === "application/gzip") { storage.stageFiles++; stageBytes += size; continue; }
         storage.images++; imageBytes += size;
         // Image de plus d'un jour qu'aucune ligne media ne cite : rangée puis perdue (Q61, Q62), jamais effacée.
         if (!cited.has(id) && created < dayAgo) { storage.orphanImages++; orphanBytes += size; }
