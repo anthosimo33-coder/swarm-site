@@ -2295,7 +2295,14 @@ async function requestNetworkSearch(ctx: MutationCtx, appId: Id<"radarApps">, st
  * dépassaient les 16 Mo de lecture d'une mutation le 15/11/2026, et rien n'entrait plus d'office) ; `counter` : le
  * compteur des comptes suivis, partagé de même.
  */
-type CreateOpts = { marks?: boolean; searches?: readonly string[]; not?: readonly string[]; followed?: Doc<"radarApps">[]; counter?: TrackedCounter };
+type CreateOpts = {
+  marks?: boolean;
+  searches?: readonly string[];
+  not?: readonly string[];
+  // Leur nom et leurs motifs suffisent (radarNetworkMath.shadowingApp) : le suivi d'office les lit dans le miroir des motifs.
+  followed?: readonly Pick<Doc<"radarApps">, "name" | "strong">[];
+  counter?: TrackedCounter;
+};
 
 async function createApp(ctx: MutationCtx, name: string, rivalOf: string[], patterns: string[], auto = false, opts: CreateOpts = {}): Promise<Doc<"radarApps">> {
   const clean = cleanText(name.trim(), 60);
