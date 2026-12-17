@@ -558,14 +558,14 @@ function memDb() {
     ok((m.tables.syncRuns ?? []).length === 2, `Q56 : passages finis de plus de 30 jours effacés (reste ${(m.tables.syncRuns ?? []).length})`);
     // F30 : relevé du stockage, noté dans le compte rendu du passage.
     const t = actionCtx({ purgePage: { n: 0, dropped: 2, cursor: "", done: true }, mediaFilesPage: { ids: ["m1"], cursor: "", done: true },
-      storagePage: { files: [["m1", 2000, "image/webp", Date.now() - 9 * DAY], ["o1", 1000, "image/webp", Date.now() - 9 * DAY], ["o2", 500, "image/webp", Date.now()], ["j1", 300, "application/json", Date.now() - DAY]], cursor: "", done: true } });
+      storagePage: { files: [["m1", 2000, "image/webp", Date.now() - 9 * DAY], ["o1", 1000, "image/webp", Date.now() - 9 * DAY], ["o2", 500, "image/webp", Date.now()], ["j1", 300, "application/json", Date.now() - DAY], ["g1", 200, "application/gzip", Date.now() - 2 * DAY]], cursor: "", done: true } });
     t.noted = null;
     const mut = t.ctx.runMutation;
     t.ctx.runMutation = async (r, a) => { if (r.__path.endsWith("noteCounts")) t.noted = a.extra; return mut(r, a); };
     await quiet(() => store.purgeTracking.handler(t.ctx, { runId: "run1" }));
     const st = t.noted?.storage;
-    ok(st?.files === 4 && st.images === 3 && st.orphanImages === 1 && st.stageFiles === 1 && st.mediaRows === 1 && t.noted?.purged?.videoAi === 2,
-      `F30 : stockage relevé dans syncRuns.counts : fichiers, images, images sans ligne media, fichiers d'étape (${JSON.stringify(st ?? null)})`);
+    ok(st?.files === 5 && st.images === 3 && st.orphanImages === 1 && st.stageFiles === 2 && st.mediaRows === 1 && t.noted?.purged?.videoAi === 2,
+      `F30 : stockage relevé dans syncRuns.counts : fichiers, images, images sans ligne media, fichiers d'étape, en clair ou compressés (${JSON.stringify(st ?? null)})`);
   }
   const g = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
   ok(/runAfter\([^)]*internal\.radarStore\.purgeTracking/.test(g.slice(g.indexOf("export const runGlobal"))) && /dropLangs/.test(g), "Q56 : la fin de passage lance le ménage et efface les langues des comptes sortis de l'export");
