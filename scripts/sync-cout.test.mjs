@@ -930,8 +930,8 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   const nonAscii = [...cles, ...litterales].filter((k) => !/^[\x20-\x7e]*$/.test(k));
   ok(cles.length > 0 && litterales.length >= 1 && !nonAscii.length, `clés de reprise en ASCII (${[...new Set([...cles, ...litterales])].join(" | ")})${nonAscii.length ? " ; refusées par Convex : " + nonAscii.join(", ") : ""}`);
   const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
-  const etapes = ["export const runPrep", "export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"].map((k) => { const i = src.indexOf(k); return i < 0 ? "" : src.slice(i, i + 1600); });
-  ok(etapes.every((e) => /leaveUsedProcess\(ctx, id,/.test(e) && /\)\) return;/.test(e)), "les cinq étapes (suite de la préparation, groupes, globale, pages, fin) se replanifient au départ dans un processus usé");
+  const etapes = ["export const runPrep", "export const runGroup", "export const runGroupRest", "export const runGlobal", "export const runPages", "export const runFinish"].map((k) => { const i = src.indexOf(k); return i < 0 ? "" : src.slice(i, i + 1600); });
+  ok(etapes.every((e) => /leaveUsedProcess\(ctx, id,/.test(e) && /\)\) return;/.test(e)), "les six étapes (suite de la préparation, groupes, suite d'un groupe, globale, pages, fin) se replanifient au départ dans un processus usé");
 }
 
 // ─── 02/12 : une erreur passagère de Convex ne fait plus tomber le passage (retryTransient) ─────────────────────────
@@ -962,9 +962,152 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   if (sync.runPrep) await quiet(async () => { try { await sync.runPrep.handler(suite.ctx, { id: "run1" }); } catch { /* vu ci-dessous */ } });
   ok(typeof sync.runPrep?.handler === "function" && !suite.scheduled.length && !suite.calls.includes("beat"), "suite de la préparation déjà notée : elle ne refait rien et ne relance pas le 1er groupe");
   const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
-  const bornes = ["export const runPrep", "export const runGroup", "export const runGlobal", "export const runPages", "export const runFinish"];
+  const bornes = ["export const runPrep", "export const runGroup", "export const runGroupRest", "export const runGlobal", "export const runPages", "export const runFinish"];
   const etapes = bornes.map((k) => { const i = src.indexOf(k); return i < 0 ? "" : src.slice(i, src.indexOf("\nexport ", i + k.length)); });
-  ok(etapes.every((e) => /retryTransient\(ctx, id, [^\n]*\)\) return;\n\s*await failRun\(ctx, id, e, st\);/.test(e)), "les cinq étapes reprennent sur erreur passagère avant de noter le passage raté");
+  ok(etapes.every((e) => /retryTransient\(ctx, id, [^\n]*\)\) return;\n\s*await failRun\(ctx, id, e, st\);/.test(e)), "les six étapes reprennent sur erreur passagère avant de noter le passage raté");
+}
+
+// ─── 17/12/2026 : un groupe coupé range ses pages qui restent, sa suite (runGroupRest) les écrit sans le relire ──────
+// Le passage hebdomadaire du 17/12 a vu chacun de ses groupes coupé à WRITE_DEADLINE_MS, puis repris en entier : export
+// et fichiers de la préparation relus, lectures presque doublées. Passé 6 min, un groupe finit de calculer et de comparer
+// ses pages, range celles qui changent, et sa suite les écrit : exactement ce que le groupe aurait envoyé à saveBoards.
+{
+  const { convexToJson } = await import("convex/values");
+  const realNow = Date.now, realST = globalThis.setTimeout;
+  const MIN = 60_000, T0 = 1_800_000_000_000;
+  let clock = T0;
+  Date.now = () => clock;
+  globalThis.setTimeout = (f, ms, ...a) => realST(f, 0, ...a); // la cadence d'écriture (3 Mo/s) : immédiate ici
+  try {
+    ok(typeof sync.writeRest === "function" && typeof sync.runGroupRest?.handler === "function" && sync.SPILL_FILE_BYTES > 0, "17/12 : suite d'un groupe éprouvable (writeRest, runGroupRest)");
+    // Des pages vidéo (deux documents ; la partie stable, lourde, ferme souvent un fichier), des fiches, une page en
+    // morceaux (texte), et des valeurs que JSON ne garde pas (NaN, -0, Infinity, champs undefined) : rangées pour la
+    // suite, elles repartent telles que Convex les aurait reçues.
+    const pages = () => new Map(Array.from({ length: 1500 }, (_, i) => i % 3 === 0
+      ? [`video:v${i}`, { id: `v${i}`, caption: "c".repeat(30_000 + (i % 7) * 400), views: i * 10, likes: i % 5 === 0 ? NaN : i, x: i % 11 === 0 ? -0 : 1.5, playlist: [`v${i + 3}`], updatedAt: 1 }]
+      : i === 700 ? ["apps:big", { rows: Array.from({ length: 900 }, (_, j) => ({ j, t: "z".repeat(800) })) }]
+      : [`creator:c${i}`, { handle: `c${i}`, bio: "b".repeat(4000 + (i % 5) * 300), max: i % 13 === 0 ? Infinity : i, gone: undefined, n: { a: undefined, b: [1, 2] } }]));
+    // Les empreintes rangées : un document sur cinq n'a pas changé (ni envoyé, ni rangé pour la suite), parties stables
+    // et vivantes mêlées.
+    const hashes = {};
+    const first = actionCtx({ boardHashes: (a) => a.keys.map(() => null), saveBoards: (a) => { for (const x of a.items) hashes[x.key] = x.hash; return a.items.length; } });
+    await quiet(() => sync.writePages(first.ctx, pages(), new Map(), 1, T0));
+    const same = new Set(Object.keys(hashes).filter((_k, j) => j % 5 === 1));
+    const old = (a) => a.keys.map((k) => (same.has(k) ? hashes[k] : null));
+    const writer = (onHashes, onSave) => {
+      const saves = [], files = new Map();
+      const t = actionCtx({ boardHashes: (a) => { onHashes?.(); return old(a); }, saveBoards: (a) => { saves.push(a.items); onSave?.(saves.length); return a.items.length; } });
+      t.ctx.storage.store = async (b) => { const f = `f${files.size}`; files.set(f, b); return f; };
+      t.ctx.storage.get = async (f) => files.get(f) ?? null;
+      return { t, saves, files };
+    };
+    // Ce que reçoit Convex (convexToJson, comme runMutation) : clé → texte ; et le nombre de documents envoyés.
+    const wire = (saves) => ({ docs: new Map(saves.flat().map((x) => [x.key, JSON.stringify(convexToJson(x))])), n: saves.flat().length });
+    // Le groupe sans coupure : la référence.
+    clock = T0;
+    const ref = writer();
+    const r = await quiet(() => sync.writePages(ref.t.ctx, pages(), new Map(), 1, T0));
+    // Le même, coupé à 6 min 30 après deux lots : la suite de ses pages est rangée.
+    clock = T0;
+    let lots = 0;
+    const cut = writer(() => { if (++lots === 2) clock = T0 + 6.5 * MIN; });
+    const files = [];
+    const spill = async (rows) => { files.push([await cut.t.ctx.storage.store(sync.packJson(rows)), rows]); };
+    const s = await quiet(() => sync.writePages(cut.t.ctx, pages(), new Map(), 1, T0, spill));
+    const writtenFirst = cut.saves.length;
+    ok(!s.stopped && s.written > 0 && s.spilled > 0 && files.length >= 3 && s.written + s.spilled === r.written && s.keys.join() === r.keys.join(),
+      `17/12 : passé 6 min, le groupe finit ses pages au lieu de s'arrêter : ${s.written} écrites, ${s.spilled} rangées en ${files.length} fichiers, toutes ses clés gardées (${s.stopped || "pas d'arrêt"})`);
+    const bytesOf = (rows) => rows.reduce((n, x) => n + x[1], 0);
+    const lastUnit = (rows) => bytesOf(rows.filter((x) => x[0] === rows.at(-1)[0]));
+    ok(files.every(([, rows], j) => (j === files.length - 1 || bytesOf(rows) >= sync.SPILL_FILE_BYTES) && bytesOf(rows) - lastUnit(rows) < sync.SPILL_FILE_BYTES),
+      `17/12 : fichiers de la suite d'environ ${sync.SPILL_FILE_BYTES / 1e6} Mo de pages, fermés à la première page qui les dépasse (${files.map(([, rows]) => (bytesOf(rows) / 1e6).toFixed(2)).join(" ; ")} Mo)`);
+    const splitAt = files.slice(1).filter(([, rows], j) => rows[0][0] === files[j][1].at(-1)[0]).length;
+    ok(!splitAt, `17/12 : jamais les deux documents d'une page vidéo dans deux fichiers de la suite (${splitAt} coupée${splitAt > 1 ? "s" : ""})`);
+    // La suite : les fichiers relus, écrits tels quels.
+    clock = T0;
+    const w = await quiet(() => sync.writeRest(cut.t.ctx, files.map(([f]) => f), s.spilled, 1, T0, false));
+    const a = wire(ref.saves), b = wire(cut.saves);
+    const diff = [...a.docs].filter(([k, x]) => b.docs.get(k) !== x).map(([k]) => k);
+    ok(!w.stopped && w.left === 0 && w.files === files.length && w.written === s.spilled && b.n === a.n && b.docs.size === a.docs.size && !diff.length,
+      `17/12 : groupe coupé + sa suite = le groupe sans coupure : mêmes documents envoyés une fois chacun, octet pour octet tels que Convex les reçoit (${b.n}/${a.n} documents, ${diff.length} différent${diff.length > 1 ? "s" : ""}${diff.length ? " : " + diff.slice(0, 3).join(", ") : ""})`);
+    const callOf = new Map();
+    cut.saves.forEach((items, c) => { for (const x of items) callOf.set(x.key, c); });
+    const apart = [...callOf].filter(([k, c]) => k.startsWith("video:") && callOf.has(`vivant:${k}`) && callOf.get(`vivant:${k}`) !== c);
+    ok(cut.saves.length > writtenFirst && !apart.length, `17/12 : la suite envoie les deux documents d'une page vidéo dans la même mutation (${apart.length} séparés)`);
+    // Au-delà de SPILL_DEADLINE_MS, la reprise entière d'avant ; sans `spill` (les autres étapes), l'arrêt à 6 min (Q68).
+    clock = T0; lots = 0;
+    const late = writer(() => { lots++; if (lots === 2) clock = T0 + 6.5 * MIN; if (lots === 4) clock = T0 + sync.SPILL_DEADLINE_MS + 30_000; });
+    const lateFiles = [];
+    const l = await quiet(() => sync.writePages(late.t.ctx, pages(), new Map(), 1, T0, async (rows) => { lateFiles.push(rows.length); }));
+    ok(l.stopped === "temps écoulé" && l.left > l.spilled && l.written < r.written, `17/12 : rangement arrêté à ${sync.SPILL_DEADLINE_MS / MIN} min : « temps écoulé », la reprise entière (${l.written} écrites, ${l.left} pages non écrites dont ${l.spilled} rangées)`);
+    clock = T0; lots = 0;
+    const plain = writer(() => { if (++lots === 2) clock = T0 + 6.5 * MIN; });
+    const p = await quiet(() => sync.writePages(plain.t.ctx, pages(), new Map(), 1, T0));
+    ok(p.stopped === "temps écoulé" && !p.spilled && p.written === s.written, `17/12 : sans suite (étape globale, pages) : arrêt à 6 min comme avant (${p.written} écrites)`);
+    // La suite coupée : entre deux fichiers ; les fichiers d'avant sont écrits en entier.
+    clock = T0;
+    const stop = writer(undefined, (n) => { if (n === 1) clock = T0 + 6.5 * MIN; });
+    stop.t.ctx.storage.get = cut.t.ctx.storage.get;
+    const ws = await quiet(() => sync.writeRest(stop.t.ctx, files.map(([f]) => f), s.spilled, 1, T0, false));
+    ok(ws.stopped === "temps écoulé" && ws.files === 1 && ws.written === files[0][1].length && ws.left === s.spilled - files[0][1].length,
+      `17/12 : suite coupée à 6 min entre deux fichiers : le premier écrit en entier (${ws.files} fichier, ${ws.written} écrites, ${ws.left} restent)`);
+    // Reprise après une erreur passagère (`check`) : les pages déjà écrites sont sautées.
+    clock = T0;
+    const done1 = new Map(files[0][1].map((x) => [x[2].key, x[2].hash]));
+    const chk = actionCtx({ boardHashes: (a) => a.keys.map((k) => done1.get(k) ?? null), saveBoards: (a) => a.items.length });
+    chk.ctx.storage.get = cut.t.ctx.storage.get;
+    const wc = await quiet(() => sync.writeRest(chk.ctx, files.map(([f]) => f), s.spilled, 1, T0, true));
+    ok(!wc.stopped && wc.written === s.spilled - files[0][1].length, `17/12 : suite reprise après une erreur passagère : les pages déjà écrites sont sautées (${wc.written} écrites sur ${s.spilled})`);
+
+    // L'étape runGroupRest : relit le fichier du groupe, y ajoute ce qu'elle a écrit, note le groupe fait, passe au suivant.
+    const rest = files.map(([f]) => f);
+    const groupFile = { out: { k: 1 }, markets: [], written: 7, videos: 3, refused: ["r0"], heap: 10, rss: 20 };
+    const suite = async ({ i = 0, groups = 2, outs, args = {}, onSave, get } = {}) => {
+      const deleted = [], saved = [], done = [];
+      const t = actionCtx({
+        getStage: { now: 1, groups: Array.from({ length: groups }, (_v, g) => [`a${g}`]), outs: outs ?? Array(groups).fill(null), globals: {} },
+        stepRetry: 1, saveBoards: (a) => { saved.push(...a.items.map((x) => x.key)); onSave?.(); return a.items.length; },
+        groupDone: (a) => { done.push(a); return null; },
+      });
+      const stored = new Map([...cut.files, ["o1", sync.packJson(groupFile)]]);
+      t.ctx.storage.get = get ?? (async (f) => stored.get(f) ?? null);
+      t.ctx.storage.store = async (blob) => { const f = `n${stored.size}`; stored.set(f, blob); return f; };
+      t.ctx.storage.delete = async (f) => { deleted.push(f); };
+      let error = "";
+      clock = T0;
+      await quiet(async () => { try { await sync.runGroupRest.handler(t.ctx, { id: "run1", i, out: "o1", tail: "t1", rest, rows: s.spilled, written: 5, refused: ["r1"], ...args }); } catch (e) { error = String(e); } });
+      const file = done[0] ? await sync.storedJson(stored.get(done[0].out)) : null;
+      return { t, deleted, saved, done: done[0], file, error };
+    };
+    const full = await suite();
+    const restKeys = files.flatMap(([, rows]) => rows.map((x) => x[2].key));
+    ok(full.done?.i === 0 && full.done.tail === "t1" && full.done.written === 7 + 5 + s.spilled && full.file?.written === full.done.written
+      && JSON.stringify(full.file.refused) === '["r0","r1"]' && JSON.stringify(full.file.out) === '{"k":1}' && full.t.calls.indexOf("stageAdd") < full.t.calls.indexOf("groupDone"),
+      `17/12 : suite finie : groupe noté fait avec tout ce qu'il a écrit (${full.done?.written} = 7 du groupe + 5 d'une suite d'avant + ${s.spilled}), pages écartées gardées`);
+    ok(full.saved.join() === restKeys.join() && JSON.stringify(full.t.scheduled) === '[["radarSync.runGroup",{"id":"run1","i":1}]]'
+      && ["o1", ...rest].every((f) => full.deleted.includes(f)), `17/12 : suite finie : ses pages écrites, le groupe suivant lancé, ses fichiers et le premier fichier du groupe effacés (${JSON.stringify(full.t.scheduled)})`);
+    const lastGroup = await suite({ groups: 1 });
+    ok(JSON.stringify(lastGroup.t.scheduled) === '[["radarSync.runGlobal",{"id":"run1"}]]', "17/12 : suite du dernier groupe : l'étape globale lancée");
+    const already = await suite({ outs: ["o9", null] });
+    ok(!already.t.scheduled.length && !already.saved.length && !already.t.calls.includes("beat") && !already.deleted.length, "17/12 : suite d'un groupe déjà noté (reprise après une erreur passagère) : elle ne refait rien");
+    let saves = 0;
+    const halted = await suite({ onSave: () => { if (++saves === 1) clock = T0 + 6.5 * MIN; } });
+    const next = halted.t.scheduled[0]?.[1];
+    ok(!halted.done && halted.t.calls.includes("stepRetry") && halted.t.scheduled.length === 1 && halted.t.scheduled[0][0] === "radarSync.runGroupRest"
+      && next.rest.join() === rest.slice(1).join() && next.rows === s.spilled - files[0][1].length && next.written === 5 + files[0][1].length && next.refused.join() === "r1" && next.out === "o1" && !next.check
+      && halted.deleted.join() === rest[0], `17/12 : suite coupée : reprise au fichier suivant, ce qui est écrit compté, seul le fichier écrit effacé (${JSON.stringify({ ...next, rest: next?.rest.length })} ; effacés ${halted.deleted.join()})`);
+    const transient = await suite({ get: async (f) => { if (f === rest[1]) throw new Error("Transient error while running storage get url"); return f === "o1" ? sync.packJson(groupFile) : cut.files.get(f) ?? null; } });
+    const again = transient.t.scheduled[0]?.[1];
+    ok(!transient.error && !transient.t.calls.includes("endRun") && transient.t.scheduled.length === 1 && again?.check === true && again.rest.join() === rest.join() && again.written === 5 && !transient.deleted.length,
+      `17/12 : erreur passagère pendant la suite : reprise de ses fichiers, pages déjà écrites sautées (check), rien d'effacé (${transient.error.slice(0, 60) || "pas d'erreur"})`);
+    // Le groupe : passé 6 min il range (spill) ; coupé quand même, il efface ce qu'il a rangé avant sa reprise entière ; sinon
+    // il lance sa suite au lieu de se noter fait.
+    const src = fs.readFileSync(path.join(dir, "radarSync.ts"), "utf8");
+    const grp = src.slice(src.indexOf("export const runGroup = "), src.indexOf("export const runGroupRest"));
+    ok(/await writePages\(ctx, [^\n]*runStart, spill\);/.test(grp) && /if \(w\.stopped\) \{\n\s*await stageDrop\(ctx, mine\.splice\(0\)\);[^\n]*\n\s*await retryStep\(/.test(grp)
+      && /if \(rest\.length\) \{[\s\S]{0,300}runAfter\(0, internal\.radarSync\.runGroupRest, \{ id, i, out: outId, tail: tailId, rest, rows: w\.spilled \}\);\n\s*mine\.length = 0;\n\s*return;\n\s*\}\n\s*await ctx\.runMutation\(internal\.radarStore\.groupDone/.test(grp),
+      "17/12 : le groupe range ses pages pour sa suite ; coupé quand même, il les efface et reprend en entier ; sinon sa suite le note fait");
+  } finally { Date.now = realNow; globalThis.setTimeout = realST; }
 }
 
 // ─── 01/12 : « mémoire pleine » jugée sur la mémoire rendue (Node la rend par un fil de fond, après le ramasse-miettes) ─
