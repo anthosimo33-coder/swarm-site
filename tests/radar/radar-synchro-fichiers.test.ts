@@ -38,7 +38,7 @@ const tables: [string, unknown[], number][] = [
   ["trackedVideos", raw.trackedVideos, 50],
 ];
 const hard = [
-  "é à ç ß 中文 العربية", "emoji 👩‍👩‍👧 🇫🇷", "   séparateurs", "guillemets \" et \\ barre", "\ud83d seul (demi-paire)",
+  "é à ç ß 中文 العربية", "emoji 👩‍👩‍👧 🇫🇷", "\u2028\u2029 séparateurs", "guillemets \" et \\ barre", "\ud83d seul (demi-paire)",
   "", "\u0000\u001f contrôle", "x".repeat(70_000),
 ].map((t, i) => ({ id: `h${i}`, t, n: i === 0 ? -0 : i * 1.5, big: 2 ** 53 + i, deep: { a: [null, true, { b: t }] } }));
 
