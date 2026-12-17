@@ -478,10 +478,11 @@ export const staleStages = internalQuery({
 export const stageCleaned = internalMutation({
   args: { id: v.id("syncRuns") },
   handler: async (ctx, { id }) => {
-    // Les listes d'apps par groupe ne servent plus : seul un résumé reste (les passages sont relus 20 par 20).
+    // Les listes d'apps par groupe ne servent plus : seul un résumé reste (les passages sont relus 20 par 20). Les durées
+    // de la préparation restent (17/12/2026) : sur un passage réussi, la marge sous ses 7 min se lit ici.
     const r = await ctx.db.get(id);
-    const st = (r?.stage ?? {}) as { groups?: unknown[]; retries?: unknown; writtenBy?: unknown; heapPrep?: unknown; rssPrep?: unknown };
-    await ctx.db.patch(id, { cleaned: true, stage: { groups: st.groups?.length ?? 0, retries: st.retries ?? null, writtenBy: st.writtenBy ?? null, heapPrep: st.heapPrep ?? null, rssPrep: st.rssPrep ?? null } });
+    const st = (r?.stage ?? {}) as { groups?: unknown[]; retries?: unknown; writtenBy?: unknown; heapPrep?: unknown; rssPrep?: unknown; timings?: unknown };
+    await ctx.db.patch(id, { cleaned: true, stage: { groups: st.groups?.length ?? 0, retries: st.retries ?? null, writtenBy: st.writtenBy ?? null, heapPrep: st.heapPrep ?? null, rssPrep: st.rssPrep ?? null, timings: st.timings ?? null } });
   },
 });
 
