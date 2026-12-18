@@ -376,7 +376,7 @@ export const startRun = internalMutation({
   },
 });
 
-/** Début du dernier passage réussi (null : aucun) : la cadence d'une nuit sur sept en dépend (convex/syncCadence.ts). */
+/** Début du dernier passage réussi (null : aucun) : la cadence d'une nuit sur quatorze en dépend (convex/syncCadence.ts). */
 export const lastOkStart = internalQuery({
   args: {},
   handler: async (ctx): Promise<number | null> => {
@@ -938,7 +938,7 @@ export const dropLangs = internalMutation({
  * après son dernier essai pour les lectures (une vidéo qui revient est relue), 30 jours pour un échec de copie. Les
  * passages de plus de 30 jours partent aussi.
  * 14/12/2026 : le balayage de ces tables (purgePage, purgeTracking : 0,15 Gio/jour en prod, la lecture IA lue avec son
- * texte) ne passe plus qu'une fois par semaine (radarSync.runFinish, FULL_PURGE_MS) ; à chaque passage, la fin de la
+ * texte) ne passe plus qu'une fois par semaine au plus (radarSync.runFinish, FULL_PURGE_MS ; à chaque passage du cron depuis le 18/12/2026) ; à chaque passage, la fin de la
  * synchro efface par leur index les lignes des pages qu'elle vient d'effacer (purgeGone), même règle. Le balayage
  * rattrape le reste : lignes encore dans leur délai quand leur page est partie, vidéos montrées sans page.
  */
@@ -1044,7 +1044,7 @@ export const noteCounts = internalMutation({
 /**
  * Le balayage complet des tables de suivi, table par table, par tranches de 2 min qui se relancent ; puis le relevé du
  * stockage, noté dans le compte rendu du passage (counts.purged, counts.storage). Lancé par radarSync.runFinish une fois
- * par semaine depuis le 14/12/2026 (après chaque passage avant) ; à la main : `npx convex run radarStore:purgeTracking
+ * par semaine au plus depuis le 14/12/2026 (après chaque passage avant ; à chaque passage du cron, toutes les deux semaines, depuis le 18/12/2026) ; à la main : `npx convex run radarStore:purgeTracking
  * '{"runId": "<id d'un passage>"}'`.
  */
 export const purgeTracking = internalAction({

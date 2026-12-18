@@ -46,15 +46,16 @@ export const IDEA_AI_WAIT_MS = DAY;
  * Horizon d'un appel (radarIdeas.ideaWork) : il prend aussi les lignes de son app dues dans les IDEA_GATHER_MS qui
  * viennent. Jusqu'au 15/12/2026, c'était l'attente d'une vidéo neuve en file (20 h, un appel par app et par jour). Depuis,
  * toutes les lignes d'un regroupement sont dues à son ouverture (ideaDueAt) : l'horizon reste plus court que l'écart
- * entre deux regroupements (6 jours), pour ne jamais tirer dans un appel les lignes du regroupement suivant.
+ * entre deux regroupements (13 jours depuis le 18/12/2026, 6 avant), pour ne jamais tirer dans un appel les lignes du
+ * regroupement suivant.
  */
 export const IDEA_GATHER_MS = 20 * 3_600_000;
 export const IDEA_MAX_TRIES = 4;
 
 /**
  * REGROUPEMENT DE LA VEILLE DE SYNCHRO (15/12/2026, décision du fondateur : facture Convex). Kopycat ne voit les idées
- * qu'à sa synchro, une nuit sur sept (convex/syncCadence.ts) : un regroupement quotidien en milieu de semaine ne se
- * voyait pas. Les vidéos neuves d'une semaine attendent donc en file et partent pendant les IDEA_LEAD_MS qui précèdent
+ * qu'à sa synchro, une nuit sur sept (une sur quatorze depuis le 18/12/2026 ; convex/syncCadence.ts) : un regroupement
+ * quotidien entre deux synchros ne se voyait pas. Les vidéos neuves d'entre deux synchros attendent donc en file et partent pendant les IDEA_LEAD_MS qui précèdent
  * chaque synchro prévue (le regroupement est « ouvert ») ; hors de là, la tâche du quart d'heure ne fait rien
  * (radarIdeas.runIdeas). Toutes les lignes d'un regroupement ont la même échéance, son ouverture : la file reste dans
  * l'ordre d'arrivée, les apps mêlées, et un passage prend une app après l'autre (radarIdeas.ideaWork, inchangé).
@@ -68,7 +69,7 @@ export function ideaWindowOpen(now: number): boolean {
   return prochaineSynchro(now) - now <= IDEA_LEAD_MS;
 }
 
-/** L'ouverture du prochain regroupement pas encore ouvert (celui de la semaine suivante si le regroupement est ouvert). */
+/** L'ouverture du prochain regroupement pas encore ouvert (celui de la synchro suivante si le regroupement est ouvert). */
 export function nextIdeaWindow(now: number): number {
   const sync = prochaineSynchro(now);
   return sync - IDEA_LEAD_MS > now ? sync - IDEA_LEAD_MS : prochaineSynchro(sync) - IDEA_LEAD_MS;
@@ -76,7 +77,7 @@ export function nextIdeaWindow(now: number): number {
 
 /**
  * L'échéance d'une vidéo mise en file. Avec un texte TikTok : le prochain regroupement pas encore ouvert (une vidéo
- * relevée pendant le regroupement attend celui de la semaine suivante : sinon son app aurait un appel de plus, pour
+ * relevée pendant le regroupement attend celui de la synchro suivante : sinon son app aurait un appel de plus, pour
  * quelques vidéos). Sans texte TikTok : son texte est celui que l'IA lit sur sa miniature, copiée par la synchro qui
  * l'exporte (la prochaine), puis lue ; elle part au regroupement qui précède la synchro d'après.
  */
@@ -87,7 +88,7 @@ export function ideaDueAt(now: number, hasText: boolean): number {
 /**
  * La reprise des lignes d'un appel raté (`tries` : leurs essais avant celui-ci) : au premier échec, une heure plus tard
  * si le regroupement est encore ouvert ; sinon au regroupement suivant (IDEA_MAX_TRIES essais en tout, comme avant).
- * Une panne de l'API de quelques heures ne fait donc rien perdre : les lignes attendent la semaine suivante.
+ * Une panne de l'API de quelques heures ne fait donc rien perdre : les lignes attendent la synchro suivante.
  */
 export function ideaFailAt(now: number, tries: number): number {
   const retry = now + IDEA_FAIL_RETRY_MS;

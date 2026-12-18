@@ -35,13 +35,14 @@ import { memoryDb, type MemoryDoc } from "./convex-memory-db";
  */
 
 const DAY = 86_400_000;
-const NOW = Date.parse("2026-11-24T00:00:00Z");
+const NOW = Date.parse("2026-12-01T00:00:00Z");
 /**
- * Le regroupement de la veille de synchro (15/12/2026) : la synchro du jeudi 26/11/2026 à 1 h 30 UTC (jour 20783, une nuit
- * sur sept), le regroupement ouvert 24 h avant. NOW (mardi 24/11, minuit) tombe hors du regroupement.
+ * Le regroupement de la veille de synchro (15/12/2026) : la synchro du jeudi 03/12/2026 à 1 h 30 UTC (jour 20790, une nuit
+ * sur quatorze depuis le 18/12/2026 ; la précédente le jeudi 19/11), le regroupement ouvert 24 h avant. NOW (mardi 01/12,
+ * minuit) tombe hors du regroupement. Le suivant ouvre deux semaines après (QUINZAINE_SUIVANTE, veille du 17/12).
  */
-const OUVERT = Date.parse("2026-11-25T01:30:00Z");
-const SEMAINE_SUIVANTE = Date.parse("2026-12-02T01:30:00Z");
+const OUVERT = Date.parse("2026-12-02T01:30:00Z");
+const QUINZAINE_SUIVANTE = Date.parse("2026-12-16T01:30:00Z");
 
 const member = (accountId: string, videoId: string, views: number, hook: string, publishedAt = NOW - DAY): IdeaMember => ({
   accountId,
@@ -282,18 +283,18 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
     await queueIdea(ctx as never, { videoId: "n1", appId: w.revisio._id as never, publishedAt: NOW - DAY, hook: "Une accroche qui dit quelque chose" }, NOW);
     await queueIdea(ctx as never, { videoId: "n2", appId: w.revisio._id as never, publishedAt: NOW - DAY }, NOW);
     await queueIdea(ctx as never, { videoId: "n3", appId: w.revisio._id as never, publishedAt: NOW - IDEA_WINDOW_MS - DAY, hook: "Trop vieille pour être rangée" }, NOW);
-    // Relevée pendant le regroupement : la semaine suivante (pas d'appel de plus pour son app).
+    // Relevée pendant le regroupement : au regroupement suivant (pas d'appel de plus pour son app).
     await queueIdea(ctx as never, { videoId: "n4", appId: w.revisio._id as never, publishedAt: NOW, hook: "Une accroche relevée pendant le regroupement" }, OUVERT + 3_600_000);
     const q = await rows(mem, "radarIdeaQueue");
-    expect(q.map((r) => [r.videoId, r.dueAt])).toEqual([["n1", OUVERT], ["n2", SEMAINE_SUIVANTE], ["n4", SEMAINE_SUIVANTE]]);
+    expect(q.map((r) => [r.videoId, r.dueAt])).toEqual([["n1", OUVERT], ["n2", QUINZAINE_SUIVANTE], ["n4", QUINZAINE_SUIVANTE]]);
   });
 
-  it("toutes les vidéos d'une semaine partent ensemble au regroupement : un appel par app et par semaine, rien avant", async () => {
+  it("toutes les vidéos d'entre deux synchros partent ensemble au regroupement : un appel par app et par synchro, rien avant", async () => {
     const w = monde();
     const { ctx } = ctxOf(w.tables);
     const later = (videoId: string, at: number) => queueIdea(ctx as never, { videoId, appId: w.revisio._id as never, publishedAt: at, hook: "POV : une accroche en file" }, at + DAY);
-    await later("v1", NOW - 5 * DAY); // relevée le vendredi 20/11, au lendemain de la synchro
-    await later("v2", NOW - DAY - 2 * 3_600_000); // relevée le lundi 23/11 au soir
+    await later("v1", NOW - 12 * DAY); // relevée le vendredi 20/11, au lendemain de la synchro
+    await later("v2", NOW - DAY - 2 * 3_600_000); // relevée le lundi 30/11 au soir
     // Pas encore ouvert (mardi, mercredi 1 h 29) : aucun appel, même si l'app a des vidéos en file.
     expect(await handler(ideaWork)(ctx, { now: NOW, skip: [] })).toBeNull();
     expect(await handler(ideaWork)(ctx, { now: OUVERT - 60_000, skip: [] })).toBeNull();
@@ -397,7 +398,7 @@ describe("idées d'accroches : la file, l'appel, le rangement (radarIdeas)", () 
     // Échecs pendant le regroupement (2 h après son ouverture) : le premier repris une heure plus tard ; les suivants au
     // regroupement d'après (une panne de l'API ne fait rien perdre) ; au IDEA_MAX_TRIES-ième, lâché.
     const at = OUVERT + 2 * 3_600_000;
-    const want = [at + 3_600_000, SEMAINE_SUIVANTE, SEMAINE_SUIVANTE];
+    const want = [at + 3_600_000, QUINZAINE_SUIVANTE, QUINZAINE_SUIVANTE];
     for (let i = 1; i <= IDEA_MAX_TRIES; i++) {
       const due = (await rows(mem, "radarIdeaQueue")).map((r) => r._id);
       if (!due.length) break;
