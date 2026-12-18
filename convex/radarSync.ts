@@ -3,7 +3,7 @@
 import v8 from "node:v8";
 import vm from "node:vm";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { v } from "convex/values";
+import { convexToJson, jsonToConvex, v, type JSONValue, type Value } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { FunctionReference } from "convex/server";
@@ -66,6 +66,21 @@ const WRITE_RESERVE_MS = 3 * 60_000;
  */
 const WRITE_DEADLINE_MS = RUN_LIMIT_MS - WRITE_RESERVE_MS;
 const STEP_DEADLINE_MS = 7 * 60_000;
+/**
+ * Suite d'un groupe (17/12/2026). Le passage hebdomadaire du 17/12 a vu chacun de ses groupes coupé à WRITE_DEADLINE_MS
+ * (« temps écoulé ») : chacun était repris en entier, export de ses vidéos et fichiers de la préparation relus, pour écrire
+ * ce qui restait (288 min au lieu de ~130, lectures de l'export et fichiers relus presque doublés). Passé WRITE_DEADLINE_MS, un
+ * groupe n'écrit plus : il finit de calculer et de comparer ses pages jusqu'à SPILL_DEADLINE_MS, range celles qui changent
+ * (prêtes à envoyer) dans des fichiers d'étape de SPILL_FILE_BYTES, et une étape neuve (runGroupRest) les écrit sans rien
+ * relire du groupe. Au-delà de SPILL_DEADLINE_MS (ou mémoire pleine), la reprise entière d'avant.
+ */
+export const SPILL_DEADLINE_MS = RUN_LIMIT_MS - 60_000;
+/**
+ * Taille d'un fichier de la suite (octets des pages, avant compression). Les pages rangées y attendent en mémoire, avec
+ * leur texte et sa compression : à 8 Mo, le banc finissait les groupes 30 à 60 Mo plus haut (RSS) qu'en écrivant, au
+ * risque de MEM_STOP ; à 2 Mo, comme en écrivant (un lot de BATCH_BYTES, 400 pages comparées d'avance).
+ */
+export const SPILL_FILE_BYTES = 2_000_000;
 /** Nouvelles vidéos (ou comptes) mises en file de vérification à chaque passage, au plus. */
 const TODO_MAX = 15_000;
 /**
@@ -683,36 +698,24 @@ const canonicalOf = (apps: RApp[]) => {
 /** Croissance du tas au-delà de laquelle l'écriture des pages passe le ramasse-miettes après un envoi (writePages). */
 export const GC_GROWTH = 32e6;
 
+/** Une page prête à envoyer à radarStore.saveBoards : son contenu (`data`), ou son texte quand elle part en morceaux. */
+type Item = { key: string; hash: string; data?: unknown; text?: string };
 /**
- * Écriture des pages, en flux : produites une à une, comparées par lots de 400 à l'empreinte rangée (une requête
- * par lot, plus de lecture de toutes les empreintes), seules celles qui changent partent, cadencées à WRITE_RATE.
- * S'arrête proprement à RUN_LIMIT_MS ou au-delà de MEM_STOP (l'étape reprend : ce qui est écrit n'est pas renvoyé).
+ * Une page rangée pour la suite d'un groupe (runGroupRest) : [sa page (unité : les deux parties d'une page vidéo ont la
+ * même), ses octets, elle-même]. Son contenu y est tel que Convex l'enverrait (convexToJson : champs triés, undefined
+ * omis, NaN et -0 gardés) : relu par jsonToConvex, saveBoards reçoit exactement ce que le groupe lui aurait envoyé.
  */
-export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, lazy: Map<string, () => unknown>, now: number, runStart: number) {
-  const keys: string[] = [];
-  // Les adresses des miniatures et des photos, signées ici une fois pour toutes (audit F28) : boards.get rend la page
-  // sans la recopier. Elles comptent dans l'empreinte : une nouvelle clé ou version réécrit les pages au passage suivant.
-  const site = process.env.CONVEX_SITE_URL;
-  // Une page vidéo part en deux documents (convex/videoLive.ts, 14/12/2026) : sa partie stable, réécrite seulement si
-  // elle change, et sa partie vivante. Les deux voyagent ensemble jusqu'à saveBoards (même lot, même mutation) : jamais
-  // une partie stable neuve sans sa partie vivante. `keys` reste la liste des pages (la fin du passage efface une page
-  // avec sa partie vivante) : pas une clé de plus à garder en mémoire par page vidéo.
-  function* unit(k: string, signed: unknown): Generator<[string, unknown][]> {
-    keys.push(k);
-    const parts = splitsPage(k) ? splitVideoPage(signed) : null;
-    yield parts ? [[k, parts[0]], [liveKeyOf(k), parts[1]]] : [[k, signed]];
-  }
-  function* pages(): Generator<[string, unknown][]> {
-    for (const [k, d] of boards) { boards.delete(k); yield* unit(k, signedPage(d, site)); }
-    for (const [k, f] of lazy) { lazy.delete(k); yield* unit(k, signedPage(f(), site)); }
-  }
-  let written = 0, sent = 0, seen = 0;
-  let stopped: "" | "mémoire pleine" | "temps écoulé" = "";
+type SpillRow = [number, number, Item];
+const spillItem = (it: Item): Item => (it.data === undefined ? it : { ...it, data: convexToJson(it.data as Value) });
+const unspillItem = (it: Item): Item => (it.data === undefined ? it : { ...it, data: jsonToConvex(it.data as JSONValue) });
+
+/**
+ * L'envoi des pages à radarStore.saveBoards, cadencé à WRITE_RATE depuis sa création (writePages, writeRest). Une page
+ * refusée par Convex est écartée et notée dans `refused`.
+ */
+function pageSender(ctx: ActionCtx, now: number, refused: string[]) {
+  let written = 0, sent = 0;
   const writeStart = Date.now();
-  // Une page que Convex refuse (liste de plus de 8 192 éléments, document de plus de 1 Mio…) est écartée et notée :
-  // elle ne bloque plus tout le passage (16/11 : l'index de recherche refusé a fait échouer 8 synchros de suite).
-  const refused: string[] = [];
-  type Item = { key: string; hash: string; data?: unknown; text?: string };
   const save = async (items: Item[]): Promise<void> => {
     for (let attempt = 0; ; attempt++) {
       try { written += await ctx.runMutation(internal.radarStore.saveBoards, { items, now }); return; } catch (e) {
@@ -734,6 +737,62 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
     const wait = writeStart + ((sent - bytes) / WRITE_RATE) * 1000 - Date.now();
     if (wait > 0) await sleep(wait);
     await save(items);
+  };
+  // Les lots : fermés entre deux pages, jamais entre les deux parties d'une page vidéo (`unit` : la page).
+  const lots = () => {
+    let batch: Item[] = [], size = 0, last = -1;
+    return {
+      add: async (item: Item, bytes: number, unit: number) => {
+        if (batch.length && unit !== last && (size + bytes > BATCH_BYTES || batch.length >= BATCH_ITEMS)) { await send(batch, size); batch = []; size = 0; }
+        batch.push(item);
+        size += bytes;
+        last = unit;
+      },
+      end: async () => { if (batch.length) await send(batch, size); batch = []; size = 0; last = -1; },
+    };
+  };
+  return { lots, written: () => written };
+}
+
+/**
+ * Écriture des pages, en flux : produites une à une, comparées par lots de 400 à l'empreinte rangée (une requête
+ * par lot, plus de lecture de toutes les empreintes), seules celles qui changent partent, cadencées à WRITE_RATE.
+ * S'arrête proprement à WRITE_DEADLINE_MS ou au-delà de MEM_STOP (l'étape reprend : ce qui est écrit n'est pas renvoyé).
+ * Avec `spill` (un groupe, 17/12/2026) : passé WRITE_DEADLINE_MS, les pages qui changent ne partent plus, elles sont
+ * remises à `spill` par fichiers d'environ SPILL_FILE_BYTES pour la suite du groupe ; arrêt à SPILL_DEADLINE_MS.
+ */
+export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, lazy: Map<string, () => unknown>, now: number, runStart: number, spill?: (rows: SpillRow[]) => Promise<void>) {
+  const keys: string[] = [];
+  // Les adresses des miniatures et des photos, signées ici une fois pour toutes (audit F28) : boards.get rend la page
+  // sans la recopier. Elles comptent dans l'empreinte : une nouvelle clé ou version réécrit les pages au passage suivant.
+  const site = process.env.CONVEX_SITE_URL;
+  // Une page vidéo part en deux documents (convex/videoLive.ts, 14/12/2026) : sa partie stable, réécrite seulement si
+  // elle change, et sa partie vivante. Les deux voyagent ensemble jusqu'à saveBoards (même lot, même mutation) : jamais
+  // une partie stable neuve sans sa partie vivante. `keys` reste la liste des pages (la fin du passage efface une page
+  // avec sa partie vivante) : pas une clé de plus à garder en mémoire par page vidéo.
+  function* unit(k: string, signed: unknown): Generator<[string, unknown][]> {
+    keys.push(k);
+    const parts = splitsPage(k) ? splitVideoPage(signed) : null;
+    yield parts ? [[k, parts[0]], [liveKeyOf(k), parts[1]]] : [[k, signed]];
+  }
+  function* pages(): Generator<[string, unknown][]> {
+    for (const [k, d] of boards) { boards.delete(k); yield* unit(k, signedPage(d, site)); }
+    for (const [k, f] of lazy) { lazy.delete(k); yield* unit(k, signedPage(f(), site)); }
+  }
+  let seen = 0;
+  let stopped: "" | "mémoire pleine" | "temps écoulé" = "";
+  // Une page que Convex refuse (liste de plus de 8 192 éléments, document de plus de 1 Mio…) est écartée et notée :
+  // elle ne bloque plus tout le passage (16/11 : l'index de recherche refusé a fait échouer 8 synchros de suite).
+  const refused: string[] = [];
+  const out = pageSender(ctx, now, refused);
+  // La suite du groupe (spill) : les pages qui changent, rangées au lieu d'être envoyées, passé WRITE_DEADLINE_MS.
+  let spilling = false, spillRows: SpillRow[] = [], spillBytes = 0, spilled = 0;
+  const spillOut = async () => {
+    if (!spillRows.length) return;
+    const rows = spillRows;
+    spillRows = []; spillBytes = 0;
+    spilled += rows.length;
+    await spill!(rows);
   };
   let pending: { key: string; hash: string; data: unknown; bytes: number; unit: number }[] = [];
   let pendingBytes = 0;
@@ -768,19 +827,23 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
     const items = pending;
     pending = []; pendingBytes = 0;
     const old: (string | null)[] = await ctx.runQuery(internal.radarStore.boardHashes, { keys: items.map((x) => x.key) });
-    let batch: Item[] = [], size = 0, last = -1;
+    const lot = out.lots();
     for (let j = 0; j < items.length; j++) {
       const x = items[j];
       if (old[j] === x.hash) { if (x.bytes > biggest[0]) biggest = [x.bytes, x.key]; continue; }
       const item = asItem(x);
       if (!item) continue;
-      // Un lot se ferme entre deux pages, jamais entre les deux parties d'une page vidéo.
-      if (batch.length && x.unit !== last && (size + x.bytes > BATCH_BYTES || batch.length >= BATCH_ITEMS)) { await send(batch, size); batch = []; size = 0; }
-      batch.push(item);
-      size += x.bytes;
-      last = x.unit;
+      if (spilling) {
+        // Un fichier se ferme entre deux pages, jamais entre les deux parties d'une page vidéo (writeRest les envoie
+        // fichier par fichier : elles partiraient dans deux mutations).
+        if (spillBytes >= SPILL_FILE_BYTES && x.unit !== spillRows[spillRows.length - 1][0]) await spillOut();
+        spillRows.push([x.unit, x.bytes, spillItem(item)]);
+        spillBytes += x.bytes;
+        continue;
+      }
+      await lot.add(item, x.bytes, x.unit);
     }
-    if (batch.length) await send(batch, size);
+    await lot.end();
     // Ce que l'envoi laisse (textes des empreintes et des pages, copies des arguments) : rendu avant le lot suivant dès
     // que le tas a grossi de GC_GROWTH depuis le dernier ramasse-miettes (02/12/2026). L'étape globale n'écrit que ~150
     // pages, jamais les 1 000 du ramasse-miettes de la boucle : en prod, son tas passait de 255 à 335 Mo pendant
@@ -791,7 +854,11 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
   };
   for (const docs of pages()) {
     if (++seen % 1000 === 0) { gc(); notePeaks(); }
-    if (Date.now() - runStart > WRITE_DEADLINE_MS) { stopped = "temps écoulé"; break; }
+    const elapsed = Date.now() - runStart;
+    if (elapsed > WRITE_DEADLINE_MS) {
+      if (!spill || elapsed > SPILL_DEADLINE_MS) { stopped = "temps écoulé"; break; }
+      if (!spilling) { spilling = true; console.log(`[étape] écriture arrêtée à ${Math.round(elapsed / 1000)} s (${out.written()} pages écrites) : les pages qui restent sont rangées pour la suite`); }
+    }
     if (process.memoryUsage().rss > MEM_STOP && (await rssAfterGc(MEM_STOP)) > MEM_STOP) { stopped = "mémoire pleine"; break; }
     for (const [key, data] of docs) {
       const { hash, bytes } = hashLen(data);
@@ -800,9 +867,43 @@ export async function writePages(ctx: ActionCtx, boards: Map<string, unknown>, l
     }
     if (pending.length >= 400 || pendingBytes >= 3 * BATCH_BYTES) await flush();
   }
-  if (!stopped) await flush();
+  if (!stopped) { await flush(); await spillOut(); }
   if (biggest[0] > 300_000) console.log(`[page] la plus grosse : ${biggest[1]}, ${Math.round(biggest[0] / 1024)} Kio${inParts ? ` ; ${inParts} rangées en morceaux` : ""}`);
-  return { written, keys, stopped, refused, biggest, inParts, gcs, left: stopped ? pending.length + boards.size + lazy.size : 0 };
+  const written = out.written();
+  return { written, keys, stopped, refused, biggest, inParts, gcs, spilled, left: stopped ? pending.length + boards.size + lazy.size + spilled + spillRows.length : 0 };
+}
+
+/**
+ * La suite d'un groupe (runGroupRest, 17/12/2026) : les pages rangées par writePages (`spill`), fichier par fichier, aux
+ * mêmes lots et à la même cadence. S'arrête proprement à WRITE_DEADLINE_MS ou au-delà de MEM_STOP, entre deux fichiers :
+ * les `files` premiers sont écrits en entier. `check` (une suite reprise après une erreur, qui a pu tomber au milieu
+ * d'un fichier) : les pages déjà écrites sont sautées.
+ */
+export async function writeRest(ctx: ActionCtx, files: Id<"_storage">[], rows: number, now: number, runStart: number, check: boolean) {
+  const refused: string[] = [];
+  const out = pageSender(ctx, now, refused);
+  let stopped: "" | "mémoire pleine" | "temps écoulé" = "", done = 0, sent = 0;
+  for (const f of files) {
+    if (Date.now() - runStart > WRITE_DEADLINE_MS) { stopped = "temps écoulé"; break; }
+    if (process.memoryUsage().rss > MEM_STOP && (await rssAfterGc(MEM_STOP)) > MEM_STOP) { stopped = "mémoire pleine"; break; }
+    const list = await stageRead<SpillRow>(ctx, [f]);
+    const same = new Set<string>();
+    if (check) {
+      for (let j = 0; j < list.length; j += 400) {
+        const part = list.slice(j, j + 400);
+        const old: (string | null)[] = await ctx.runQuery(internal.radarStore.boardHashes, { keys: part.map((r) => r[2].key) });
+        part.forEach((r, k) => { if (old[k] === r[2].hash) same.add(r[2].key); });
+      }
+    }
+    const lot = out.lots();
+    for (const [unit, bytes, item] of list) if (!same.has(item.key)) await lot.add(unspillItem(item), bytes, unit);
+    await lot.end();
+    done += list.length;
+    sent++;
+    notePeaks();
+    gc();
+  }
+  return { written: out.written(), refused, stopped, left: rows - done, files: sent };
 }
 
 /** Échec d'une étape : le passage est noté raté et ses fichiers effacés (le suivant repart de zéro). */
@@ -1237,9 +1338,19 @@ export const runGroup = internalAction({
       for (let j = 0; j < res.regionTodo.length; j += 300) await ctx.runMutation(internal.radarStore.saveRegionTodo, { items: res.regionTodo.slice(j, j + 300) });
       gc();
       MEMLOG(`groupe ${i + 1} après calcul`);
-      const w = await writePages(ctx, res.boards as Map<string, unknown>, res.lazy, st.now, runStart);
-      MEMLOG(`groupe ${i + 1} écriture ${w.written} (${w.gcs} ramasse-miettes)`);
+      // Les pages laissées à la suite du groupe (runGroupRest), rangées et notées aussitôt (audit Q55).
+      const rest: Id<"_storage">[] = [];
+      const spill = async (rows: SpillRow[]) => {
+        const fid = await ctx.storage.store(packJson(rows));
+        mine.push(fid);
+        rest.push(fid);
+        await ctx.runMutation(internal.radarStore.stageAdd, { id, files: [fid] });
+        if (buffersHeavy(process.memoryUsage())) gc();
+      };
+      const w = await writePages(ctx, res.boards as Map<string, unknown>, res.lazy, st.now, runStart, spill);
+      MEMLOG(`groupe ${i + 1} écriture ${w.written} (${w.gcs} ramasse-miettes)${w.spilled ? `, ${w.spilled} pages pour la suite` : ""}`);
       if (w.stopped) {
+        await stageDrop(ctx, mine.splice(0)); // la reprise refait tout : les pages rangées pour la suite ne servent plus
         await retryStep(ctx, id, `groupe ${i + 1}`, w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGroup, { id, i }), rssStart);
         return;
       }
@@ -1267,6 +1378,13 @@ export const runGroup = internalAction({
       const tailId = await ctx.storage.store(packJson(tail));
       mine.push(tailId);
       await ctx.runMutation(internal.radarStore.stageAdd, { id, files: [tailId] });
+      if (rest.length) {
+        // Des pages restent à écrire : la suite du groupe les écrit et note le groupe fait (groupDone), sans le relire.
+        console.log(`[étape] groupe ${i + 1} : ${w.spilled} pages rangées en ${rest.length} fichiers, écrites par la suite du groupe`);
+        await ctx.scheduler.runAfter(0, internal.radarSync.runGroupRest, { id, i, out: outId, tail: tailId, rest, rows: w.spilled });
+        mine.length = 0;
+        return;
+      }
       await ctx.runMutation(internal.radarStore.groupDone, { id, i, out: outId, tail: tailId, written: w.written });
       mine.length = 0;
       if (i + 1 < st.groups.length) await ctx.scheduler.runAfter(0, internal.radarSync.runGroup, { id, i: i + 1 });
@@ -1274,6 +1392,61 @@ export const runGroup = internalAction({
     } catch (e) {
       await stageDrop(ctx, mine); // rangés avant groupDone (audit Q55)
       if (await retryTransient(ctx, id, `groupe ${i + 1}`, e, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGroup, { id, i }))) return;
+      await failRun(ctx, id, e, st);
+      throw e;
+    }
+  },
+});
+
+/**
+ * La suite d'un groupe (17/12/2026) : écrit les pages que le groupe a rangées passé WRITE_DEADLINE_MS (writePages,
+ * `spill`), puis note le groupe fait, avec ce qu'il a écrit en tout, et passe au suivant. Elle ne relit rien du groupe
+ * (ni l'export, ni les fichiers de la préparation) : seulement ses pages, et le fichier du groupe pour y ajouter ses
+ * écritures. Coupée (temps, mémoire), elle reprend dans 1 min au premier fichier pas encore écrit : ceux qu'elle a
+ * écrits sont effacés, ce qu'ils ont écrit et écarté passe à la reprise (`written`, `refused`). Après une erreur
+ * passagère (tombée au milieu d'un fichier, peut-être), elle reprend ses fichiers en sautant les pages déjà écrites (`check`).
+ */
+export const runGroupRest = internalAction({
+  // `written`, `refused` : ce qu'ont écrit et écarté les suites d'avant, arrêtées (une reprise ne fait que le reste).
+  args: { id: v.id("syncRuns"), i: v.number(), out: v.id("_storage"), tail: v.id("_storage"), rest: v.array(v.id("_storage")), rows: v.number(), check: v.optional(v.boolean()), written: v.optional(v.number()), refused: v.optional(v.array(v.string())) },
+  handler: async (ctx, a): Promise<void> => {
+    const { id, i } = a;
+    const runStart = Date.now();
+    const st: Stage | null = await ctx.runQuery(internal.radarStore.getStage, { id });
+    if (!st) return; // passage fini ou abandonné entre-temps
+    if (st.outs[i]) return; // déjà fait : reprise après une erreur passagère tombée une fois le groupe noté
+    await ctx.runMutation(internal.radarStore.beat, { id });
+    resetPeaks();
+    const mine: Id<"_storage">[] = [];
+    const again = (ms: number, check?: boolean) => ctx.scheduler.runAfter(ms, internal.radarSync.runGroupRest, { ...a, check: check ?? a.check });
+    try {
+      const rssStart = Math.round((await rssAfterGc(MEM_STOP / 2)) / 1e6);
+      MEMLOG(`groupe ${i + 1} (suite) départ`);
+      if (await leaveUsedProcess(ctx, id, `groupe ${i + 1} (suite)`, rssStart, (ms) => again(ms))) return;
+      const w = await writeRest(ctx, a.rest, a.rows, st.now, runStart, !!a.check);
+      MEMLOG(`groupe ${i + 1} (suite) écriture ${w.written}`);
+      if (w.stopped) {
+        // Arrêtée entre deux fichiers : la reprise part du suivant, les fichiers écrits ne sont pas relus.
+        const next = { ...a, rest: a.rest.slice(w.files), rows: w.left, written: (a.written ?? 0) + w.written, refused: [...(a.refused ?? []), ...w.refused] };
+        await retryStep(ctx, id, `groupe ${i + 1} (suite)`, w, () => ctx.scheduler.runAfter(60_000, internal.radarSync.runGroupRest, next), rssStart);
+        await stageDrop(ctx, a.rest.slice(0, w.files));
+        return;
+      }
+      const blob = await ctx.storage.get(a.out);
+      if (!blob) throw new Error("étape : fichier rangé introuvable");
+      const first = await storedJson<GroupFile>(blob);
+      const file: GroupFile = { ...first, written: first.written + (a.written ?? 0) + w.written, refused: [...(first.refused ?? []), ...(a.refused ?? []), ...w.refused], heap: Math.max(first.heap ?? 0, heapPeak), rss: Math.max(first.rss ?? 0, rssPeak) };
+      const outId = await ctx.storage.store(packJson(file));
+      mine.push(outId);
+      await ctx.runMutation(internal.radarStore.stageAdd, { id, files: [outId] });
+      await ctx.runMutation(internal.radarStore.groupDone, { id, i, out: outId, tail: a.tail, written: file.written });
+      mine.length = 0;
+      await stageDrop(ctx, [a.out, ...a.rest]); // le premier fichier du groupe et ses pages : remplacés, écrites
+      if (i + 1 < st.groups.length) await ctx.scheduler.runAfter(0, internal.radarSync.runGroup, { id, i: i + 1 });
+      else await ctx.scheduler.runAfter(0, internal.radarSync.runGlobal, { id });
+    } catch (e) {
+      await stageDrop(ctx, mine);
+      if (await retryTransient(ctx, id, `groupe ${i + 1} (suite)`, e, () => again(60_000, true))) return;
       await failRun(ctx, id, e, st);
       throw e;
     }

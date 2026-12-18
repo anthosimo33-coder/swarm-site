@@ -6,13 +6,23 @@
 // dans .bench-data/hashes-<étiquette>-xN.json : un 2e passage part de là (« à l'équilibre ») ; deux versions se comparent
 // page pour page en comparant leurs fichiers. BENCH_DUMP=clé1,clé2 garde le contenu de ces pages (dump-<étiquette>.json).
 // Horloge figée (BENCH_T0) pour que deux versions calculent au même instant. Données : dump-export.mjs, dump-store.mjs.
+// BENCH_FROZEN=1 : l'horloge ne bouge plus du tout (sauf BENCH_CUT) ; sans, elle avance avec le temps passé dans chaque
+// étape, et l'heure du passage (stats.at, updatedAt des pages) varie de quelques millisecondes d'un banc à l'autre.
 // BENCH_PAGES=1 : chaque écriture de pages (saveBoards, dropBoards) est aussi gardée, telle qu'envoyée, dans
 // .bench-data/pages-<étiquette>-xN.jsonl (repris au 2e passage) ; servies.mjs la rejoue et rend chaque page servie.
 // « [banc] lectures » : les lignes des tables d'état rendues à chaque étape, par requête (pages entières ou lectures ciblées).
+// « [banc] coûts » (17/12/2026), cumulés sur le passage : demandes et octets de l'export, octets des fichiers rangés et relus,
+// empreintes demandées, pages envoyées et réécrites, octets des arguments de mutation, lignes des tables d'état lues.
+// BENCH_CUT=n : chaque groupe est coupé une fois, comme en prod le 17/12/2026 (« temps écoulé ») : à son n-ième envoi de
+// pages, l'horloge de l'étape avance de 6 min 1 s (WRITE_DEADLINE_MS dépassé). Sa reprise n'est plus coupée.
+// BENCH_CUT_REST=n : de même pour la suite de chaque groupe (runGroupRest), une fois, à son n-ième envoi.
+// Comme Convex, les arguments de mutation et d'action planifiée et les retours de requête passent par convexToJson puis
+// jsonToConvex (champs triés, undefined omis) : deux versions qui envoient la même valeur écrivent la même page.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { convexToJson, jsonToConvex } from "convex/values";
 const S = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.bench-data") + "/";
 
 // ─── Orchestrateur : rejoue la file du planificateur, une étape par processus ────────────────────────────────────
@@ -51,13 +61,16 @@ if (process.argv[2] !== "--step") {
   }
   const left = fs.readdirSync(`${STATE}storage`).length;
   console.log(`[banc] ×${N} : ${Object.keys(hashes).length} pages | pic de tas par étape (Mo) ${peaks.join(" ")} | fichiers d'étape restants ${left}`);
+  if (fs.existsSync(`${STATE}costs.json`)) console.log(`[banc] coûts ${fs.readFileSync(`${STATE}costs.json`, "utf8")}`);
   process.exit(0);
 }
 
 // ─── Une étape ───────────────────────────────────────────────────────────────────────────────────────────────────
 const [, , , FN, ARGS, NS, BUNDLE, TAG] = process.argv;
 const N = Number(NS), STATE = `${S}state-${TAG}-x${N}/`;
-const BENCH_T0 = Number(process.env.BENCH_T0 || 1794780000000), p0 = performance.now(); Date.now = () => BENCH_T0 + Math.round(performance.now() - p0);
+let shift = 0; // BENCH_CUT : l'horloge avancée d'une étape coupée
+const BENCH_T0 = Number(process.env.BENCH_T0 || 1794780000000), p0 = performance.now(), FROZEN = !!process.env.BENCH_FROZEN;
+Date.now = () => BENCH_T0 + (FROZEN ? 0 : Math.round(performance.now() - p0)) + shift;
 let peak = { rss: 0, heap: 0 };
 const sample = () => { const m = process.memoryUsage(); peak.rss = Math.max(peak.rss, m.rss); peak.heap = Math.max(peak.heap, m.heapUsed); };
 // L'écriture cadencée (3 Mo/s) et les attentes : immédiates au banc.
@@ -91,6 +104,9 @@ function grow(t, row, c) {
 }
 const FILTER = process.env.BENCH_FILTER !== "0";
 let fetches = 0;
+const COSTS = `${STATE}costs.json`;
+const costs = fs.existsSync(COSTS) ? JSON.parse(fs.readFileSync(COSTS, "utf8")) : { steps: {}, exportCalls: 0, exportBytes: 0, filesStored: 0, storedBytes: 0, filesRead: 0, readBytes: 0, hashCalls: 0, hashKeys: 0, saveCalls: 0, saveItems: 0, rewritten: 0, rewrittenBytes: 0, mutationBytes: 0, stateRows: 0, stateBytes: 0, cuts: 0 };
+const counted = (r) => { costs.exportCalls++; costs.exportBytes += r.length; return r; };
 globalThis.fetch = async (url) => {
   fetches++;
   const u = new URL(url); const t = u.searchParams.get("table"); const apps = u.searchParams.get("apps");
@@ -102,12 +118,12 @@ globalThis.fetch = async (url) => {
     const rows = all.slice(off, off + 700).map((r) => grow(t, r, c));
     const more = off + 700 < all.length;
     const next = more ? `${ai}:${off + 700}` : `${ai + 1}:0`;
-    return new Response(JSON.stringify({ rows, cursor: next, done: !more && ai + 1 >= list.length }), { status: 200 });
+    return new Response(counted(JSON.stringify({ rows, cursor: next, done: !more && ai + 1 >= list.length })), { status: 200 });
   }
   const i = Number(u.searchParams.get("cursor") || 0);
   const body = JSON.parse(lineOf(t, i)); const rows = [];
   for (let c = 0; c < N; c++) for (const r of body.rows) rows.push(grow(t, r, c));
-  return new Response(JSON.stringify({ rows, cursor: String(i + 1), done: i + 1 >= idx[t].length }), { status: 200 });
+  return new Response(counted(JSON.stringify({ rows, cursor: String(i + 1), done: i + 1 >= idx[t].length })), { status: 200 });
 };
 // Tables Swarm, passages, empreintes, stockage.
 const pagesOf = (fn) => fs.readFileSync(`${S}store/${fn}.jsonl`, "utf8").trim().split("\n");
@@ -116,7 +132,7 @@ const appStoreMap = JSON.parse(fs.readFileSync(`${S}store/appStoreMap.json`, "ut
 // Lignes des tables d'état lues par l'étape, par requête : [nombre, octets des éléments rendus] (« [banc] lectures »).
 const FOR = { mediaFor: ["mediaPage", 2000], slidesFor: ["slidePage", 2000], videoAiFor: ["videoAiPage", 1000], gendersFor: ["genderPage", 2000], langsFor: ["langPage", 2000] };
 const reads = {};
-const lu = (fn, items) => { const r = (reads[fn] ??= [0, 0]); r[0] += items.length; r[1] += JSON.stringify(items).length; };
+const lu = (fn, items) => { const r = (reads[fn] ??= [0, 0]), b = JSON.stringify(items).length; r[0] += items.length; r[1] += b; costs.stateRows += items.length; costs.stateBytes += b; };
 const HASHES = `${STATE}hashes.json`, RUNS = `${STATE}runs.json`;
 const prevFile = `${S}hashes-${TAG}-x${N}.json`;
 const saved = new Map(Object.entries(fs.existsSync(HASHES) ? JSON.parse(fs.readFileSync(HASHES, "utf8")) : fs.existsSync(prevFile) && FN === "run" ? JSON.parse(fs.readFileSync(prevFile, "utf8")) : {}));
@@ -149,7 +165,7 @@ async function query(r, a) {
     if (fn === "appStoreMap") return structuredClone(storesN());
     if (fn === "appStorePage") { const all = Object.entries(storesN()), i = Number(a.cursor || 0); return { items: all.slice(i, i + 2000).map(([slug, x]) => [slug, x.url, x.v ?? 1, x.art ?? null]), cursor: String(i + 2000), done: i + 2000 >= all.length }; }
     if (fn === "boardKeys") { const all = (keysCache ??= [...saved]), i = Number(a.cursor || 0), sl = all.slice(i, i + 500); return { keys: sl.map((x) => x[0]), hashes: sl.map((x) => x[1]), cursor: String(i + 500), done: i + 500 >= all.length }; }
-    if (fn === "boardHashes") return a.keys.map((k) => saved.get(k) ?? null);
+    if (fn === "boardHashes") { costs.hashCalls++; costs.hashKeys += a.keys.length; return a.keys.map((k) => saved.get(k) ?? null); }
     if (fn === "getStage") return runs[a.id] && !runs[a.id].finishedAt ? runs[a.id].stage ?? null : null;
     if (fn === "staleStages") return [];
     if (fn === "lastOkStart") return null; // aucun passage réussi : la nuit est une nuit de synchro (convex/syncCadence.ts, #31)
@@ -171,9 +187,11 @@ async function query(r, a) {
 async function mutation(r, a) {
     sample();
     const fn = nameOf(r).split(":")[1];
-    mutBytes += JSON.stringify(a).length; // comme Convex : les arguments sont mis en texte
+    const argBytes = JSON.stringify(a).length;
+    mutBytes += argBytes; costs.mutationBytes += argBytes; // comme Convex : les arguments sont mis en texte
     if (fn === "startRun") { const id = `run${Object.keys(runs).length + 1}`; runs[id] = { startedAt: Date.now() }; return id; }
     if (fn === "setStage") { runs[a.id].stage = a.stage; return null; }
+    if (fn === "stageAdd") { const st = runs[a.id]?.stage; if (st) (st.extra ??= []).push(...a.files); return null; }
     if (fn === "groupDone") { const st = runs[a.id].stage; st.outs[a.i] = a.out; st.tails ??= st.outs.map(() => null); st.tails[a.i] = a.tail; return null; }
     if (fn === "globalDone") { const st = runs[a.id].stage; st.globalTail = a.tail; if (a.plan) st.globalPlan = a.plan; (st.extra ??= []).push(a.tail, ...(a.plan ? [a.plan] : [])); return null; }
     if (fn === "pagesDone") { const st = runs[a.id].stage; st.pagesTail = a.tail; (st.extra ??= []).push(a.tail); return null; }
@@ -202,29 +220,44 @@ async function mutation(r, a) {
         const d = depth(it.data) + 1; if (d > L.depth[0]) L.depth = [d, it.key];
       }
       if (process.env.BENCH_PAGES) fs.appendFileSync(`${S}pages-${TAG}-x${N}.jsonl`, JSON.stringify([fn, a]) + "\n"); // reçu (pas refusé)
-      for (const it of a.items) { saved.set(it.key, it.hash); if (DUMP.has(it.key)) dumped[it.key] = it.data; } return a.items.length; }
+      costs.saveCalls++; costs.saveItems += a.items.length;
+      let n = 0;
+      for (const it of a.items) {
+        // Comme le vrai saveBoards : une page à la même empreinte n'est pas réécrite (et pas comptée).
+        if (saved.get(it.key) !== it.hash) { n++; costs.rewritten++; costs.rewrittenBytes += it.text !== undefined ? it.text.length : JSON.stringify(it.data ?? null).length; }
+        saved.set(it.key, it.hash); if (DUMP.has(it.key)) dumped[it.key] = it.data;
+      }
+      // BENCH_CUT : le groupe est coupé à ce n-ième envoi, une fois (comme le 17/12/2026 en prod).
+      if (CUT && FN === "runGroup" && ++groupSaves === CUT && !cut.includes(ARG.i)) { cut.push(ARG.i); costs.cuts++; shift += 361_000; console.log(`[banc] groupe ${ARG.i + 1} coupé à son ${CUT}e envoi`); }
+      if (CUT_REST && FN === "runGroupRest" && ++groupSaves === CUT_REST && !cut.includes(`suite ${ARG.i}`)) { cut.push(`suite ${ARG.i}`); costs.cuts++; shift += 361_000; console.log(`[banc] suite du groupe ${ARG.i + 1} coupée à son ${CUT_REST}e envoi`); }
+      return n; }
     if (fn === "dropBoards") {
       if (process.env.BENCH_PAGES) fs.appendFileSync(`${S}pages-${TAG}-x${N}.jsonl`, JSON.stringify([fn, a]) + "\n");
       for (const k of a.keys) saved.delete(k); return []; } // comme la vraie : les clés restantes
     if (fn === "purgeGone") return { videoAi: 0, videoSlides: 0, mediaMiss: 0 }; // tables de suivi hors banc
     return null;
 }
+// Comme Convex : une valeur qui passe la frontière est mise en JSON (convexToJson) puis relue (jsonToConvex).
+const wire = (x) => jsonToConvex(convexToJson(x === undefined ? null : x));
+const CUT = Number(process.env.BENCH_CUT || 0), CUT_REST = Number(process.env.BENCH_CUT_REST || 0), ARG = JSON.parse(ARGS), CUTS = `${STATE}cut.json`;
+const cut = fs.existsSync(CUTS) ? JSON.parse(fs.readFileSync(CUTS, "utf8")) : [];
+let groupSaves = 0;
 const ctx = {
-  runQuery: async (r, a) => checkValue(await query(r, a), `${nameOf(r)} (retour)`),
-  runMutation: async (r, a) => { checkValue(a, `${nameOf(r)} (arguments)`); return mutation(r, a); },
+  runQuery: async (r, a) => checkValue(wire(await query(r, wire(a))), `${nameOf(r)} (retour)`),
+  runMutation: async (r, a) => { const w = wire(a); checkValue(w, `${nameOf(r)} (arguments)`); return wire(await mutation(r, w)); },
   storage: {
-    store: async (blob) => { const id = `f${nextId++}`; fs.writeFileSync(`${STATE}storage/${id}`, Buffer.from(await blob.arrayBuffer())); return id; },
-    get: async (id) => (fs.existsSync(`${STATE}storage/${id}`) ? new Blob([fs.readFileSync(`${STATE}storage/${id}`)]) : null),
+    store: async (blob) => { const id = `f${nextId++}`; const b = Buffer.from(await blob.arrayBuffer()); costs.filesStored++; costs.storedBytes += b.length; fs.writeFileSync(`${STATE}storage/${id}`, b); return id; },
+    get: async (id) => { if (!fs.existsSync(`${STATE}storage/${id}`)) return null; const b = fs.readFileSync(`${STATE}storage/${id}`); costs.filesRead++; costs.readBytes += b.length; return new Blob([b]); },
     delete: async (id) => fs.rmSync(`${STATE}storage/${id}`, { force: true }),
   },
-  scheduler: { runAfter: async (_ms, ref, args) => { checkValue(args, `${nameOf(ref)} (arguments d'action)`, 5 * 1048576); const fn = nameOf(ref); if (fn.startsWith("radarSync:") && fn !== "radarSync:copyMedia") queue.push([fn.split(":")[1], args]); return null; } },
+  scheduler: { runAfter: async (_ms, ref, args) => { const w = wire(args); checkValue(w, `${nameOf(ref)} (arguments d'action)`, 5 * 1048576); const fn = nameOf(ref); if (fn.startsWith("radarSync:") && fn !== "radarSync:copyMedia") queue.push([fn.split(":")[1], w]); return null; } },
 };
 process.env.JARVIA_EXPORT_SECRET = "banc";
 process.env.CONVEX_SITE_URL = "https://blessed-hedgehog-69.convex.site";
 // Seuil d'arrêt pour mémoire : celui de l'environnement, sans valeur forcée (audit Q70 : forcé à 100 000, l'arrêt et la
 // reprise n'étaient jamais éprouvés). Pour les éprouver : SWARM_MEM_STOP_MB=250 node scripts/sync-bench/run.mjs …
 const mod = await import(BUNDLE);
-const t0 = Date.now();
+const t0 = performance.now();
 try { const res = await mod[FN].handler(ctx, JSON.parse(ARGS)); if (res) console.log("[banc] résultat", JSON.stringify(res)); }
 catch (e) { console.log("[banc] erreur", String(e).slice(0, 300)); }
 sample();
@@ -232,9 +265,12 @@ fs.writeFileSync(HASHES, JSON.stringify(Object.fromEntries(saved)));
 fs.writeFileSync(RUNS, JSON.stringify(runs));
 fs.writeFileSync(`${STATE}next`, String(nextId));
 if (LIMITS) fs.writeFileSync(`${STATE}limits.json`, JSON.stringify(LIMITS));
+costs.steps[FN] = (costs.steps[FN] ?? 0) + 1;
+fs.writeFileSync(COSTS, JSON.stringify(costs));
+if (CUT || CUT_REST) fs.writeFileSync(CUTS, JSON.stringify(cut));
 fs.writeFileSync(`${STATE}queue.json`, JSON.stringify(queue));
 if (process.env.BENCH_DUMP) fs.writeFileSync(`${S}dump-${TAG}.json`, JSON.stringify(dumped, null, 1));
 if (parts) console.log(`[banc] morceaux rangés : ${parts}`);
 if (Object.keys(reads).length) console.log(`[banc] lectures ${JSON.stringify(reads)}`);
-console.log(`[banc] pic rss=${Math.round(peak.rss / 1e6)} tas=${Math.round(peak.heap / 1e6)} Mo | ${Math.round((Date.now() - t0) / 1000)} s | export ${fetches} demandes | mutations ${Math.round(mutBytes / 1e6)} Mo`);
+console.log(`[banc] pic rss=${Math.round(peak.rss / 1e6)} tas=${Math.round(peak.heap / 1e6)} Mo | ${Math.round((performance.now() - t0) / 1000)} s | export ${fetches} demandes | mutations ${Math.round(mutBytes / 1e6)} Mo`);
 process.exit(0);
