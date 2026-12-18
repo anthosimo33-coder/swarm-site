@@ -2,7 +2,7 @@
  * RADAR — IDÉES D'ACCROCHES d'une app (règles et validation : convex/radar/radarIdeasMath). Les vidéos en file (entrées
  * au relevé de leur compte, ou rattrapées sur les 45 derniers jours au premier passage) partent chez Claude Haiku, une
  * app par appel, avec les idées déjà connues de cette app ; chacune rejoint une idée ou en ouvre une. Depuis le
- * 15/12/2026, une fois par semaine : pendant les 24 h qui précèdent chaque synchro de Kopycat (le regroupement,
+ * 15/12/2026, une fois par synchro (chaque semaine, toutes les deux semaines depuis le 18/12/2026) : pendant les 24 h qui précèdent chaque synchro de Kopycat (le regroupement,
  * radarIdeasMath.ideaWindowOpen), toutes les 15 min ; hors de là, la tâche ne fait rien. Une idée reprise par deux comptes au moins tient son format dans radarFormats (clé `idee:<id>`) : il part vers
  * Kopycat comme les autres formats (export, synchro), qui écarte les formats de gabarit qu'elle couvre.
  * Payé sur le poste « Analyse IA » du budget du Radar, coupé le premier ; sans ANTHROPIC_API_KEY, rien ne part.
@@ -53,7 +53,8 @@ const MIN_ALLOWANCE_USD = 0.01;
  * Appels au modèle par passage, une app chacun (IDEA_BATCH accroches au plus), dans BUDGET_MS. 15/12/2026 : 40 et 7 min
  * (12 et 4 min avant). Une semaine de vidéos part désormais en 96 passages (24 h de regroupement) au lieu de 672 :
  * ~1 200 à 1 600 appels par semaine estimés (prod, 14/12 : 122 000 vidéos par semaine sur ~1 000 apps), quand 96 × 12
- * n'en laissait que 1 152. 96 × 40 = 3 840 au plus. Un passage dure au plus 7 min plus un appel (60 s, un essai de
+ * n'en laissait que 1 152. 96 × 40 = 3 840 au plus : de quoi couvrir aussi deux semaines de vidéos (18/12/2026, une
+ * synchro toutes les deux semaines : ~2 300 à 3 100 appels estimés). Un passage dure au plus 7 min plus un appel (60 s, un essai de
  * plus : ~9 min), sous les 10 min d'une action et avant le passage suivant.
  */
 export const IDEA_CALLS_PER_RUN = 40;
@@ -317,7 +318,7 @@ export const applyIdeas = internalMutation({
       await syncIdeaFormat(ctx, doc, now);
     }
     for (const id of [...place, ...drop]) if (await ctx.db.get(id)) await ctx.db.delete(id);
-    // Sans texte encore (ou app en pause) : au regroupement suivant, la semaine d'après (15/12/2026 ; un jour avant).
+    // Sans texte encore (ou app en pause) : au regroupement suivant, celui de la synchro d'après (15/12/2026 ; un jour avant).
     for (const r of retry) if (await ctx.db.get(r.id)) await ctx.db.patch(r.id, { tries: r.tries, dueAt: nextIdeaWindow(now) });
     for (const id of fail ?? []) {
       const r = await ctx.db.get(id);

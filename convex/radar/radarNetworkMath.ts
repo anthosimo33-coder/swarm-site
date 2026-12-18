@@ -711,7 +711,7 @@ export function shouldPromote(views: number, multiplier: number | undefined, rat
  * Un compte relevé sans aucune vidéo repasse dans 3 jours (le premier relevé d'un
  * compte ajouté, lui, est immédiat : c'est son `nextReadAt` d'insertion).
  * 15/12/2026 (décision du fondateur, facture Convex) : actifs tous les 2 jours au lieu de chaque jour, calmes tous les
- * 5 jours au lieu de 3 ; Kopycat ne se synchronise plus qu'une nuit sur sept. Le second regard à H+18 d'une vidéo vue
+ * 5 jours au lieu de 3 ; Kopycat ne se synchronise plus qu'une nuit sur sept (sur quatorze depuis le 18/12/2026). Le second regard à H+18 d'une vidéo vue
  * à moins de 12 h (nextReadAtFor) ne change pas.
  */
 export const DORMANT_AFTER_MS = 30 * DAY;

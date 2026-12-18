@@ -176,12 +176,14 @@ async function runPrepared(t, id = "run1") {
     if (n[1].file !== "liste" || from !== done) break;
   }
   ok(done === 9000 && deleted === "liste", `liste de 9 000 en fichier : copiée en entier en ${step + 1} actions, fichier effacé à la fin (${done} copiées)`);
-  // 15/12/2026, une synchro par semaine : la liste d'un passage (jusqu'à MEDIA_PER_PASS, ~105 000) part en plusieurs
-  // fichiers, copiés à la suite par la même chaîne ; la lecture IA ne part qu'à la fin du dernier.
-  ok(sync.MEDIA_FILE_ITEMS === 30_000 && sync.MEDIA_PER_PASS === 105_000,
-    `une semaine d'images par passage (${sync.MEDIA_PER_PASS} : ~15 000 par nuit, les 30 000 d'avant étaient atteints à une nuit sur deux), en fichiers de ${sync.MEDIA_FILE_ITEMS}`);
+  // 18/12/2026, une synchro toutes les deux semaines (une par semaine du 15 au 18/12) : la liste d'un passage (jusqu'à
+  // MEDIA_PER_PASS, ~210 000) part en plusieurs fichiers, copiés à la suite par la même chaîne ; la lecture IA ne part
+  // qu'à la fin du dernier.
+  ok(sync.MEDIA_FILE_ITEMS === 30_000 && sync.MEDIA_PER_PASS === 210_000,
+    `deux semaines d'images par passage (${sync.MEDIA_PER_PASS} : ~15 000 par nuit, les 105 000 d'avant suffisaient à une nuit sur sept), en fichiers de ${sync.MEDIA_FILE_ITEMS}`);
   // La langue d'une vidéo est rangée quelques minutes après le départ d'un passage : inconnue, elle est recalculée au
-  // passage suivant, sept jours après ce départ, pas une semaine plus tard.
+  // passage suivant (quatorze jours après ce départ ; le délai, posé à sept jours moins 6 h pour une synchro par semaine,
+  // reste en deçà), pas un passage plus tard.
   ok(sync.LANG_RETRY_MS < 7 * 86_400_000 - 30 * 60_000 && sync.LANG_RETRY_MS > 6 * 86_400_000, `langue inconnue recalculée au passage suivant (${sync.LANG_RETRY_MS / 3_600_000} h)`);
   const parts = { a: big.slice(0, 4000), b: big.slice(4000, 7000), c: big.slice(7000) };
   const gone = new Set(), seen = [];
@@ -443,16 +445,17 @@ function memDb() {
   const raw = { apps: [{ id: "a1", slug: "theick", name: "The Ick", status: "active", trackedCount: 0, mergedInto: null, createdAt: 0 }], tracked: [], trackedVideos: [], formats: [], signals: [] };
   const needWith = (missing) => [...models.buildBoards(raw, 1_800_000_000_000, () => null, () => null, { missing }).need.keys()];
   ok(needWith(() => false).includes("icon:theick") && !needWith((k) => k === "icon:theick").includes("icon:theick"), "S33 : une icône en échec récent n'est pas redemandée par la synchro");
-  // 15/12/2026, une synchro par semaine : l'échec est noté par la copie, dans les heures qui suivent un passage. Le
-  // passage suivant (7 jours après son départ) le trouve encore récent : la vidéo est cachée, l'image pas redemandée ;
-  // celui d'après (14 jours) la redemande. Avec les 3 jours d'avant, l'échec n'était plus « récent » à aucun passage.
+  // 18/12/2026, une synchro toutes les deux semaines : l'échec est noté par la copie, dans les heures qui suivent un
+  // passage (deux semaines d'images : ~36 h de copie). Le passage suivant (14 jours après son départ) le trouve encore
+  // récent : la vidéo est cachée, l'image pas redemandée ; celui d'après (28 jours) la redemande. Avec les 8 jours de la
+  // synchro hebdomadaire, l'échec n'était plus « récent » à aucun passage.
   {
     const passage = Date.parse("2026-12-17T01:30:00Z"), DAY = 86_400_000;
-    for (const copieH of [1, 18]) {
+    for (const copieH of [1, 18, 40]) {
       const misses = new Map([["v:7000000000000000077", passage + copieH * 3_600_000]]);
       const hidden = (at) => sync.missingOf(misses, at)("v:7000000000000000077");
-      ok(hidden(passage + 7 * DAY) && !hidden(passage + 14 * DAY),
-        `miniature introuvable notée ${copieH} h après un passage : cachée au passage suivant, redemandée à celui d'après (${hidden(passage + 7 * DAY)}, ${hidden(passage + 14 * DAY)})`);
+      ok(hidden(passage + 14 * DAY) && !hidden(passage + 28 * DAY),
+        `miniature introuvable notée ${copieH} h après un passage : cachée au passage suivant, redemandée à celui d'après (${hidden(passage + 14 * DAY)}, ${hidden(passage + 28 * DAY)})`);
     }
   }
   // Q62 : un lot que saveMedia refuse : fichiers effacés, rien compté « copié », l'échec noté.
@@ -1310,7 +1313,7 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   ok(pcalls.includes("pagesDone") && p.scheduled.some(([q]) => q === "radarSync.runFinish"), "étape des pages : son fichier noté, la fin du passage lancée");
 }
 
-// ─── 15/12 : une nuit sur sept (convex/syncCadence.ts ; une sur trois du 14 au 15/12, une sur deux du 21/11 au 14/12) ─
+// ─── 18/12 : une nuit sur quatorze (convex/syncCadence.ts ; une sur sept du 15 au 18/12, une sur trois du 14 au 15/12, une sur deux du 21/11 au 14/12) ─
 {
   const H = 3_600_000;
   const D = 86_400_000;
@@ -1324,18 +1327,20 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
   };
   const lance = (x) => x.calls.includes("startRun");
   ok(lance(await nuit("2026-12-17", 72)), "nuit du 16 au 17/12 (jeudi, jour 20804) : la synchro passe");
-  ok(lance(await nuit("2026-12-24", 168)), "nuit du 24/12, sept nuits après : la synchro passe");
+  const sept = await nuit("2026-12-24", 168);
+  ok(!lance(sept) && sept.r?.skipped === 2, "nuit du 24/12, sept nuits après : plus de synchro (une toutes les deux semaines depuis le 18/12), rien n'est lu ni écrit");
+  ok(lance(await nuit("2026-12-31", 336)), "nuit du 31/12, quatorze nuits après : la synchro passe");
   const saute1 = await nuit("2026-12-18", 24);
   ok(!lance(saute1) && saute1.r?.skipped === 2 && saute1.calls.join() === "lastOkStart", `nuit du 18/12, passage réussi la veille : rien n'est lu ni écrit (${saute1.calls.join(", ")})`);
-  const saute6 = await nuit("2026-12-23", 144);
-  ok(!lance(saute6) && saute6.r?.skipped === 2, "nuit du 23/12, dernier passage réussi il y a 144 h (six nuits) : rien n'est lu ni écrit");
-  ok(lance(await nuit("2026-12-25", 168)), "nuit du 25/12, celle du 24/12 a échoué (dernier passage réussi il y a 168 h) : rattrapage");
+  const saute13 = await nuit("2026-12-30", 312);
+  ok(!lance(saute13) && saute13.r?.skipped === 2, "nuit du 30/12, dernier passage réussi il y a 312 h (treize nuits) : rien n'est lu ni écrit");
+  ok(lance(await nuit("2027-01-01", 336)), "nuit du 01/01, celle du 31/12 a échoué (dernier passage réussi il y a 336 h) : rattrapage");
   ok(!lance(await nuit("2026-12-22", 12)), "nuit du 22/12 après une synchro lancée à la main le 21/12 à 13 h 30 : rien");
   ok(lance(await nuit("2026-12-18", null)), "nuit hors cadence sans aucun passage réussi connu : la synchro passe");
   ok(lance(await nuit("2026-12-18", 24, { manual: true })), "lancée à la main hors cadence : la synchro passe");
-  // 400 nuits de suite, toutes réussies, à travers les fins de mois et d'année : exactement une nuit sur sept.
+  // 400 nuits de suite, toutes réussies, à travers les fins de mois et d'année : exactement une nuit sur quatorze.
   const { nuitDeSynchro, prochaineSynchro, NUITS_PAR_SYNCHRO, RATTRAPAGE_MS } = await load("syncCadence");
-  ok(NUITS_PAR_SYNCHRO === 7 && RATTRAPAGE_MS > 144 * H && RATTRAPAGE_MS < 168 * H, `une nuit sur sept ; rattrapage entre 144 h et 168 h (${RATTRAPAGE_MS / H} h)`);
+  ok(NUITS_PAR_SYNCHRO === 14 && RATTRAPAGE_MS > 312 * H && RATTRAPAGE_MS < 336 * H, `une nuit sur quatorze ; rattrapage entre 312 h et 336 h (${RATTRAPAGE_MS / H} h)`);
   let dernier = null;
   const nuits = [];
   for (let i = 0; i < 400; i++) {
@@ -1343,24 +1348,82 @@ ok(!sync.buffersHeavy({ arrayBuffers: 5e6, external: 10e6 }) && sync.buffersHeav
     if (nuitDeSynchro(at, dernier)) { nuits.push(i); dernier = at; }
   }
   const ecarts = nuits.slice(1).map((n, i) => n - nuits[i]);
-  ok(nuits[0] === 0 && ecarts.every((e) => e === 7), `400 nuits réussies : une synchro toutes les 7 nuits, sans à-coup aux changements de mois ou d'année (écarts ${[...new Set(ecarts)].join(", ")})`);
+  ok(nuits[0] === 0 && ecarts.every((e) => e === 14), `400 nuits réussies : une synchro toutes les 14 nuits, sans à-coup aux changements de mois ou d'année (écarts ${[...new Set(ecarts)].join(", ")})`);
   // Une nuit prévue qui échoue : rattrapage dès la nuit suivante, puis la cadence reprend.
   dernier = Date.parse("2026-12-17T01:30:00Z");
   const passes = [];
-  for (let i = 1; i <= 21; i++) {
+  for (let i = 1; i <= 42; i++) {
     const at = Date.parse("2026-12-17T01:30:00Z") + i * D;
     if (!nuitDeSynchro(at, dernier)) continue;
-    if (i === 7) continue; // la nuit du 24/12 échoue
+    if (i === 14) continue; // la nuit du 31/12 échoue
     passes.push(i);
     dernier = at;
   }
-  ok(passes.join() === "8,14,21", `nuit du 24/12 en échec : rattrapage le 25/12, puis 31/12 et 07/01 (${passes.join(", ")})`);
+  ok(passes.join() === "15,28,42", `nuit du 31/12 en échec : rattrapage le 01/01, puis 14/01 et 28/01 (${passes.join(", ")})`);
   // La prochaine synchro prévue (le regroupement des idées s'y cale) : 1 h 30 UTC d'une nuit de synchro, strictement après.
   const at = (x) => Date.parse(x);
-  const suite = [["2026-12-15T12:00:00Z", "2026-12-17T01:30:00Z"], ["2026-12-17T01:29:59Z", "2026-12-17T01:30:00Z"], ["2026-12-17T01:30:00Z", "2026-12-24T01:30:00Z"],
-    ["2026-12-30T23:00:00Z", "2026-12-31T01:30:00Z"], ["2026-12-31T02:00:00Z", "2027-01-07T01:30:00Z"]];
+  const suite = [["2026-12-15T12:00:00Z", "2026-12-17T01:30:00Z"], ["2026-12-17T01:29:59Z", "2026-12-17T01:30:00Z"], ["2026-12-17T01:30:00Z", "2026-12-31T01:30:00Z"],
+    ["2026-12-30T23:00:00Z", "2026-12-31T01:30:00Z"], ["2026-12-31T02:00:00Z", "2027-01-14T01:30:00Z"]];
   const faux = suite.filter(([n, s]) => prochaineSynchro(at(n)) !== at(s));
-  ok(!faux.length, `prochaine synchro prévue : jeudi 1 h 30 UTC, strictement après (${faux.map(([n]) => `${n} → ${new Date(prochaineSynchro(at(n))).toISOString()}`).join(" ; ") || "toutes justes"})`);
+  ok(!faux.length, `prochaine synchro prévue : un jeudi sur deux, 1 h 30 UTC, strictement après (${faux.map(([n]) => `${n} → ${new Date(prochaineSynchro(at(n))).toISOString()}`).join(" ; ") || "toutes justes"})`);
+}
+
+// ─── 18/12/2026 : la liste des images à copier est rangée au fil de l'eau, pendant la lecture des groupes ─────────────
+// Deux semaines d'images (jusqu'à MEDIA_PER_PASS) tenues en mémoire jusqu'à la fin du passage, c'était ~100 Mo de tas de
+// plus pour la fin (mesuré en local : 101 Mo pour 210 000 adresses de 350 caractères). Un fichier de MEDIA_FILE_ITEMS
+// images part dès qu'il est plein : la fin n'en tient plus qu'un. Les fichiers sont ceux d'avant, à l'image près :
+// icônes d'abord, puis le reste dans l'ordre (étape globale, puis chaque groupe), MEDIA_PER_PASS au plus.
+{
+  const N = sync.MEDIA_PER_PASS, F = sync.MEDIA_FILE_ITEMS;
+  const groupe = (g, n) => Array.from({ length: n }, (_, i) => [`v:${g}${String(i).padStart(6, "0")}`, `https://x/${g}/${i}`]);
+  const par = Math.ceil((N + F) / 3); // trois groupes qui, ensemble, dépassent le plafond d'un fichier
+  const globalNeed = [["v:g1", "https://x/g1"], ["icon:a", "itunesid:1"], ["v:g2", "https://x/g2"], ["icon:b", "site:exemple.com"]];
+  const files = {
+    gt: { keys: [], used: [], need: globalNeed, written: 0, refused: [], biggest: [0, ""], inParts: 0, heap: 1, rss: 1, accounts: [], newSlides: [], newAi: [], files: [] },
+    pt: { keys: [], written: 0, refused: [], biggest: [0, ""], inParts: 0, heap: 1, rss: 1 },
+    q1: { keys: [], used: [], need: [...groupe("a", par), ["v:g1", "https://x/g1"]] }, // v:g1 : déjà demandée par l'étape globale
+    q2: { keys: [], used: [], need: groupe("b", par) },
+    q3: { keys: [], used: [], need: groupe("c", par) },
+  };
+  const fin = (extra = {}) => {
+    const order = [], ranges = [], effaces = [], calls = [];
+    const t = actionCtx({
+      getStage: { now: 1, sizes: {}, globals: {}, outs: [], tails: ["q1", "q2", "q3"], extra: ["gt", "pt"], globalTail: "gt", pagesTail: "pt" },
+      mediaPage: { items: [], cursor: "", done: true }, boardKeys: { keys: [], hashes: [], cursor: "", done: true },
+      langPage: { items: [], cursor: "", done: true }, purgeGone: { videoAi: 0, videoSlides: 0, mediaMiss: 0 }, lastFullPurge: 1, ...extra,
+    });
+    t.ctx.storage.get = async (id) => { order.push(`lu ${id}`); return files[id] ? new Blob([JSON.stringify(files[id])]) : null; };
+    t.ctx.storage.store = async (b) => { const id = `copie${ranges.length}`; ranges.push([id, b]); order.push("rangé"); return id; };
+    t.ctx.storage.delete = async (id) => { effaces.push(id); };
+    const mut = t.ctx.runMutation;
+    t.ctx.runMutation = async (r, a) => { calls.push([r.__path.split(".").pop(), a]); return mut(r, a); };
+    return { t, order, ranges, effaces, calls };
+  };
+  const a = fin();
+  await quiet(() => sync.runFinish.handler(a.t.ctx, { id: "run1" }));
+  const ordre = a.order.join(" ").replace(/(rangé ?)+/g, (m) => `rangé×${m.trim().split(" ").length} `).trim();
+  ok(a.order.includes("rangé") && a.order.indexOf("rangé") < a.order.indexOf("lu q3"),
+    `images à copier : un fichier plein est rangé pendant la lecture des listes des groupes, pas tout à la fin (${ordre})`);
+  const lus = await Promise.all(a.ranges.map(([, b]) => sync.storedJson(b)));
+  const cles = lus.flat().map((x) => x.key);
+  const attendu = ["icon:a", "icon:b", "v:g1", "v:g2", ...[...files.q1.need.slice(0, par), ...files.q2.need, ...files.q3.need].map(([k]) => k)].slice(0, N);
+  const srcOf = new Map([...globalNeed, ...files.q1.need, ...files.q2.need, ...files.q3.need]);
+  const end = a.calls.find(([fn]) => fn === "endRun")?.[1];
+  const copie = a.t.scheduled.find(([p]) => p === "radarSync.copyMedia")?.[1];
+  ok(cles.length === N && cles.join() === attendu.join() && lus.slice(0, -1).every((f) => f.length === F) && lus.flat().every((x) => x.src === srcOf.get(x.key)),
+    `les fichiers d'avant, à l'image près : icônes d'abord, puis l'étape globale et chaque groupe dans l'ordre, ${N} au plus, en fichiers de ${F} (${lus.map((f) => f.length).join(" + ")})`);
+  ok(copie?.file === a.ranges[0]?.[0] && (copie.rest ?? []).join() === a.ranges.slice(1).map(([id]) => id).join() && end?.counts.mediaToCopy === N && end.counts.mediaMissing === 4 + 3 * par,
+    `copie lancée sur ces fichiers, dans l'ordre ; compte rendu : ${end?.counts.mediaToCopy} à copier, ${end?.counts.mediaMissing} manquantes`);
+  // Une fin qui échoue après avoir rangé des fichiers d'images : ils sont effacés (sinon perdus dans le stockage, et
+  // rangés une seconde fois par la reprise).
+  for (const [cas, erreur] of [["en échec", "lecture impossible"], ["reprise après une erreur passagère", "Transient error while running storage get url"]]) {
+    const b = fin({ boardKeys: () => { throw new Error(erreur); }, stepRetry: 1 });
+    await quiet(async () => { try { await sync.runFinish.handler(b.t.ctx, { id: "run1" }); } catch { /* remonte */ } });
+    const repris = b.t.scheduled.some(([p]) => p === "radarSync.runFinish"), ko = b.calls.find(([fn]) => fn === "endRun")?.[1];
+    ok(b.ranges.length > 0 && b.ranges.every(([id]) => b.effaces.includes(id)) && !b.t.scheduled.some(([p]) => p === "radarSync.copyMedia")
+      && (erreur.startsWith("Transient") ? repris && !ko : ko?.ok === false && !repris),
+      `fin du passage ${cas} après avoir rangé des fichiers d'images : ces fichiers effacés, aucune copie lancée (${b.ranges.length} rangés, ${b.ranges.filter(([id]) => b.effaces.includes(id)).length} effacés)`);
+  }
 }
 
 // ─── 24/11 : les apps de départ alignées une fois par heure, plus à chaque passage de relevés ────────────────────────
