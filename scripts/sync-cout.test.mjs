@@ -120,9 +120,9 @@ async function runPrepared(t, id = "run1") {
   t = actionCtx({ ...yes, claimRegions: [{ handle: "x", ids: ["7000000000000000001"], tries: 0 }], regionBatch: [] });
   await quiet(() => regions.fill.handler(t.ctx, {}));
   ok(t.calls.includes("saveRegions") && !relaunched(t.scheduled), "pays trouvés, plus rien à lire : ne relance pas la synchro");
-  // Le code tout entier : seul le cron planifie radarSync.run.
+  // Le code tout entier : plus rien ne planifie radarSync.run (arrêt de Kopycat, 28/12/2026 ; avant, le seul crons.ts).
   const refs = fs.readdirSync(dir).filter((f) => f.endsWith(".ts")).filter((f) => /internal\.radarSync\.run\b/.test(fs.readFileSync(path.join(dir, f), "utf8")));
-  ok(refs.join() === "crons.ts", `seul crons.ts lance la synchro (trouvé dans : ${refs.join(", ")})`);
+  ok(refs.length === 0, `aucun fichier ne lance la synchro (trouvé dans : ${refs.join(", ") || "aucun"})`);
 }
 
 // ─── 2. Le dev ne fait plus tourner la synchro ni les lectures de fond ───────────────────────────────────────────

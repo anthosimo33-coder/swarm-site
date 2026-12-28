@@ -52,4 +52,13 @@ r = await pay({ pro: true, status: "active", cancelAtPeriodEnd: true });
 ok(r.code === "DEJA_ABONNE", "abonnement résilié en fin de période mais encore actif : refusé (Réglages propose « Reprendre »)");
 r = await pay({ status: "canceled" });
 ok(!!r.url, "ancienne adhésion terminée : peut se réabonner");
+// Arrêt de Kopycat (28/12/2026) : VENTES_OFF=1 ferme la caisse, sans rien demander à Whop ; un abonné reste reconnu.
+process.env.VENTES_OFF = "1";
+for (const formule of ["mensuel", "annuel", "vie"]) {
+  r = await pay({}, formule);
+  ok(r.code === "VENTES_FERMEES" && r.links === 0, `ventes fermées, ${formule} : refusé, aucun lien créé chez Whop (${r.code ?? "lien rendu"})`);
+}
+r = await pay({ pro: true, status: "active" });
+ok(r.code === "DEJA_ABONNE", `ventes fermées, compte abonné : toujours reconnu comme abonné (${r.code ?? "lien rendu"})`);
+delete process.env.VENTES_OFF;
 end();

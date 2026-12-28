@@ -216,6 +216,7 @@ export function Paiement(p) {
       if (fini) return;
       const code = e && e.data && e.data.code;
       if (code === 'DEJA_ABONNE') { props.current.onDejaPro(); return; }
+      if (code === 'VENTES_FERMEES') { mesure('erreur', { raison: code }); passe('clos'); return; }
       mesure('erreur', { raison: String(code || 'serveur').slice(0, 40) });
       passe('erreur');
     });
@@ -234,7 +235,7 @@ export function Paiement(p) {
   const enTete = h('div', { class: 'pay-hd' },
     h('div', { class: 'pay-hd-t' },
       h('p', { class: 'pay-nom', id: 'pay-titre' }, titre),
-      h('p', { class: 'pay-prix' },
+      etat === 'clos' ? null : h('p', { class: 'pay-prix' },
         info ? h('strong', null, prixTexte(info.price, info.currency)) : h('span', { class: 'pay-sk pay-sk-prix', 'aria-hidden': 'true' }),
         h('span', null, suite))),
     h('button', { type: 'button', class: 'pay-x', 'aria-label': $T('Fermer', 'Close'), onClick: fermer, disabled: etat === 'paye' }, CROIX));
@@ -257,6 +258,9 @@ export function Paiement(p) {
       h('p', { class: 'pay-repli-t' }, $T('Le paiement ne s’ouvre pas ici.', 'Checkout won’t open here.')),
       h('p', null, $T('Ouvre-le sur la page de Whop : même formule, même garantie.', 'Open it on Whop’s page: same plan, same guarantee.')),
       info && info.url ? h('a', { class: 'pay-cta', href: info.url, onClick: () => mesure('repli', { raison: 'clic' }) }, $T('Payer sur la page Whop', 'Pay on Whop'), FLECHE) : null);
+  } else if (etat === 'clos') {
+    corps = h('div', { class: 'pay-repli', role: 'alert' },
+      h('p', { class: 'pay-repli-t' }, $T('Kopycat n’accepte plus de nouveaux abonnés.', 'Kopycat is no longer taking new subscribers.')));
   } else if (etat === 'erreur') {
     corps = h('div', { class: 'pay-repli', role: 'alert' },
       h('p', { class: 'pay-repli-t' }, $T('Le paiement n’a pas pu s’ouvrir.', 'Checkout couldn’t open.')),
@@ -277,6 +281,6 @@ export function Paiement(p) {
     h('div', { class: p.mobile ? 'pay-sh' : 'pay-md', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pay-titre', tabIndex: -1, ref: boite },
       p.mobile ? h('span', { class: 'pay-grab', 'aria-hidden': 'true' }) : null,
       enTete,
-      garantieBloc,
+      etat === 'clos' ? null : garantieBloc,
       corps));
 }
