@@ -188,6 +188,11 @@ const tagOf = (x) => x.tags[0].value;
   ok(net.checkouts[0]?.variant_id === 'plan_moitie' && net.checkouts[0]?.metadata?.kopycat_user === fr && net.checkouts[0]?.redirect_url === 'https://www.kopycat.io/app?paiement=ok',
     'le paiement est relié au compte (kopycat_user) et revient dans l’app');
   ok((await w.row(fr)).clics === 1, 'le clic est compté');
+  // Ventes fermées (arrêt de Kopycat, 28/12/2026) : même le lien déjà créé, encore resservi pendant 1 h, ne vend plus.
+  process.env.VENTES_OFF = '1';
+  r = await w.http('offre', T0 + H + 60_000, `https://useful-owl-794.eu-west-1.convex.site/offre/${tf}`);
+  delete process.env.VENTES_OFF;
+  ok(r.headers.get('location') === 'https://www.kopycat.io/tarifs' && net.checkouts.length === 1, `ventes fermées : le lien d'un e-mail n'ouvre plus le paiement (${r.headers.get('location')})`);
   r = await w.http('offre', T0 + 2 * H, `https://useful-owl-794.eu-west-1.convex.site/offre/${te}`);
   ok(r.headers.get('location') === 'https://whop.com/checkout/plan_moitie_usd/2', 'compte anglais : le tarif en dollars');
   r = await w.http('offre', T0 + 73 * H, `https://useful-owl-794.eu-west-1.convex.site/offre/${tf}`);

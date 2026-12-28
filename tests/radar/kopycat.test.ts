@@ -47,26 +47,11 @@ describe("interrupteur du Radar (radar/gate.tick)", () => {
   });
 });
 
-describe("tâches planifiées du Radar (convex/crons.ts)", () => {
-  const crons = fs.readFileSync(path.join(root, "convex/crons.ts"), "utf8");
-  const targets = [...crons.matchAll(/radar\("([^"]+)"\)/g)].map((m) => m[1]);
-
-  it("toutes passent par l'interrupteur, aucune n'appelle le Radar en direct", () => {
-    expect(targets.length).toBeGreaterThanOrEqual(25);
-    expect(crons).not.toMatch(/internal\.radar\.radar\w+\./);
-  });
-
-  it("chacune vise une fonction exportée du Radar", () => {
-    const missing = targets.filter((t) => {
-      const [file, fn] = t.split(":");
-      const src = path.join(root, `convex/radar/${file}.ts`);
-      return !fs.existsSync(src) || !new RegExp(`export const ${fn} = internal(Action|Mutation)\\(`).test(fs.readFileSync(src, "utf8"));
-    });
-    expect(missing).toEqual([]);
-  });
-
-  it("ni pubs, ni ancien Radar, ni essai des premiers relevés, ni analyses par projet", () => {
-    expect(targets.filter((t) => /Ads|FirstRead|Insights|runRadarSync/.test(t))).toEqual([]);
+describe("tâches planifiées (convex/crons.ts)", () => {
+  it("aucune depuis l'arrêt de Kopycat (28/12/2026) : ni le Radar, ni rien d'autre", () => {
+    const crons = fs.readFileSync(path.join(root, "convex/crons.ts"), "utf8");
+    expect(crons).not.toMatch(/crons\.\w+\(|internal\./);
+    expect(crons).toMatch(/export default crons;/);
   });
 });
 

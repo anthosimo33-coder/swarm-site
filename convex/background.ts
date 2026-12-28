@@ -9,6 +9,13 @@ import { NUITS_PAR_SYNCHRO } from "./syncCadence";
 export const backgroundOff = (): boolean => process.env.SWARM_SYNC_OFF === "1";
 
 /**
+ * Ventes fermées (`VENTES_OFF=1` sur la prod depuis l'arrêt de Kopycat, 28/12/2026) : plus aucun lien de paiement, ni dans
+ * l'app ni depuis un e-mail de relance. À part de `backgroundOff` : le dev coupe ses tâches de fond et garde sa caisse. Les
+ * abonnés en cours gardent leur accès et peuvent toujours résilier.
+ */
+export const salesOff = (): boolean => process.env.VENTES_OFF === "1";
+
+/**
  * Le bail des lectures de pages TikTok (audit F24, 19/11), pris par convex/radarStore.ts takeLease : copie des miniatures
  * (4 pages à la fois, en priorité), pays et carrousels (2 chacun) le partagent, une chaîne à la fois. Avant, chacune avait
  * son propre goulot et elles partaient ensemble à la fin de la synchro : jusqu'à 12 pages TikTok à la fois depuis les

@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { liveUserId, liveUserIdInAction } from "./session";
-import { backgroundOff } from "./background";
+import { backgroundOff, salesOff } from "./background";
 import { internal } from "./_generated/api";
 import { prixProps, testProps, type Prix } from "./abMath";
 import type { Id } from "./_generated/dataModel";
@@ -612,6 +612,8 @@ export const essaiCaisseAVie = internalAction({
  * la page passe alors par la page Whop.
  */
 export async function paymentSession(ctx: ActionCtx, userId: Id<"users">, plan: Plan, site: string, now: number, withConf = true): Promise<{ url: string; conf: string | null }> {
+  // Avant le lien déjà créé : resservi, il vendrait encore.
+  if (salesOff()) throw new ConvexError({ code: "VENTES_FERMEES" });
   const key = `${plan.id}|${site}`;
   const reuse: { url: string; conf: string | null } | null = await ctx.runQuery(internal.whop.linkFor, { userId, key, now });
   if (reuse && (reuse.conf || !withConf)) return reuse;

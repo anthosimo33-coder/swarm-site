@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { httpAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { takeHit } from "./authLimits";
+import { backgroundOff } from "./background";
 import { AI_BUDGET_USD, INFRA_RETRY_MS, infraFailure, KIT_TTL_MS, kitStale, MAX_ATTEMPTS, NONCE_MS, nextStep, PENDING_MS, REFRESH_MS, REQUESTS_PER_HOUR, retryIn } from "./kitMath";
 import { kitOf, sourceOf } from "./kitSource";
 import { liveUserId } from "./session";
@@ -28,10 +29,13 @@ export const get = query({
     const kit = await kitOf(ctx, slug);
     // Pas de bouton pour une app dont on sait qu'elle n'a pas de site (fiche App Store sans site de l'éditeur : 508 apps
     // le 03/12) ; la file la revoit chaque mois, et le bouton revient si un site apparaît.
-    const available = !!src && (!!src.site || !!src.storeId) && kit?.status !== "nosite";
+    // Tâches de fond coupées (arrêt de Kopycat, 28/12/2026) : plus rien ne se prépare. Le bouton ne reste que pour un kit
+    // déjà prêt, montré même périmé.
+    const off = backgroundOff();
+    const available = !!src && (!!src.site || !!src.storeId) && kit?.status !== "nosite" && (!off || kit?.status === "ready");
     if ((await ctx.db.get(userId))?.pro !== true) return { available, locked: true as const };
     // En file (pas encore préparé) ou périmé : la fenêtre le traite comme absent, le clic le prépare tout de suite.
-    if (!kit || kit.status === "queued" || kitStale(kit, Date.now())) return { available, status: "none" as const };
+    if (!kit || kit.status === "queued" || (!off && kitStale(kit, Date.now()))) return { available, status: "none" as const };
     const data = kit.status === "ready" ? await dataOf(ctx, slug) : null;
     return {
       available,
@@ -61,6 +65,10 @@ export const request = mutation({
     const src = await sourceOf(ctx, slug);
     if (!src || (!src.site && !src.storeId)) throw new ConvexError("site");
     const kit = await kitOf(ctx, slug);
+    if (backgroundOff()) {
+      if (kit?.status === "ready") return { status: kit.status };
+      throw new ConvexError("site");
+    }
     const now = Date.now();
     const step = nextStep(kit, now);
     if (step !== "build") return { status: kit!.status };

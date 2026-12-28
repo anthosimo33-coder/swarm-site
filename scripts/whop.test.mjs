@@ -302,10 +302,9 @@ async function deliver(w, id, event) {
   const has = typeof mods.whop.reconcile?.handler === 'function';
   if (has) await quiet(() => mods.whop.reconcile.handler(r.ctx, {}));
   ok(has && (await r.m.db.get(r.userId)).pro !== true, 'S9 : la réconciliation relit chez Whop et coupe l\'accès d\'une adhésion expirée');
-  const jobs = mods.crons?.default?.jobs ?? [];
-  ok(jobs.some((j) => j.ref?.__path === 'whop.reconcile'), `S9 : réconciliation planifiée chaque jour (${jobs.map((j) => j.ref?.__path).join(', ')})`);
-  // Convex refuse au déploiement un nom de tâche planifiée hors ASCII (« Invalid cron identifier »).
-  ok(jobs.every((j) => /^[\x20-\x7e]+$/.test(j.name)), `crons : noms de tâches en ASCII (${jobs.filter((j) => !/^[\x20-\x7e]+$/.test(j.name)).map((j) => j.name).join(', ') || 'tous'})`);
+  // Arrêt de Kopycat (28/12/2026) : plus aucune tâche planifiée ; l'accès suit le webhook Whop.
+  const jobs = mods.crons?.default?.jobs;
+  ok(Array.isArray(jobs) && jobs.length === 0, `crons : plus aucune tâche planifiée (${jobs?.map((j) => j.ref?.__path).join(', ') || 'aucune'})`);
 }
 
 // ─── S10 : un remboursement total ou un litige coupe l'accès, même si Whop laisse l'adhésion active ───

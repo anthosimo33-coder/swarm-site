@@ -77,6 +77,14 @@ const err = async (f) => { try { await f(); return null; } catch (e) { return e?
   ok(builds(w) === 1, 'clic sur un kit prêt et frais : rien de relancé');
   // 31 jours plus tard : le kit est tenu pour absent, et le clic le refait.
   await w.m.db.patch(kit._id, { at: Date.now() - 31 * DAY });
+  // Tâches de fond coupées (arrêt de Kopycat, 28/12/2026) : le kit prêt reste lisible même périmé, plus rien ne se prépare.
+  process.env.SWARM_SYNC_OFF = '1';
+  const vieux = await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' });
+  ok(vieux.available === true && vieux.status === 'ready' && !!vieux.measure, `kits coupés : un kit prêt reste affiché, même périmé (${vieux.status})`);
+  ok((await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'ready' && builds(w) === 1, 'kits coupés : le clic sur un kit périmé ne le refait pas');
+  ok((await K.get.handler(w.ctx(w.pro), { slug: 'mobile' })).available === false, 'kits coupés : une app sans kit n’a plus le bouton');
+  ok(await err(() => K.request.handler(w.ctx(w.pro), { slug: 'mobile' })) === 'site' && builds(w) === 1, 'kits coupés : aucune préparation lancée');
+  delete process.env.SWARM_SYNC_OFF;
   ok((await K.get.handler(w.ctx(w.pro), { slug: 'shortfy' })).status === 'none', 'get : un kit de plus de 30 jours est absent');
   await K.request.handler(w.ctx(w.pro), { slug: 'shortfy' });
   ok(builds(w) === 2 && w.m.rows('siteKits')[0].status === 'pending', 'clic sur un kit périmé : refait');
